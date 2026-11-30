@@ -37,6 +37,15 @@ h2{font-size:34px;line-height:1.1;margin:0 0 8px}
 .go:active{transform:translateY(3px);box-shadow:0 2px 0 #a8620a}
 .go:focus-visible,.iconbtn:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .big{font-size:44px;color:#ffd166;font-weight:800;line-height:1}
+.card{max-height:calc(100dvh - 32px);overflow:auto}
+.pickT{font-size:20px;font-weight:800;margin:14px 0 6px;color:#ffd166}
+.picker{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:8px}
+.pick{border:2px solid rgba(160,220,255,.25);background:rgba(10,60,100,.55);border-radius:14px;padding:4px 2px 2px;cursor:pointer;color:var(--ink);
+  font:700 13px "Baloo 2",system-ui,sans-serif;line-height:1.1;display:flex;flex-direction:column;align-items:center}
+.pick canvas{position:static;width:64px;height:40px;display:block}
+.pick[aria-pressed="true"]{border-color:#ffd166;background:rgba(255,209,102,.22);box-shadow:0 0 0 2px #ffd166}
+.pick:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.link{background:none;border:0;color:var(--soft);font:600 16px "Baloo 2",system-ui,sans-serif;text-decoration:underline;cursor:pointer;margin-top:10px}
 .home{display:inline-block;margin-top:12px;color:var(--soft);font-size:16px}
 </style>
 </head>
@@ -61,6 +70,8 @@ h2{font-size:34px;line-height:1.1;margin:0 0 8px}
       <li><i>🦈</i><div>Bump into a <b>bigger</b> fish and you're done! Fish that glow red are bigger than you.</div></li>
       <li><i>👆</i><div>Swim with your mouse, your finger, or the arrow keys.</div></li>
     </ul>
+    <div class="pickT">Pick your fish</div>
+    <div class="picker" id="picker"></div>
     <button class="go" id="play">Swim!</button>
   </div>
 </div>
@@ -73,6 +84,7 @@ h2{font-size:34px;line-height:1.1;margin:0 0 8px}
     <div class="big" id="overSize">0</div>
     <p id="overBest"></p>
     <button class="go" id="again">Swim again</button><br>
+    <button class="link" id="change">Pick a different fish</button><br>
     <a class="home" href="../">Back to all games</a>
   </div>
 </div>
@@ -80,7 +92,7 @@ h2{font-size:34px;line-height:1.1;margin:0 0 8px}
 <script>
 "use strict";
 // ---------- setup ----------
-const cv = document.getElementById("c"), ctx = cv.getContext("2d");
+const cv = document.getElementById("c"); let ctx = cv.getContext("2d");
 let W = 0, H = 0, DPR = 1;
 function resize() {
   DPR = Math.min(2, window.devicePixelRatio || 1);
@@ -193,6 +205,12 @@ const SPECIES = [
 ];
 const PLAYER_SPECIES = { name: "you", top: "#c76d00", mid: "#f5a623", belly: "#fff0c2", fin: "rgba(255,190,60,.85)", aspect: .36, tail: "fork", dorsal: "soft", eye: .08, glow: true };
 
+const CHOICES = [
+  ["Goldie", PLAYER_SPECIES], ["Clownfish", "clown"], ["Blue Tang", "blue tang"], ["Yellow Tang", "yellow tang"], ["Butterfly", "butterfly"],
+  ["Sardine", "sardine"], ["Snapper", "snapper"], ["Mackerel", "mackerel"], ["Grouper", "grouper"], ["Tuna", "tuna"], ["Shark", "shark"],
+].map(([label, sp]) => ({ label, sp: typeof sp === "string" ? Object.assign({}, SPECIES.find(x => x.name === sp), { glow: true }) : sp }));
+let choice = 0;
+try { choice = clamp(+localStorage.getItem("deepblue-fish") || 0, 0, CHOICES.length - 1); } catch (e) {}
 function pickSpecies(len) {
   const ok = SPECIES.filter(s => len >= s.min && len <= s.max);
   return ok.length ? ok[Math.random() * ok.length | 0] : SPECIES[SPECIES.length - 1];
@@ -213,7 +231,7 @@ function makeFish(x, y, len, sp) {
 }
 
 function newGame() {
-  player = makeFish(WORLD_W / 2, SEA - 450, 30, PLAYER_SPECIES);
+  player = makeFish(WORLD_W / 2, SEA - 450, 30, CHOICES[choice].sp);
   player.heading = 0; player.isPlayer = true;
   fishes = []; worms = []; bubbles = []; bits = []; popups = [];
   score = 0; invuln = 2.5; deadTimer = 0;
@@ -537,7 +555,7 @@ function drawFish(f, danger) {
 
   if (sp.glow) { // a soft halo so you can always find yourself
     const g = ctx.createRadialGradient(0, 0, L * 0.1, 0, 0, L * 0.9);
-    g.addColorStop(0, "rgba(255,220,140,.22)"); g.addColorStop(1, "rgba(255,220,140,0)");
+    g.addColorStop(0, "rgba(255,220,140,.32)"); g.addColorStop(1, "rgba(255,220,140,0)");
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, L * 0.9, 0, Math.PI * 2); ctx.fill();
   }
 
@@ -864,6 +882,29 @@ function render() {
   v.addColorStop(0, "rgba(0,8,20,0)"); v.addColorStop(1, "rgba(0,8,20,.55)");
   ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
 }
+
+// ---------- fish picker ----------
+function drawPreview(cnv, sp) {
+  const d = Math.min(2, window.devicePixelRatio || 1); cnv.width = 64 * d; cnv.height = 40 * d;
+  const keep = ctx; ctx = cnv.getContext("2d");
+  ctx.setTransform(d, 0, 0, d, 0, 0);
+  const f = makeFish(28, 21, 46, Object.assign({}, sp, { glow: false })); f.heading = 0; f.phase = 1;
+  drawFish(f, 0);
+  ctx = keep;
+}
+const pickerEl = document.getElementById("picker");
+function markPick() { [...pickerEl.children].forEach((b, i) => b.setAttribute("aria-pressed", i === choice ? "true" : "false")); }
+CHOICES.forEach((c, i) => {
+  const b = document.createElement("button"); b.className = "pick"; b.type = "button";
+  const cnv = document.createElement("canvas"); b.appendChild(cnv); b.appendChild(document.createTextNode(c.label));
+  b.onclick = () => {
+    choice = i; markPick(); try { localStorage.setItem("deepblue-fish", i); } catch (e) {}
+    if (state === "title") { const old = player; newGame(); player.x = old.x; player.y = old.y; }
+  };
+  pickerEl.appendChild(b); drawPreview(cnv, c.sp);
+});
+markPick();
+document.getElementById("change").onclick = () => { document.getElementById("over").hidden = true; state = "title"; newGame(); document.getElementById("start").hidden = false; };
 
 // ---------- loop ----------
 let last = performance.now();
