@@ -626,7 +626,7 @@ function newFish(key, len, x, y) {
 function removeFish(f) { scene.remove(f.group); f.bodyMat.dispose(); f.finMat.dispose(); }
 
 function camDist() { return (3.2 + player.len * 5.5) * (camera.aspect < 1 ? 1.35 : 1); }
-function fishCount() { return Math.round(18 + 20 * Math.min(1, camera.aspect / 1.4)); }
+function fishCount() { return Math.round(9 + 9 * Math.min(1, camera.aspect / 1.4)); }
 function viewHalfW() { return camDist() * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect; }
 function viewHalfH() { return camDist() * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)); }
 function visRange() { return camDist() * 2.4 + 20; }
