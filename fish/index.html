@@ -23,7 +23,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#04192e;color:var(--in
 .iconbtn{pointer-events:auto;border:0;background:var(--panel);color:var(--ink);width:44px;height:44px;border-radius:50%;
   font-size:20px;display:grid;place-items:center;cursor:pointer}
 .overlay{position:fixed;inset:0;display:grid;place-items:center;padding:16px;background:rgba(2,14,28,.35)}
-.overlay[hidden]{display:none}
+.overlay[hidden],.iconbtn[hidden]{display:none}
 .card{background:var(--panel);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:2px solid rgba(160,220,255,.25);
   border-radius:26px;padding:22px 24px 24px;max-width:460px;width:100%;text-align:center;max-height:calc(100dvh - 32px);overflow:auto}
 h1{font-size:clamp(40px,10vw,60px);line-height:1;margin:0 0 6px;color:#ffd166;text-shadow:0 3px 0 #b35c00}
@@ -64,7 +64,7 @@ h2{font-size:34px;line-height:1.1;margin:0 0 8px}
     <button class="iconbtn" id="mute" aria-label="Sound on or off">🔊</button>
   </div>
 </div>
-<div class="hint" id="hint" hidden>Point where you want to swim. Hold the mouse button (or Space) to go fast!</div>
+<div class="hint" id="hint" hidden>Point where you want your fish to swim.</div>
 
 <div class="overlay" id="start" hidden>
   <div class="card">
@@ -74,7 +74,7 @@ h2{font-size:34px;line-height:1.1;margin:0 0 8px}
       <li><i>🐟</i><div>Bump into <b>smaller</b> fish to eat them and grow.</div></li>
       <li><i>🪱</i><div>Worms are always safe to eat.</div></li>
       <li><i>🦈</i><div>Bump into a <b>bigger</b> fish and you're done! Fish that glow red are bigger than you.</div></li>
-      <li><i>👆</i><div>Steer with your mouse, drag with your finger, or use the arrow keys. Hold the mouse button or Space to swim fast.</div></li>
+      <li><i>👆</i><div>Swim with your mouse, your finger, or the arrow keys.</div></li>
       <li><i>⏸</i><div>Press the pause button (or P) to take a break.</div></li>
     </ul>
     <div class="pickT">Pick your fish</div>
@@ -286,7 +286,7 @@ function mergeGeos(list) {
   return out;
 }
 const tmpM = new THREE.Matrix4(), tmpQ = new THREE.Quaternion(), tmpS = new THREE.Vector3(), tmpP = new THREE.Vector3(), tmpE = new THREE.Euler();
-function placeOnGround(count, cb) { const out = []; for (let i = 0; i < count; i++) { const x = (R() * 2 - 1) * (HALF + 60), z = (R() * 2 - 1) * (HALF + 60); out.push(cb(x, z, groundY(x, z), i)); } return out; }
+function placeOnGround(count, cb, zMax = -5) { const out = []; for (let i = 0; i < count; i++) { const x = (R() * 2 - 1) * (HALF + 80), z = zMax - R() * R() * 260; out.push(cb(x, z, groundY(x, z), i)); } return out; }
 
 // kelp forests
 {
@@ -305,7 +305,7 @@ function placeOnGround(count, cb) { const out = []; for (let i = 0; i < count; i
   }
   const geo = mergeGeos(parts);
   const mat = patch(new THREE.MeshStandardMaterial({ map: leafTex, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.75 }), { sway: true });
-  const spots = []; for (let c = 0; c < 60; c++) { const cx = (R() * 2 - 1) * HALF, cz = (R() * 2 - 1) * HALF, n = 4 + (R() * 12 | 0); for (let i = 0; i < n; i++) spots.push([cx + (R() - 0.5) * 30, cz + (R() - 0.5) * 30]); }
+  const spots = []; for (let c = 0; c < 60; c++) { const cx = (R() * 2 - 1) * (HALF + 60), cz = -10 - Math.pow(R(), 1.5) * 220, n = 4 + (R() * 12 | 0); for (let i = 0; i < n; i++) spots.push([cx + (R() - 0.5) * 30, cz + (R() - 0.5) * 30]); }
   const im = new THREE.InstancedMesh(geo, mat, spots.length);
   spots.forEach(([x, z], i) => {
     const h = 18 + R() * R() * 55;
@@ -333,7 +333,7 @@ function placeOnGround(count, cb) { const out = []; for (let i = 0; i < count; i
   variants.forEach(g => {
     const n = 70, im = new THREE.InstancedMesh(g, mat, n);
     placeOnGround(n, (x, z, y, i) => {
-      const s = 2 + R() * R() * 12;
+      const s = 2 + R() * R() * 12; z = Math.min(z, -4 - s);
       tmpM.compose(tmpP.set(x, y - s * 0.25, z), tmpQ.setFromEuler(tmpE.set(R() * 0.4, R() * 6.28, R() * 0.4)), tmpS.set(s * (0.8 + R() * 0.8), s * (0.5 + R() * 0.6), s * (0.8 + R() * 0.8)));
       im.setMatrixAt(i, tmpM);
     });
@@ -367,7 +367,7 @@ const CORAL = ["#ff6f61", "#e85d9a", "#ffb347", "#b76cf0", "#ff8fab", "#f2545b",
   b.computeVertexNormals();
   const bm = patch(new THREE.MeshStandardMaterial({ roughness: 0.85 }));
   const bn = 160, bim = new THREE.InstancedMesh(b, bm, bn);
-  placeOnGround(bn, (x, z, y, i) => { const s = 0.8 + R() * 2.5; tmpM.compose(tmpP.set(x, y - 0.2, z), tmpQ.identity(), tmpS.set(s, s, s)); bim.setMatrixAt(i, tmpM); bim.setColorAt(i, new THREE.Color(["#c9a26b", "#d98c5f", "#a8b86a", "#d7b98e"][R() * 4 | 0])); });
+  placeOnGround(bn, (x, z, y, i) => { const s = 0.8 + R() * 2.5; tmpM.compose(tmpP.set(x, y - 0.2, z), tmpQ.identity(), tmpS.set(s, s, s)); bim.setMatrixAt(i, tmpM); bim.setColorAt(i, new THREE.Color(["#c9a26b", "#d98c5f", "#a8b86a", "#d7b98e"][R() * 4 | 0])); }, -2);
   scene.add(bim);
 
   // sea fans
@@ -387,7 +387,7 @@ const CORAL = ["#ff6f61", "#e85d9a", "#ffb347", "#b76cf0", "#ff8fab", "#f2545b",
   const sg = new THREE.ExtrudeGeometry(sh, { depth: 0.15, bevelEnabled: true, bevelSize: 0.1, bevelThickness: 0.1, bevelSegments: 2 }); sg.rotateX(-Math.PI / 2);
   const sm = patch(new THREE.MeshStandardMaterial({ roughness: 0.7 }));
   const sn = 260, sim = new THREE.InstancedMesh(sg, sm, sn);
-  placeOnGround(sn, (x, z, y, i) => { const s = 0.3 + R() * 0.5; tmpM.compose(tmpP.set(x, y + 0.05, z), tmpQ.setFromEuler(tmpE.set(0, R() * 6.28, 0)), tmpS.set(s, s, s)); sim.setMatrixAt(i, tmpM); sim.setColorAt(i, new THREE.Color(["#ff7b54", "#f9c74f", "#e56b6f", "#c77dff"][R() * 4 | 0])); });
+  placeOnGround(sn, (x, z, y, i) => { const s = 0.3 + R() * 0.5; tmpM.compose(tmpP.set(x, y + 0.05, z), tmpQ.setFromEuler(tmpE.set(0, R() * 6.28, 0)), tmpS.set(s, s, s)); sim.setMatrixAt(i, tmpM); sim.setColorAt(i, new THREE.Color(["#ff7b54", "#f9c74f", "#e56b6f", "#c77dff"][R() * 4 | 0])); }, 3);
   scene.add(sim);
 }
 const vents = placeOnGround(30, (x, z, y) => ({ x, y, z, t: R() }));
@@ -405,6 +405,16 @@ const SPECIES = {
   mackerel:   { label: "Mackerel", min: 1.1, max: 4.5, aspect: .21, thick: .62, tail: "fork", dorsal: "soft", fin: "#9fb9b8", finOp: .6, eye: .045, shiny: true, finlets: true, paint: "mackerel" },
   grouper:    { label: "Grouper", min: 3, max: 14, aspect: .33, thick: .6, tail: "round", dorsal: "spiny", fin: "#6d5a3a", finOp: .9, eye: .035, paint: "grouper" },
   tuna:       { label: "Bluefin Tuna", min: 3.5, max: 15, aspect: .28, thick: .78, tail: "crescent", dorsal: "tuna", fin: "#22355e", finOp: .95, eye: .035, shiny: true, finlets: true, paint: "tuna" },
+  gramma:     { label: "Royal Gramma", min: 0.2, max: 1.1, aspect: .34, thick: .4, tail: "fork", dorsal: "soft", fin: "#f0c419", finOp: .9, eye: .065, paint: "gramma" },
+  puffer:     { label: "Pufferfish", min: 0.25, max: 1.6, aspect: .5, thick: .9, nose: 0.4, tail: "round", dorsal: "tiny", fin: "#cdbd8c", finOp: .8, eye: .075, paint: "puffer" },
+  idol:       { label: "Moorish Idol", min: 0.4, max: 2.5, aspect: .85, thick: .2, nose: 0.95, tail: "fork", dorsal: "idol", fin: "#f4f1e4", finOp: .95, tailCol: "#1a1a1a", eye: .045, paint: "idol" },
+  angelfish:  { label: "Queen Angelfish", min: 0.5, max: 3, aspect: .82, thick: .22, nose: 0.9, tail: "round", dorsal: "tall", fin: "#2a86c8", finOp: .95, tailCol: "#f2d22e", eye: .045, paint: "angel" },
+  lionfish:   { label: "Lionfish", min: 0.4, max: 2.6, aspect: .36, thick: .45, tail: "round", dorsal: "lion", bigPec: true, fin: "#efc2b8", finOp: .75, eye: .05, paint: "lion" },
+  parrotfish: { label: "Parrotfish", min: 1, max: 4.5, aspect: .38, thick: .5, nose: 0.55, tail: "crescent", dorsal: "soft", fin: "#2bb39b", finOp: .9, eye: .04, paint: "parrot" },
+  barracuda:  { label: "Barracuda", min: 2.5, max: 12, aspect: .14, thick: .8, tail: "fork", dorsal: "tuna", fin: "#7d8a90", finOp: .85, eye: .035, shiny: true, paint: "barracuda" },
+  mahi:       { label: "Mahi-mahi", min: 3, max: 12, aspect: .3, thick: .45, nose: 0.35, tail: "fork", dorsal: "long", fin: "#2a8f8a", finOp: .9, eye: .035, shiny: true, paint: "mahi" },
+  swordfish:  { label: "Swordfish", min: 6, max: 22, aspect: .2, thick: .7, tail: "crescent", dorsal: "shark", fin: "#2a3048", finOp: 1, eye: .03, shiny: true, bill: true, paint: "sword" },
+  whaleshark: { label: "Whale Shark", min: 15, max: 90, aspect: .22, thick: 1, tail: "shark", dorsal: "shark", fin: "#3d4a5a", finOp: 1, eye: .012, shark: true, paint: "whaleshark" },
   shark:      { label: "Great White", min: 6.5, max: 70, aspect: .21, thick: .9, tail: "shark", dorsal: "shark", fin: "#5f6c78", finOp: 1, eye: .018, shark: true, paint: "shark" },
 };
 const SP_LIST = Object.values(SPECIES);
@@ -458,6 +468,16 @@ function paintFish(sp) {
     }
     if (P === "grouper") { grad([[0, "#4f3f24"], [0.5, "#7d6740"], [1, "#b39b70"]]); spots(140, "rgba(40,28,12,.55)", 5, 12, 0.05, 0.78, 9); spots(60, "rgba(230,210,170,.35)", 4, 8, 0.05, 0.78, 11); }
     if (P === "tuna") { grad([[0, "#0f1f42"], [0.35, "#28406e"], [0.47, "#8aa0b8"], [0.55, "#d8dee6"], [1, "#eef1f4"]]); g.fillStyle = "rgba(180,200,230,.25)"; for (let i = 0; i < 14; i++) { g.fillRect(X(0.3 + i * 0.03), Y(0.15), 3, 40); } }
+    if (P === "gramma") { const gr = g.createLinearGradient(X(0.3), 0, X(0.5), 0); gr.addColorStop(0, "#8a2bc9"); gr.addColorStop(1, "#ffcf1f"); g.fillStyle = gr; g.fillRect(0, 0, TW, TH); g.fillStyle = "rgba(255,255,255,.12)"; g.fillRect(0, Y(-0.2), TW, TH); }
+    if (P === "puffer") { grad([[0, "#7a6a3e"], [0.45, "#b9a874"], [0.6, "#eee7d0"], [1, "#f7f3e6"]]); spots(110, "rgba(45,35,15,.75)", 4, 9, 0.04, 0.78, 13); g.fillStyle = "rgba(45,35,15,.75)"; g.beginPath(); g.ellipse(X(0.3), Y(-0.1), 16, 22, 0, 0, 7); g.fill(); }
+    if (P === "idol") { grad([[0, "#f6e9a0"], [0.5, "#fbf6dc"], [1, "#fffdf4"]]); g.fillStyle = "rgba(245,200,40,.85)"; g.fillRect(X(0.5), 0, TW, TH); band(0.12, 0.3, "#141414"); band(0.56, 0.68, "#141414"); g.fillStyle = "#f08a24"; g.beginPath(); g.ellipse(X(0.02), Y(0.0), 18, 26, 0, 0, 7); g.fill(); }
+    if (P === "angel") { grad([[0, "#2c86c9"], [0.18, "#7fc24a"], [0.5, "#c9d443"], [0.85, "#e9cf35"], [1, "#2f78c9"]]); g.fillStyle = "#16357d"; g.beginPath(); g.arc(X(0.16), Y(0.85), 26, 0, 7); g.fill(); g.strokeStyle = "#5ad2ff"; g.lineWidth = 5; g.stroke(); g.strokeStyle = "rgba(40,110,200,.35)"; g.lineWidth = 2; for (let y = 10; y < TH; y += 10) { g.beginPath(); g.moveTo(X(0.2), y); g.lineTo(TW, y + 6); g.stroke(); } }
+    if (P === "lion") { grad([[0, "#f2d8cc"], [0.5, "#fbe9e0"], [1, "#fff6f0"]]); for (let i = 0; i < 13; i++) { const u = 0.03 + i * 0.058; band(u, u + 0.028, i % 3 === 0 ? "#6e1414" : "#a5281e"); } }
+    if (P === "parrot") { grad([[0, "#0f8d78"], [0.45, "#2fc0a0"], [1, "#8fe8cf"]]); g.strokeStyle = "rgba(255,140,190,.75)"; g.lineWidth = 4; for (let i = 0; i < 9; i++) { g.beginPath(); g.moveTo(X(0.25 + i * 0.06), Y(0.9)); g.lineTo(X(0.22 + i * 0.06), Y(-0.9)); g.stroke(); } g.fillStyle = "#f2f0e8"; g.beginPath(); g.ellipse(X(0.0), Y(-0.05), 22, 34, 0, 0, 7); g.fill(); g.fillStyle = "rgba(255,150,200,.8)"; g.fillRect(X(0.04), Y(0.5), 30, 6); }
+    if (P === "barracuda") { grad([[0, "#3b4a55"], [0.4, "#8c9aa4"], [0.55, "#dfe6ea"], [1, "#f4f7f8"]]); g.fillStyle = "rgba(30,40,50,.55)"; for (let i = 0; i < 20; i++) { const u = 0.15 + i * 0.03; g.save(); g.translate(X(u), Y(0.55)); g.rotate(-0.4); g.fillRect(-4, -30, 8, 60); g.restore(); } spots(14, "rgba(15,20,25,.8)", 5, 8, 0.55, 0.78, 21); }
+    if (P === "mahi") { grad([[0, "#1d6e8c"], [0.3, "#3fae6a"], [0.55, "#e8d43a"], [1, "#f6ea9a"]]); spots(160, "rgba(40,90,200,.55)", 3, 6, 0.08, 0.78, 17); }
+    if (P === "sword") { grad([[0, "#262b40"], [0.42, "#55617c"], [0.58, "#b9c1cd"], [1, "#e0e4ea"]]); }
+    if (P === "whaleshark") { grad([[0, "#33465a"], [0.45, "#4f657a"], [0.55, "#dfe6ea"], [1, "#f2f5f6"]]); g.fillStyle = "rgba(240,248,255,.85)"; const r = mulberry(31); for (let i = 0; i < 26; i++) for (let j = 0; j < 7; j++) { const u = 0.05 + i * 0.028, f = 0.95 - j * 0.15; if (f < 0.05) continue; g.beginPath(); g.arc(X(u + (j % 2) * 0.012), Y(f * hf(u)), 4 + r() * 2.5, 0, 7); g.fill(); } g.strokeStyle = "rgba(240,248,255,.45)"; g.lineWidth = 2; for (let i = 0; i < 26; i++) { g.beginPath(); g.moveTo(X(0.05 + i * 0.028 + 0.014), Y(1)); g.lineTo(X(0.05 + i * 0.028 + 0.014), Y(0.1)); g.stroke(); } }
     if (P === "shark") { grad([[0, "#4a5560"], [0.42, "#7d8b97"], [0.5, "#dfe5e9"], [1, "#f4f6f7"]]); spots(30, "rgba(40,50,60,.12)", 6, 16, 0.1, 0.75, 4); }
     // scales
     if (!sp.shark) {
@@ -524,7 +544,7 @@ function buildFishGeos(sp) {
   else if (sp.tail === "round") { tail = []; for (let k = 0; k <= 12; k++) { const t = Math.PI / 2 - k / 12 * Math.PI; tail.push([xb - 0.02 - 0.17 * Math.cos(t), Math.max(hp, T * 0.8 * Math.sin(t) * 1.0) * Math.sign(Math.sin(t) || 0) || 0]); } tail[0] = [xb, hp]; tail[12] = [xb, -hp]; }
   else if (sp.tail === "crescent") tail = [[xb, hp], [-0.4, T * 0.9], [-0.53, T * 1.7], [-0.44, T * 0.6], [-0.38, 0], [-0.44, -T * 0.6], [-0.53, -T * 1.7], [-0.4, -T * 0.9], [xb, -hp]];
   else tail = [[xb, hp], [-0.42, T * 1.0], [-0.56, T * 2.1], [-0.47, T * 0.6], [-0.4, 0], [-0.46, -T * 0.4], [-0.5, -T * 0.95], [-0.38, -T * 0.4], [xb, -hp]];
-  fan([xb + 0.03, 0], tail);
+  fan([xb + 0.03, 0], tail); const tailVerts = fp.length / 3;
   // dorsal + anal
   const dorsal = (a, b, hgt, spiky) => { const pts = []; for (let k = 0; k <= 14; k++) { const t = k / 14, u = lerp(a, b, t); const bump = Math.sin(Math.PI * Math.pow(t, 0.6)); pts.push([0.5 - u, top(u) + hgt * bump * (spiky && k % 2 ? 1.25 : 1)]); } fan([0.5 - (a + b) / 2, top((a + b) / 2) * 0.6], pts); };
   const anal = (a, b, hgt) => { const pts = []; for (let k = 0; k <= 12; k++) { const t = k / 12, u = lerp(a, b, t); pts.push([0.5 - u, bot(u) - hgt * Math.sin(Math.PI * Math.pow(t, 0.7))]); } fan([0.5 - (a + b) / 2, bot((a + b) / 2) * 0.6], pts); };
@@ -532,6 +552,13 @@ function buildFishGeos(sp) {
     fan([0.5 - 0.4, top(0.4) * 0.5], [[0.5 - 0.3, top(0.3)], [0.5 - 0.39, top(0.36) + H * 0.95], [0.5 - 0.43, top(0.4) + H * 0.85], [0.5 - 0.46, top(0.46)]]);
     fan([0.5 - 0.72, top(0.72) * 0.5], [[0.5 - 0.69, top(0.69)], [0.5 - 0.73, top(0.72) + H * 0.25], [0.5 - 0.75, top(0.75)]]);
     fan([0.5 - 0.72, bot(0.72) * 0.5], [[0.5 - 0.69, bot(0.69)], [0.5 - 0.73, bot(0.72) - H * 0.2], [0.5 - 0.75, bot(0.75)]]);
+  } else if (sp.dorsal === "lion") {
+    dorsal(0.12, 0.7, H * 1.1, true); anal(0.55, 0.72, H * 0.35);
+  } else if (sp.dorsal === "idol") {
+    fan([0.5 - 0.32, top(0.32) * 0.5], [[0.5 - 0.12, top(0.12)], [0.5 - 0.2, top(0.2) + H * 0.6], [0.5 - 0.42, top(0.3) + H * 1.7], [0.5 - 0.36, top(0.36) + H * 0.6], [0.5 - 0.5, top(0.5) + H * 0.25], [0.5 - 0.72, top(0.72)]]);
+    anal(0.38, 0.72, H * 0.4);
+  } else if (sp.dorsal === "long") { dorsal(0.06, 0.76, H * 0.22, false); anal(0.5, 0.76, H * 0.2);
+  } else if (sp.dorsal === "tiny") { dorsal(0.6, 0.72, H * 0.18, false); anal(0.6, 0.72, H * 0.16);
   } else if (sp.dorsal === "tuna") {
     dorsal(0.28, 0.42, H * 0.35, false); dorsal(0.52, 0.6, H * 0.35, false); anal(0.55, 0.63, H * 0.35);
   } else if (sp.dorsal === "tall") { dorsal(0.14, 0.74, H * 0.32, false); anal(0.4, 0.74, H * 0.3); }
@@ -541,16 +568,17 @@ function buildFishGeos(sp) {
   if (sp.finlets) for (let k = 0; k < 6; k++) { const u = 0.66 + k * 0.022; fan([0.5 - u, 0], [[0.5 - u, top(u)], [0.5 - u - 0.02, top(u) + 0.025], [0.5 - u - 0.02, top(u)]]); fan([0.5 - u, 0], [[0.5 - u, bot(u)], [0.5 - u - 0.02, bot(u) - 0.025], [0.5 - u - 0.02, bot(u)]]); }
   // pectoral and pelvic fins, sticking out to the sides
   for (const side of [1, -1]) {
-    const u = sp.shark ? 0.27 : 0.24, h = halfH(sp, u), w = h * sp.thick, L = sp.shark ? 0.22 : 0.12, out = sp.shark ? 0.1 : 0.05;
+    const u = sp.shark ? 0.27 : 0.24, h = halfH(sp, u), w = h * sp.thick, L = sp.shark ? 0.22 : sp.bigPec ? 0.34 : 0.12, out = sp.shark ? 0.1 : sp.bigPec ? 0.14 : 0.05;
     fan([0.5 - u, -h * 0.35, side * w * 0.9], [[0.5 - u + 0.01, -h * 0.25, side * w * 0.9], [0.5 - u - L * 0.6, -h * 0.25 - (sp.shark ? H * 0.5 : 0.01), side * (w + out)], [0.5 - u - L, -h * 0.55 - (sp.shark ? H * 0.9 : 0.03), side * (w + out * 0.7)], [0.5 - u - 0.02, -h * 0.5, side * w * 0.9]]);
     if (!sp.shark) { const u2 = 0.36, h2 = halfH(sp, u2); fan([0.5 - u2, -h2 * 0.9, side * 0.005], [[0.5 - u2 + 0.01, -h2 * 0.92, side * 0.005], [0.5 - u2 - 0.08, -h2 - H * 0.18, side * 0.03], [0.5 - u2 - 0.04, -h2 * 0.92, side * 0.005]]); }
   }
+  if (sp.bill) { const h0 = halfH(sp, 0.04); fan([0.5, 0], [[0.47, h0 * 0.6], [0.95, 0.004], [0.47, -h0 * 0.5]]); fan([0.5, 0], [[0.47, 0, h0 * 0.5], [0.95, 0, 0.003], [0.47, 0, -h0 * 0.5]]); }
   const fins = new THREE.BufferGeometry();
   fins.setAttribute("position", new THREE.Float32BufferAttribute(fp, 3));
   fins.setAttribute("uv", new THREE.Float32BufferAttribute(fu, 2));
   fins.setAttribute("aU", new THREE.Float32BufferAttribute(fa, 1));
   fins.computeVertexNormals();
-  return { body, fins };
+  return { body, fins, tailVerts };
 }
 const fishAssets = {};
 function assets(key) {
@@ -568,7 +596,7 @@ function makeFishMesh(key) {
   if (sp.tailCol) { // a yellow tail fin (blue tang)
     finMesh.material = finMat;
     const tailMat = patch(new THREE.MeshStandardMaterial({ map: finTex, color: sp.tailCol, side: THREE.DoubleSide, roughness: 0.6 }), { fish: f, causStr: "0.4" });
-    a.fins.clearGroups(); const tailVerts = 3 * 8; a.fins.addGroup(0, tailVerts, 1); a.fins.addGroup(tailVerts, Infinity, 0);
+    a.fins.clearGroups(); a.fins.addGroup(0, a.tailVerts, 1); a.fins.addGroup(a.tailVerts, Infinity, 0);
     finMesh.material = [finMat, tailMat];
   }
   g.add(bodyMesh, finMesh);
@@ -577,44 +605,53 @@ function makeFishMesh(key) {
 }
 
 // ---------------- game objects ----------------
+// You swim side to side and up and down (like the flat version), but everything is drawn in 3D.
 const fishes = [], worms = [];
 let player = null, state = "loading", score = 0, best = 0, invuln = 0, deadT = 0, time = 0;
 try { best = +localStorage.getItem("deepblue3d-best") || 0; } catch (e) {}
-const CHOICES = ["garibaldi", "clownfish", "bluetang", "yellowtang", "butterfly", "sardine", "snapper", "mackerel", "grouper", "tuna", "shark"];
+const CHOICES = Object.keys(SPECIES);
 let choice = 0;
 try { choice = clamp(+localStorage.getItem("deepblue3d-fish") || 0, 0, CHOICES.length - 1); } catch (e) {}
 
 function pickSpeciesFor(len) { const ok = Object.keys(SPECIES).filter(k => len >= SPECIES[k].min && len <= SPECIES[k].max); return ok.length ? ok[Math.random() * ok.length | 0] : "shark"; }
+function levelOut(a, max) { const right = Math.cos(a) >= 0, base = right ? 0 : Math.PI; return base + clamp(angDiff(base, a), -max, max); }
 
-function newFish(key, len, x, y, z) {
+function newFish(key, len, x, y) {
   const m = makeFishMesh(key);
-  const f = { ...m, key, len, pos: new THREE.Vector3(x, y, z), yaw: rand(0, 6.28), pitch: 0, roll: 0, speed: 0, wantYaw: 0, wantPitch: 0, mode: "wander", modeT: 0, rest: 0, shy: Math.random() < 0.55, turn: rand(1.0, 1.8), alive: true };
-  f.wantYaw = f.yaw; m.group.scale.setScalar(len); scene.add(m.group); return f;
+  const h = Math.random() < 0.5 ? 0 : Math.PI;
+  const f = { ...m, key, len, pos: new THREE.Vector3(x, y, 0), h, want: h, yaw: Math.cos(h) > 0 ? 0 : -Math.PI, pitch: 0, roll: 0, speed: 0, vx: 0, vy: 0,
+    mode: "wander", modeT: 0, rest: 0, shy: Math.random() < 0.55, turn: rand(1.2, 2.2), alive: true };
+  m.group.scale.setScalar(len); scene.add(m.group); return f;
 }
 function removeFish(f) { scene.remove(f.group); f.bodyMat.dispose(); f.finMat.dispose(); }
 
-function visRange() { return 40 + 16 * player.len; }
+function camDist() { return (3.2 + player.len * 5.5) * (camera.aspect < 1 ? 1.35 : 1); }
+function fishCount() { return Math.round(18 + 20 * Math.min(1, camera.aspect / 1.4)); }
+function viewHalfW() { return camDist() * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect; }
+function viewHalfH() { return camDist() * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)); }
+function visRange() { return camDist() * 2.4 + 20; }
+const floorAt = (x) => groundY(x, 0);
 
 function spawnSpot(near) {
-  const V = visRange();
-  for (let t = 0; t < 20; t++) {
-    const a = rand(0, Math.PI * 2), d = near ? rand(V * 0.25, V * 0.9) : rand(V * 0.75, V * 1.1);
-    const x = clamp(player.pos.x + Math.cos(a) * d, -HALF, HALF), z = clamp(player.pos.z + Math.sin(a) * d, -HALF, HALF);
-    const gy = groundY(x, z), y = clamp(player.pos.y + rand(-0.4, 0.4) * V * 0.5, gy + 2, SURF - 3);
-    if (Math.hypot(x - player.pos.x, z - player.pos.z) > V * (near ? 0.25 : 0.7)) return [x, y, z];
+  const hw = viewHalfW(), hh = viewHalfH();
+  for (let t = 0; t < 30; t++) {
+    const side = Math.random() < 0.5 ? -1 : 1;
+    const x = clamp(player.pos.x + side * (near ? rand(0.25, 1.8) : rand(1.15, 1.8)) * hw, -HALF + 5, HALF - 5);
+    const y = clamp(player.pos.y + rand(-1.3, 1.3) * hh, floorAt(x) + 1.2, SURF - 1.5);
+    if (Math.abs(x - player.pos.x) > hw * (near ? 0.3 : 1.05)) return [x, y];
   }
-  return [clamp(player.pos.x + V, -HALF, HALF), player.pos.y, player.pos.z];
+  return [clamp(player.pos.x + hw * 1.4, -HALF, HALF), player.pos.y];
 }
 function spawnFish(near) {
   const p = player.len, r = Math.random(); let len;
-  if (r < 0.6) len = p * rand(0.3, 0.88);
-  else if (r < 0.73) len = p * rand(0.88, 1.25);
+  if (r < 0.58) len = p * rand(0.3, 0.88);
+  else if (r < 0.72) len = p * rand(0.88, 1.25);
   else if (r < 0.95) len = p * rand(1.3, 2.6);
   else len = score < 60 ? p * rand(1.5, 2.6) : Math.max(p * rand(2.6, 5), 9);
   len = clamp(len, 0.25, 70);
-  const [x, y, z] = spawnSpot(near && len < p);
-  const f = newFish(pickSpeciesFor(len), len, x, y, z);
-  f.yaw = f.wantYaw = Math.atan2(-(player.pos.z - z), player.pos.x - x) + rand(-1, 1);
+  const [x, y] = spawnSpot(near && len < p);
+  const f = newFish(pickSpeciesFor(len), len, x, y);
+  f.h = f.want = x < player.pos.x ? 0 : Math.PI; f.yaw = f.h === 0 ? 0 : -Math.PI;   // usually swim into view
   fishes.push(f);
 }
 
@@ -622,10 +659,10 @@ const wormTex = canvasTex(64, 64, (g, S) => { g.fillStyle = "#e07a86"; g.fillRec
 const wormGeo = new THREE.CylinderGeometry(0.045, 0.045, 1, 10, 30, false); wormGeo.rotateZ(Math.PI / 2);
 const wormMat = patch(new THREE.MeshStandardMaterial({ map: wormTex, roughness: 0.35, emissive: 0x501520 }), { worm: true });
 function spawnWorm(near) {
-  const [x, y0, z] = spawnSpot(near), floor = Math.random() < 0.4;
+  const [x, y0] = spawnSpot(near), floor = Math.random() < 0.4;
   const len = Math.max(0.5, player.len * rand(0.4, 0.6));
-  const m = new THREE.Mesh(wormGeo, wormMat); m.scale.setScalar(len); m.rotation.y = rand(0, 6.28);
-  const w = { mesh: m, len, pos: new THREE.Vector3(x, floor ? groundY(x, z) + len * 0.06 : y0, z), floor, drift: new THREE.Vector3(rand(-0.3, 0.3), 0, rand(-0.3, 0.3)) };
+  const m = new THREE.Mesh(wormGeo, wormMat); m.scale.setScalar(len); m.rotation.y = rand(-0.5, 0.5);
+  const w = { mesh: m, len, pos: new THREE.Vector3(x, floor ? floorAt(x) + len * 0.06 : y0, 0), floor, drift: rand(-0.3, 0.3) };
   m.position.copy(w.pos); scene.add(m); worms.push(w);
 }
 
@@ -646,10 +683,11 @@ const BITS = 300, bitGeo = new THREE.BufferGeometry(), bitPos = new Float32Array
 bitGeo.setAttribute("position", new THREE.BufferAttribute(bitPos, 3));
 const bitMat = new THREE.PointsMaterial({ map: dotTex, size: 0.3, transparent: true, depthWrite: false, color: 0xffffff, blending: THREE.AdditiveBlending });
 const bitPts = new THREE.Points(bitGeo, bitMat); bitPts.frustumCulled = false; scene.add(bitPts);
-function burst(p, s, n = 18) { for (let i = 0; i < n && bits.length < BITS; i++) bits.push({ p: p.clone(), v: new THREE.Vector3(rand(-1, 1), rand(-1, 1), rand(-1, 1)).multiplyScalar(s * 2.5), life: rand(0.4, 0.9) }); }
+function burst(p, s, n = 18) { for (let i = 0; i < n && bits.length < BITS; i++) bits.push({ p: p.clone(), v: new THREE.Vector3(rand(-1, 1), rand(-1, 1), rand(-0.3, 0.3)).multiplyScalar(s * 2.5), life: rand(0.4, 0.9) }); }
 
 // ---------------- input ----------------
-const keys = {}; let pointer = null, touch = null, boost = false;
+// Mouse: the fish swims toward the pointer. Finger: it swims toward where you touch. Keys: arrows / WASD.
+const keys = {}; let pointer = null;
 addEventListener("keydown", e => {
   const k = e.key.toLowerCase(); keys[k] = true;
   if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(k)) e.preventDefault();
@@ -658,17 +696,18 @@ addEventListener("keydown", e => {
   if (k === "p" || k === "escape") togglePause();
 });
 addEventListener("keyup", e => { keys[e.key.toLowerCase()] = false; });
-canvas.addEventListener("pointermove", e => {
-  if (e.pointerType === "mouse") pointer = { x: e.clientX, y: e.clientY };
-  else if (touch && e.pointerId === touch.id) { touch.x = e.clientX; touch.y = e.clientY; }
-});
-canvas.addEventListener("pointerdown", e => {
-  if (e.pointerType === "mouse") { pointer = { x: e.clientX, y: e.clientY }; boost = true; }
-  else if (!touch) touch = { id: e.pointerId, sx: e.clientX, sy: e.clientY, x: e.clientX, y: e.clientY, t: performance.now() };
-});
-const up = e => { if (e.pointerType === "mouse") boost = false; else if (touch && e.pointerId === touch.id) touch = null; };
-canvas.addEventListener("pointerup", up); canvas.addEventListener("pointercancel", up);
-document.addEventListener("mouseleave", () => { pointer = null; boost = false; });
+canvas.addEventListener("pointermove", e => { if (e.pointerType === "mouse" || pointer) pointer = { x: e.clientX, y: e.clientY }; });
+canvas.addEventListener("pointerdown", e => { pointer = { x: e.clientX, y: e.clientY }; });
+const lift = e => { if (e.pointerType !== "mouse") pointer = null; };
+canvas.addEventListener("pointerup", lift); canvas.addEventListener("pointercancel", lift);
+document.addEventListener("mouseleave", () => { pointer = null; });
+
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+function screenToPlane(sx, sy, out) {
+  ndc.set(sx / innerWidth * 2 - 1, -(sy / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera);
+  const o = ray.ray.origin, d = ray.ray.direction, t = -o.z / (d.z || -1e-6);
+  return out.set(o.x + d.x * t, o.y + d.y * t, 0);
+}
 
 // ---------------- sound ----------------
 let actx = null, muted = false;
@@ -697,7 +736,7 @@ let paused = false;
 function setPaused(v) {
   if (v && state !== "play") return;
   paused = v; $("paused").hidden = !v; $("pause").textContent = v ? "▶" : "⏸"; $("pause").setAttribute("aria-label", v ? "Resume" : "Pause");
-  for (const k in keys) keys[k] = false; touch = null; boost = false;
+  for (const k in keys) keys[k] = false; pointer = null;
 }
 function togglePause() { setPaused(!paused); }
 $("pause").onclick = togglePause; $("resume").onclick = () => setPaused(false);
@@ -722,19 +761,19 @@ function resetWorld() {
   for (const f of fishes) removeFish(f); fishes.length = 0;
   for (const w of worms) scene.remove(w.mesh); worms.length = 0;
   if (player) removeFish(player);
-  player = newFish(CHOICES[choice], 1, 0, 30, 0);
-  player.yaw = 0; player.isPlayer = true; player.bodyMat.emissive = new THREE.Color(0x222222);
+  player = newFish(CHOICES[choice], 1, 0, floorAt(0) + 9);
+  player.h = 0; player.yaw = 0; player.isPlayer = true; player.bodyMat.emissive = new THREE.Color(0x1c1c1c);
   score = 0; invuln = 2.5; deadT = 0;
-  for (let i = 0; i < 40; i++) spawnFish(true);
-  for (let i = 0; i < 16; i++) spawnWorm(true);
-  camera.position.set(-6, 32, 0);
+  for (let i = 0; i < fishCount(); i++) spawnFish(true);
+  for (let i = 0; i < 14; i++) spawnWorm(true);
+  camera.position.set(player.pos.x, player.pos.y + 1, camDist());
   updateHud();
 }
 function startGame() {
   resetWorld(); state = "play"; setPaused(false); $("pause").hidden = false;
   $("start").hidden = true; $("over").hidden = true;
   const hint = $("hint"); hint.hidden = false; hint.style.opacity = 1; setTimeout(() => hint.style.opacity = 0, 6000);
-  if (matchMedia("(pointer: coarse)").matches) hint.textContent = "Drag your finger to steer. Tap fast to zoom ahead!";
+  if (matchMedia("(pointer: coarse)").matches) hint.textContent = "Touch where you want your fish to swim.";
   try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch (e) {}
 }
 $("play").onclick = startGame; $("again").onclick = startGame;
@@ -754,177 +793,181 @@ function die(by) {
 }
 
 // ---------------- update ----------------
-const dirOf = (yaw, pitch, out = new THREE.Vector3()) => out.set(Math.cos(pitch) * Math.cos(yaw), Math.sin(pitch), -Math.cos(pitch) * Math.sin(yaw));
-const tmpV = new THREE.Vector3(), tmpV2 = new THREE.Vector3();
+const tmpV = new THREE.Vector3(), tmpV2 = new THREE.Vector3(), aim = new THREE.Vector3();
 function segDist(p, a, b) { tmpV.subVectors(b, a); const t = clamp(tmpV2.subVectors(p, a).dot(tmpV) / (tmpV.lengthSq() || 1), 0, 1); return tmpV2.copy(a).addScaledVector(tmpV, t).distanceTo(p); }
-function spine(f) { const d = dirOf(f.yaw, f.pitch); return [f.pos.clone().addScaledVector(d, f.len * 0.45), f.pos.clone().addScaledVector(d, -f.len * 0.35)]; }
+function spine(f) { const c = Math.cos(f.h), s = Math.sin(f.h); return [new THREE.Vector3(f.pos.x + c * f.len * 0.45, f.pos.y + s * f.len * 0.45, 0), new THREE.Vector3(f.pos.x - c * f.len * 0.35, f.pos.y - s * f.len * 0.35, 0)]; }
+
+// Turn the fish to face left or right (it turns toward you, so you see it in 3D) and tilt it up or down.
+function orient(f, dt) {
+  const right = Math.cos(f.h) >= 0;
+  f.yaw = lerp(f.yaw, right ? 0 : -Math.PI, Math.min(1, dt * 6));
+  const tilt = clamp(right ? angDiff(0, f.h) : angDiff(f.h, Math.PI), -1.1, 1.1);
+  f.pitch = lerp(f.pitch, tilt, Math.min(1, dt * 6));
+}
 
 function steerFish(f, dt) {
-  const toP = tmpV.subVectors(player.pos, f.pos), d = toP.length();
-  const pMax = 5 + player.len * 5;
-  const cruise = 0.8 + f.len * 0.9, top = 2.5 + f.len * 3.6;
-  const sense = 10 + f.len * 1.2 + player.len * 5;
-  let wantSpeed = cruise;
+  const dx = player.pos.x - f.pos.x, dy = player.pos.y - f.pos.y, d = Math.hypot(dx, dy);
+  const pMax = 4 + player.len * 4.5;
+  const cruise = 0.7 + f.len * 0.55, top = 2.5 + f.len * 3.2;
+  const sense = 5 + f.len * 1.1 + player.len * 4;
+  let want = f.h, wantSpeed = cruise;
   f.modeT -= dt; f.rest = Math.max(0, f.rest - dt);
   const playing = state === "play";
-  if (playing && d < sense && f.len > player.len * 1.02 && f.rest <= 0) {
+  if (playing && d < sense && f.len > player.len * 1.02 && f.rest <= 0 && f.mode !== "flee") {
     if (f.mode !== "chase") { f.mode = "chase"; f.modeT = rand(3, 5); }
-    f.wantYaw = Math.atan2(-toP.z, toP.x); f.wantPitch = Math.asin(clamp(toP.y / (d || 1), -1, 1)); wantSpeed = Math.min(top, pMax * 0.62);
+    want = Math.atan2(dy, dx); wantSpeed = Math.min(top, pMax * 0.62);
     if (f.modeT <= 0) { f.mode = "wander"; f.rest = rand(3, 6); }
   } else if (playing && f.shy && d < sense * 0.55 && f.len < player.len) {
-    f.mode = "flee"; f.wantYaw = Math.atan2(toP.z, -toP.x); f.wantPitch = -Math.asin(clamp(toP.y / (d || 1), -1, 1)) * 0.6; wantSpeed = Math.min(top, pMax * 0.52);
+    f.mode = "flee"; want = Math.atan2(-dy, -dx); wantSpeed = Math.min(top, pMax * 0.52);
   } else {
     if (f.mode !== "wander") { f.mode = "wander"; f.modeT = 0; }
-    if (f.modeT <= 0) { f.modeT = rand(2, 6); f.wantYaw = f.yaw + rand(-1.2, 1.2); f.wantPitch = rand(-0.25, 0.25); }
+    if (f.modeT <= 0) { f.modeT = rand(2, 6); f.want = (Math.random() < 0.5 ? 0 : Math.PI) + rand(-0.35, 0.35); }
+    want = f.want;
   }
-  // stay in the water
-  const gy = groundY(f.pos.x, f.pos.z);
-  if (f.pos.y < gy + 2 + f.len * 0.4) f.wantPitch = 0.4;
-  if (f.pos.y > SURF - 3 - f.len * 0.2) f.wantPitch = -0.4;
-  if (Math.abs(f.pos.x) > HALF - 10 || Math.abs(f.pos.z) > HALF - 10) f.wantYaw = Math.atan2(f.pos.z, -f.pos.x);
-  f.wantPitch = clamp(f.wantPitch, -0.7, 0.7);
-  const dy = clamp(angDiff(f.yaw, f.wantYaw), -f.turn * dt, f.turn * dt);
-  f.yaw += dy; f.pitch += clamp(f.wantPitch - f.pitch, -dt, dt);
-  f.roll = lerp(f.roll, -dy / dt * 0.15, Math.min(1, dt * 3));
+  const gy = floorAt(f.pos.x), right = Math.cos(want) >= 0;
+  if (f.pos.y < gy + 1.2 + f.len * 0.35) want = right ? 0.4 : Math.PI - 0.4;
+  if (f.pos.y > SURF - 1.5 - f.len * 0.2) want = right ? -0.4 : Math.PI + 0.4;
+  if (f.pos.x < -HALF + 10) want = 0; if (f.pos.x > HALF - 10) want = Math.PI;
+  want = levelOut(want, 0.65);
+  f.h += clamp(angDiff(f.h, want), -f.turn * dt, f.turn * dt);
   f.speed = lerp(f.speed, wantSpeed, Math.min(1, dt * 2));
-  f.pos.addScaledVector(dirOf(f.yaw, f.pitch, tmpV2), f.speed * dt);
-  f.pos.y = clamp(f.pos.y, gy + f.len * 0.25 + 0.3, SURF - 0.5);
-  f.pos.x = clamp(f.pos.x, -HALF, HALF); f.pos.z = clamp(f.pos.z, -HALF, HALF);
+  f.pos.x += Math.cos(f.h) * f.speed * dt; f.pos.y += Math.sin(f.h) * f.speed * dt;
+  f.pos.y = clamp(f.pos.y, floorAt(f.pos.x) + f.len * 0.25 + 0.2, SURF - 0.4);
+  f.pos.x = clamp(f.pos.x, -HALF, HALF);
   return d;
 }
 
 function update(dt) {
   time += dt; uni.uTime.value = time;
   if (!player) return;
-  const pMax = 5 + player.len * 5;
-  if (state === "play" || state === "title") {
-    let turn = 0, pitchT = null, power = 0.55;
-    if (state === "title") { turn = Math.sin(time * 0.3) * 0.25; pitchT = Math.sin(time * 0.4) * 0.15; power = 0.35; }
-    else {
-      if (keys.arrowleft || keys.a) turn += 1; if (keys.arrowright || keys.d) turn -= 1;
-      if (keys.arrowup || keys.w) pitchT = 0.6; if (keys.arrowdown || keys.s) pitchT = -0.6;
-      if (touch) {
-        const nx = clamp((touch.x - touch.sx) / 70, -1, 1), ny = clamp((touch.y - touch.sy) / 70, -1, 1);
-        turn = -nx; pitchT = -ny * 0.75; power = 0.75; boost = Math.hypot(nx, ny) > 0.95;
-      } else if (pointer && !turn && pitchT === null) {
-        const nx = (pointer.x - innerWidth / 2) / (innerWidth / 2), ny = (pointer.y - innerHeight * 0.55) / (innerHeight / 2);
-        turn = -Math.sign(nx) * clamp((Math.abs(nx) - 0.06) * 1.6, 0, 1); pitchT = -clamp(ny * 1.1, -0.8, 0.8);
-      }
-      if (keys[" "] || boost) power = 1.15;
+  const P = player, maxSp = 4 + P.len * 4.5;
+  if (state === "title") {
+    P.h = Math.sin(time * 0.35) * 0.25; P.speed = 1.2;
+    P.pos.x += Math.cos(P.h) * P.speed * dt; P.pos.y += Math.sin(P.h) * P.speed * dt;
+    P.pos.y = clamp(P.pos.y, floorAt(P.pos.x) + 3, SURF - 5); if (P.pos.x > HALF - 20) P.pos.x = -HALF + 20;
+  }
+  if (state === "play") {
+    let dx = 0, dy = 0, power = 0;
+    if (keys.arrowleft || keys.a) dx -= 1; if (keys.arrowright || keys.d) dx += 1;
+    if (keys.arrowup || keys.w) dy += 1; if (keys.arrowdown || keys.s) dy -= 1;
+    if (dx || dy) { const m = Math.hypot(dx, dy); dx /= m; dy /= m; power = 1; }
+    else if (pointer) {
+      screenToPlane(pointer.x, pointer.y, aim);
+      const ex = aim.x - P.pos.x, ey = aim.y - P.pos.y, m = Math.hypot(ex, ey), dead = P.len * 0.35;
+      if (m > dead) { dx = ex / m; dy = ey / m; power = clamp((m - dead) / (P.len * 2.5 + 1), 0, 1); }
     }
-    player.yaw += turn * 1.9 * dt;
-    if (pitchT === null) pitchT = 0;
-    player.pitch += clamp(pitchT - player.pitch, -1.6 * dt, 1.6 * dt);
-    player.roll = lerp(player.roll, turn * 0.35, Math.min(1, dt * 4));
-    player.speed = lerp(player.speed, pMax * power, Math.min(1, dt * 2.5));
-    player.pos.addScaledVector(dirOf(player.yaw, player.pitch, tmpV2), player.speed * dt);
-    const gy = groundY(player.pos.x, player.pos.z);
-    player.pos.y = clamp(player.pos.y, gy + player.len * 0.25 + 0.2, SURF - player.len * 0.2 - 0.3);
-    player.pos.x = clamp(player.pos.x, -HALF, HALF); player.pos.z = clamp(player.pos.z, -HALF, HALF);
+    const k = Math.min(1, dt * 3.5);
+    P.vx += (dx * maxSp * power - P.vx) * k; P.vy += (dy * maxSp * power - P.vy) * k;
+    P.pos.x += P.vx * dt; P.pos.y += P.vy * dt;
+    P.speed = Math.hypot(P.vx, P.vy);
+    if (P.speed > 0.15) P.h += angDiff(P.h, Math.atan2(P.vy, P.vx)) * Math.min(1, dt * 8);
+    const fl = floorAt(P.pos.x) + P.len * 0.25 + 0.2;
+    if (P.pos.y < fl) { P.pos.y = fl; P.vy = Math.max(0, P.vy); }
+    if (P.pos.y > SURF - P.len * 0.2 - 0.3) { P.pos.y = SURF - P.len * 0.2 - 0.3; P.vy = Math.min(0, P.vy); }
+    P.pos.x = clamp(P.pos.x, -HALF + P.len, HALF - P.len);
     invuln = Math.max(0, invuln - dt);
-    if (power > 1 && Math.random() < dt * 8) { const b = player.pos.clone().addScaledVector(dirOf(player.yaw, player.pitch), -player.len * 0.5); addBubble(b.x, b.y, b.z, player.len * 0.6); }
+    if (P.speed > maxSp * 0.7 && Math.random() < dt * 5) addBubble(P.pos.x - Math.cos(P.h) * P.len * 0.4, P.pos.y, 0, P.len * 0.6);
   }
   if (state === "dying") {
-    deadT += dt; player.roll = lerp(player.roll, Math.PI, Math.min(1, dt * 2)); player.pitch = lerp(player.pitch, 0, dt);
-    player.pos.y = Math.max(groundY(player.pos.x, player.pos.z) + player.len * 0.3, player.pos.y - player.len * 0.25 * dt); player.speed = 0;
+    deadT += dt; P.roll = lerp(P.roll, Math.PI, Math.min(1, dt * 2));
+    P.pos.y = Math.max(floorAt(P.pos.x) + P.len * 0.3, P.pos.y - P.len * 0.25 * dt); P.speed = 0;
     if (deadT > 1.5 && $("over").hidden) $("over").hidden = false;
   }
 
   // other fish
-  const V = visRange();
-  const [pa, pb] = spine(player);
+  const V = visRange(), hw = viewHalfW(), hh = viewHalfH();
+  const [pa, pb] = spine(P);
   const pulse = 0.5 + 0.5 * Math.sin(time * 6);
   for (const f of fishes) {
     const d = steerFish(f, dt);
-    if (state === "play" && d < (player.len + f.len) * 0.8) {
-      if (f.len < player.len) {
-        // eat it if it's near your mouth or body
-        if (segDist(f.pos, pa, pb) < player.len * 0.28 + f.len * 0.25) { eat(f); continue; }
+    if (state === "play" && d < (P.len + f.len) * 0.8) {
+      if (f.len < P.len) {
+        if (segDist(f.pos, pa, pb) < P.len * 0.3 + f.len * 0.25) { eat(f); continue; }
       } else if (invuln <= 0) {
-        const [fa, fb] = spine(f), r = f.len * f.sp.aspect * 0.42 + player.len * player.sp.aspect * 0.3;
-        if (segDist(pa, fa, fb) < r || segDist(player.pos, fa, fb) < r) die(f);
+        const [fa, fb] = spine(f), r = f.len * f.sp.aspect * 0.42 + P.len * P.sp.aspect * 0.3;
+        if (segDist(pa, fa, fb) < r || segDist(P.pos, fa, fb) < r) die(f);
       }
     }
-    const danger = state === "play" && f.len >= player.len && d < V * 0.6;
+    const danger = state === "play" && f.len >= P.len && d < hw * 1.2 + f.len;
     f.bodyMat.emissive.setRGB(danger ? 0.55 * pulse : 0, 0, 0);
-    if (d > V * 1.6) f.alive = false;
+    if (Math.abs(f.pos.x - P.pos.x) > hw * 2.8 + f.len || Math.abs(f.pos.y - P.pos.y) > hh * 3 + f.len) f.alive = false;
   }
   for (let i = fishes.length - 1; i >= 0; i--) if (!fishes[i].alive) { removeFish(fishes[i]); fishes.splice(i, 1); }
-  while (fishes.length < 40) spawnFish(false);
+  while (fishes.length < fishCount()) spawnFish(false);
 
   // worms
   for (let i = worms.length - 1; i >= 0; i--) {
     const w = worms[i];
-    if (!w.floor) { w.pos.addScaledVector(w.drift, dt); w.pos.y -= 0.4 * dt; const g = groundY(w.pos.x, w.pos.z) + w.len * 0.06; if (w.pos.y <= g) { w.pos.y = g; w.floor = true; } }
+    if (!w.floor) { w.pos.x += w.drift * dt; w.pos.y -= 0.4 * dt; const g = floorAt(w.pos.x) + w.len * 0.06; if (w.pos.y <= g) { w.pos.y = g; w.floor = true; } }
     w.mesh.position.copy(w.pos);
-    const d = w.pos.distanceTo(player.pos);
-    if (state === "play" && segDist(w.pos, pa, pb) < player.len * 0.3 + w.len * 0.3) {
-      const before = player.len; player.len = Math.sqrt(player.len * player.len + (w.len * 0.5) ** 2); player.group.scale.setScalar(player.len);
+    if (state === "play" && segDist(w.pos, pa, pb) < P.len * 0.3 + w.len * 0.35) {
+      const before = P.len; P.len = Math.sqrt(P.len * P.len + (w.len * 0.5) ** 2); P.group.scale.setScalar(P.len);
       score += Math.max(1, Math.round(w.len * 30 / 4)); sWorm(); burst(w.pos, w.len * 0.5, 10);
-      popup(w.pos, "+" + Math.max(1, Math.round((player.len - before) * 30)), "#ffb3c7"); updateHud();
+      popup(w.pos, "+" + Math.max(1, Math.round((P.len - before) * 30)), "#ffb3c7"); updateHud();
       scene.remove(w.mesh); worms.splice(i, 1); continue;
     }
-    if (d > V * 1.6) { scene.remove(w.mesh); worms.splice(i, 1); }
+    if (Math.abs(w.pos.x - P.pos.x) > hw * 2.8 || Math.abs(w.pos.y - P.pos.y) > hh * 3) { scene.remove(w.mesh); worms.splice(i, 1); }
   }
-  while (worms.length < 16) spawnWorm(false);
+  while (worms.length < 14) spawnWorm(false);
 
-  // fish meshes
-  for (const f of [...fishes, player]) {
-    f.group.position.copy(f.pos); f.group.rotation.set(f.roll, f.yaw, f.pitch);
+  // fish meshes (each one sits a tiny bit apart in depth so they don't flicker when they overlap)
+  for (const f of [...fishes, P]) {
+    if (!(f === P && state === "dying")) orient(f, dt);
+    f.group.position.set(f.pos.x, f.pos.y, f === P ? 0.02 : (f.len < P.len ? -0.01 : 0.01) * f.len);
+    f.group.rotation.set(f.roll, f.yaw, f.pitch);
     f.uni.uPhase.value += dt * (4 + f.speed / Math.max(0.3, f.len) * 1.3);
     f.uni.uAmp.value = lerp(f.uni.uAmp.value, 0.035 + Math.min(1, f.speed / (2 + f.len * 4)) * 0.07, Math.min(1, dt * 2));
   }
-  player.group.visible = !(state === "play" && invuln > 0 && Math.floor(time * 10) % 2);
+  P.group.visible = !(state === "play" && invuln > 0 && Math.floor(time * 10) % 2);
 
-  // camera follows behind you
-  const back = dirOf(player.yaw, player.pitch * 0.5), dist = 1.5 + player.len * 2.6;
-  const want = tmpV.copy(player.pos).addScaledVector(back, -dist); want.y += dist * 0.28;
-  want.y = Math.max(want.y, groundY(want.x, want.z) + 0.8); want.y = Math.min(want.y, SURF - 0.4);
-  camera.position.lerp(want, Math.min(1, dt * 3.5));
-  camera.lookAt(tmpV2.copy(player.pos).addScaledVector(back, player.len * 1.5).add(tmpV.set(0, player.len * 0.25, 0)));
+  // side-on camera that zooms out as you grow
+  const D = camDist();
+  const camX = clamp(P.pos.x, -HALF + hw * 0.5, HALF - hw * 0.5);
+  const camY = clamp(P.pos.y + D * 0.1, floorAt(P.pos.x) + hh * 0.55, SURF + hh * 0.35);
+  camera.position.lerp(tmpV.set(camX, camY, D), Math.min(1, dt * 3.5));
+  camera.lookAt(camera.position.x, camera.position.y - D * 0.1, 0);
 
   // water colour changes with depth; how far you can see grows with you
   const depth = clamp((SURF - camera.position.y) / SURF, 0, 1);
   const midC = new THREE.Color("#2a8fb5").lerp(new THREE.Color("#0b3a5c"), depth);
-  fog.color.copy(midC); fog.density = 1.7 / V;
+  fog.color.copy(midC); fog.density = 0.9 / V;
   skyMat.uniforms.mid.value.copy(midC);
   skyMat.uniforms.top.value.set("#c4f3ff").lerp(new THREE.Color("#57a9c9"), depth * 0.8);
   skyMat.uniforms.bot.value.set("#0a3550").lerp(new THREE.Color("#03182b"), depth);
   sky.position.copy(camera.position);
   surfMat.uniforms.fogCol.value.copy(midC); surfMat.uniforms.uVis.value = V; surfMat.uniforms.camPos.value.copy(camera.position);
   hemi.intensity = lerp(1.8, 1.0, depth);
-  uni.uCausStr.value = 1;
 
   // sun rays wrap around the camera
   for (const r of rays) {
     const u = r.userData, cell = 240;
     const x = u.ox + Math.round((camera.position.x - u.ox) / cell) * cell - cell / 2 + (u.ox % 120);
-    const z = u.oz + Math.round((camera.position.z - u.oz) / cell) * cell - cell / 2 + (u.oz % 120);
+    const z = -10 - (u.oz % 120);
     r.position.set(x, SURF + 2, z);
     r.rotation.set(0, Math.atan2(camera.position.x - x, camera.position.z - z), u.tilt);
     const dd = Math.hypot(camera.position.x - x, camera.position.z - z);
-    r.material.opacity = (0.07 + 0.05 * Math.sin(time * 0.4 + u.ph)) * clamp(1 - dd / 200, 0, 1) * (1 - depth * 0.6);
+    r.material.opacity = (0.07 + 0.05 * Math.sin(time * 0.4 + u.ph)) * clamp(1 - dd / 220, 0, 1) * (1 - depth * 0.6);
   }
 
   // snow
-  const B = 18 + player.len * 10, cp = camera.position;
+  const B = 14 + P.len * 9, cp = camera.position;
   for (let i = 0; i < SNOW; i++) {
     const k = i * 3;
-    const bx = snowBase[k] * B + time * 0.15, by = snowBase[k + 1] * B - time * 0.25 * (0.5 + snowBase[k] ), bz = snowBase[k + 2] * B;
+    const bx = snowBase[k] * B + time * 0.15, by = snowBase[k + 1] * B - time * 0.25 * (0.5 + snowBase[k]), bz = snowBase[k + 2] * B;
     snowPos[k] = cp.x - B / 2 + (((bx - cp.x) % B) + B) % B;
     snowPos[k + 1] = cp.y - B / 2 + (((by - cp.y) % B) + B) % B;
-    snowPos[k + 2] = cp.z - B / 2 + (((bz - cp.z) % B) + B) % B;
+    snowPos[k + 2] = cp.z - B * 0.9 + (((bz - cp.z) % B) + B) % B;
   }
-  snowGeo.attributes.position.needsUpdate = true; snowMat.size = 0.05 + player.len * 0.05;
+  snowGeo.attributes.position.needsUpdate = true; snowMat.size = 0.05 + P.len * 0.05;
 
   // bubbles
-  for (const v of vents) { v.t -= dt; if (v.t <= 0) { v.t = rand(0.1, 0.5); if (Math.hypot(v.x - cp.x, v.z - cp.z) < V) addBubble(v.x + rand(-0.3, 0.3), v.y, v.z + rand(-0.3, 0.3), 1); } }
+  for (const v of vents) { v.t -= dt; if (v.t <= 0) { v.t = rand(0.1, 0.5); if (Math.abs(v.x - cp.x) < V) addBubble(v.x + rand(-0.3, 0.3), v.y, v.z + rand(-0.3, 0.3), 1); } }
   for (let i = bubs.length - 1; i >= 0; i--) { const b = bubs[i]; b.y += b.v * dt; b.v += dt * 0.5 * b.s; b.x += Math.sin(time * 3 + b.w) * dt * 0.4 * b.s; if (b.y > SURF) bubs.splice(i, 1); }
   bubPos.fill(-9999); bubs.forEach((b, i) => { bubPos[i * 3] = b.x; bubPos[i * 3 + 1] = b.y; bubPos[i * 3 + 2] = b.z; });
-  bubGeo.attributes.position.needsUpdate = true; bubMat.size = 0.25 + player.len * 0.15;
+  bubGeo.attributes.position.needsUpdate = true; bubMat.size = 0.25 + P.len * 0.15;
   for (let i = bits.length - 1; i >= 0; i--) { const b = bits[i]; b.p.addScaledVector(b.v, dt); b.v.multiplyScalar(0.93); b.life -= dt; if (b.life <= 0) bits.splice(i, 1); }
   bitPos.fill(-9999); bits.forEach((b, i) => { bitPos[i * 3] = b.p.x; bitPos[i * 3 + 1] = b.p.y; bitPos[i * 3 + 2] = b.p.z; });
-  bitGeo.attributes.position.needsUpdate = true; bitMat.size = 0.15 + player.len * 0.12;
+  bitGeo.attributes.position.needsUpdate = true; bitMat.size = 0.15 + P.len * 0.12;
 }
 
 function eat(f) {
