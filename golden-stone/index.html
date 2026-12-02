@@ -84,6 +84,8 @@ h2{margin:.1em 0 .4em;font-size:26px}
 .item{font:inherit;font-weight:900;border:0;border-radius:16px;padding:10px 6px;background:#f1ebff;font-size:16px;color:#2d2140}
 .item b{display:block;font-size:34px}
 .item:disabled{opacity:.4}
+.age{width:46px;height:46px;border-radius:14px;border:3px solid transparent;background:#efe6ff;font:inherit;font-weight:900;font-size:19px;color:#2d2140;margin:3px;padding:0}
+.age.on{border-color:#7b4dff;background:#fff}
 .zbtn{display:block;width:100%;text-align:left}
 </style>
 </head>
@@ -130,6 +132,7 @@ h2{margin:.1em 0 .4em;font-size:26px}
   <div class="kinds" id="kinds"></div>
   <div class="lbl">Body color</div><div class="sws" id="sw1"></div>
   <div class="lbl">Magic color</div><div class="sws" id="sw2"></div>
+  <div class="lbl">How old are you?</div><div class="sws" id="ages"></div><div id="ageNote" style="font-size:14px;color:#7a6a90;font-weight:900"></div>
   <div id="wnBox"><div class="lbl">World name</div><input id="wn" class="nmIn" maxlength="16" placeholder="Like: Sparkle World" autocomplete="off"></div>
   <div class="lbl">Creature name</div>
   <input id="nm" maxlength="14" placeholder="Type a name" autocomplete="off"><br>
@@ -282,13 +285,13 @@ const ARENA=24;
 const ZONES=[
  {name:'Sunny Village',L:220,halfW:34,hills:3,seed:1,curve:0,sky:['#3f8fe8','#d4e9fb'],fog:['#cfe3f6',70,260],sun:['#fff0d2',1.6],hemi:['#cfe8ff','#6b7d4a',.75],sunDir:[.5,.75,.35],g:['#5e9f36','#86bb4a'],path:'#c4a777',rockC:'#8d8b7f',grass:4000,grassTex:'grassF',broad:46,pine:10,rocks:14,amb:'pollen',ambC:'#fff6c0',wisps:0},
  {name:'Whisper Woods',L:320,halfW:30,hills:5,seed:7,curve:12,sky:['#5196d6','#d9ecd6'],fog:['#b7d3b0',35,170],sun:['#ffe6b5',1.35],hemi:['#cfe8d0','#3d4a25',.7],sunDir:[.3,.7,.5],g:['#355f22','#5a8a2e'],path:'#8e7350',rockC:'#6f6b60',grass:5000,grassTex:'grass',broad:170,pine:70,rocks:30,mush:40,amb:'fireflies',ambC:'#d8ff7a',wisps:8,
-  boss:{kind:'tree',name:'Thornbark',hp:24,spd:2.2,orb:'#a4ff5c',pats:['aim','ring','aim','ring'],rate:2.1,R:2.4,friend:true}},
+  boss:{kind:'tree',name:'Thornbark',hp:45,spd:2.2,orb:'#a4ff5c',pats:['aim','ring','aim','ring'],rate:2.1,R:2.4,friend:true}},
  {name:'Frosty Peaks',L:320,halfW:30,hills:7,seed:13,curve:14,sky:['#5f9fe4','#eef5ff'],fog:['#e1ecf8',40,200],sun:['#ffffff',1.55],hemi:['#e8f3ff','#8aa0b8',.85],sunDir:[-.4,.6,.4],g:['#e9f1fa','#f8fbff'],path:'#b9cadc',rockC:'#6f7884',snow:true,grass:0,snowpine:130,rocks:40,ice:24,amb:'snow',ambC:'#ffffff',wisps:10,
-  boss:{kind:'hunter',name:'Frost of the Shadow Hunt',hp:32,spd:4,orb:'#bfefff',pats:['aim','charge','ring','aim'],rate:1.8,R:1.4}},
+  boss:{kind:'hunter',name:'Frost of the Shadow Hunt',hp:75,spd:4,orb:'#bfefff',pats:['aim','charge','ring','aim'],rate:1.8,R:1.4}},
  {name:'Lava Lands',L:320,halfW:30,hills:6,seed:21,curve:13,sky:['#2c0f12','#c4582c'],fog:['#7c3420',28,150],sun:['#ffb070',1.25],hemi:['#ff9a6a','#2a1010',.65],sunDir:[.2,.5,-.6],g:['#2e2321','#45322b'],path:'#6a5040',rockC:'#241c1a',grass:0,dead:30,rocks:70,lava:14,crystals:18,amb:'embers',ambC:'#ff9a3c',wisps:12,
-  boss:{kind:'golem',name:'Magma Golem',hp:40,spd:2.6,orb:'#ff7a2f',pats:['ring','charge','aim','ring'],rate:1.6,R:2.2,friend:true}},
+  boss:{kind:'golem',name:'Magma Golem',hp:95,spd:2.6,orb:'#ff7a2f',pats:['ring','charge','aim','ring'],rate:1.6,R:2.2,friend:true}},
  {name:'Golden Temple',L:260,halfW:36,hills:3,seed:31,curve:8,sky:['#d96f35','#ffd9a0'],fog:['#f1c58e',50,220],sun:['#ffcf8a',1.6],hemi:['#ffe1b0','#7a5a30',.75],sunDir:[.9,.32,.2],g:['#cfae6c','#e0c483'],path:'#ecd8a8',rockC:'#a88a5c',grass:1400,grassTex:'grass',dry:true,palm:24,rocks:20,amb:'dust',ambC:'#ffe08a',wisps:10,
-  boss:{kind:'captain',name:'Captain Gloom',hp:56,spd:4.2,orb:'#c38bff',pats:['aim','ring','summon','charge','aim','ring'],rate:1.45,R:1.6}}
+  boss:{kind:'captain',name:'Captain Gloom',hp:130,spd:4.2,orb:'#c38bff',pats:['aim','ring','summon','charge','aim','ring'],rate:1.45,R:1.6}}
 ];
 ZONES.forEach((z,i)=>{z.i=i;z.ax=i?z.L/2-52:0;z.az=pz(z,z.ax);z.flats=[];z.ponds=[];if(z.boss)z.flats.push({x:z.ax,z:z.az,r:i===4?38:28});});
 ZONES[0].flats.push({x:0,z:0,r:15},{x:-58,z:-17,r:12});ZONES[0].ponds.push({x:-24,z:22,r:9});
@@ -639,7 +642,8 @@ let wisps=[],shots=[],orbs=[],picks=[],boss=null,fight=false,portalLock=true,wis
 const particles=[];
 function rebuildPlayer(){if(creature)scene.remove(creature.root);creature=buildCreature(S.kind,S.c1,S.c2);scene.add(creature.root);
  if(!shieldMesh){shieldMesh=new THREE.Mesh(new THREE.SphereGeometry(1.7,24,16),new THREE.MeshStandardMaterial({color:col('#9fe8ff'),transparent:true,opacity:.28,roughness:.05,emissive:col('#4fc8ff'),emissiveIntensity:.4,depthWrite:false}));scene.add(shieldMesh)}shieldMesh.visible=false}
-function maxHP(){return 5}
+function DIFF(){const a=S.age||9;if(a<=5)return{n:'Super easy',hp:.55,spd:.7,rate:1.35,hearts:7,hunt:.6};if(a<=7)return{n:'Easy',hp:.75,spd:.85,rate:1.15,hearts:6,hunt:.8};if(a<=9)return{n:'Medium',hp:1,spd:1,rate:1,hearts:5,hunt:1};if(a<=11)return{n:'Hard',hp:1.3,spd:1.15,rate:.88,hearts:5,hunt:1.2};return{n:'Super hard',hp:1.6,spd:1.3,rate:.78,hearts:4,hunt:1.4}}
+function maxHP(){return DIFF().hearts}
 
 // particles (pool)
 for(let k=0;k<140;k++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:null,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false}));s.visible=false;s.userData={life:0};particles.push(s)}
@@ -662,7 +666,7 @@ function enterZone(i,spawn){
  else if(spawn==='start'){P.x=-45;P.z=2;camYaw=-Math.PI/2}
  else{P.x=-Z.L/2+22;P.z=pz(Z,P.x);camYaw=-Math.PI/2}
  P.face=-camYaw+Math.PI;P.y=H(P.x,P.z);P.vy=0;P.air=false;
- if(Z.boss){const b=Z.boss,done=S.beaten>=i;boss={kind:b.kind,cfg:b,info:buildBoss(b.kind),x:Z.ax,z:Z.az,hx:Z.ax,hz:Z.az,hp:b.hp,max:b.hp,state:done?(b.friend?'friend':'gone'):'sleep',t:2,pi:0,act:null,actT:0,hit:0,face:-Math.PI/2,phase2:false};
+ if(Z.boss){const b=Z.boss,done=S.beaten>=i;boss={kind:b.kind,cfg:b,info:buildBoss(b.kind),x:Z.ax,z:Z.az,hx:Z.ax,hz:Z.az,hp:Math.round(b.hp*DIFF().hp),max:Math.round(b.hp*DIFF().hp),state:done?(b.friend?'friend':'gone'):'sleep',t:2,pi:0,act:null,actT:0,hit:0,face:-Math.PI/2,phase2:false};
   if(boss.state==='friend'){befriend(boss);INTER.push({x:Z.ax,z:Z.az,r:boss.info.R+3,kind:'friend'})}
   if(boss.state!=='gone'){scene.add(boss.info.g)}
   if(boss.state==='gone'){boss=null}}
@@ -705,8 +709,8 @@ const LINES={
   [['Magma Golem','Phew... so cool and comfy now. Rumble rumble, that\'s my happy rumble!'],['✨ New power!','You learned SUPER SPEED! Now you run much faster.']],
   [['Captain Gloom','Nooo! My Shadow Hunt has never, ever been beaten!'],['Captain Gloom','Fine. FINE. You win, {name}. Shadow Hunt, back home we go!'],['Elder Owl','(from far away) Hoo! The Golden Stone is glowing! Go and get it!']]],
  friend:[null,[['Thornbark','Hello again, {name}! The woods are so peaceful now.']],null,[['Magma Golem','Rumble! Thanks for cooling me down, little friend!']]],
- stone:[['✨','You got the GOLDEN STONE!'],['Elder Owl','Hoo hoo hoo! You did it, {name}! All the lands are safe and bright again!'],['Elder Owl','The Shadow Hunt went home, and the magic arch in Sunny Village now leads to your very own home, made just for a {kind}!'],['Elder Owl','Tap the 🗺️ map to go anywhere you like. Explore, collect gems, and decorate your house!']],
- faint:[['Elder Owl','Oh no, {name} got tired! Let\'s rest for a moment and try again. You can do it!']]
+ stone:[['✨','You got the GOLDEN STONE!'],['Elder Owl','Hoo hoo hoo! You did it, {name}! All the lands are safe and bright again!'],['Elder Owl','The Shadow Hunt went home, and the magic arch in Sunny Village now leads to your very own home, made just for a {kind}!'],['Elder Owl','Tap the 🗺️ map to go anywhere you like. Explore, collect gems, and decorate your home!']],
+ faint:[['Elder Owl','Oh no, {name} got tired! Let\'s rest for a moment and try again. The boss is still worn out from your magic, so you can do it!']]
 };
 function owlTalk(){const b=S.beaten;let l;if(S.won)l='Hoo! I hear the Golden Stone looks lovely in your new home!';else if(b===0)l='Follow the path east into Whisper Woods! The glowing portal is at the end of the village.';else if(b===1)l='Frosty Peaks is next. Bundle up, it\'s snowy!';else if(b===2)l='Lava Lands is hot hot hot! Watch out for the lava pools.';else l='The Golden Temple! Hurry, before the Shadow Hunt gets the Golden Stone!';say([['Elder Owl',l]])}
 
@@ -794,7 +798,7 @@ function update(dt){T0+=dt;const Z=ZC;
  // shots
  for(let k=shots.length-1;k>=0;k--){const o=shots[k];o.life-=dt;o.x+=o.vx*dt;o.z+=o.vz*dt;o.m.position.set(o.x,o.y,o.z);if(S.kind==='unicorn')o.m.material.color.setHSL((T0*2+k*.1)%1,1,.6);
   let hit=false;for(const w of wisps){if(Math.hypot(w.x-o.x,w.z-o.z)<1.1){w.hp--;w.hit=.2;hit=true;sfx.hit();if(w.hp<=0)popWisp(w);break}}
-  if(!hit&&boss&&fight&&Math.hypot(boss.x-o.x,boss.z-o.z)<boss.info.R+.4){hit=true;hitBoss()}
+  if(!hit&&boss&&fight&&Math.hypot(boss.x-o.x,boss.z-o.z)<boss.info.R+.4){hit=true;hitBoss(o.dmg||1)}
   if(!hit)for(const ob of OBS){if(Math.hypot(ob.x-o.x,ob.z-o.z)<ob.r){hit=true;break}}
   if(hit||o.life<=0){if(hit)burst(o.x,o.y,o.z,o.hex,6,3,.5);scene.remove(o.m);shots.splice(k,1)}}
  wisps=wisps.filter(w=>w.hp>0);
@@ -824,7 +828,7 @@ function update(dt){T0+=dt;const Z=ZC;
  else for(const a of INTER){if(Math.hypot(a.x-P.x,a.z-P.z)<a.r){curAct=a;lab=a.kind==='door'?'🌿 Go home':a.kind==='stone'?'✨ Take the Golden Stone!':'💬 Talk';break}}
  const ab=$('act');if(lab){ab.textContent=lab;ab.classList.add('show')}else ab.classList.remove('show');const ab2=$('act2');if(lab2){ab2.textContent=lab2;ab2.classList.add('show')}else ab2.classList.remove('show');
  // the hunt
- if(!S.won&&zi>0&&zi<5&&!fight){const cap=Math.min(3.9,S.beaten+1.5);const old=S.hunt;S.hunt=Math.min(cap,S.hunt+dt/110);if(Math.floor(S.hunt)>Math.floor(old)){const n=Math.floor(S.hunt);toast(n>=4?'⚠️ The Shadow Hunt is near the Golden Temple! Hurry!':'⚠️ The Shadow Hunt reached '+ZONES[n].name+'!',3200)}$('them').style.left=(clamp(S.hunt,0,4)/4*100)+'%'}
+ if(!S.won&&zi>0&&zi<5&&!fight){const cap=Math.min(3.9,S.beaten+1.5);const old=S.hunt;S.hunt=Math.min(cap,S.hunt+dt/110*DIFF().hunt);if(Math.floor(S.hunt)>Math.floor(old)){const n=Math.floor(S.hunt);toast(n>=4?'⚠️ The Shadow Hunt is near the Golden Temple! Hurry!':'⚠️ The Shadow Hunt reached '+ZONES[n].name+'!',3200)}$('them').style.left=(clamp(S.hunt,0,4)/4*100)+'%'}
  // hints
  if(!S.moved&&mode==='play')hint('👈 Touch and drag on the left side to walk');else if(zi>0&&!S.zapped&&wisps.some(w=>Math.hypot(w.x-P.x,w.z-P.z)<20))hint('Hold ✨ to zap the Shadow Wisps!');else hint(null);
  saveTimer+=dt;if(saveTimer>6){saveTimer=0;save()}
@@ -832,14 +836,14 @@ function update(dt){T0+=dt;const Z=ZC;
 function nearestTarget(){let best=null,bd=26;for(const w of wisps){const d=Math.hypot(w.x-P.x,w.z-P.z);if(d<bd){bd=d;best={x:w.x,z:w.z}}}if(boss&&fight){const d=Math.hypot(boss.x-P.x,boss.z-P.z);if(d<30&&(!best||d<bd+6))best={x:boss.x,z:boss.z}}return best}
 const shotHex={dragon:'#ff7b2e',unicorn:'#ff9fe8',phoenix:'#ffd23f',griffin:'#9fe8ff',moonfox:'#d8c8ff',pegasus:'#bfe8ff',alicorn:'#ffd6ff'};
 function shoot(){P.cd=.26;const t=nearestTarget();let a=t?Math.atan2(t.x-P.x,t.z-P.z):P.face;if(t)P.face=angLerp(P.face,a,.6);const n=S.beaten>=2?3:1;const hex=S.kind==='unicorn'?'#ffffff':shotHex[S.kind];
- for(let k=0;k<n;k++){const aa=a+(k-(n-1)/2)*.2;const m=new THREE.Sprite(new THREE.SpriteMaterial({map:T.glow,color:col(shotHex[S.kind]),blending:THREE.AdditiveBlending,transparent:true,depthWrite:false}));m.scale.setScalar(1.3);const core=new THREE.Sprite(glowMat('#ffffff'));core.scale.setScalar(.5);m.add(core);const y=P.y+1.6;m.position.set(P.x,y,P.z);scene.add(m);shots.push({x:P.x+Math.sin(aa)*1.2,y,z:P.z+Math.cos(aa)*1.2,vx:Math.sin(aa)*26,vz:Math.cos(aa)*26,life:1.05,m,hex:shotHex[S.kind]})}
+ for(let k=0;k<n;k++){const aa=a+(k-(n-1)/2)*.2;const m=new THREE.Sprite(new THREE.SpriteMaterial({map:T.glow,color:col(shotHex[S.kind]),blending:THREE.AdditiveBlending,transparent:true,depthWrite:false}));m.scale.setScalar(1.3);const core=new THREE.Sprite(glowMat('#ffffff'));core.scale.setScalar(.5);m.add(core);const y=P.y+1.6;m.position.set(P.x,y,P.z);scene.add(m);shots.push({x:P.x+Math.sin(aa)*1.2,y,z:P.z+Math.cos(aa)*1.2,vx:Math.sin(aa)*26,vz:Math.cos(aa)*26,life:1.05,m,hex:shotHex[S.kind],dmg:(k===(n-1)/2)?1:.5})}
  sfx.shoot()}
 function popWisp(w){sfx.pop();burst(w.x,w.m.position.y,w.z,'#b48bff',16,5,.7);burst(w.x,w.m.position.y,w.z,'#ffffff',8,3,.4);scene.remove(w.m);S.zapped=true;const n=1+(Math.random()<.5?1:0);for(let k=0;k<n;k++)dropPick('gem',w.x,w.z);if(Math.random()<.22)dropPick('heart',w.x,w.z)}
 const gemM=M('#7ff0ff',{metalness:.3,roughness:.05,emissive:col('#1aa8d0'),emissiveIntensity:.8});SHAREDM.add(gemM);
 function dropPick(kind,x,z){let m;if(kind==='gem'){m=new THREE.Mesh(G.oct,gemM);m.scale.set(.3,.42,.3);glow('#7ff0ff',1.2,m)}else{m=new THREE.Sprite(new THREE.SpriteMaterial({map:T.heart,transparent:true,depthWrite:false}));m.scale.setScalar(.9)}scene.add(m);picks.push({kind,x:x+(Math.random()-.5)*2,z:z+(Math.random()-.5)*2,m,t:0})}
 function hurt(){if(P.inv>0||P.shield>0||mode!=='play')return;P.hp--;P.inv=1.5;sfx.hurt();burst(P.x,P.y+1.5,P.z,'#ff6b8a',10,4,.5);updateHUD();if(P.hp<=0)faint()}
-function faint(){magicHeld=false;say(LINES.faint,()=>{P.hp=maxHP();const Z=ZC;if(boss&&fight){fight=false;resetBoss()}orbs.forEach(o=>scene.remove(o.m));orbs=[];P.x=zi===0?-45:-Z.L/2+22;P.z=pz(Z,P.x);P.y=H(P.x,P.z);camYaw=-Math.PI/2;P.inv=2;portalLock=true;updateHUD()})}
-function resetBoss(){boss.hp=boss.max;boss.x=boss.hx;boss.z=boss.hz;boss.state='sleep';boss.act=null;boss.phase2=false;if(arenaRing)arenaRing.visible=false;updateHUD()}
+function faint(){magicHeld=false;say(LINES.faint,()=>{P.hp=maxHP();const Z=ZC;if(boss&&fight){fight=false;resetBoss()}orbs.forEach(o=>scene.remove(o.m));orbs=[];const wasFight=!!(boss&&boss.cfg&&Math.hypot(P.x-boss.hx,P.z-boss.hz)<ARENA+2);P.x=zi===0?-45:wasFight?boss.hx-ARENA-10:-Z.L/2+22;P.z=pz(Z,P.x);P.y=H(P.x,P.z);camYaw=-Math.PI/2;P.inv=2;portalLock=true;updateHUD()})}
+function resetBoss(){boss.hp=Math.min(boss.max,boss.hp+boss.max*.2);boss.x=boss.hx;boss.z=boss.hz;boss.state='sleep';boss.act=null;boss.phase2=false;if(arenaRing)arenaRing.visible=false;updateHUD()}
 
 function updBoss(dt){const b=boss,Z=ZC,inf=b.info;b.t-=dt;b.hit=Math.max(0,b.hit-dt);const g=inf.g;const T=T0;
  const gy=H(b.x,b.z);
@@ -856,20 +860,20 @@ function updBoss(dt){const b=boss,Z=ZC,inf=b.info;b.t-=dt;b.hit=Math.max(0,b.hit
  const hd=Math.hypot(b.x-b.hx,b.z-b.hz),lim=ARENA-b.info.R-1;if(hd>lim){b.x=b.hx+(b.x-b.hx)/hd*lim;b.z=b.hz+(b.z-b.hz)/hd*lim}
  g.position.set(b.x,H(b.x,b.z)+inf.hy+(b.kind==='hunter'||b.kind==='captain'?Math.sin(T*2)*.2:0),b.z);g.rotation.y=angLerp(g.rotation.y,Math.atan2(dx,dz),dt*5);
  if(d<inf.R+.8)hurt();
- if(b.t<=0&&!b.act){const pat=b.cfg.pats[b.pi++%b.cfg.pats.length];bossAttack(pat);b.t=b.cfg.rate*(b.phase2?.72:1)}
+ if(b.t<=0&&!b.act){const pat=b.cfg.pats[b.pi++%b.cfg.pats.length];bossAttack(pat);b.t=b.cfg.rate*DIFF().rate*(b.phase2?.72:1)}
  if(!b.phase2&&b.hp<b.max/2){b.phase2=true;toast(b.cfg.name+' is getting serious!',2000)}
  animBoss(b,T,1);
  inf.mats.forEach(m=>{if(b.hit>0)m.emissive.setRGB(.6,.6,.6);else m.emissive.copy(m.userData.e0)})}
 function animBoss(b,T,f){const inf=b.info;if(inf.arms)inf.arms.forEach((a,i)=>{a.rotation.z=Math.sin(T*(f?3:1.2)+i*Math.PI)*(f?.25:.08);a.rotation.x=b.act==='wind'?-1:Math.sin(T*2+i)*.1});if(inf.cape)inf.cape.rotation.x=.12+Math.sin(T*3)*.08;
  if(b.act==='wind')inf.g.scale.setScalar(1+Math.sin(T*40)*.03);else inf.g.scale.setScalar(1)}
 function bossAttack(p){const b=boss,y=H(b.x,b.z)+1.4,dx=P.x-b.x,dz=P.z-b.z,a=Math.atan2(dx,dz);
- if(p==='ring'){const n=b.phase2?16:11;for(let k=0;k<n;k++)orb(b.x,y,b.z,k/n*TAU+T0,8)}
+ if(p==='ring'){const n=b.phase2?14:11;for(let k=0;k<n;k++)orb(b.x,y,b.z,k/n*TAU+T0,8)}
  if(p==='aim'){const n=b.phase2?5:3;for(let k=0;k<n;k++)orb(b.x,y,b.z,a+(k-(n-1)/2)*.22,10.5)}
  if(p==='charge'){b.act='wind';b.actT=.6;toast('❗',500)}
  if(p==='summon'){for(let k=0;k<2;k++){const m=buildWisp();scene.add(m);const ang=a+(k?1:-1)*1.2;wisps.push({x:b.x+Math.sin(ang)*4,z:b.z+Math.cos(ang)*4,hx:b.x,hz:b.z,hp:2,m,t:0,hit:0,vx:0,vz:0})}}}
-function orb(x,y,z,a,s){const hex=boss.cfg.orb;const m=new THREE.Sprite(glowMat(hex));m.scale.setScalar(1.6);const core=new THREE.Mesh(G.sphL,new THREE.MeshBasicMaterial({color:col(hex)}));core.scale.setScalar(.32);m.add(core);
+function orb(x,y,z,a,s){s*=DIFF().spd;const hex=boss.cfg.orb;const m=new THREE.Sprite(glowMat(hex));m.scale.setScalar(1.6);const core=new THREE.Mesh(G.sphL,new THREE.MeshBasicMaterial({color:col(hex)}));core.scale.setScalar(.32);m.add(core);
  m.position.set(x,y,z);scene.add(m);orbs.push({x:x+Math.sin(a)*boss.info.R,y,z:z+Math.cos(a)*boss.info.R,vx:Math.sin(a)*s,vz:Math.cos(a)*s,life:4,m})}
-function hitBoss(){const b=boss;b.hp--;b.hit=.12;sfx.hit();updateHUD();if(b.hp<=0)beatBoss()}
+function hitBoss(d){const b=boss;b.hp-=d;b.hit=.12;sfx.hit();updateHUD();if(b.hp<=0)beatBoss()}
 function beatBoss(){const b=boss;fight=false;if(arenaRing)arenaRing.visible=false;orbs.forEach(o=>scene.remove(o.m));orbs=[];wisps.forEach(w=>{if(Math.hypot(w.x-b.hx,w.z-b.hz)<ARENA+4){w.hp=0;popWisp(w)}});wisps=wisps.filter(w=>w.hp>0);
  sfx.win();for(let k=0;k<5;k++)setTimeout(()=>burst(b.x,H(b.x,b.z)+2+k*.5,b.z,['#ffd23f','#ff9fcf','#9fe8ff','#b48bff','#ffffff'][k],26,7,.9),k*200);
  for(let k=0;k<14;k++)dropPick('gem',b.x,b.z);dropPick('heart',b.x,b.z);dropPick('heart',b.x,b.z);
@@ -914,17 +918,18 @@ function initPreview(){const c=$('pv');pvR=new THREE.WebGLRenderer({canvas:c,ant
  pvScene=new THREE.Scene();pvScene.add(new THREE.HemisphereLight(0xffffff,0x8877aa,1));const d=new THREE.DirectionalLight(0xffffff,1.2);d.position.set(3,5,4);pvScene.add(d);pvCam=new THREE.PerspectiveCamera(38,240/170,.1,50);pvCam.position.set(3.2,2.6,5.2);pvCam.lookAt(0,1.1,0)}
 function refreshPreview(){if(!pvR)initPreview();if(pvC)pvScene.remove(pvC.root);pvC=buildCreature(mk.kind,mk.c1,mk.c2);pvScene.add(pvC.root)}
 function renderPreview(dt){if(!pvC)return;pvC.root.rotation.y+=dt*.8;animCreature(pvC,performance.now()/1000,0,false);pvR.render(pvScene,pvCam)}
-function openMaker(first){makerFirst=first;mk={kind:S.kind,c1:S.c1,c2:S.c2};$('nm').value=S.name||'';$('wn').value=S.world||'';$('wnBox').style.display=first?'':'none';paused=true;
+function openMaker(first){makerFirst=first;mk={kind:S.kind,c1:S.c1,c2:S.c2,age:S.age||0};$('nm').value=S.name||'';$('wn').value=S.world||'';$('wnBox').style.display=first?'':'none';paused=true;
  const kd=$('kinds');kd.innerHTML='';for(const k in KINDS){const b=document.createElement('button');b.className='kind'+(k===mk.kind?' on':'');b.textContent=KINDS[k].e+' '+KINDS[k].n;b.onclick=()=>{mk.kind=k;if(first&&!S.name){mk.c1=KINDS[k].def[0];mk.c2=KINDS[k].def[1]}openMakerRefresh()};kd.appendChild(b)}
  openMakerRefresh();setOv('make',true);previewOn=true;checkName()}
-function openMakerRefresh(){document.querySelectorAll('.kind').forEach((b,i)=>b.classList.toggle('on',Object.keys(KINDS)[i]===mk.kind));
+function renderAges(){const w=$('ages');w.innerHTML='';for(let a=4;a<=13;a++){const b=document.createElement('button');b.className='age'+(mk.age===a?' on':'');b.textContent=a===13?'13+':a;b.onclick=()=>{mk.age=a;renderAges();checkName()};w.appendChild(b)}const o=S.age;S.age=mk.age||9;$('ageNote').textContent=mk.age?'Difficulty: '+DIFF().n:'Tap your age';S.age=o}
+function openMakerRefresh(){renderAges();document.querySelectorAll('.kind').forEach((b,i)=>b.classList.toggle('on',Object.keys(KINDS)[i]===mk.kind));
  for(const [id,key] of [['sw1','c1'],['sw2','c2']]){const w=$(id);w.innerHTML='';COLORS.forEach(c=>{const b=document.createElement('button');b.className='sw'+(mk[key]===c?' on':'');b.style.background=c;b.onclick=()=>{mk[key]=c;openMakerRefresh()};w.appendChild(b)})}
  refreshPreview()}
-function checkName(){$('makeGo').disabled=!$('nm').value.trim()||(makerFirst&&!$('wn').value.trim())}
+function checkName(){$('makeGo').disabled=!$('nm').value.trim()||!mk.age||(makerFirst&&!$('wn').value.trim())}
 $('wn').addEventListener('input',checkName);
 $('nm').addEventListener('input',checkName);
-$('makeGo').onclick=()=>{const n=$('nm').value.trim();if(!n)return;if(makerFirst){const w=$('wn').value.trim();if(!w)return;S.world=w}$('nm').blur();$('wn').blur();S.name=n;S.kind=mk.kind;S.c1=mk.c1;S.c2=mk.c2;save();setOv('make',false);previewOn=false;paused=false;rebuildPlayer();if(housesign&&zi===0){housesign.material.map=labelTex(S.name+"'s Home",'#ffe27a','rgba(60,30,90,.85)');housesign.material.needsUpdate=true}
- if(makerFirst)startGame();else{updateHUD();$('magic').textContent=KINDS[S.kind].m}};
+$('makeGo').onclick=()=>{const n=$('nm').value.trim();if(!n)return;if(makerFirst){const w=$('wn').value.trim();if(!w)return;S.world=w}$('nm').blur();$('wn').blur();S.name=n;S.age=mk.age;S.kind=mk.kind;S.c1=mk.c1;S.c2=mk.c2;save();setOv('make',false);previewOn=false;paused=false;rebuildPlayer();if(housesign&&zi===0){housesign.material.map=labelTex(S.name+"'s Home",'#ffe27a','rgba(60,30,90,.85)');housesign.material.needsUpdate=true}
+ if(makerFirst)startGame();else{P.hp=Math.min(P.hp,maxHP());if(boss&&!fight&&boss.state==='sleep'){boss.max=boss.hp=Math.round(boss.cfg.hp*DIFF().hp)}updateHUD();$('magic').textContent=KINDS[S.kind].m}};
 
 // ---------------- flow ----------------
 function toTitle(){mode='title';paused=false;$('hud').classList.remove('show');['magic','jump','power','act','act2','pauseBtn','mapBtn','shopBtn','outBtn'].forEach(id=>$(id).classList.remove('show'));if(zi!==0)enterZone(0,'start');setOv('title',true);renderWorlds()}
