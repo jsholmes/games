@@ -716,7 +716,9 @@ function isSpace(e){return e.code==='Space'||e.key===' '||e.key==='Spacebar'}
 addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT')return;const k=(e.key||'').toLowerCase();keys[k]=true;const sp=isSpace(e);if(sp||k==='enter'){e.preventDefault();if(document.activeElement&&document.activeElement.blur)document.activeElement.blur()}
  if(talking&&(sp||k==='enter')){if(!e.repeat)nextTalk();return}if(mode!=='play'||paused)return;if(sp){magicHeld=true;unlockAudio()}if(k==='j'||k==='shift')doJump();if(k==='e')usePower();if(k==='enter')$('act').classList.contains('show')&&doAct();if(k==='escape'||k==='p')togglePause()},true);
 addEventListener('keyup',e=>{const k=(e.key||'').toLowerCase();keys[k]=false;if(isSpace(e)){magicHeld=false;e.preventDefault()}},true);
-let joy=null,look=null;const cv=renderer.domElement;
+let joy=null,look=null;const cv=renderer.domElement;cv.tabIndex=0;cv.style.outline='none';
+function grabKeys(){try{window.focus();cv.focus({preventScroll:true})}catch(_){}}
+addEventListener('pointerdown',e=>{if(!e.target||e.target.tagName!=='INPUT')grabKeys()},true);
 cv.addEventListener('pointerdown',e=>{unlockAudio();if(mode!=='play'||paused||talking)return;e.preventDefault();
  if(e.clientX<innerWidth*.45&&!joy){joy={id:e.pointerId,sx:e.clientX,sy:e.clientY,x:e.clientX,y:e.clientY};const jb=$('joyBase');jb.style.left=e.clientX+'px';jb.style.top=e.clientY+'px';jb.style.display='block';$('joyKnob').style.transform='translate(0,0)';hint(null);S.moved=true}
  else if(!look){look={id:e.pointerId,x:e.clientX,y:e.clientY}}
@@ -933,7 +935,7 @@ function renderWorlds(){const g=$('worlds');g.innerHTML='';W.list.forEach((w,i)=
   const d=document.createElement('span');d.className='wdel';d.textContent=delArm===i?'Tap again to delete':'🗑️';d.onclick=ev=>{ev.stopPropagation();if(delArm!==i){delArm=i;renderWorlds();return}delArm=-1;W.list[i]=null;try{localStorage.setItem(WKEY,JSON.stringify(W))}catch(e){}renderWorlds()};b.appendChild(d)}
  else{b.className='wslot empty';b.innerHTML='<span class="big">➕</span>New world';b.onclick=()=>{unlockAudio();const m=S.mute;W.cur=i;S=defSave();S.mute=m;setOv('title',false);openMaker(true)}}
  g.appendChild(b)})}
-function startGame(){try{document.activeElement&&document.activeElement.blur&&document.activeElement.blur()}catch(_){}mode='play';paused=false;setOv('title',false);rebuildPlayer();$('hud').classList.add('show');['magic','jump','pauseBtn','mapBtn'].forEach(id=>$(id).classList.add('show'));$('magic').textContent=KINDS[S.kind].m;P.hp=maxHP();
+function startGame(){grabKeys();mode='play';paused=false;setOv('title',false);rebuildPlayer();$('hud').classList.add('show');['magic','jump','pauseBtn','mapBtn'].forEach(id=>$(id).classList.add('show'));$('magic').textContent=KINDS[S.kind].m;P.hp=maxHP();
  let z=S.zone;if(z===5&&!S.won)z=0;enterZone(z,z===0?'start':z===5?null:'west');
  if(!S.intro){S.intro=true;save();say(LINES.intro)}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){save();if(mode==='play'&&!paused&&!talking)togglePause()}});
