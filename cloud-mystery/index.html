@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <title>The Cloud Castle Mystery</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Playfair+Display:ital,wght@1,800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Patrick+Hand&family=Permanent+Marker&family=Playfair+Display:ital,wght@1,800&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#9cc6ee;font-family:'Fredoka',system-ui,sans-serif;color:#26304a;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
@@ -30,6 +30,12 @@ h2{margin:.1em 0 .4em;font-size:26px}
 .sw.on{outline:4px solid #6a4fb0;outline-offset:2px}
 .chip{font:inherit;font-weight:700;font-size:17px;border:3px solid #dfe3f5;background:#fff;border-radius:14px;padding:6px 12px;cursor:pointer;touch-action:manipulation;color:#26304a}
 .chip.on{border-color:#6a4fb0;background:#efe9ff}
+.wgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:600px){.wgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.wslot{position:relative;font:inherit;border:3px solid #dfe3f5;border-radius:20px;padding:14px 8px;background:#fff;color:#26304a;font-weight:700;font-size:16px;line-height:1.3;min-height:116px;cursor:pointer;touch-action:manipulation}
+.wslot .big{font-size:32px;display:block}.wslot .wn{font-size:20px;color:#6a4fb0;display:block}
+.wslot.empty{border-style:dashed;color:#6b74c4;background:#f6f7ff}
+.wdel{position:absolute;right:6px;top:6px;border:0;background:#ffe0e6;border-radius:12px;font:inherit;font-size:13px;padding:4px 8px;font-weight:700;color:#a0203a}
 #nameIn{font:inherit;font-size:24px;padding:8px 14px;border-radius:14px;border:3px solid #b9c2ff;width:min(300px,70vw);text-align:center}
 #loading{position:fixed;inset:0;z-index:50;background:#9cc6ee;color:#fff;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:700;text-align:center;padding:20px;text-shadow:0 2px 8px rgba(0,0,0,.4)}
 #hud{position:fixed;inset:0;pointer-events:none;z-index:5;display:none}
@@ -54,23 +60,41 @@ h2{margin:.1em 0 .4em;font-size:26px}
 #tName{font-weight:700;color:#6a4fb0;font-size:20px}
 #tText{font-size:22px;line-height:1.3;margin-top:2px}
 #tMore{text-align:right;font-size:15px;color:#888;margin-top:4px}
-#book .card{text-align:left;width:min(820px,95vw)}
-#book h2{text-align:center}
-#clues{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:10px}
-.clue{background:#fff3c4;border-radius:14px;padding:6px 12px;font-size:18px;font-weight:700;border:2px dashed #e0b23a}
-.clue.miss{background:#eef0f6;border-color:#c6cbe0;color:#8a90a8}
-#sus{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-@media (max-width:640px){#sus{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.sc{position:relative;background:#fff;border-radius:18px;padding:10px;border:3px solid #dfe3f5;text-align:center;font-size:16px}
-.sc .f{font-size:38px;line-height:1.1}
-.sc .n{font-weight:700;font-size:18px}
-.sc .t{color:#555;line-height:1.35;margin:4px 0}
-.sc.x{opacity:.55}
-.sc.x::after{content:'✖';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:110px;color:rgba(220,40,70,.55);pointer-events:none}
-.sc button{font:inherit;font-weight:700;border:0;border-radius:12px;padding:6px 10px;margin:3px;font-size:15px;touch-action:manipulation}
-.sc .xb{background:#eef0f6}
-.sc .ab{background:linear-gradient(#ffd0dc,#ff8fab);color:#5a0b22}
-.sc .ab:disabled{opacity:.4}
+#book{background:rgba(20,15,10,.55)}
+.nb{position:relative;display:flex;width:min(1000px,97vw);height:min(680px,94vh);padding:14px;border-radius:20px;background:#5b3520 radial-gradient(ellipse at 30% 20%,rgba(255,255,255,.12),transparent 60%);box-shadow:0 20px 60px rgba(0,0,0,.6),inset 0 0 0 3px #7a4a2c,inset 0 0 30px rgba(0,0,0,.5)}
+.pg{position:relative;flex:1;min-width:0;overflow:auto;touch-action:pan-y;font-family:'Patrick Hand','Comic Sans MS',cursive;font-size:21px;line-height:32px;color:#1f2a5a;padding:30px 20px 24px 64px;
+ background:linear-gradient(90deg,transparent 50px,#ef9a9a 50px,#ef9a9a 52px,transparent 52px),repeating-linear-gradient(180deg,#fffdf2 0,#fffdf2 31px,#b8cde8 31px,#b8cde8 32px);background-attachment:local;background-color:#fffdf2}
+.pg.l{border-radius:10px 2px 2px 10px;box-shadow:inset -18px 0 24px -14px rgba(60,40,20,.45)}
+.pg.r{border-radius:2px 10px 10px 2px;box-shadow:inset 18px 0 24px -14px rgba(60,40,20,.45)}
+.rings{position:absolute;left:50%;top:22px;bottom:22px;width:34px;margin-left:-17px;display:flex;flex-direction:column;justify-content:space-between;z-index:2;pointer-events:none}
+.rings i{display:block;height:12px;border-radius:8px;background:linear-gradient(#e9edf2,#8d96a3 55%,#5d6570);box-shadow:0 2px 3px rgba(0,0,0,.45)}
+.pg h3{font-family:'Permanent Marker','Patrick Hand',cursive;font-weight:400;font-size:28px;line-height:32px;margin:0 0 6px;color:#b3202f;transform:rotate(-1deg)}
+#caseHead{font-size:19px;color:#3a3f6a;margin-bottom:10px}
+#caseHead b{font-family:'Permanent Marker',cursive;font-weight:400;color:#1f2a5a}
+.stamp{position:absolute;right:14px;top:14px;font-family:'Permanent Marker',cursive;color:rgba(200,30,45,.75);border:3px solid rgba(200,30,45,.75);border-radius:8px;padding:2px 10px;font-size:20px;transform:rotate(8deg)}
+#clues{display:flex;flex-direction:column;gap:14px;margin:8px 0 14px}
+.clue{position:relative;background:#fff27a;padding:10px 14px 10px;font-size:21px;line-height:1.25;box-shadow:2px 4px 8px rgba(0,0,0,.25);transform:rotate(-1.2deg);max-width:420px}
+.clue:nth-child(2){transform:rotate(1.1deg);background:#ffd1e0}
+.clue:nth-child(3){transform:rotate(-.6deg);background:#c9f0ff}
+.clue::before{content:'';position:absolute;left:50%;top:-10px;width:70px;height:20px;margin-left:-35px;background:rgba(255,255,255,.6);box-shadow:0 1px 2px rgba(0,0,0,.15);transform:rotate(-3deg)}
+.clue small{display:block;font-size:18px;color:#3a3f6a}
+.clue.miss{background:transparent;box-shadow:none;border:2px dashed #9aa6c7;color:#8a90a8}
+.clue.miss::before{display:none}
+.tip{font-size:18px;color:#4a5080;line-height:1.3}
+#sus{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 12px;margin-top:6px}
+.sc{position:relative;background:#fff;padding:8px 8px 10px;box-shadow:2px 4px 10px rgba(0,0,0,.28);text-align:center;font-size:18px;line-height:1.25;transform:rotate(-1deg)}
+.sc:nth-child(even){transform:rotate(1.2deg)}
+.sc::before{content:'';position:absolute;left:50%;top:-7px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ff8a8a,#c0202f);box-shadow:0 2px 3px rgba(0,0,0,.4)}
+.sc .f{font-size:40px;line-height:64px;height:64px;background:linear-gradient(#d7e6f5,#b4c8de);margin-bottom:4px}
+.sc .n{font-family:'Permanent Marker',cursive;font-size:17px;color:#1f2a5a}
+.sc .t{color:#3a3f6a;margin:3px 0}
+.sc.x .f,.sc.x .t{opacity:.45}
+.sc.x::after{content:'✗';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:'Permanent Marker',cursive;font-size:120px;color:rgba(200,30,45,.75);pointer-events:none}
+.sc button{font-family:'Patrick Hand',cursive;font-size:17px;border:2px solid #1f2a5a;background:#fffdf2;border-radius:10px;padding:2px 9px;margin:3px;color:#1f2a5a;touch-action:manipulation}
+.sc .ab{border-color:#b3202f;color:#b3202f;font-weight:700}
+.sc .ab:disabled{opacity:.35}
+.nbClose{position:absolute;right:-8px;top:-10px;z-index:3;width:46px;height:46px;border-radius:50%;border:0;background:#fffdf2;font-size:24px;box-shadow:0 3px 8px rgba(0,0,0,.4);color:#5b3520;touch-action:manipulation}
+@media (max-width:720px){.nb{flex-direction:column;height:94vh;overflow:auto}.rings{display:none}.pg{flex:none;overflow:visible}.pg.l{border-radius:10px 10px 2px 2px}.pg.r{border-radius:2px 2px 10px 10px}}
 .swc{display:inline-block;width:16px;height:16px;border-radius:50%;vertical-align:-2px;border:2px solid #fff;box-shadow:0 0 0 1px #aaa}
 #msg{position:fixed;left:50%;top:30%;transform:translate(-50%,-50%);z-index:30;background:rgba(255,252,244,.97);border-radius:22px;padding:16px 24px;font-size:22px;font-weight:700;box-shadow:0 10px 30px rgba(0,0,0,.35);display:none;text-align:center;max-width:86vw;pointer-events:none}
 #win h1{font-size:clamp(34px,6vw,60px)}
@@ -83,10 +107,13 @@ h2{margin:.1em 0 .4em;font-size:26px}
  <div style="text-align:center;max-width:min(96vw,820px)">
   <h1>The Cloud Castle Mystery</h1>
   <p>🕵️ A murder mystery high above the clouds ☁️</p>
-  <div class="card" id="titleCard">
+  <div class="card" id="worldsBox"><h2>🌍 Pick your world</h2><div class="wgrid" id="wgrid"></div>
+   <div style="font-size:16px;color:#666;margin-top:8px">Each world saves its own detective and case. Make one for everyone who plays!</div></div>
+  <div class="card" id="titleCard" style="display:none">
+   <div style="text-align:left"><button class="chip" id="backW">⬅ Worlds</button></div>
    <div id="contBox" style="display:none;margin-bottom:6px">
      <button class="btn" id="contB">🔍 Keep solving the case</button>
-     <div style="font-size:16px;color:#666">or make a new detective below for a brand-new mystery</div>
+     <div style="font-size:16px;color:#666">or change your look and start a brand-new mystery below</div>
    </div>
    <div class="row"><b>Name</b><input id="nameIn" maxlength="14" placeholder="Detective name" autocomplete="off"></div>
    <div id="lookHome"><div id="lookRows">
@@ -115,13 +142,12 @@ h2{margin:.1em 0 .4em;font-size:26px}
 <div id="talk"><div id="tFace"></div><div id="tName"></div><div id="tText"></div><div id="tMore">tap ▶</div></div>
 <div id="msg"></div>
 
-<div id="book" class="ov"><div class="card">
- <h2>📓 Detective Notebook</h2>
- <div style="text-align:center;font-weight:700;margin-bottom:6px">Clues</div>
- <div id="clues"></div>
- <div style="text-align:center;font-size:16px;color:#555;margin-bottom:8px">Talk to each guest to fill in their card. Tap ✖ to cross out someone who doesn't match the clues!</div>
- <div id="sus"></div>
- <div style="text-align:center;margin-top:10px"><button class="btn alt" id="bookClose">Close notebook</button></div>
+<div id="book" class="ov"><div class="nb">
+ <div class="pg l"><div class="stamp">TOP SECRET</div><h3>Case File</h3><div id="caseHead"></div><h3>Clues</h3><div id="clues"></div>
+  <div class="tip">✏️ Talk to every guest to fill in their photo card. Tap ✗ to cross out anyone who doesn't match the clues!</div></div>
+ <div class="rings"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+ <div class="pg r"><h3>Suspects</h3><div id="sus"></div></div>
+ <button class="nbClose" id="bookClose" aria-label="Close notebook">✕</button>
 </div></div>
 
 <div id="pause" class="ov"><div class="card">
@@ -152,10 +178,15 @@ const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()
 
 /* ---------------- save ---------------- */
 const KEY='cloud-castle-mystery';
-let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-if(!S||S.v!==1)S={v:1,name:'',skin:1,hair:0,coat:0,solved:0,mute:false,cs:null};
-if(S.style===undefined)S.style=1;if(S.hat===undefined)S.hat=true;if(S.cs&&S.cs.scene===undefined)S.cs=null;
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const WKEY='cloud-castle-mystery-worlds',NW=6;
+function freshS(){return{v:1,name:'',skin:1,hair:0,coat:0,solved:0,mute:false,cs:null,style:1,hat:true}}
+function fixS(x){if(!x||x.v!==1)return null;if(x.style===undefined)x.style=1;if(x.hat===undefined)x.hat=true;if(x.cs&&(x.cs.scene===undefined||!x.cs.spots))x.cs=null;return x}
+let W=null;try{W=JSON.parse(localStorage.getItem(WKEY))}catch(e){}
+if(!W||!Array.isArray(W.worlds)){W={cur:-1,worlds:[]};let old=null;try{old=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(fixS(old))W.worlds[0]=old}
+for(let i=0;i<NW;i++)W.worlds[i]=fixS(W.worlds[i]||null);
+let S=freshS();
+function persist(){try{localStorage.setItem(WKEY,JSON.stringify(W))}catch(e){}}
+function save(){if(W.cur>=0){W.worlds[W.cur]=S;persist()}}
 
 /* ---------------- sound ---------------- */
 let AC=null;
@@ -738,7 +769,15 @@ function jail(i){const C=SUS[i];C.jailed=true;C.obj.position.set(JAIL.x,0,JAIL.z
 function swRow(id,arr,key){const row=$(id);row.innerHTML='';arr.forEach((c,i)=>{const d=document.createElement('div');d.className='sw'+(S[key]===i?' on':'');d.style.background=c;d.onclick=()=>{S[key]=i;save();swRow(id,arr,key);buildPlayer();sfx.blip()};row.appendChild(d)})}
 let mode='title',paused=false;
 function setOv(id,on){$(id).classList.toggle('show',on)}
-function showTitle(){mode='title';if(player)player.position.set(0,0,17);setOv('title',true);setOv('pause',false);setOv('win',false);setOv('book',false);$('hud').classList.remove('show');['pauseB','bookB'].forEach(b=>$(b).classList.remove('show'));$('act').classList.remove('show');
+function renderWorlds(){const g=$('wgrid');g.innerHTML='';for(let i=0;i<NW;i++){const w=W.worlds[i];const b=document.createElement('button');b.className='wslot'+(w?'':' empty');
+ if(w){const nm=document.createElement('span');nm.className='wn';nm.textContent=w.name||'Detective';b.innerHTML='<span class="big">🕵️</span>';b.appendChild(nm);const st=document.createElement('span');st.textContent='⭐ '+(w.solved||0)+' solved'+(w.cs&&!w.cs.solved?' · case open':'');b.appendChild(st);
+  const d=document.createElement('span');d.className='wdel';d.textContent='🗑️';let arm=0;d.onclick=e=>{e.stopPropagation();if(Date.now()-arm>2500){arm=Date.now();d.textContent='Tap again to delete';return}W.worlds[i]=null;if(W.cur===i)W.cur=-1;persist();renderWorlds()};b.appendChild(d)}
+ else b.innerHTML='<span class="big">➕</span>New world';
+ b.onclick=()=>{unlockAudio();sfx.blip();pickWorld(i)};g.appendChild(b)}}
+function pickWorld(i){W.cur=i;S=W.worlds[i]||freshS();W.worlds[i]=S;persist();$('worldsBox').style.display='none';$('titleCard').style.display='block';showSetup()}
+$('backW').onclick=()=>{sfx.blip();showTitle()};
+function showTitle(){mode='title';$('worldsBox').style.display='block';$('titleCard').style.display='none';renderWorlds();showSetup()}
+function showSetup(){mode='title';if(player)player.position.set(0,0,17);setOv('title',true);setOv('pause',false);setOv('win',false);setOv('book',false);$('hud').classList.remove('show');['pauseB','bookB'].forEach(b=>$(b).classList.remove('show'));$('act').classList.remove('show');
  $('nameIn').value=S.name||'';$('lookHome').appendChild($('lookRows'));fillLook();setOv('look',false);
  $('contBox').style.display=(S.cs&&!S.cs.solved)?'block':'none';$('solvedT').textContent=S.solved?('⭐ Mysteries solved: '+S.solved):'';buildPlayer();camYaw=Math.PI*.15}
 function startPlay(fresh){unlockAudio();if(player&&fresh)player.position.set(0,0,17);S.name=($('nameIn').value||'').trim().slice(0,14)||S.name||'Detective';save();
@@ -777,16 +816,16 @@ function updGoal(){if(!S.cs)return;const r=realFound(),t=S.cs.talked.length;
 
 /* ---------------- notebook ---------------- */
 function openBook(){if(mode!=='play'||talkQ)return;paused=true;setOv('book',true);$('bookB').classList.remove('new');renderBook();sfx.blip()}
-function renderBook(){const cs=S.cs;const cl=$('clues');cl.innerHTML='';
+function renderBook(){const cs=S.cs;const cl=$('clues');cl.innerHTML='';$('caseHead').innerHTML='<b>The Murder of Lord Nimbus</b><br>Found '+SCENES[cs.scene].where+'.<br>The Sky Crystal is missing!<br>Detective: <b>'+String(S.name||'Detective').replace(/[&<>"\']/g,'')+'</b>'+(cs.solved?'<br>✅ <b>SOLVED!</b> It was '+SUS[cs.culprit].name+'.':'');
  const realIdx=cs.spots.map((s,i)=>i).filter(i=>cs.spots[i].cat!=='decoy'&&cs.spots[i].cat!=='none');
  realIdx.forEach(i=>{const d=document.createElement('div');const f=cs.found.includes(i);d.className='clue'+(f?'':' miss');d.innerHTML=f?(clueText(cs.spots[i].cat)+'<br><small>'+clueMeaning(cs.spots[i].cat)+'</small>'):'❓ Clue not found yet';cl.appendChild(d)});
  const sg=$('sus');sg.innerHTML='';const ready=realFound()>=3&&!cs.solved;
  SUS.forEach((s,i)=>{const d=document.createElement('div');const known=cs.talked.includes(i);d.className='sc'+(cs.crossed.includes(i)?' x':'');
   d.innerHTML='<div class="f">'+s.face+'</div><div class="n">'+s.name+'</div><div class="t">'+(known?('<span class="swc" style="background:'+s.coat+'"></span> '+s.color+' coat<br>'+SHOES[s.shoe]+'<br>'+SNACK[s.snack]):'❓ Talk to me to<br>learn more!<br>📍 '+IS[s.isle].name)+'</div>';
-  const xb=document.createElement('button');xb.className='xb';xb.textContent=cs.crossed.includes(i)?'↩ Undo':'✖ Not them';xb.onclick=()=>{const k=cs.crossed.indexOf(i);if(k>=0)cs.crossed.splice(k,1);else cs.crossed.push(i);save();renderBook();sfx.blip()};
+  const xb=document.createElement('button');xb.className='xb';xb.textContent=cs.crossed.includes(i)?'↩ Undo':'✗ Not them';xb.onclick=()=>{const k=cs.crossed.indexOf(i);if(k>=0)cs.crossed.splice(k,1);else cs.crossed.push(i);save();renderBook();sfx.blip()};
   const ab=document.createElement('button');ab.className='ab';ab.textContent='👉 It was YOU!';ab.disabled=!ready;ab.onclick=()=>accuse(i);
   d.appendChild(xb);if(!cs.solved)d.appendChild(ab);sg.appendChild(d)});
- if(!ready&&!cs.solved){const n=document.createElement('div');n.style.cssText='grid-column:1/-1;text-align:center;color:#6a4fb0;font-weight:700';n.textContent='Find all 3 clues to unlock the 👉 button!';sg.appendChild(n)}}
+ if(!ready&&!cs.solved){const n=document.createElement('div');n.style.cssText='grid-column:1/-1;text-align:center;color:#b3202f';n.textContent='Find all 3 clues to unlock the 👉 button!';sg.appendChild(n)}}
 function closeBook(){setOv('book',false);paused=false}
 $('bookB').onclick=e=>{e.stopPropagation();openBook()};$('bookClose').onclick=closeBook;
 
@@ -937,7 +976,7 @@ if(S.cs&&S.cs.solved===false&&!S.cs.spots)S.cs=null;
 showTitle();setOv('title',true);
 $('loading').style.display='none';
 loop();
-window.__game={cam:(y,pt)=>{camYaw=y;camPitch=pt},rebuild:()=>buildPlayer(),endT:()=>endT,S,SUS,player:()=>player,startPlay,doAct,findTarget,openBook,accuse,setPos:(x,z)=>{player.position.set(x,0,z)},talk:()=>talkQ,next:nextTalk};
+window.__game={get S(){return S},cam:(y,pt)=>{camYaw=y;camPitch=pt},rebuild:()=>buildPlayer(),endT:()=>endT,SUS,player:()=>player,startPlay,doAct,findTarget,openBook,accuse,setPos:(x,z)=>{player.position.set(x,0,z)},talk:()=>talkQ,next:nextTalk};
 })();
 </script>
 </body>
