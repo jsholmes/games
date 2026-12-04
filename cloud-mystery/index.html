@@ -80,7 +80,7 @@ h2{margin:.1em 0 .4em;font-size:26px}
 <div id="title" class="ov">
  <div style="text-align:center;max-width:min(96vw,820px)">
   <h1>The Cloud Castle Mystery</h1>
-  <p>🕵️ A sneaky mystery high above the clouds ☁️</p>
+  <p>🕵️ A murder mystery high above the clouds ☁️</p>
   <div class="card" id="titleCard">
    <div id="contBox" style="display:none;margin-bottom:6px">
      <button class="btn" id="contB">🔍 Keep solving the case</button>
@@ -477,29 +477,29 @@ const SHOES={boots:'👢 big boots',slippers:'🩰 fluffy slippers',pointy:'👞
 const SNACK={lemon:'🍋 lemon tarts',mint:'🍬 mint candies'};
 const SUS=[
  {id:'baron',name:'Baron Breezy',face:'🎩',color:'purple',shoe:'boots',snack:'lemon',isle:'square',home:[9,-4],hat:'top',skin:'#f1c6a4',hair:'#d9d9d9',mustache:'#d9d9d9',pants:'#2b2b38',
-  lines:['Ahem! I am Baron Breezy, the richest gentleman in all the clouds.','Last night? I was at the festival table, eating lemon tarts. Lemon tarts are my FAVORITE snack in the whole sky!','Snooze Dust? Never heard of it. Now off you go, little detective. Shoo, shoo!'],
+  lines:['Ahem! I am Baron Breezy, the richest gentleman in all the clouds.','Last night? I was at the festival table, eating lemon tarts. Lemon tarts are my FAVORITE snack in the whole sky!','A murder? At MY festival? How dreadful! It wasn\'t me. Now off you go, little detective. Shoo, shoo!'],
   sneak:['Nothing to see here!','Hmph. Detectives…','*hides a napkin*'],
-  confess:'Oh, fine! It was me! I wanted the Sky Crystal to make my top hat sparkle at the ball. I sprinkled Snooze Dust so Lord Nimbus wouldn\'t notice. I\'m sorry! Here it is.'},
+  confess:'Oh, fine! It was me! I wanted the Sky Crystal to make my top hat sparkle at the ball. Lord Nimbus caught me taking it, so… I did it. I\'m the murderer. Here is the crystal.'},
  {id:'mist',name:'Madame Mist',face:'🔮',color:'purple',shoe:'slippers',snack:'mint',isle:'obs',home:[0,65],hat:'star',skin:'#e9c2a0',hair:'#2b2140',longHair:true,pants:'#3d2266',
   lines:['Ooooh… I am Madame Mist. I see the future in the stars.','Last night I was at the Star Tower, nibbling mint candies and looking through my telescope.','I see… a sneaky someone… very close to you. Hee hee! Or maybe not.'],
   sneak:['The stars are watching you…','Ooooh…','*looks away quickly*'],
-  confess:'The stars told me you\'d find me! It was me. The crystal shines brighter than any star, and I wanted it for my telescope. I\'m so sorry! Here it is.'},
+  confess:'The stars told me you\'d find me! It was me. The crystal shines brighter than any star, and I wanted it for my telescope. Lord Nimbus got in my way, so I did it. Here is the crystal.'},
  {id:'gusto',name:'Captain Gusto',face:'🎈',color:'blue',shoe:'boots',snack:'mint',isle:'dock',home:[67,-18],hat:'captain',skin:'#c98b62',hair:'#5a3a22',beard:'#5a3a22',pants:'#24304d',
-  lines:['Ahoy! Captain Gusto, pilot of The Gusty Goose, the fastest airship in the sky!','Last night I was fixing my propeller. I chewed mint candies the whole time. Keeps me awake!','Snooze Dust? A sneaky trick for sneaky folks! Not me, matey. Probably not.'],
+  lines:['Ahoy! Captain Gusto, pilot of The Gusty Goose, the fastest airship in the sky!','Last night I was fixing my propeller. I chewed mint candies the whole time. Keeps me awake!','A murder in the clouds? Shiver me sky-timbers! Not me, matey. Probably not.'],
   sneak:['Ahoy… er, bye!','*whistles*','Busy, busy!'],
-  confess:'Arr, you got me! I wanted the Sky Crystal to make my airship fly all the way to the moon! Sorry, Lord Nimbus. Here it is.'},
+  confess:'Arr, you got me! I wanted the Sky Crystal to make my airship fly all the way to the moon! Lord Nimbus tried to stop me, and… arr, I did it. Here is the crystal.'},
  {id:'feather',name:'Lady Featherby',face:'🪶',color:'blue',shoe:'pointy',snack:'lemon',isle:'castle',home:[5,-66],hat:'feather',skin:'#f6d2bb',hair:'#d4a243',bun:true,pants:'#203a70',
   lines:['Oh, hello darling! I\'m Lady Featherby. Isn\'t my hat FABULOUS?','I spent all night dancing at the castle. Then I had a lemon tart. Or three. They\'re simply divine!','Poor Lord Nimbus. Such a shame. Now please don\'t step on my shoes!'],
   sneak:['Don\'t touch my hat!','Hmm-hmm-hmm~','*fans herself*'],
-  confess:'Oh dear, oh dear! It was me! I wanted the prettiest necklace at the festival. I\'m truly sorry, darling. Here it is.'},
+  confess:'Oh dear, oh dear! It was me! I wanted the prettiest necklace at the festival. Lord Nimbus saw me take it, so I did it, darling. Here is the crystal.'},
  {id:'chef',name:'Chef Drizzle',face:'🧁',color:'green',shoe:'slippers',snack:'lemon',isle:'square',home:[-6,7],hat:'chef',skin:'#e0ac83',mustache:'#3b2a1c',hair:'#3b2a1c',pants:'#ffffff',
   lines:['Bonjour! I am Chef Drizzle, the best baker in the clouds!','Last night I was in my bakery, baking lemon tarts for the festival. I tasted every single one!','Why are you looking at my shoes? They are very comfy! Now, I must bake!'],
   sneak:['Too busy to talk!','*hums nervously*','Mmm, tarts…'],
-  confess:'Sacré bleu! It was me! I needed the crystal\'s warm glow to bake the biggest cloud cake ever. I\'m sorry! Here it is.'},
+  confess:'Sacré bleu! It was me! I needed the crystal\'s warm glow to bake the biggest cloud cake ever. Lord Nimbus found out, so I did it! Here is the crystal.'},
  {id:'willa',name:'Willa Wisp',face:'🌻',color:'green',shoe:'pointy',snack:'mint',isle:'garden',home:[-66,-14],hat:'sun',skin:'#8d5a3b',hair:'#1f1410',longHair:true,pants:'#5a4630',
   lines:['Oh! You scared me! I\'m Willa Wisp, the sky gardener.','Last night I was watering my sky flowers and eating mint candies. Mint grows in my garden, you know!','I didn\'t see anything sneaky. Except… you. Being sneaky. Hee hee.'],
   sneak:['Shh, the flowers are sleeping!','*tiptoes away*','Oh! Hi… bye!'],
-  confess:'Oh no, you figured it out! It was me. I wanted to make my flowers grow as tall as the clouds. I\'m really sorry! Here it is.'}
+  confess:'Oh no, you figured it out! It was me. I wanted to make my flowers grow as tall as the clouds. Lord Nimbus found out, and… I did it. Here is the crystal.'}
 ];
 SUS.forEach(s=>{s.coat=COLORS[s.color];const I=IS[s.isle];s.hx=s.home[0];s.hz=s.home[1];
  s.obj=person({skin:s.skin,coat:s.coat,shoe:s.shoe,hat:s.hat,hair:s.hair,longHair:s.longHair,bun:s.bun,beard:s.beard,mustache:s.mustache,pants:s.pants,scarf:s.id==='baron'?'#ffd24a':null,glasses:s.id==='mist',scale:s.id==='chef'?1.02:1});
@@ -507,12 +507,23 @@ SUS.forEach(s=>{s.coat=COLORS[s.color];const I=IS[s.isle];s.hx=s.home[0];s.hz=s.
 
 /* friendly folks */
 const guard=person({skin:'#f1c6a4',coat:'#c0392b',shoe:'boots',hat:'guard',mustache:'#5a3a22',pants:'#1f2f5c',longCoat:false,button:'#ffd24a'});guard.position.set(3,0,14);guard.rotation.y=Math.PI;const gTag=label('Sergeant Cumulus',.42);gTag.position.y=2.45;guard.add(gTag);cirCol(3,14,.45);
-const nimbus=person({skin:'#f1c6a4',coat:'#7a2232',shoe:'slippers',hat:'crown',beard:'#f2f2f2',hair:'#f2f2f2',pants:'#4a1520'});
-const nTag=label('Lord Nimbus',.42);nTag.position.y=2.45;nimbus.add(nTag);
-function nimbusSleep(){castleFX.bed.add(nimbus);nimbus.position.set(0,.85,.95);nimbus.rotation.set(-Math.PI/2,0,0);nTag.position.set(0,.2,2.2);nTag.visible=false;castleFX.awake=false}
-function nimbusWake(){scene.attach(nimbus);nimbus.position.set(-4.6,0,-71.5);nimbus.rotation.set(0,.6,0);nTag.position.set(0,2.45,0);nTag.visible=true;castleFX.awake=true}
-nimbusSleep();
-const zzz=[];for(let i=0;i<3;i++){const z=label('z',.5,{bg:false,col:'#ffffff',fs:60});scene.add(z);z.userData.t=i/3;zzz.push(z)}
+const body=new THREE.Group();body.position.set(-3.5,0,-70.5);body.rotation.y=.5;scene.add(body);
+{const sh=mesh(G.sph,M('#f4f4f4',{roughness:1}),0,.22,0,body);sh.scale.set(.42,.22,1);const hd=mesh(G.sph,M('#f4f4f4',{roughness:1}),0,.2,-1.05,body);hd.scale.set(.25,.2,.26);
+ const sl=mesh(G.sph,M('#ffb3d1',{roughness:1}),-.15,.1,1.1,body);sl.scale.set(.1,.08,.15);const sl2=mesh(G.sph,M('#ffb3d1',{roughness:1}),.15,.1,1.1,body);sl2.scale.set(.1,.08,.15);
+ const cr=mesh(new THREE.CylinderGeometry(.17,.17,.12,12,1,true),M('#e5c04a',{metalness:.8,roughness:.25,side:THREE.DoubleSide}),.7,.17,-1.25,body);cr.rotation.z=1.3;
+ const pts=[];for(let i=0;i<=64;i++){const t=i/64*Math.PI*2;const r=1+.25*Math.cos(t*4)*(Math.abs(Math.sin(t))>.5?1:.3);pts.push(new THREE.Vector3(Math.cos(t)*.62*(1+.25*Math.max(0,Math.cos(t*4))),.035,Math.sin(t)*1.45*r*.9))}
+ const ol=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0xffffff}));body.add(ol);
+ const tape=new THREE.MeshStandardMaterial({color:new THREE.Color('#ffd400').convertSRGBToLinear(),roughness:.6,side:THREE.DoubleSide});
+ const cps=[[-1.3,-1.9],[1.3,-1.9],[1.3,1.9],[-1.3,1.9]];cps.forEach(c=>{const p=mesh(G.cyl,M('#ff8a00'),c[0],.45,c[1],body);p.scale.set(.05,.9,.05)});
+ for(let i=0;i<4;i++){const A=cps[i],B=cps[(i+1)%4];const L=Math.hypot(B[0]-A[0],B[1]-A[1]);const t=mesh(new THREE.PlaneGeometry(L,.12),tape,(A[0]+B[0])/2,.8,(A[1]+B[1])/2,body,true);t.rotation.y=-Math.atan2(B[1]-A[1],B[0]-A[0])}
+ const tg=label('Lord Nimbus 😢',.42);tg.position.y=1.5;body.add(tg)}
+cirCol(-3.5,-70.5,1.9);
+// cloud jail
+const JAIL={x:14,z:-79};
+{const g=new THREE.Group();g.position.set(JAIL.x,0,JAIL.z);scene.add(g);mesh(new THREE.CylinderGeometry(1.4,1.4,.2,20),TM(T.stone),0,.1,0,g);
+ for(let i=0;i<14;i++){const a=i/14*Math.PI*2;if(i===3)continue;const b=mesh(G.cyl,M('#5a5f70',{metalness:.8,roughness:.3}),Math.cos(a)*1.3,1.4,Math.sin(a)*1.3,g);b.scale.set(.05,2.6,.05)}
+ mesh(new THREE.ConeGeometry(1.7,1.2,20),M('#cfd8ea',{roughness:.5}),0,3.3,0,g);const sg=label('☁️ Cloud Jail',.5,{bg:'rgba(60,60,80,.75)'});sg.position.y=4.3;g.add(sg)}
+cirCol(JAIL.x,JAIL.z,1.5);
 
 /* player */
 const SKINS=['#fbe0c8','#f1c6a4','#d9a37a','#a86d45','#6e4428'];
@@ -548,10 +559,11 @@ function newCase(){const culprit=Math.floor(Math.random()*SUS.length);const orde
  S.cs={culprit,spots,found:[],talked:[],crossed:[],intro:false,solved:false};save()}
 function clueText(cat){const c=SUS[S.cs.culprit];if(cat==='shoe')return c.shoe==='boots'?'👢 Big boot prints!':c.shoe==='slippers'?'🩰 Round, fluffy slipper prints!':'👞 Long, pointy shoe prints!';
  if(cat==='color')return '🧵 A '+c.color+' thread from a coat!';if(cat==='snack')return c.snack==='lemon'?'🍋 Lemon tart crumbs!':'🍬 A mint candy wrapper!'}
-function clueMeaning(cat){const c=SUS[S.cs.culprit];if(cat==='shoe')return 'The sneaky one wears '+SHOES[c.shoe].slice(3)+'!';if(cat==='color')return 'The sneaky one wears a '+c.color+' coat!';return 'The sneaky one loves '+SNACK[c.snack].slice(3)+'!'}
+function clueMeaning(cat){const c=SUS[S.cs.culprit];if(cat==='shoe')return 'The murderer wears '+SHOES[c.shoe].slice(3)+'!';if(cat==='color')return 'The murderer wears a '+c.color+' coat!';return 'The murderer loves '+SNACK[c.snack].slice(3)+'!'}
 function realFound(){return S.cs.found.filter(i=>S.cs.spots[i].cat!=='decoy').length}
 function applyCase(){spotObj.forEach((so,i)=>{const f=S.cs.found.includes(i);so.gem.visible=so.gl.visible=!f;while(so.found.children.length)so.found.remove(so.found.children[0]);if(f)showFoundObj(i)});
- if(S.cs.solved){castleFX.crystal.visible=true;castleFX.crystal.position.y=2.2;nimbusWake()}else{castleFX.crystal.visible=false;nimbusSleep()}updGoal()}
+ if(S.cs.solved){castleFX.crystal.visible=true;castleFX.crystal.position.y=2.2;jail(S.cs.culprit)}else{castleFX.crystal.visible=false;SUS.forEach(x=>{if(x.jailed){x.jailed=false;x.obj.position.set(x.hx,0,x.hz);x.tx=x.hx;x.tz=x.hz;x.wait=1}})}updGoal()}
+function jail(i){const C=SUS[i];C.jailed=true;C.obj.position.set(JAIL.x,0,JAIL.z);C.tx=JAIL.x;C.tz=JAIL.z;C.wait=1e9}
 
 /* ---------------- UI: title ---------------- */
 function swRow(id,arr,key){const row=$(id);row.innerHTML='';arr.forEach((c,i)=>{const d=document.createElement('div');d.className='sw'+(S[key]===i?' on':'');d.style.background=c;d.onclick=()=>{S[key]=i;save();swRow(id,arr,key);buildPlayer();sfx.blip()};row.appendChild(d)})}
@@ -569,10 +581,10 @@ $('nameIn').addEventListener('input',()=>{S.name=$('nameIn').value.trim().slice(
 
 function introLines(){const n=S.name;return[
  ['Sergeant Cumulus','💂','Detective '+n+'! Thank goodness you\'re here!'],
- ['Sergeant Cumulus','💂','Last night at the Sky Festival, a sneaky someone sprinkled Snooze Dust on Lord Nimbus. He\'s fast asleep and he won\'t wake up!'],
- ['Sergeant Cumulus','💂','AND the magic Sky Crystal is gone! It was right next to him in the castle yard.'],
- ['Sergeant Cumulus','💂','Six guests were at the festival. One of them did it. 🕵️'],
- ['Sergeant Cumulus','💂','Look for ✨ sparkles to find 3 clues. Talk to all six guests. Check your 📓 Notebook, then point to the sneaky one!']]}
+ ['Sergeant Cumulus','💂','Last night at the Sky Festival, there was a MURDER! 😱 Lord Nimbus was found in the castle yard, and he\'s… dead.'],
+ ['Sergeant Cumulus','💂','AND the magic Sky Crystal is gone! It was right next to him. The murderer must have taken it!'],
+ ['Sergeant Cumulus','💂','Six guests were at the festival. One of them is the murderer. 🕵️'],
+ ['Sergeant Cumulus','💂','Look for ✨ sparkles to find 3 clues. Talk to all six guests. Check your 📓 Notebook, then point to the murderer!']]}
 
 /* ---------------- dialog ---------------- */
 let talkQ=null,talkCb=null;
@@ -584,7 +596,7 @@ let msgT=0;function flash(t,sec){$('msg').innerHTML=t;$('msg').style.display='bl
 let hintT=0;function hint(t,sec){if(!t){$('hint').style.display='none';hintT=0;return}$('hint').textContent=t;$('hint').style.display='block';hintT=sec||4}
 
 function updGoal(){if(!S.cs)return;const r=realFound(),t=S.cs.talked.length;
- $('goal').textContent=S.cs.solved?'🎉 Case solved! Explore the clouds':'✨ Clues '+r+'/3  ·  💬 Guests '+t+'/6'+(r>=3?'  ·  📓 Ready to point!':'')}
+ $('goal').textContent=S.cs.solved?'🎉 Murderer caught! Explore the clouds':'✨ Clues '+r+'/3  ·  💬 Guests '+t+'/6'+(r>=3?'  ·  📓 Ready to point!':'')}
 
 /* ---------------- notebook ---------------- */
 function openBook(){if(mode!=='play'||talkQ)return;paused=true;setOv('book',true);$('bookB').classList.remove('new');renderBook();sfx.blip()}
@@ -618,7 +630,7 @@ let newArm=0;$('newB').onclick=()=>{if(Date.now()-newArm>2500){newArm=Date.now()
 $('homeB').onclick=()=>{paused=false;showTitle()};
 $('againB').onclick=()=>{setOv('win',false);resetWorld();startPlay(true)};
 $('roamB').onclick=()=>{setOv('win',false);mode='play';paused=false};
-function resetWorld(){SUS.forEach(s=>{s.obj.position.set(s.hx,0,s.hz);s.tx=s.hx;s.tz=s.hz;s.wait=rand(0,2)});player.position.set(0,0,17)}
+function resetWorld(){SUS.forEach(s=>{s.jailed=false;s.obj.position.set(s.hx,0,s.hz);s.tx=s.hx;s.tz=s.hz;s.wait=rand(0,2)});player.position.set(0,0,17)}
 
 /* ---------------- interaction ---------------- */
 let target=null;
@@ -626,27 +638,27 @@ function findTarget(){if(!S.cs)return null;const px=player.position.x,pz=player.
  const chk=(x,z,o)=>{const d=(x-px)**2+(z-pz)**2;if(d<bd){bd=d;best=o}};
  SUS.forEach((s,i)=>chk(s.obj.position.x,s.obj.position.z,{t:'sus',i}));
  chk(guard.position.x,guard.position.z,{t:'guard'});
- chk(castleFX.awake?nimbus.position.x:-7,castleFX.awake?nimbus.position.z:-71,{t:'nimbus'});
+ chk(-3.5,-70.5,{t:'nimbus'});
  SPOTS.forEach((sp,i)=>{if(!S.cs.found.includes(i))chk(sp.x,sp.z,{t:'spot',i})});
  return best}
 function doAct(){if(!target||talkQ||paused||mode!=='play')return;unlockAudio();const t=target;
  if(t.t==='sus'){const s=SUS[t.i];s.wait=6;faceEach(s.obj,player);const first=!S.cs.talked.includes(t.i);
   if(first){S.cs.talked.push(t.i);save();updGoal();$('bookB').classList.add('new')}
-  const ls=s.lines.map(l=>[s.name,s.face,l]);if(S.cs.solved){ls.length=0;ls.push([s.name,s.face,t.i===S.cs.culprit?'I\'m still a little embarrassed… but Lord Nimbus forgave me! 😊':'You solved it, Detective! The whole sky is talking about you!'])}
+  const ls=s.lines.map(l=>[s.name,s.face,l]);if(S.cs.solved){ls.length=0;ls.push([s.name,s.face,t.i===S.cs.culprit?'I\'m stuck in Cloud Jail now. I should never have done it…':'You solved it, Detective! The whole sky is talking about you!'])}
   else if(!first)ls.splice(0,1);
   say(ls,()=>{if(first)hint('📓 '+s.name+' was added to your notebook!',3)})}
  else if(t.t==='guard'){faceEach(guard,player);say(guardHelp())}
- else if(t.t==='nimbus'){if(castleFX.awake)say([['Lord Nimbus','👑','Detective '+S.name+'! You saved the Sky Crystal AND woke me up. You\'re the best detective in the clouds!']]);else say([['Lord Nimbus','👑','Zzzzz… mmm… cloud cake… Zzzzz…'],['Sergeant Cumulus','💂','(He\'s still under the Snooze Dust. Only catching the sneaky one will wake him!)']])}
+ else if(t.t==='nimbus'){if(S.cs.solved)say([['Sergeant Cumulus','💂','Lord Nimbus can rest in peace now. You caught the murderer, Detective '+S.name+'!']]);else say([['You','🔍','Poor Lord Nimbus. 😢 He\'s lying very still under the sheet, right where he was found.'],['You','🔍','The chalk outline shows where he fell. The Sky Crystal is missing from its stand. Time to find the murderer!']])}
  else if(t.t==='spot'){const i=t.i,sp=S.cs.spots[i];S.cs.found.push(i);save();showFoundObj(i);
   if(sp.cat==='decoy'){sfx.meh();const d=DECOYS[sp.d];say([['You','🔍',d[0]+' '+d[1]]])}
   else{sfx.clue();burst(SPOTS[i].x,1,SPOTS[i].z,0xffe066);$('bookB').classList.add('new');const r=realFound();
-   say([['You','🔍','A CLUE! '+clueText(sp.cat)],['You','🔍',clueMeaning(sp.cat)+(r<3?' ('+r+'/3 clues)':' That\'s all 3 clues! Open the 📓 Notebook and point to the sneaky one!')]])}
+   say([['You','🔍','A CLUE! '+clueText(sp.cat)],['You','🔍',clueMeaning(sp.cat)+(r<3?' ('+r+'/3 clues)':' That\'s all 3 clues! Open the 📓 Notebook and point to the murderer!')]])}
   updGoal()}}
 function guardHelp(){const cs=S.cs;if(cs.solved)return[['Sergeant Cumulus','💂','Case closed! Great work, Detective '+S.name+'. Want another one? Tap ⏸️ and pick New mystery!']];
  const left=SPOTS.map((sp,i)=>i).filter(i=>!cs.found.includes(i));const r=realFound();const out=[];
  if(r<3){out.push(['Sergeant Cumulus','💂','I\'ve heard of sparkles '+left.map(i=>SPOTS[i].where).join(', ')+'. Some are clues… some are not!'])}
  const nt=SUS.map((s,i)=>i).filter(i=>!cs.talked.includes(i));if(nt.length)out.push(['Sergeant Cumulus','💂','You still need to talk to '+nt.map(i=>SUS[i].name).join(', ')+'.']);
- if(r>=3)out.push(['Sergeant Cumulus','💂','You have all 3 clues! Open your 📓 Notebook. Who matches ALL the clues? Point to them!']);
+ if(r>=3)out.push(['Sergeant Cumulus','💂','You have all 3 clues! Open your 📓 Notebook. Who matches ALL the clues? Point to the murderer!']);
  return out}
 function faceEach(a,b){a.rotation.y=Math.atan2(b.position.x-a.position.x,b.position.z-a.position.z)}
 $('act').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();doAct()});
@@ -707,14 +719,13 @@ function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.
  (castleFX.flags||[]).forEach((f,i)=>{f.rotation.y=Math.sin(tt*2+i)*.35});
  window._drops&&_drops.forEach(d=>{d.userData.t+=dt*.9;const t=d.userData.t%1;const r=.4+t*2.2;d.position.set(Math.cos(d.userData.a)*r,3+t*1.2-t*t*3,Math.sin(d.userData.a)*r)});
  spotObj.forEach((so,i)=>{so.gem.rotation.y+=dt*2;so.gem.position.y=1+Math.sin(tt*2+i)*.15;so.gl.material.opacity=.6+Math.sin(tt*4+i)*.3});
- zzz.forEach(z=>{z.visible=!castleFX.awake;z.userData.t=(z.userData.t+dt*.3)%1;const t=z.userData.t;z.position.set(-7+Math.sin(t*6)*.3,1.6+t*2,-71.6);z.material.opacity=1-t});
- if(castleFX.crystal.visible){castleFX.crystal.rotation.y+=dt*1.2;if(castleFX.crystal.position.y<2.2)castleFX.crystal.position.y=Math.min(2.2,castleFX.crystal.position.y+dt*1.2)}
+  if(castleFX.crystal.visible){castleFX.crystal.rotation.y+=dt*1.2;if(castleFX.crystal.position.y<2.2)castleFX.crystal.position.y=Math.min(2.2,castleFX.crystal.position.y+dt*1.2)}
  if(msgT>0){msgT-=dt;if(msgT<=0)$('msg').style.display='none'}
  if(hintT>0){hintT-=dt;if(hintT<=0)$('hint').style.display='none'}
  // end sequence
- if(endT>=0){endT+=dt;if(endT>1.4&&!castleFX.awake){nimbusWake();faceEach(nimbus,player);burst(-4.6,2,-71.5,0xffffff,50,3)}
+ if(endT>=0){endT+=dt;
   if(frame%20===0&&endT<6)burst(rand(-12,12),rand(12,20),-80+rand(-6,6),[0xff6b8b,0xffd24a,0x6bb8ff,0x9fe27a,0xc86bff][Math.floor(rand(0,5))],90,7),sfx.pop();
-  if(endT>2.2&&endT<2.3+dt){endT=2.4;say([['Lord Nimbus','👑','*yaaawn*… Whaaa? I feel so rested! And my Sky Crystal is back!'],['Lord Nimbus','👑','Detective '+S.name+', you solved the mystery! Thank you! 🎉']],()=>{const C=SUS[S.cs.culprit];$('winT').innerHTML='It was <b>'+C.face+' '+C.name+'</b>!<br>⭐ Mysteries solved: '+S.solved;setOv('win',true);endT=-1;C.wait=1})}}
+  if(endT>2.2&&endT<2.3+dt){endT=2.4;const C0=SUS[S.cs.culprit];say([['Sergeant Cumulus','💂','The Sky Crystal is back where it belongs! ✨'],['Sergeant Cumulus','💂',C0.name+', you are under arrest for the murder of Lord Nimbus! Off to Cloud Jail with you! 🚔'],['Sergeant Cumulus','💂','Detective '+S.name+', you solved the murder mystery! 🎉']],()=>{const C=SUS[S.cs.culprit];burst(C.obj.position.x,1.5,C.obj.position.z,0xffffff,60,3);jail(S.cs.culprit);burst(JAIL.x,1.5,JAIL.z,0xffffff,60,3);$('winT').innerHTML='It was <b>'+C.face+' '+C.name+'</b>!<br>⭐ Mysteries solved: '+S.solved;setOv('win',true);endT=-1;C.wait=1})}}
  // player
  if(player&&mode!=='title'){let ix=0,iy=0;
   if(mode==='play'&&!paused&&!talkQ){if(joy){let dx=joy.x-joy.sx,dy=joy.y-joy.sy;const l=Math.hypot(dx,dy);if(l>8){const m=Math.min(1,(l-8)/52);ix=dx/l*m;iy=dy/l*m}}
