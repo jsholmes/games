@@ -46,6 +46,15 @@ h2{margin:.1em 0 .4em;font-size:26px}
 .tb.show{display:block}
 #pauseB{left:max(10px,env(safe-area-inset-left))}
 #bookB{right:max(10px,env(safe-area-inset-right))}
+#mapB{right:max(10px,env(safe-area-inset-right));top:calc(max(10px,env(safe-area-inset-top)) + 58px)}
+#navB{position:fixed;z-index:6;right:max(26px,env(safe-area-inset-right));bottom:118px;border:0;border-radius:20px;padding:12px 20px;font:inherit;font-size:22px;font-weight:700;display:none;color:#fff;background:linear-gradient(#8f6bff,#6a46d8);box-shadow:0 5px 0 #4a2ea0,0 8px 18px rgba(0,0,0,.3);touch-action:manipulation}
+#navB.show{display:block}
+#navArrow{position:absolute;left:50%;top:70px;width:90px;height:90px;margin-left:-45px;display:none;font-size:80px;line-height:90px;text-align:center;color:#ffd84a;text-shadow:0 0 8px #b07a00,0 3px 0 #b07a00;transition:transform .1s linear}
+#mapCard{padding:12px 14px}
+#mapC{display:block;border-radius:18px;background:#9cc6ee;touch-action:none;margin:6px auto}
+#navList{display:flex;flex-direction:column;gap:10px;margin:10px 0}
+#navList button{font:inherit;font-size:22px;font-weight:700;border:0;border-radius:16px;padding:12px 18px;background:#efe9ff;color:#3a2a78;box-shadow:0 4px 0 #c9bdf0}
+#navList button.here{opacity:.45}
 #bookB .dot{display:none;position:absolute;right:-4px;top:-4px;width:16px;height:16px;border-radius:50%;background:#ff4d6d;border:2px solid #fff}
 #bookB.new .dot{display:block}
 #act{position:fixed;z-index:6;right:max(26px,env(safe-area-inset-right));bottom:34px;border:0;border-radius:24px;padding:16px 26px;font:inherit;font-size:26px;font-weight:700;display:none;color:#3c2500;background:linear-gradient(#ffe48a,#f5b335);box-shadow:0 6px 0 #b97a12,0 8px 20px rgba(0,0,0,.3);touch-action:none}
@@ -143,9 +152,12 @@ h2{margin:.1em 0 .4em;font-size:26px}
  <div id="goal"></div>
  <canvas id="mini" width="140" height="140"></canvas>
  <div id="hint"></div>
+ <div id="navArrow">⬆</div>
 </div>
 <button class="tb" id="pauseB">⏸️</button>
 <button class="tb" id="bookB" style="position:fixed">📓 Notebook<span class="dot"></span></button>
+<button class="tb" id="mapB">🗺️ Map</button>
+<button id="navB">🧭 Navigate</button>
 <button id="act"></button>
 <div id="joyBase"><div id="joyKnob"></div></div>
 
@@ -170,6 +182,8 @@ h2{margin:.1em 0 .4em;font-size:26px}
  <div style="font-size:16px;color:#666;margin-top:8px">Move: left side of screen (or WASD) · Look: drag the right side · Talk/Look: big button (or E)</div>
 </div></div>
 
+<div id="mapOv" class="ov"><div class="card" id="mapCard"><h2 style="margin:0">🗺️ Map of the Clouds</h2><div id="mapTip" style="font-weight:700;color:#6a4fb0"></div><canvas id="mapC"></canvas><button class="btn" id="mapClose">✔ Close</button></div></div>
+<div id="navOv" class="ov"><div class="card"><h2 style="margin:0">🧭 Where do you want to go?</h2><div id="navList"></div><button class="btn" id="navClose">✖ Cancel</button></div></div>
 <div id="look" class="ov"><div class="card"><h2>🪞 Change your look</h2><div id="lookCard"></div><button class="btn" id="lookDone">✔ Done</button></div></div>
 <div id="fade" style="position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:40"></div>
 <div id="win" class="ov"><div class="card">
@@ -219,7 +233,9 @@ renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
 renderer.domElement.className='gl';
-document.body.prepend(renderer.domElement);
+document.body.prepend(renderer.domElement);renderer.domElement.tabIndex=0;renderer.domElement.style.outline='none';
+function grabKeys(){try{const ae=document.activeElement;if(ae&&ae!==renderer.domElement&&(ae.tagName==='INPUT'||ae.tagName==='BUTTON'))ae.blur();window.focus();renderer.domElement.focus({preventScroll:true})}catch(e){}}
+addEventListener('pointerdown',e=>{if(e.target.tagName!=='INPUT')grabKeys()},true);
 const scene=new THREE.Scene();
 const HORIZON=0xcfe2f4;
 scene.fog=new THREE.Fog(new THREE.Color(HORIZON).convertSRGBToLinear(),70,330);
@@ -321,7 +337,7 @@ function makeIsland(x,z,r,y,walk){y=y||0;const g=new THREE.Group();g.position.se
 
 /* build islands + bridges */
 islands.forEach(I=>makeIsland(I.x,I.z,I.r));
-linkIslands('square','castle');linkIslands('square','garden');linkIslands('square','dock');linkIslands('square','obs');
+
 addBridge(87,-20,101,-20,4.2); // pier
 
 /* distant decorative islands */
@@ -401,7 +417,7 @@ function barrel(x,z){const b=mesh(new THREE.CylinderGeometry(.45,.45,1.1,14),M('
  lamp(-6,14);lamp(6,14);lamp(19,-3);lamp(-19,-3);
  tree(-18,14,1.1);tree(19,14,1.2);tree(18,-14,1);tree(-20,-10,1.1);
  bench(-8,12,0);bench(8,12,0);
- signpost(2.4,-20,'⬆ Cloud Castle',Math.PI);signpost(-20.5,-8.5,'Sky Garden',Math.PI/2+.27);signpost(20.5,-8.5,'Airship Dock',-Math.PI/2-.27);signpost(3.4,21,'Star Tower',0);
+
  flowers(-17,-2,2,30);flowers(17,-1,2,30);
 })();
 
@@ -480,7 +496,7 @@ const ship=new THREE.Group();
  const fin=mesh(G.box,M('#d84a4a'),0,6,-8.3,ship);fin.scale.set(.15,3,2);const fin2=mesh(G.box,M('#d84a4a'),0,6,-8.3,ship);fin2.scale.set(3,.15,2);
  const prop=new THREE.Group();prop.position.set(0,1.6,-3.3);ship.add(prop);for(let i=0;i<3;i++){const b=mesh(G.box,M('#333'),0,0,0,prop);b.scale.set(.15,1.6,.08);b.rotation.z=i*Math.PI/3}castleFX.prop=prop;
  const nm=label('The Gusty Goose',.6,{bg:'rgba(120,40,40,.7)'});nm.position.set(0,10.2,0);ship.add(nm);
- signpost(56,-13,'Airship Dock',Math.PI/2);
+
 })();
 
 /* ===== Star Tower ===== */
@@ -750,11 +766,17 @@ cirCol(JAIL.x,JAIL.z,1.7);
 const warden=person({skin:'#d9a37a',coat:'#3a4a6a',shoe:'boots',hat:'captain',hair:'#2b1d14',style:'short',pants:'#2a2f40',longCoat:false,button:'#e5c04a'});warden.position.set(JAILP.x+3.2,0,JAILP.z+1.5);warden.rotation.y=Math.PI*.8;const wTag=label('Warden Gale',.42);wTag.position.y=2.45;warden.add(wTag);cirCol(JAILP.x+3.2,JAILP.z+1.5,.45);
 
 /* ===== your mini airship ===== */
+function padAt(k,name,ang){const I=IS[k],ux=Math.sin(ang),uz=Math.cos(ang);return{name,isle:k,park:[I.x+ux*(I.r+5.5),I.z+uz*(I.r+5.5)],board:[I.x+ux*(I.r-3.5),I.z+uz*(I.r-3.5)]}}
 const PADS=[
- {name:'the Airship Dock',park:[70,-41.5],board:[70,-36.5]},
- {name:'your house',park:[HOME.x+20,HOME.z],board:[HOME.x+14.2,HOME.z]},
- {name:'Cloud Jail Island',park:[JAILP.x,JAILP.z+18.5],board:[JAILP.x,JAILP.z+12.4]}
+ {name:'the Airship Dock',isle:'dock',park:[70,-41.5],board:[70,-36.5]},
+ {name:'your house',isle:'home',park:[HOME.x+20,HOME.z],board:[HOME.x+14.2,HOME.z]},
+ {name:'Cloud Jail Island',isle:'jail',park:[JAILP.x,JAILP.z+18.5],board:[JAILP.x,JAILP.z+12.4]},
+ padAt('square','Town Square',0),
+ padAt('castle','Cloud Castle',0),
+ padAt('garden','the Sky Garden',Math.atan2(70,20)),
+ padAt('obs','the Star Tower',Math.PI)
 ];
+function padForPlayer(){const p=player?player.position:{x:0,z:17};let k='square';if(p.x>400)k=Math.abs(p.z-HZ)<40?'home':'castle';else{const I=islands.find(J=>(J.x-p.x)**2+(J.z-p.z)**2<(J.r+3)**2);if(I&&PADS.some(d=>d.isle===I.k))k=I.k}return PADS.findIndex(d=>d.isle===k)}
 PADS.forEach(pd=>{const I=islands.find(J=>(J.x-pd.board[0])**2+(J.z-pd.board[1])**2<J.r*J.r);pd.rot=Math.atan2(pd.park[0]-I.x,pd.park[1]-I.z)+Math.PI/2;
  const dx=pd.park[0]-pd.board[0],dz=pd.board[1]-pd.park[1];const pl=mesh(G.box,TM(T.wood),(pd.board[0]+pd.park[0])/2,-.05,(pd.board[1]+pd.park[1])/2);pl.scale.set(2.2,.2,Math.hypot(dx,dz)+1);pl.rotation.y=Math.atan2(pd.park[0]-pd.board[0],pd.park[1]-pd.board[1]);
  const sg=label('🎈 Airship stop',.45,{bg:'rgba(200,60,90,.8)'});sg.position.set(pd.board[0],2.6,pd.board[1]);scene.add(sg)});
@@ -774,7 +796,7 @@ const HELM=new THREE.Vector3(0,0,1.7),CELL=new THREE.Vector3(0,0,-1.9);
 const fly={on:false,at:0,land:-1,t:0,vx:0,vz:0};
 function parkShip(i){const pd=PADS[i];fly.at=i;myShip.position.set(pd.park[0],0,pd.park[1]);myShip.rotation.set(0,pd.rot,0)}
 parkShip(0);
-function boardShip(){fly.on=true;fly.land=-1;fly.vx=fly.vz=0;sfx.clue();joy=null;$('joyBase').style.display='none';hint('🎈 You\'re steering! Use the left side (or WASD) to fly. Find an 🎈 Airship stop and tap Land.',6)}
+function boardShip(){fly.on=true;fly.land=-1;navTo=-1;autoWalk=null;if(pendNav>=0){const pn=pendNav;pendNav=-1;setTimeout(()=>setNav(pn),400)}fly.vx=fly.vz=0;sfx.clue();joy=null;$('joyBase').style.display='none';hint('🎈 You\'re steering! Tap 🧭 Navigate to pick where to go, then follow the arrows.',6)}
 function landShip(i){fly.land=i;fly.t=0;sfx.blip()}
 function putInShip(i){const C=SUS[i];C.inShip=true;C.jailed=false;C.wait=1e9}
 
@@ -792,7 +814,7 @@ const SPOTS=[
  {x:-61,z:-14,isle:'garden',where:'in the Sky Garden'},
  {x:63,z:-27,isle:'dock',where:'at the Airship Dock'},
  {x:-7,z:67,isle:'obs',where:'by the Star Tower'},
- {x:0,z:-38,isle:'bridge',where:'on the castle bridge'},
+ {x:-13,z:13,isle:'square',where:'by the town square benches'},
  {x:CX-6,z:4,isle:'in',where:'in the castle\'s Great Hall'},
  {x:CX-21,z:-2.5,isle:'in',where:'in the castle library'},
  {x:CX+19,z:-3,isle:'in',where:'in the castle kitchen'}
@@ -836,8 +858,8 @@ function showTitle(){mode='title';$('worldsBox').style.display='block';$('titleC
 function showSetup(){mode='title';if(player)player.position.set(0,0,17);setOv('title',true);setOv('pause',false);setOv('win',false);setOv('book',false);$('hud').classList.remove('show');['pauseB','bookB'].forEach(b=>$(b).classList.remove('show'));$('act').classList.remove('show');
  $('nameIn').value=S.name||'';$('lookHome').appendChild($('lookRows'));fillLook();setOv('look',false);
  $('contBox').style.display=(S.cs&&!S.cs.solved)?'block':'none';$('solvedT').textContent=S.solved?('⭐ Mysteries solved: '+S.solved):'';buildPlayer();camYaw=Math.PI*.15}
-function startPlay(fresh){unlockAudio();fly.on=false;fly.land=-1;parkShip(0);if(player&&fresh)player.position.set(0,0,17);S.name=($('nameIn').value||'').trim().slice(0,14)||S.name||'Detective';save();
- if(fresh||!S.cs)newCase();buildPlayer();applyCase();setOv('title',false);mode='play';paused=false;$('hud').classList.add('show');['pauseB','bookB'].forEach(b=>$(b).classList.add('show'));
+function startPlay(fresh){unlockAudio();setTimeout(grabKeys,0);fly.on=false;fly.land=-1;if(player&&fresh)player.position.set(0,0,17);parkShip(padForPlayer());S.name=($('nameIn').value||'').trim().slice(0,14)||S.name||'Detective';save();
+ if(fresh||!S.cs)newCase();buildPlayer();applyCase();setOv('title',false);mode='play';paused=false;$('hud').classList.add('show');['pauseB','bookB','mapB'].forEach(b=>$(b).classList.add('show'));
  camYaw=0;camPitch=.32;if(!S.cs.intro){S.cs.intro=true;save();say(introLines(),()=>hint('Move with the left side of the screen. Drag the right side to look around!',5))}}
 $('startB').onclick=()=>startPlay(true);
 function chipRow(id,items,get,set){const row=$(id);row.innerHTML='';items.forEach((it,i)=>{const b=document.createElement('button');b.className='chip'+(get()===i?' on':'');b.textContent=it;b.onclick=()=>{set(i);save();chipRow(id,items,get,set);buildPlayer();sfx.blip()};row.appendChild(b)})}
@@ -883,6 +905,7 @@ function renderBook(){const cs=S.cs;const nm=String(S.name||'Detective').replace
  const ready=realFound()>=3&&!cs.solved&&!cs.caught;
  const card=i=>{const s2=SUS[i],known=cs.talked.includes(i);const d=el('div','sc'+(cs.crossed.includes(i)?' x':''),'<div class="f">'+s2.face+'</div><div class="n">'+s2.name+'</div><div class="t">'+(known?('<span class="swc" style="background:'+s2.coat+'"></span> '+s2.color+' coat · '+SHOES[s2.shoe]+'<br>'+SNACK[s2.snack]):'❓ Talk to me to learn more!<br>📍 '+IS[s2.isle].name)+'</div>');
   const bt=el('div','bt',null);const xb=el('button','xb',cs.crossed.includes(i)?'↩ Undo':'✗ Not them');xb.onclick=()=>{const k=cs.crossed.indexOf(i);if(k>=0)cs.crossed.splice(k,1);else cs.crossed.push(i);save();renderBook();sfx.blip()};bt.appendChild(xb);
+  if(!s2.inShip&&!s2.jailed){const gb=el('button','xb','🚶 Go talk');gb.onclick=()=>goTalk(i);bt.appendChild(gb)}
   if(!cs.solved&&!cs.caught){const ab=el('button','ab','👉 It was YOU!');ab.disabled=!ready;ab.onclick=()=>accuse(i);bt.appendChild(ab)}d.appendChild(bt);return d};
  const sp=(t,a,b2)=>{const pg=el('div','',null);pg.appendChild(el('h3','',t));const L=el('div','susList',null);for(let i=a;i<b2;i++)L.appendChild(card(i));pg.appendChild(L);return pg};
  const p2=sp('Suspects',0,3),p3=sp('More Suspects',3,6);
@@ -917,7 +940,7 @@ let newArm=0;$('newB').onclick=()=>{if(Date.now()-newArm>2500){newArm=Date.now()
 $('homeB').onclick=()=>{paused=false;showTitle()};
 $('againB').onclick=()=>{setOv('win',false);resetWorld();startPlay(true)};
 $('roamB').onclick=()=>{setOv('win',false);mode='play';paused=false};
-function resetWorld(){SUS.forEach(s=>{s.jailed=false;s.inShip=false;s.obj.position.set(s.hx,0,s.hz);s.tx=s.hx;s.tz=s.hz;s.wait=rand(0,2)});player.position.set(0,0,17)}
+function resetWorld(){SUS.forEach(s=>{s.jailed=false;s.inShip=false;s.obj.position.set(s.hx,0,s.hz);s.tx=s.hx;s.tz=s.hz;s.wait=rand(0,2)});player.position.set(0,0,17);parkShip(padForPlayer())}
 
 /* ---------------- interaction ---------------- */
 let target=null;
@@ -979,7 +1002,7 @@ addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;keys[e.code]
  if($('book').classList.contains('show')&&(e.code==='ArrowRight'||e.code==='ArrowLeft')){flipPage(e.code==='ArrowRight'?1:-1);return}
  if(e.code==='KeyN'||e.code==='KeyB'){if($('book').classList.contains('show'))closeBook();else openBook()}
  if(e.code==='Escape'||e.code==='KeyP'){if($('book').classList.contains('show'))closeBook();else togglePause()}});
-addEventListener('keyup',e=>{keys[e.code]=false});
+addEventListener('keyup',e=>{keys[e.code]=false});addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
 
 /* ---------------- effects ---------------- */
@@ -999,6 +1022,51 @@ function drawMini(){const s=140,cx=s/2,cy=s/2,k=fly.on?.2:.55;mg.clearRect(0,0,s
  PADS.forEach(pd=>{mg.fillStyle='#ff5c8a';mg.beginPath();mg.arc(X(pd.park[0]),Y(pd.park[1]),fly.on?4:3,0,7);mg.fill()});
  SUS.forEach((s,i)=>{mg.fillStyle=s.coat;mg.beginPath();mg.arc(X(s.obj.position.x),Y(s.obj.position.z),3,0,7);mg.fill()});
  mg.restore();mg.save();mg.translate(cx,cy);mg.rotate(-player.rotation.y+Math.PI);mg.fillStyle='#fff';mg.strokeStyle='#26304a';mg.lineWidth=2;mg.beginPath();mg.moveTo(0,-7);mg.lineTo(5,5);mg.lineTo(-5,5);mg.closePath();mg.fill();mg.stroke();mg.restore()}
+
+/* ---------------- walk over to talk ---------------- */
+let autoWalk=null,pendNav=-1;
+function isleAt(x,z){return islands.find(J=>(J.x-x)**2+(J.z-z)**2<(J.r+2)**2)}
+function goTalk(i){closeBook();const C=SUS[i],p=player.position;if(p.x>400){hint('🚪 Go outside first, then tap 🚶 Go talk again!',4);return}
+ const A=isleAt(p.x,p.z),B=isleAt(C.obj.position.x,C.obj.position.z);
+ if(A&&B&&A!==B){const pi=PADS.findIndex(d=>d.isle===B.k);if(fly.on){setNav(pi)}else{pendNav=pi;hint('🎈 '+C.name+' is at '+B.name+'. Get in your airship — arrows will show you the way!',5)}return}
+ autoWalk={i,stuck:0,last:1e9};hint('🚶 Walking over to '+C.name+'…',2.5)}
+/* ---------------- big map + navigate ---------------- */
+let navTo=-1;const navArrows=[];
+{const sh=new THREE.Shape();sh.moveTo(0,1.3);sh.lineTo(1,0);sh.lineTo(.4,0);sh.lineTo(.4,-1.1);sh.lineTo(-.4,-1.1);sh.lineTo(-.4,0);sh.lineTo(-1,0);sh.closePath();const ag=new THREE.ShapeGeometry(sh);ag.rotateX(-Math.PI/2);ag.rotateY(Math.PI);
+ for(let i=0;i<6;i++){const a=new THREE.Mesh(ag,new THREE.MeshBasicMaterial({color:0xffd84a,transparent:true,opacity:.9,side:THREE.DoubleSide,depthWrite:false}));a.visible=false;a.renderOrder=5;scene.add(a);navArrows.push(a)}}
+function updNav(){const on=fly.on&&fly.land<0&&navTo>=0;let d=1e9;
+ if(on){const pd=PADS[navTo];const dx=pd.park[0]-myShip.position.x,dz=pd.park[1]-myShip.position.z;d=Math.hypot(dx,dz);const ux=dx/d,uz=dz/d,ang=Math.atan2(ux,uz);
+  navArrows.forEach((a,i)=>{const t=6+i*6;a.visible=d>14&&t<d-4;a.position.set(myShip.position.x+ux*t,myShip.position.y+1.8+Math.sin(tt*4-i*.8)*.3,myShip.position.z+uz*t);a.rotation.y=ang+Math.PI;const sc=2.3+.4*Math.sin(tt*5-i);a.scale.set(sc,sc,sc);a.material.opacity=.55+.4*Math.max(0,Math.sin(tt*5-i*.9))})
+  {const a=Math.atan2(ux,uz),cf=Math.atan2(-Math.sin(camYaw),-Math.cos(camYaw));let r=cf-a;while(r>Math.PI)r-=Math.PI*2;while(r<-Math.PI)r+=Math.PI*2;$('navArrow').style.display=d>14?'block':'none';$('navArrow').style.transform='rotate('+r+'rad)'}
+  if(d<=14&&!fly.navHint){fly.navHint=1;hint('🎉 You made it to '+pd.name+'! Tap 🛬 Land.',4)}}
+ else{navArrows.forEach(a=>a.visible=false);$('navArrow').style.display='none'}
+ $('navB').classList.toggle('show',fly.on&&fly.land<0&&mode==='play');$('navB').textContent=navTo>=0&&fly.on?'🧭 '+Math.round(d)+'m to '+PADS[navTo].name.replace(/^the /,''):'🧭 Navigate'}
+function openNav(){if(!fly.on||mode!=='play'||talkQ)return;paused=true;const L=$('navList');L.innerHTML='';
+ PADS.forEach((pd,i)=>{const b=document.createElement('button');const near=Math.hypot(pd.park[0]-myShip.position.x,pd.park[1]-myShip.position.z)<14;b.textContent='🎈 '+pd.name.replace(/^the /,'').replace(/^your house$/,'🏠 Your House')+(near?' (you\'re here)':'');if(near)b.className='here';b.onclick=()=>{setNav(i);setOv('navOv',false);paused=false};L.appendChild(b)});
+ joy=null;$('joyBase').style.display='none';setOv('navOv',true);sfx.blip()}
+function setNav(i){navTo=i;fly.navHint=0;sfx.clue();hint('🧭 Follow the yellow arrows to '+PADS[i].name+'!',4)}
+$('navB').onclick=e=>{e.stopPropagation();openNav()};$('navClose').onclick=()=>{setOv('navOv',false);paused=false};
+['navB','mapB'].forEach(id=>['pointerdown','touchstart'].forEach(ev=>$(id).addEventListener(ev,e=>e.stopPropagation())));
+let mapHit=[];
+function openMap(){if(mode!=='play'||talkQ)return;paused=true;joy=null;$('joyBase').style.display='none';setOv('mapOv',true);drawBigMap();sfx.blip()}
+function drawBigMap(){const c=$('mapC'),W=Math.floor(Math.min(innerWidth*.9,760)),H=Math.floor(Math.min(innerHeight*.72,560));c.width=W*2;c.height=H*2;c.style.width=W+'px';c.style.height=H+'px';const g=c.getContext('2d');g.scale(2,2);
+ let x1=1e9,x2=-1e9,z1=1e9,z2=-1e9;islands.forEach(I=>{x1=Math.min(x1,I.x-I.r-10);x2=Math.max(x2,I.x+I.r+10);z1=Math.min(z1,I.z-I.r-10);z2=Math.max(z2,I.z+I.r+10)});
+ const k=Math.min(W/(x2-x1),H/(z2-z1)),ox=(W-(x2-x1)*k)/2,oz=(H-(z2-z1)*k)/2,X=x=>ox+(x-x1)*k,Y=z=>oz+(z-z1)*k;
+ const grd=g.createLinearGradient(0,0,0,H);grd.addColorStop(0,'#bfe0ff');grd.addColorStop(1,'#8fbbe6');g.fillStyle=grd;g.fillRect(0,0,W,H);
+ g.fillStyle='rgba(255,255,255,.55)';for(let i=0;i<14;i++){const cx=(i*137)%W,cz=(i*89)%H;g.beginPath();g.ellipse(cx,cz,30,12,0,0,7);g.fill()}
+ if(fly.on&&navTo>=0){const pd=PADS[navTo];g.setLineDash([8,6]);g.strokeStyle='#ffb300';g.lineWidth=4;g.beginPath();g.moveTo(X(myShip.position.x),Y(myShip.position.z));g.lineTo(X(pd.park[0]),Y(pd.park[1]));g.stroke();g.setLineDash([])}
+ islands.forEach(I=>{g.fillStyle='#6e5a46';g.beginPath();g.arc(X(I.x),Y(I.z)+4,I.r*k,0,7);g.fill();g.fillStyle='#79b552';g.beginPath();g.arc(X(I.x),Y(I.z),I.r*k,0,7);g.fill();g.strokeStyle='#4f8a34';g.lineWidth=2;g.stroke()});
+ if(S.cs&&!S.cs.solved)SPOTS.forEach((sp,i)=>{if(sp.isle==='in'||S.cs.found.includes(i)||S.cs.spots[i].cat==='none')return;g.fillStyle='#ffe066';g.beginPath();g.arc(X(sp.x),Y(sp.z),5,0,7);g.fill();g.strokeStyle='#b07a00';g.lineWidth=1.5;g.stroke()});
+ SUS.forEach(s=>{if(s.obj.position.x>400)return;g.fillStyle=s.coat;g.beginPath();g.arc(X(s.obj.position.x),Y(s.obj.position.z),4.5,0,7);g.fill();g.strokeStyle='#fff';g.lineWidth=1.5;g.stroke()});
+ mapHit=[];g.font='16px system-ui';g.textAlign='center';g.textBaseline='middle';PADS.forEach((pd,i)=>{const px=X(pd.park[0]),py=Y(pd.park[1]);g.fillStyle=navTo===i&&fly.on?'#ffb300':'#ff5c8a';g.beginPath();g.arc(px,py,11,0,7);g.fill();g.fillStyle='#fff';g.fillText('🎈',px,py+1);mapHit.push([px,py,i])});
+ g.font='bold 15px system-ui';islands.forEach(I=>{const t=I.name,w=g.measureText(t).width+12,y=Y(I.z)-I.r*k-12;g.fillStyle='rgba(25,30,70,.7)';g.beginPath();g.roundRect?g.roundRect(X(I.x)-w/2,y-11,w,22,8):g.rect(X(I.x)-w/2,y-11,w,22);g.fill();g.fillStyle='#fff';g.fillText(t,X(I.x),y)});
+ let ppx=player.position.x,ppz=player.position.z;if(ppx>400){const I=IS[Math.abs(ppz-HZ)<40?'home':'castle'];ppx=I.x;ppz=I.z}
+ if(!fly.on){const sx=X(myShip.position.x),sy=Y(myShip.position.z);g.font='20px system-ui';g.fillText('🎈',sx,sy-16)}
+ g.save();g.translate(X(ppx),Y(ppz));g.rotate(-player.rotation.y+Math.PI);g.fillStyle='#fff';g.strokeStyle='#26304a';g.lineWidth=3;g.beginPath();g.moveTo(0,-13);g.lineTo(9,9);g.lineTo(-9,9);g.closePath();g.fill();g.stroke();g.restore();
+ g.font='bold 14px system-ui';g.fillStyle='#26304a';g.fillText('You',X(ppx),Y(ppz)+22);
+ $('mapTip').textContent=fly.on?'Tap a 🎈 stop to get arrows to it!':'🎈 = Airship stops  ·  ⭐ yellow dots = clues to find';}
+$('mapC').addEventListener('pointerdown',e=>{if(!fly.on)return;const r=$('mapC').getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;for(const h of mapHit){if((h[0]-x)**2+(h[1]-y)**2<22*22){setNav(h[2]);setOv('mapOv',false);paused=false;return}}});
+$('mapB').onclick=e=>{e.stopPropagation();openMap()};$('mapClose').onclick=()=>{setOv('mapOv',false);paused=false};
 
 /* ---------------- main loop ---------------- */
 const clock=new THREE.Clock();let tt=0,frame=0;const camPos=new THREE.Vector3(0,6,30),look3=new THREE.Vector3();
@@ -1028,13 +1096,13 @@ function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.
  // end sequence
  if(endT>=0){endT+=dt;
   if(frame%20===0&&endT<6)burst(rand(-12,12),rand(12,20),-80+rand(-6,6),[0xff6b8b,0xffd24a,0x6bb8ff,0x9fe27a,0xc86bff][Math.floor(rand(0,5))],90,7),sfx.pop();
-  if(endT>2.2&&endT<2.3+dt){endT=2.4;const C0=SUS[S.cs.culprit];say([['Sergeant Cumulus','💂','The Sky Crystal is back where it belongs! ✨'],['Sergeant Cumulus','💂',C0.name+', you are under arrest for the murder of Lord Nimbus! 🚔'],['Sergeant Cumulus','💂','Detective '+S.name+', I put '+C0.name+' in the jail cell on your 🎈 airship at the Airship Dock. Fly them to Cloud Jail Island!']],()=>{const C=SUS[S.cs.culprit];burst(C.obj.position.x,1.5,C.obj.position.z,0xffffff,60,3);S.cs.caught=true;save();putInShip(S.cs.culprit);parkShip(0);mode='play';endT=-1;updGoal();hint('🎈 Walk to the Airship Dock and get in your airship!',5)})}}
+  if(endT>2.2&&endT<2.3+dt){endT=2.4;const C0=SUS[S.cs.culprit];say([['Sergeant Cumulus','💂','The Sky Crystal is back where it belongs! ✨'],['Sergeant Cumulus','💂',C0.name+', you are under arrest for the murder of Lord Nimbus! 🚔'],['Sergeant Cumulus','💂','Detective '+S.name+', I put '+C0.name+' in the jail cell on your 🎈 airship. It\'s waiting at the castle\'s Airship stop. Fly them to Cloud Jail Island!']],()=>{const C=SUS[S.cs.culprit];burst(C.obj.position.x,1.5,C.obj.position.z,0xffffff,60,3);S.cs.caught=true;save();putInShip(S.cs.culprit);parkShip(PADS.findIndex(d=>d.isle==='castle'));mode='play';endT=-1;updGoal();hint('🎈 Your airship is at the castle\'s Airship stop. Get in and fly to Cloud Jail!',5)})}}
  // airship
  myShip.userData.prop.rotation.z+=dt*(fly.on?14:2);
  if(fly.on){let ix=0,iy=0;if(fly.land<0&&mode==='play'&&!paused&&!talkQ){if(joy){let dx=joy.x-joy.sx,dy=joy.y-joy.sy;const l=Math.hypot(dx,dy);if(l>8){const m=Math.min(1,(l-8)/52);ix=dx/l*m;iy=dy/l*m}}
    if(keys.KeyW||keys.ArrowUp)iy=-1;if(keys.KeyS||keys.ArrowDown)iy=1;if(keys.KeyA||keys.ArrowLeft)ix=-1;if(keys.KeyD||keys.ArrowRight)ix=1}
   if(fly.land>=0){const pd=PADS[fly.land];fly.t+=dt;const k=Math.min(1,dt*2.2);myShip.position.x+=(pd.park[0]-myShip.position.x)*k;myShip.position.z+=(pd.park[1]-myShip.position.z)*k;myShip.position.y+=(0-myShip.position.y)*k;let da=pd.rot-myShip.rotation.y;while(da>Math.PI)da-=Math.PI*2;while(da<-Math.PI)da+=Math.PI*2;myShip.rotation.y+=da*k;
-   if(fly.t>2.2){parkShip(fly.land);fly.on=false;fly.land=-1;player.position.set(pd.board[0],0,pd.board[1]);const I=islands.find(J=>(J.x-pd.board[0])**2+(J.z-pd.board[1])**2<J.r*J.r);player.rotation.y=Math.atan2(I.x-pd.board[0],I.z-pd.board[1]);camYaw=player.rotation.y+Math.PI;camSnap=true;hint('🛬 You landed at '+pd.name+'!',3)}}
+   if(fly.t>2.2){parkShip(fly.land);fly.on=false;fly.land=-1;navTo=-1;player.position.set(pd.board[0],0,pd.board[1]);const I=islands.find(J=>(J.x-pd.board[0])**2+(J.z-pd.board[1])**2<J.r*J.r);player.rotation.y=Math.atan2(I.x-pd.board[0],I.z-pd.board[1]);camYaw=player.rotation.y+Math.PI;camSnap=true;hint('🛬 You landed at '+pd.name+'!',3)}}
   else{const fx=-Math.sin(camYaw),fz=-Math.cos(camYaw),rx=Math.cos(camYaw),rz=-Math.sin(camYaw);let mx=fx*(-iy)+rx*ix,mz=fz*(-iy)+rz*ix;const ml=Math.hypot(mx,mz);if(ml>1){mx/=ml;mz/=ml}
    const sp=17;fly.vx+=(mx*sp-fly.vx)*Math.min(1,dt*1.5);fly.vz+=(mz*sp-fly.vz)*Math.min(1,dt*1.5);myShip.position.x+=fly.vx*dt;myShip.position.z+=fly.vz*dt;
    const r=Math.hypot(myShip.position.x,myShip.position.z);if(r>320){myShip.position.x*=320/r;myShip.position.z*=320/r}
@@ -1047,7 +1115,13 @@ function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.
  if(player&&mode!=='title'&&!fly.on){let ix=0,iy=0;
   if(mode==='play'&&!paused&&!talkQ){if(joy){let dx=joy.x-joy.sx,dy=joy.y-joy.sy;const l=Math.hypot(dx,dy);if(l>8){const m=Math.min(1,(l-8)/52);ix=dx/l*m;iy=dy/l*m}}
    if(keys.KeyW||keys.ArrowUp)iy=-1;if(keys.KeyS||keys.ArrowDown)iy=1;if(keys.KeyA||keys.ArrowLeft)ix=-1;if(keys.KeyD||keys.ArrowRight)ix=1;if(keys.KeyQ)camYaw+=dt*2;if(keys.KeyR)camYaw-=dt*2}
-  const fx=-Math.sin(camYaw),fz=-Math.cos(camYaw),rx=Math.cos(camYaw),rz=-Math.sin(camYaw);let mx=fx*(-iy)+rx*ix,mz=fz*(-iy)+rz*ix;const ml=Math.hypot(mx,mz);
+  const fx=-Math.sin(camYaw),fz=-Math.cos(camYaw),rx=Math.cos(camYaw),rz=-Math.sin(camYaw);let mx=fx*(-iy)+rx*ix,mz=fz*(-iy)+rz*ix;let ml=Math.hypot(mx,mz);
+  if(autoWalk){if(ml>.05||mode!=='play')autoWalk=null;else if(!paused&&!talkQ){const C=SUS[autoWalk.i],dx=C.obj.position.x-player.position.x,dz=C.obj.position.z-player.position.z,d=Math.hypot(dx,dz);
+    if(d<2.3){autoWalk=null;target={t:'sus',i:SUS.indexOf(C)};doAct()}
+    else{C.wait=Math.max(C.wait,3);mx=dx/d;mz=dz/d;ml=1;autoWalk.stuck=d>autoWalk.last-dt*2?autoWalk.stuck+dt:0;autoWalk.last=d;
+     if(autoWalk.stuck>.25){const sd=Math.sin(tt*.7)>0?1:-1;mx=-dz/d*sd*.9+dx/d*.4;mz=dx/d*sd*.9+dz/d*.4}
+     if(autoWalk.stuck>4){autoWalk=null;hint('Hmm, I can\'t get there. Try walking yourself!',3)}
+     const ta=Math.atan2(mx,mz);camYaw+=((ta+Math.PI-camYaw+Math.PI*3)%(Math.PI*2)-Math.PI)*Math.min(1,dt*2)}}}
   let speed=0;if(ml>.05){if(ml>1){mx/=ml;mz/=ml}const sp=6.2;speed=sp*Math.min(1,ml);const p=player.position;const nx=p.x+mx*sp*dt,nz=p.z+mz*sp*dt;
    if(walkable(nx,nz)){p.x=nx;p.z=nz}else if(walkable(nx,p.z))p.x=nx;else if(walkable(p.x,nz))p.z=nz;
    const ta=Math.atan2(mx,mz);let da=ta-player.rotation.y;while(da>Math.PI)da-=Math.PI*2;while(da<-Math.PI)da+=Math.PI*2;player.rotation.y+=da*Math.min(1,dt*10);}
@@ -1063,7 +1137,7 @@ function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.
   if(p.x>400){const ox=want.x-p.x,oy=want.y-p.y-ty,oz=want.z-p.z;let ok=.15;for(let t=1;t>.15;t-=.06){let good=true;for(let k=1;k<=5;k++){const f=t*k/5;if(!inRooms(p.x+ox*f,p.z+oz*f,.3)){good=false;break}}const Rm=rooms.find(r=>p.x>r.x1&&p.x<r.x2&&p.z>r.z1&&p.z<r.z2);if(good&&(!Rm||p.y+ty+oy*t<Rm.h-.4)){ok=t;break}}want.set(p.x+ox*ok,p.y+ty+oy*ok,p.z+oz*ok)}
   camPos.lerp(want,1-Math.pow(.0005,dt));if(frame<3||camSnap){camPos.copy(want);camSnap=false}camera.position.copy(camPos);look3.set(p.x,p.y+ty,p.z);camera.lookAt(look3);
   sun.position.set(p.x+sunDir.x*120,sunDir.y*120,p.z+sunDir.z*120);sun.target.position.set(p.x,0,p.z);sun.target.updateMatrixWorld()}
- if(frame%3===0&&mode!=='title')drawMini();
+ if(frame%3===0&&mode!=='title')drawMini();updNav();
  renderer.render(scene,camera)}
 
 /* go */
@@ -1071,7 +1145,7 @@ if(S.cs&&S.cs.solved===false&&!S.cs.spots)S.cs=null;
 showTitle();setOv('title',true);
 $('loading').style.display='none';
 loop();
-window.__game={fly,PADS,boardShip,landShip,ship:myShip,get S(){return S},cam:(y,pt)=>{camYaw=y;camPitch=pt},rebuild:()=>buildPlayer(),endT:()=>endT,SUS,player:()=>player,startPlay,doAct,findTarget,openBook,accuse,setPos:(x,z)=>{player.position.set(x,0,z)},talk:()=>talkQ,next:nextTalk};
+window.__game={goTalk,get autoWalk(){return autoWalk},openMap,openNav,setNav,get navTo(){return navTo},fly,PADS,boardShip,landShip,ship:myShip,get S(){return S},cam:(y,pt)=>{camYaw=y;camPitch=pt},rebuild:()=>buildPlayer(),endT:()=>endT,SUS,player:()=>player,startPlay,doAct,findTarget,openBook,accuse,setPos:(x,z)=>{player.position.set(x,0,z)},talk:()=>talkQ,next:nextTalk};
 })();
 </script>
 </body>
