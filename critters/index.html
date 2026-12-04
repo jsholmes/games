@@ -99,7 +99,7 @@
   </div>
   <h2 id="pickTitle">Pick your first critter</h2>
   <div class="row" id="starters"></div>
-  <p style="margin:12px 0 0;font-weight:800;font-size:15px">Move with arrow keys / WASD, or drag your finger anywhere. Walk into a wild critter to battle!</p>
+  <p style="margin:12px 0 0;font-weight:800;font-size:15px">Tap or hold where you want to go (or use arrow keys / WASD). Walk into a wild critter to battle!</p>
 </div></div>
 
 <!-- win choice -->
@@ -375,7 +375,10 @@ let ZOOM = 1;
 const P = { x:CX*TILE+TILE/2, y:CY*TILE+TILE/2+60, face:1, moving:false, safe:0, stepT:0 };
 let wilds = [], mode = 'title', T = 0, lastZone = null, healedHere = false, regenT = 0;
 const keys = {};
-let joy = null; // {ox,oy,x,y,id}
+let joy = null; // finger/mouse held down: {id,x,y}
+let goal = null; // where a tap told us to walk: {x,y,stuck}
+let camX = 0, camY = 0;
+const toWorld = (sx,sy) => ({ x: camX + sx/ZOOM, y: camY + sy/ZOOM });
 
 function spawnWild(zoneKey, farFromPlayer){
   const list = reachList[zoneKey]; if (!list.length) return;
@@ -397,9 +400,10 @@ function fillWilds(far){ for (const k of ZKEYS) { let n = wilds.filter(w=>w.zone
 // ======================= INPUT =======================
 addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; if (['arrowup','arrowdown','arrowleft','arrowright',' '].includes(e.key.toLowerCase())) e.preventDefault(); unlockAudio(); });
 addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
-cv.addEventListener('pointerdown', e => { unlockAudio(); if (mode!=='world') return; e.preventDefault(); joy = { id:e.pointerId, ox:e.clientX, oy:e.clientY, x:e.clientX, y:e.clientY }; cv.setPointerCapture && cv.setPointerCapture(e.pointerId); });
+// Tap or hold anywhere: your critter walks to that spot.
+cv.addEventListener('pointerdown', e => { unlockAudio(); if (mode!=='world') return; e.preventDefault(); joy = { id:e.pointerId, x:e.clientX, y:e.clientY }; try { cv.setPointerCapture(e.pointerId); } catch(err){} });
 cv.addEventListener('pointermove', e => { if (joy && e.pointerId===joy.id) { joy.x=e.clientX; joy.y=e.clientY; } });
-['pointerup','pointercancel'].forEach(t => cv.addEventListener(t, e => { if (joy && e.pointerId===joy.id) joy=null; }));
+['pointerup','pointercancel'].forEach(t => cv.addEventListener(t, e => { if (joy && e.pointerId===joy.id) { if (mode==='world') { const w = toWorld(joy.x, joy.y); goal = { x:w.x, y:w.y, stuck:0 }; } joy=null; } }));
 
 // ======================= HUD =======================
 function updateHUD(){
@@ -423,7 +427,14 @@ function updateWorld(dt){
   let mx=0, my=0;
   if (keys['arrowleft']||keys['a']) mx-=1; if (keys['arrowright']||keys['d']) mx+=1;
   if (keys['arrowup']||keys['w']) my-=1; if (keys['arrowdown']||keys['s']) my+=1;
-  if (joy) { const dx=joy.x-joy.ox, dy=joy.y-joy.oy, d=Math.hypot(dx,dy); if (d>8) { const k=Math.min(1,d/50); mx=dx/d*k; my=dy/d*k; } }
+  if (mx || my) goal = null;
+  else {
+    let tgt = null;
+    if (joy) tgt = toWorld(joy.x, joy.y); else if (goal) tgt = goal;
+    if (tgt) { const dx=tgt.x-P.x, dy=tgt.y-P.y, d=Math.hypot(dx,dy);
+      if (d > 8) { mx=dx/d; my=dy/d; } else if (!joy) goal = null; }
+  }
+  const ox = P.x, oy = P.y;
   const ml = Math.hypot(mx,my); if (ml>1) { mx/=ml; my/=ml; }
   const SPD = 200, R = 14;
   P.moving = ml > .05;
@@ -433,6 +444,8 @@ function updateWorld(dt){
     if (!blockedAt(nx-R,P.y-R) && !blockedAt(nx+R,P.y-R) && !blockedAt(nx-R,P.y+R) && !blockedAt(nx+R,P.y+R)) P.x = nx;
     if (!blockedAt(P.x-R,ny-R) && !blockedAt(P.x+R,ny-R) && !blockedAt(P.x-R,ny+R) && !blockedAt(P.x+R,ny+R)) P.y = ny;
     P.stepT += dt; if (P.stepT > .28) { P.stepT = 0; sfx.step(); }
+    // walked into a tree? stop trying after a moment
+    if (goal && !joy && Math.hypot(P.x-ox,P.y-oy) < SPD*dt*.3) { goal.stuck += dt; if (goal.stuck > .25) goal = null; }
   }
   P.safe = Math.max(0, P.safe - dt);
   // zones
@@ -520,13 +533,15 @@ function drawWorld(){
   c.setTransform(DPR,0,0,DPR,0,0);
   ZOOM = clamp(Math.min(W,H)/ (11*TILE), .7, 1.25);
   const vw = W/ZOOM, vh = H/ZOOM;
-  const camX = clamp(P.x - vw/2, 0, MW*TILE - vw), camY = clamp(P.y - vh/2, 0, MH*TILE - vh);
+  camX = clamp(P.x - vw/2, 0, MW*TILE - vw); camY = clamp(P.y - vh/2, 0, MH*TILE - vh);
   c.fillStyle='#2f7a3d'; c.fillRect(0,0,W,H);
   c.save(); c.scale(ZOOM,ZOOM); c.translate(-camX,-camY);
   const x0 = Math.max(0,Math.floor(camX/TILE)-1), x1 = Math.min(MW-1,Math.ceil((camX+vw)/TILE)+1);
   const y0 = Math.max(0,Math.floor(camY/TILE)-1), y1 = Math.min(MH-1,Math.ceil((camY+vh)/TILE)+1);
   for (let y=y0;y<=y1;y++) for (let x=x0;x<=x1;x++) drawTile(c,x,y,zoneMap[y][x],T);
   drawSpring(c,T);
+  const tgt = joy ? toWorld(joy.x,joy.y) : goal;
+  if (tgt) { c.strokeStyle='rgba(255,111,174,.9)'; c.lineWidth=3; const r=10+Math.sin(T*8)*3; c.beginPath(); c.ellipse(tgt.x,tgt.y,r*1.4,r*.7,0,0,7); c.stroke(); }
   // sort blocks + critters by y
   const items = [];
   for (let y=y0;y<=y1;y++) for (let x=x0;x<=x1;x++) if (blockMap[y][x]) items.push({ y:(y+1)*TILE-8, f:()=>drawBlock(c,x,y,zoneMap[y][x],T) });
@@ -550,9 +565,6 @@ function drawWorld(){
   }});
   items.sort((a,b)=>a.y-b.y).forEach(i=>i.f());
   c.restore();
-  // joystick
-  if (joy) { c.globalAlpha=.35; c.fillStyle='#fff'; c.beginPath(); c.arc(joy.ox,joy.oy,50,0,7); c.fill(); c.globalAlpha=.7;
-    const dx=joy.x-joy.ox, dy=joy.y-joy.oy, d=Math.hypot(dx,dy), k=d>50?50/d:1; c.beginPath(); c.arc(joy.ox+dx*k,joy.oy+dy*k,22,0,7); c.fill(); c.globalAlpha=1; }
   // little compass to the spring when far away
   const sd = Math.hypot(P.x-CX*TILE, P.y-CY*TILE);
   if (sd > 14*TILE) { const a=Math.atan2(CY*TILE-P.y, CX*TILE-P.x); const ax=W/2+Math.cos(a)*Math.min(W,H)*.42, ay=H/2+Math.sin(a)*Math.min(W,H)*.42;
@@ -564,7 +576,7 @@ function drawWorld(){
 let B = null;
 function fighter(id, lvl, hp){ return { id, lvl, hp: hp==null ? maxHp(id,lvl) : hp, max:maxHp(id,lvl), shake:0, lunge:0, squash:0, alpha:1, tired:false, flash:0 }; }
 function startBattle(w){
-  mode = 'battle'; joy = null; Object.keys(keys).forEach(k=>keys[k]=false);
+  mode = 'battle'; joy = null; goal = null; Object.keys(keys).forEach(k=>keys[k]=false);
   const c = curC();
   B = { w, p: fighter(S.cur, c.lvl, c.hp), e: fighter(w.id, w.lvl), snacks:2, pops:[], zone:w.zone, intro:0, fx:[] };
   $('hud').style.display='none'; $('battleUI').style.display='block';
@@ -834,7 +846,7 @@ function begin(data){
   mode = 'world'; P.safe = 1.5; sfx.start();
   wilds = []; fillWilds(true);
   updateHUD(); save();
-  toast('Find wild critters and walk into them to battle! 💖 = Healing Spring', 4000);
+  toast('Tap where you want to walk! Bump into wild critters to battle. 💖 = Healing Spring', 4500);
 }
 
 // ======================= LOOP =======================
