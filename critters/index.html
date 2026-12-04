@@ -47,6 +47,7 @@
   #hudBtns { display:flex; gap:8px; pointer-events:auto; }
   #hudBtns button, #hudBtns a { width:54px; height:54px; border-radius:18px; border:none; background:rgba(255,250,242,.93); font-size:27px;
     box-shadow:0 4px 0 rgba(0,0,0,.15); display:grid; place-items:center; text-decoration:none; cursor:pointer; padding:0; position:relative; }
+  @media (max-width:520px) { #hudBtns { gap:6px; } #hudBtns button { width:46px; height:46px; font-size:23px; border-radius:15px; } #me { min-width:140px; font-size:17px; } }
   #bookCount { position:absolute; bottom:-6px; right:-6px; background:var(--yellow); border:2px solid var(--ink); border-radius:10px; font-size:12px; font-weight:800; padding:0 5px; font-family:'Nunito',sans-serif; color:var(--ink); }
   #banner { position:fixed; top:22%; left:50%; transform:translateX(-50%); z-index:6; font-family:'Sniglet',cursive; font-size:clamp(26px,6vw,44px);
     color:#fff; -webkit-text-stroke:2px var(--ink); paint-order:stroke fill; text-align:center; pointer-events:none; opacity:0; transition:opacity .5s; white-space:nowrap; }
@@ -80,9 +81,10 @@
   <div id="me"><span id="meName">?</span> <span id="meLv"></span>
     <div class="hpbar"><i id="meHp"></i></div><div class="xpbar"><i id="meXp"></i></div></div>
   <div id="hudBtns">
+    <button id="pauseBtn" aria-label="Pause">⏸️</button>
+    <button id="saveBtn" aria-label="Save game">💾</button>
     <button id="bookBtn" aria-label="Critter Book">📖<span id="bookCount">1</span></button>
     <button id="soundBtn" aria-label="Sound">🔊</button>
-    <a href="../" aria-label="All games">🏠</a>
   </div>
 </div>
 <div id="banner"></div>
@@ -123,6 +125,19 @@
 </div></div>
 
 <!-- all caught -->
+<!-- pause -->
+<div class="overlay" id="pause"><div class="card">
+  <h2>⏸️ Paused</h2>
+  <p class="sub" id="pauseInfo"></p>
+  <div class="row" style="flex-direction:column">
+    <button class="btn green" id="resumeBtn">▶️ Keep playing</button>
+    <button class="btn blue" id="pauseSave">💾 Save game</button>
+    <button class="btn blue" id="pauseBook">📖 Critter Book</button>
+    <a class="btn blue" href="../" id="pauseHome" style="text-decoration:none">🏠 All games</a>
+  </div>
+  <p class="sub" id="pauseMsg" style="min-height:24px;color:#3a9a47"></p>
+</div></div>
+
 <div class="overlay" id="champ"><div class="card">
   <h1>Critter Champ!</h1>
   <p class="sub">You found ALL 18 critters! Your Critter Book is complete. Amazing job!</p>
@@ -813,6 +828,22 @@ $('bookBtn').onclick = () => { unlockAudio(); if (mode==='world') openBook(false
 $('bookClose').onclick = () => $('book').classList.remove('show');
 $('champClose').onclick = () => $('champ').classList.remove('show');
 
+// ======================= SAVE & PAUSE BUTTONS =======================
+function saveNow(){ save(); sfx.heal(); const n = Object.keys(S.owned).length; return '💾 Game saved! ' + (n===1 ? 'Your critter is safe.' : 'All ' + n + ' of your critters are safe.'); }
+$('saveBtn').onclick = () => { unlockAudio(); if (mode!=='world') return; toast(saveNow()); };
+const isPaused = () => $('pause').classList.contains('show');
+function pauseGame(){ if (mode!=='world' || isPaused()) return; joy=null; goal=null; Object.keys(keys).forEach(k=>keys[k]=false);
+  $('pauseInfo').textContent = 'You are ' + SP[S.cur].name + ' (Lv ' + curC().lvl + '). Critters caught: ' + Object.keys(S.owned).length + ' of ' + SPECIES.length + '.';
+  $('pauseMsg').textContent = ''; $('pause').classList.add('show'); save(); }
+function resumeGame(){ $('pause').classList.remove('show'); P.safe = Math.max(P.safe, .8); }
+$('pauseBtn').onclick = () => { unlockAudio(); pauseGame(); };
+$('resumeBtn').onclick = resumeGame;
+$('pauseSave').onclick = () => { $('pauseMsg').textContent = saveNow(); };
+$('pauseHome').onclick = () => save();
+$('pauseBook').onclick = () => { resumeGame(); openBook(false); };
+addEventListener('keydown', e => { const k = e.key.toLowerCase(); if (k==='p' || k==='escape') { if (isPaused()) resumeGame(); else pauseGame(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden && S) { save(); if (mode==='world') pauseGame(); } });
+
 // win picture animation
 function drawWinPic(){
   if (!winPicId) return;
@@ -861,7 +892,7 @@ function loop(now){
     if (!S) { const c = ctx; c.setTransform(DPR,0,0,DPR,0,0); c.fillStyle='#8fd16a'; c.fillRect(0,0,W,H); }
     drawStarters();
   } else if (mode === 'world') {
-    if (!$('book').classList.contains('show') && !$('champ').classList.contains('show')) updateWorld(dt);
+    if (!$('book').classList.contains('show') && !$('champ').classList.contains('show') && !isPaused()) updateWorld(dt);
     if (mode === 'world') drawWorld();
     saveT += dt; if (saveT > 5) { saveT = 0; save(); }
   } else if (mode === 'battle' && B) {
