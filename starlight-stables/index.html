@@ -480,6 +480,12 @@ parkCar(CARPARK);const carCircle={x:CARPARK.x,z:CARPARK.z,r:2.3};circles.push(ca
 const BI={y:-60};let herd=[],barnInside=null,barnLook=0,barnPan=0;
 const barnLight=new THREE.PointLight(0xffe2b0,.9,30,1.4);barnLight.position.set(0,BI.y+5,0);scene.add(barnLight);
 function nameTex(t){const c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d');x.fillStyle='#7a5233';x.fillRect(0,0,256,64);x.fillStyle='#f3d9a7';x.fillRect(5,5,246,54);x.fillStyle='#5a3418';x.font='bold 36px Trebuchet MS';x.textAlign='center';x.textBaseline='middle';x.fillText(t,128,34);return new THREE.CanvasTexture(c)}
+const ROS=['#2f6fd1','#d63a3a','#f2c33c','#f4f4f0','#3fb58a'],ROSTXT=['1st','2nd','3rd','4th','★'];const rosCache={};
+function rosTex(k){if(rosCache[k])return rosCache[k];const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');const col=ROS[k];
+ x.fillStyle=col;x.beginPath();x.moveTo(44,60);x.lineTo(30,124);x.lineTo(44,112);x.lineTo(56,124);x.lineTo(60,60);x.fill();x.beginPath();x.moveTo(68,60);x.lineTo(72,124);x.lineTo(84,112);x.lineTo(98,124);x.lineTo(84,60);x.fill();
+ x.beginPath();for(let i=0;i<24;i++){const a=i/24*Math.PI*2,r=i%2?40:46;x.lineTo(64+Math.cos(a)*r,52+Math.sin(a)*r)}x.closePath();x.fill();x.strokeStyle='rgba(0,0,0,.25)';x.lineWidth=2;x.stroke();
+ x.fillStyle='#fff8ec';x.beginPath();x.arc(64,52,24,0,Math.PI*2);x.fill();x.fillStyle='#5a3418';x.font='bold 22px Trebuchet MS';x.textAlign='center';x.textBaseline='middle';x.fillText(ROSTXT[k],64,54);
+ const t=new THREE.CanvasTexture(c);rosCache[k]=t;return t}
 function stallPos(i){const N=maxHorses();return{x:(i-(N-1)/2)*3.8,z:-4.4,h:0}}
 function buildInside(){if(barnInside){scene.remove(barnInside)}herd.forEach(h=>scene.remove(h.g));herd=[];
  const g=new THREE.Group();g.position.y=BI.y;scene.add(g);barnInside=g;const N=maxHorses();const L=N*3.8+6;
@@ -495,9 +501,12 @@ function buildInside(){if(barnInside){scene.remove(barnInside)}herd.forEach(h=>s
   box(.4,.4,.4,lampM,cx,4.6,-1)}
  for(const s of[-1,1]){const hb=box(1.2,.9,.8,straw,s*(L/2-1.2),.45,4);}
  W.horses.forEach((h,i)=>{const A=buildHorse(h);const p=stallPos(i);A.g.position.set(p.x,BI.y,p.z);A.g.rotation.y=p.h;A.idx=i;A.t=Math.random()*5;scene.add(A.g);herd.push(A);
-  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:nameTex((i===W.show?'🏆 ':'')+(i===W.cur?'⭐ ':'')+h.name)}));sp.scale.set(2,.5,1);sp.position.set(p.x,BI.y+3.3,-2.3);scene.add(sp);A.label=sp});
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:nameTex((i===W.show?'🏆 ':'')+(i===W.cur?'⭐ ':'')+h.name)}));sp.scale.set(2,.5,1);sp.position.set(p.x,BI.y+3.3,-2.3);scene.add(sp);A.label=sp;
+  const rib=(h.rib||[]).slice().sort((a,b)=>a-b);const show=rib.slice(0,12);
+  show.forEach((k,j)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(.5,.5),new THREE.MeshStandardMaterial({map:rosTex(k),transparent:true,alphaTest:.1}));m.position.set(p.x-1.5+(j%6)*.6,.68-Math.floor(j/6)*.42,-2.22);m.rotation.z=(Math.random()-.5)*.25;barnInside.add(m)});
+  if(rib.length){const c=new THREE.Sprite(new THREE.SpriteMaterial({map:nameTex('🎀 '+rib.length+(rib.length===1?' ribbon':' ribbons'))}));c.scale.set(1.5,.38,1);c.position.set(p.x,BI.y+2.85,-2.3);scene.add(c);A.label2=c}});
  for(let i=W.horses.length;i<maxHorses();i++){const p=stallPos(i);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:nameTex('Empty stall'),transparent:true,opacity:.75}));sp.scale.set(2,.5,1);sp.position.set(p.x,BI.y+3.3,-2.3);scene.add(sp);herd.push({label:sp,empty:true})}}
-function clearInside(){herd.forEach(h=>{if(h.g)scene.remove(h.g);if(h.label)scene.remove(h.label)});herd=[];if(barnInside){scene.remove(barnInside);barnInside=null}}
+function clearInside(){herd.forEach(h=>{if(h.g)scene.remove(h.g);if(h.label)scene.remove(h.label);if(h.label2)scene.remove(h.label2)});herd=[];if(barnInside){scene.remove(barnInside);barnInside=null}}
 function enterBarn(){endTool();clearInside();buildInside();barnLook=0;barnPan=stallPos(W.cur).x;mode='barn';setMode('barn');toast(W.bigBarn?'🏠 Your big barn! Drag to look around.':'🏠 Your little stable!',2000)}
 function updBarn(dt){const N=maxHorses();const lim=Math.max(0,(N*3.8)/2-4.5);barnPan=clamp(barnPan,-lim,lim);
  const cx=barnPan;camera.position.set(cx,BI.y+3,5.6);camera.lookAt(cx,BI.y+1.2,-3.5);barnLight.position.set(cx,BI.y+4.5,1);
@@ -798,7 +807,7 @@ function endAct(){const a=act;act=null;const h=H();const pos=horse.head.getWorld
  if(a.type==='drink'){const give=h.water<95;need('water',60);need('happy',3);if(give)coin(1,pos);toast('Ahh, fresh water! 💧')}
  if(a.type==='treat'){const give=h.food<98;need('food',FOODS[a.extra][1]);need('happy',12);if(give)coin(1,pos);for(let i=0;i<5;i++)puff(emojiTex('💖'),pos,{size:.3});toast(h.name+' loves it! 💖')}
  if(a.type==='nap'){need('energy',70);need('happy',4);coin(1,pos);toast(h.name+' feels rested! ⚡')}
- if(a.type==='shake'){}
+ if(a.type==='walkout'){attachRider(false);camD=5.4;camA=.15;camH=1.9}
  updHud();save();if(mode==='stable'&&!tool)$('care').classList.add('on')}
 
 function startTool(t){tool=t;$('care').classList.remove('on');$('tool').style.display='flex';$('rinseBtn').style.display=t==='bath'?'inline-block':'none';
@@ -938,13 +947,21 @@ $('sleepBtn').onclick=()=>{audioInit();if(phaseOf(W.tod)<2){toast('It\'s still d
 /* ---------- barn inside ---------- */
 let pickIdx=-1;
 function barnTap(e){ndc.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(ndc,camera);const ms=[];herd.forEach(A=>{if(A.g)A.g.traverse(o=>{if(o.isMesh){o.userData.hi=A.idx;ms.push(o)}})});const hit=ray.intersectObjects(ms,false)[0];if(!hit)return;
- pickIdx=hit.object.userData.hi;const h=W.horses[pickIdx];$('pickName').textContent='🐴 '+h.name;
+ pickIdx=hit.object.userData.hi;const h=W.horses[pickIdx];$('pickName').textContent='🐴 '+h.name+((h.rib||[]).length?'  🎀 '+h.rib.length:'');
  const lo=['food','water','clean','happy','energy'].filter(k=>h[k]<40);$('pickInfo').textContent=lo.length?h.name+' needs: '+lo.map(k=>({food:'food 🥕',water:'water 💧',clean:'a brush ✨',happy:'love ❤️',energy:'a nap ⚡'})[k]).join(', '):h.name+' is happy! 💖';
  $('pickShow').style.display=W.show===pickIdx?'none':'inline-block';$('pickGo').textContent=pickIdx===W.cur?'Take '+h.name+' outside':'Take care of '+h.name;setOv('pickOv',true);sfx.nicker()}
-$('pickGo').onclick=()=>{setOv('pickOv',false);W.cur=pickIdx;rebuildHorse();enterStable(true);toast('Hi '+H().name+'! 🐴');save()};
+$('pickGo').onclick=()=>{setOv('pickOv',false);W.cur=pickIdx;rebuildHorse();enterStable(true);walkOut();save()};
 $('pickX').onclick=()=>setOv('pickOv',false);
 $('pickShow').onclick=()=>{W.show=pickIdx;save();setOv('pickOv',false);toast('🏆 '+W.horses[pickIdx].name+' is your show horse!');clearInside();buildInside()};
-$('outBtn').onclick=()=>{enterStable(false)};
+$('outBtn').onclick=()=>{enterStable(false);walkOut()};
+function walkOut(){const z0=W.bigBarn?-19:-21.4;act={type:'walkout',t:0,dur:4,z0};hp.x=0;hp.z=z0;hp.h=0;placeHorse();$('care').classList.remove('on');
+ rider.g.position.set(1.3,.78,z0+.3);rider.g.rotation.y=0;camA=.5;camD=7;camH=2.2;toast('Let\'s go, '+H().name+'! 🐴',1600)}
+function updWalkOut(dt){const a=act,t=a.t;const walkEnd=3.1;
+ if(t<walkEnd){const k=t/walkEnd;hp.z=lerp(a.z0,STABLE.z,k);hp.h=0;rider.g.position.set(1.3,.78,hp.z+.3);rider.g.rotation.y=0}
+ else{const k=clamp((t-walkEnd)/(a.dur-walkEnd),0,1);hp.z=STABLE.z;hp.h=lerp(0,Math.PI/2,k);rider.g.position.set(lerp(1.3,2.7,k),.78,lerp(STABLE.z+.3,-10.5,k));rider.g.rotation.y=lerp(0,-1,k)}
+ placeHorse();const w=t<walkEnd+.6;const ph=T*6.5,sw=w?Math.sin(ph)*.45:0;
+ rider.legs[0].hp.rotation.x=sw;rider.legs[1].hp.rotation.x=-sw;rider.legs[0].kn.rotation.x=w?Math.max(0,-Math.cos(ph))*.5:0;rider.legs[1].kn.rotation.x=w?Math.max(0,Math.cos(ph))*.5:0;rider.arms[0].sh.rotation.x=-sw*.7;rider.arms[1].sh.rotation.x=sw*.7;
+ if(w&&Math.random()<dt*3.5)sfx.clop()}
 $('addHorseBtn').onclick=()=>{audioInit();if(W.horses.length>=maxHorses()){toast(W.bigBarn?'Your barn is full! 🐴':'Your little stable is full! Build the big barn in the 🛍️ Shop',2800);return}
  if(W.coins<PRICES.horse){toast('A new horse costs 🪙 '+PRICES.horse+'. Keep caring and riding to earn more!',2800);return}
  W.coins-=PRICES.horse;sfx.coin();const nh=newHorse('');const ks=Object.keys(COATS);nh.coat=ks[Math.random()*ks.length|0];W.horses.push(nh);W.cur=W.horses.length-1;clearInside();setupNew=false;setupEdit=false;startSetup('horse',nh)};
@@ -994,13 +1011,13 @@ function endComp(){comp=null;marker.visible=false;$('mountBtn').style.display='i
 function finishComp(){const c=CLASSES[comp.ci],h=H();const shiny=h.clean>=80&&h.happy>=70;const bonus=shiny?2:0;const mine=Math.max(1,comp.t+comp.pen-bonus);
  const names=RIVALS.slice().sort(()=>Math.random()-.5).slice(0,3);const rows=names.map(n=>({n,t:c.t[0]+Math.random()*(c.t[1]-c.t[0])}));
  rows.push({n:W.rider.name+' & '+h.name,t:mine,me:true});rows.sort((a,b)=>a.t-b.t);const place=rows.findIndex(r=>r.me);const prize=c.prize[place];
- const medal=['🥇','🥈','🥉','🎗️'];const words=['1st place! You WON!','2nd place! Great job!','3rd place! Well done!','4th place. Nice try, keep practicing!'];
- W.coins+=prize;W.earned+=prize;need('happy',10);need('energy',-15);if(place===0){W.trophies=(W.trophies||0)+1;W.ribbons++}
+ const medal=['🥇','🥈','🥉','🎗️'];const ribName=['a blue 1st place','a red 2nd place','a yellow 3rd place','a white 4th place'][place];const words=['1st place! You WON!','2nd place! Great job!','3rd place! Well done!','4th place. Nice try, keep practicing!'];
+ W.coins+=prize;W.earned+=prize;need('happy',10);need('energy',-15);if(place===0)W.trophies=(W.trophies||0)+1;W.ribbons++;(h.rib=h.rib||[]).push(place);
  let unlock='';if(place===0&&comp.ci===W.compLevel&&W.compLevel<2){W.compLevel++;unlock=`<div style="font-size:18px;margin-top:8px">🔓 You unlocked <b>${CLASSES[W.compLevel].n}</b>!</div>`}
  $('resTitle').textContent=medal[place]+' '+words[place];
  $('resBody').innerHTML=`<div style="font-size:16px;margin-bottom:6px">${c.n} class</div>`+rows.map((r,i)=>`<div style="display:flex;justify-content:space-between;font-size:19px;padding:6px 10px;margin:3px 0;border-radius:12px;background:${r.me?'#ffe1a8':'#f6e7cf'}"><span>${medal[i]} ${esc(r.n)}</span><b>${r.t.toFixed(1)}s</b></div>`).join('')+
   (comp.pen?`<div style="font-size:15px">Includes +${comp.pen}s for knocking into fences</div>`:'')+(shiny?`<div style="font-size:15px">✨ The judges loved how shiny ${esc(h.name)} is! −2s</div>`:'')+
-  `<div style="font-size:20px;margin:10px 0">You won 🪙 ${prize}!</div>`+unlock;
+  `<div style="font-size:20px;margin:10px 0">You won 🪙 ${prize} and ${ribName} ribbon! 🎀</div><div style="font-size:15px">It's hanging on ${esc(h.name)}'s stall door.</div>`+unlock;
  updHud();save();endComp();sfx.win();cheerT=3;
  if(place===0)for(let i=0;i<30;i++)puff(emojiTex(['🏆','⭐','🎉'][i%3]),horse.g.position.clone().setY(horse.g.position.y+2.5),{size:.6,vx:(Math.random()-.5)*5,vy:2+Math.random()*3,vz:(Math.random()-.5)*5,g:3,life:2.4});
  setTimeout(()=>setOv('resOv',true),900)}
@@ -1116,6 +1133,7 @@ function updStable(dt){
  camera.lookAt(cx+setupShift,cy,cz);
  sunFollow(c);
  if(act){act.t+=dt;const h=H();
+  if(act.type==='walkout')updWalkOut(dt);
   if(act.type==='hay'){if(act.t>1&&((act.t*3)|0)!==((act.t*3-dt*3)|0))sfx.munch();hayPile.scale.setScalar(Math.max(.1,1-act.t/act.dur))}
   if(act.type==='drink'){water.position.y=lerp(.25,.45,clamp(act.t/act.dur,0,1))}
   if(act.type==='treat'&&treatSpr){const m=horse.muz.getWorldPosition(tmpV);const k=clamp(act.t/1,0,1);treatSpr.position.lerpVectors(new THREE.Vector3(2.3,1.3,-10.6),m,k);if(act.t>1){treatSpr.scale.setScalar(.4*Math.max(.05,1-(act.t-1)/1.4));if(((act.t*4)|0)!==((act.t*4-dt*4)|0))sfx.munch()}}
@@ -1145,7 +1163,7 @@ function updRide(dt){const h=H();if(onFoot){updFoot(dt);return}
   if(s.jump<0&&hp.jy>.45){if(bumpT<=0){toast(['Wheee! Over the fence! ⭐','Great jump! ⭐','Up and over! ⭐'][Math.random()*3|0],1200);need('happy',2);bumpT=1.2}}
   else if(s.jump>=0&&hp.jy>.45&&comp){compJump(s.jump)}
   else if(s.jump>=0&&hp.jy>.45){if(!courseDone.has(s.jump)){courseDone.add(s.jump);jumps[s.jump].num.material.opacity=.35;coin(2,horse.g.position.clone().setY(horse.g.position.y+2));toast(['Great jump!','Wow!','Super jump!','Amazing!'][Math.random()*4|0]+' ⭐');need('happy',4);updCourse();
-    if(courseDone.size===6){W.ribbons++;setTimeout(()=>{sfx.win();coin(10);toast('🎀 You won a ribbon! +10 🪙',2800);for(let i=0;i<20;i++)puff(emojiTex(['🎀','⭐','✨'][i%3]),horse.g.position.clone().setY(horse.g.position.y+2.5),{size:.5,vx:(Math.random()-.5)*4,vy:2+Math.random()*2,vz:(Math.random()-.5)*4,g:3,life:2});courseDone.clear();jumps.forEach(j=>j.num.material.opacity=1);updCourse();save()},500)}}
+    if(courseDone.size===6){W.ribbons++;(H().rib=H().rib||[]).push(4);setTimeout(()=>{sfx.win();coin(10);toast('🎀 You won a ribbon! +10 🪙',2800);for(let i=0;i<20;i++)puff(emojiTex(['🎀','⭐','✨'][i%3]),horse.g.position.clone().setY(horse.g.position.y+2.5),{size:.5,vx:(Math.random()-.5)*4,vy:2+Math.random()*2,vz:(Math.random()-.5)*4,g:3,life:2});courseDone.clear();jumps.forEach(j=>j.num.material.opacity=1);updCourse();save()},500)}}
     else toast('Nice jump! ⭐')}
   else{hp.x=ox;hp.z=oz;hp.spd=0;if(bumpT<=0&&comp&&s.jump>=0&&comp.count<=0){comp.pen+=4;sfx.bump();toast('Refusal! +4 seconds ⏱');bumpT=1.2}
    if(bumpT<=0){sfx.bump();toast('Whoa! Tap ⤴️ Jump to go over!');bumpT=1.2}}}}
@@ -1179,7 +1197,7 @@ function camSafe(x,z,yaw,dist){// keep the camera out of tree leaves
 function cross(ax,az,bx,bz,cx,cz,dx,dz){const d=(bx-ax)*(dz-cz)-(bz-az)*(dx-cx);if(Math.abs(d)<1e-9)return false;const t=((cx-ax)*(dz-cz)-(cz-az)*(dx-cx))/d,u=((cx-ax)*(bz-az)-(cz-az)*(bx-ax))/d;return t>=0&&t<=1&&u>=0&&u<=1}
 
 const GAITS={walk:[.25,.75,0,.5],trot:[0,.5,.5,0],gallop:[.4,.5,0,.1]};
-function animHorse(dt){const A=horse;const sp=mode==='ride'?hp.spd:0;
+function animHorse(dt){const A=horse;const sp=mode==='ride'?hp.spd:(act&&act.type==='walkout'&&act.t<3.5?1.8:0);
  let freq,offs,amp;if(sp<3.4){offs=GAITS.walk;freq=sp*.42;amp=.32*Math.min(1,sp/1.2)}else if(sp<8){offs=GAITS.trot;freq=1.25+(sp-3.4)*.1;amp=.48}else{offs=GAITS.gallop;freq=1.7+(sp-8)*.05;amp=.72}
  A.phase+=dt*freq;
  A.legs.forEach((l,i)=>{let hipA,knA;
