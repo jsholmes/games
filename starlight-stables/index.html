@@ -113,6 +113,7 @@ input[type=text]{font-size:22px;padding:8px 12px;border-radius:14px;border:3px s
 </div>
 <div id="barnbar">
   <button class="cb go" id="addHorseBtn"><b>➕</b>Add a horse</button>
+  <button class="cb" id="bedBtn"><b>🌙</b>Bedtime</button>
   <button class="cb" id="outBtn"><b>🚪</b>Go outside</button>
 </div>
 <div id="night" style="position:fixed;inset:0;background:#050814;opacity:0;pointer-events:none;transition:opacity 1.2s;z-index:30;display:flex;align-items:center;justify-content:center;font-size:60px;color:#fff">💤</div>
@@ -251,11 +252,11 @@ const M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.
 /* ================= TERRAIN ================= */
 const ARENA={x:0,z:62,rx:34,rz:24};
 const STABLE={x:0,z:-12};
-const ROADZ=-5,HOUSE={x:-152,z:-24},FENCE={cx:0,cz:25,rx:95,rz:85};
-const CARPARK={x:-17,z:-5,h:Math.PI/2},HOUSEPARK={x:-144,z:-14,h:Math.PI};
-function offLimits(x,z,m){m=m||0;if(x<-6+m&&x>-185&&Math.abs(z-ROADZ)<7+m)return true;if(Math.hypot(x-HOUSE.x,z-HOUSE.z)<20+m)return true;return false}
+const ROADZ=-5,HOUSE={x:-235,z:-24},FENCE={cx:0,cz:25,rx:95,rz:85};
+const CARPARK={x:-17,z:-5,h:Math.PI/2},HOUSEPARK={x:-227,z:-14,h:Math.PI};
+function offLimits(x,z,m){m=m||0;if(x<-6+m&&x>HOUSE.x-33&&Math.abs(z-ROADZ)<7+m)return true;if(Math.hypot(x-HOUSE.x,z-HOUSE.z)<20+m)return true;return false}
 function hills(x,z){return 2.2*Math.sin(x*.021+1)*Math.cos(z*.018)+1.1*Math.sin(x*.052+z*.037)+0.5*Math.sin(z*.09-x*.03)}
-function hgt(x,z){const d=Math.hypot(x-0,z-22);let f=sstep(72,130,d);if(x<-8&&x>-190)f*=sstep(5,16,Math.abs(z-ROADZ));f*=sstep(16,30,Math.hypot(x-HOUSE.x,z-HOUSE.z));return (hills(x,z)+2.2)*f}
+function hgt(x,z){const d=Math.hypot(x-0,z-22);let f=sstep(72,130,d);if(x<-8&&x>HOUSE.x-38)f*=sstep(5,16,Math.abs(z-ROADZ));f*=sstep(16,30,Math.hypot(x-HOUSE.x,z-HOUSE.z));return (hills(x,z)+2.2)*f}
 {
  const S=640,N=160;const g=new THREE.PlaneGeometry(S,S,N,N);g.rotateX(-Math.PI/2);
  const p=g.attributes.position;const col=[];const c=new THREE.Color();
@@ -451,7 +452,7 @@ function fenceClamp(o){const ex=(o.x-FENCE.cx)/(FENCE.rx-1.2),ez=(o.z-FENCE.cz)/
 /* ================= ROAD ================= */
 {const c=document.createElement('canvas');c.width=64;c.height=256;const x=c.getContext('2d');x.fillStyle='#55585c';x.fillRect(0,0,64,256);for(let i=0;i<900;i++){x.fillStyle=`rgba(${Math.random()<.5?0:255},${Math.random()<.5?0:255},${Math.random()<.5?0:255},.06)`;x.fillRect(Math.random()*64,Math.random()*256,2,2)}
  x.fillStyle='#f2c33c';x.fillRect(30,0,4,128);x.fillStyle='#e8e8e0';x.fillRect(2,0,3,256);x.fillRect(59,0,3,256);
- const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;const L=150;t.repeat.set(1,L/8);
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;const L=-HOUSE.x-1;t.repeat.set(1,L/8);
  const road=new THREE.Mesh(new THREE.PlaneGeometry(5.5,L),new THREE.MeshStandardMaterial({map:t,roughness:.9}));road.rotation.x=-Math.PI/2;road.rotation.z=Math.PI/2;road.position.set(-9-L/2,.035,ROADZ);road.receiveShadow=true;scene.add(road);
  const dw=new THREE.Mesh(new THREE.PlaneGeometry(4,9),new THREE.MeshStandardMaterial({color:0x8f8a80,roughness:1}));dw.rotation.x=-Math.PI/2;dw.position.set(HOUSEPARK.x,.03,ROADZ-6.5);dw.receiveShadow=true;scene.add(dw);
  // mailbox & sign
@@ -537,11 +538,22 @@ function drawTackHooks(){tackHooks.forEach(t=>barnInside.remove(t));tackHooks=[]
   if(h.tack===false){const br=hangBridle();br.position.set(0,1.92,.27);t.add(br);const sd=hangSaddle(h);sd.rotation.y=Math.PI/2;sd.position.set(-.75,.84,0);t.add(sd)}
   const hit=new THREE.Mesh(new THREE.BoxGeometry(1.1,1.6,.9),new THREE.MeshBasicMaterial({visible:false}));hit.position.set(-.4,1.3,.1);hit.userData.tack=i;t.add(hit);t.userData.hit=hit})}
 function clearInside(){herd.forEach(h=>{if(h.g)scene.remove(h.g);if(h.label)scene.remove(h.label);if(h.label2)scene.remove(h.label2)});herd=[];if(barnInside){scene.remove(barnInside);barnInside=null}}
-function enterBarn(){endTool();clearInside();buildInside();barnLook=0;barnPan=stallPos(W.cur).x;mode='barn';setMode('barn');toast(W.bigBarn?'🏠 Your big barn! Drag to look around.':'🏠 Your little stable!',2000)}
+function enterBarn(){setBarnSleep(false);barnLight.intensity=.9;endTool();clearInside();buildInside();barnLook=0;barnPan=stallPos(W.cur).x;mode='barn';setMode('barn');toast(W.bigBarn?'🏠 Your big barn! Drag to look around.':'🏠 Your little stable!',2000)}
 function updBarn(dt){const N=maxHorses();const lim=Math.max(0,(N*3.8)/2-4.5);barnPan=clamp(barnPan,-lim,lim);
- const cx=barnPan;camera.position.set(cx,BI.y+3,5.6);camera.lookAt(cx,BI.y+1.2,-3.5);barnLight.position.set(cx,BI.y+4.5,1);
+ barnK=lerp(barnK,barnSleep?1:0,clamp(dt*2,0,1));
+ const cx=barnPan;camera.position.set(cx,BI.y+3+1.9*barnK,5.6-1.2*barnK);camera.lookAt(cx,BI.y+1.2-1*barnK,-3.5-.6*barnK);barnLight.position.set(cx,BI.y+4.5,1);
  sunFollow(camera.position);
- for(const A of herd){if(!A.g)continue;A.t+=dt;A.neck.rotation.x=.62+Math.sin(A.t*.7)*.05;A.head.rotation.x=-1.45;A.tail.rotation.z=Math.sin(A.t*1.6)*.22;A.blink=(A.blink||3)-dt;const c=A.blink<.12;if(A.blink<0)A.blink=2+Math.random()*4;A.eyes.forEach(e=>e.scale.y=c?.006:.042);A.legs.forEach(l=>{l.hip.rotation.x=0;l.knee.rotation.x=0})}}
+ barnLight.intensity=lerp(barnLight.intensity,barnSleep?.25:.9,clamp(dt*2,0,1));
+ if(barnSleep){barnSleepT+=dt;if(barnSleepT>1){barnSleepT=0;for(const h of W.horses){h.energy=clamp(h.energy+6,0,100);h.happy=clamp(h.happy+1,0,100)}updHud()}}
+ for(const A of herd){if(!A.g)continue;A.t+=dt;
+  const k=A.lie=lerp(A.lie||0,barnSleep?1:0,clamp(dt*2.5,0,1));
+  A.root.position.y=-.72*k;A.neck.rotation.x=.62+Math.sin(A.t*.7)*.05+.35*k;A.head.rotation.x=-1.45+.25*k;A.tail.rotation.z=Math.sin(A.t*1.6)*.22*(1-k);
+  A.blink=(A.blink||3)-dt;const c=A.blink<.12||k>.5;if(A.blink<0)A.blink=2+Math.random()*4;A.eyes.forEach(e=>e.scale.y=c?.006:.042);
+  A.legs.forEach(l=>{l.hip.rotation.x=(l.front?1.45:-1.25)*k;l.knee.rotation.x=(l.front?-2.7:2.5)*k});
+  if(k>.8&&Math.random()<dt*.6)puff(emojiTex('💤'),A.head.getWorldPosition(new THREE.Vector3()),{size:.4,vx:.15,vy:.35,vz:.1,life:2.2})}}
+let barnSleep=false,barnSleepT=0,barnK=0;
+function setBarnSleep(on){barnSleep=on;$('bedBtn').innerHTML=on?'<b>☀️</b>Wake up':'<b>🌙</b>Bedtime';$('addHorseBtn').style.display=on?'none':''}
+$('bedBtn').onclick=()=>{audioInit();if(!barnSleep){setBarnSleep(true);[392,330,262].forEach((f,i)=>tone(f,.5,'sine',.05,null,i*.4));toast('🌙 Night night, horses! Everyone is lying down in the straw. Shhh… 💤',3000)}else{setBarnSleep(false);sfx.nicker();toast('☀️ Good morning, horses! They feel rested ⚡',2200)}};
 
 /* ================= SPRITES / PARTICLES ================= */
 const texCache={};
@@ -944,7 +956,7 @@ const cloudM=clouds[0]?clouds[0].children[0].material:null;let lastPhase=-1,cloc
 function phaseOf(t){return Math.min(3,Math.floor(t/PHASE))}
 function applyTime(){const t=W?W.tod:200;const k=clamp(t/PHASE-.5,0,3);const i=Math.min(2,Math.floor(k)),f=k-i;const A=KEYS[i],B=KEYS[i+1];
  skyU.top.value.copy(A.top).lerp(B.top,f);skyU.hor.value.copy(A.hor).lerp(B.hor,f);scene.fog.color.copy(A.fog).lerp(B.fog,f);
- sun.color.copy(A.sun).lerp(B.sun,f);sun.intensity=lerp(A.si,B.si,f);hemi.intensity=lerp(A.hi,B.hi,f);
+ sun.color.copy(A.sun).lerp(B.sun,f);sun.intensity=lerp(A.si,B.si,f);hemi.intensity=lerp(A.hi,B.hi,f);if(mode==='barn'&&barnK>0){hemi.intensity*=1-.65*barnK;sun.intensity*=1-.75*barnK}
  const el=lerp(A.el,B.el,f),az=lerp(A.az,B.az,f);sunDir.set(Math.cos(el)*Math.sin(az),Math.sin(el),Math.cos(el)*Math.cos(az));
  if(cloudM){cloudM.color.copy(A.cl).lerp(B.cl,f);cloudM.emissive.copy(cloudM.color)}
  const night=clamp(k-2.2,0,.8)/.8;stars.material.opacity=night;yardLight.intensity=night*1.4;houseLight.intensity=night*1.4;winM.emissiveIntensity=.1+night*.9;
