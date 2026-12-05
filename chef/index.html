@@ -75,24 +75,98 @@
     .recipe { background-image:none; }
   }
   .kitchen > * { min-width:0; }
-  .work { display:flex; flex-direction:column; gap:10px; }
-  .counter { background:linear-gradient(#f8f1e7,#eadccb); border-radius:22px; min-height:220px; position:relative; overflow:hidden;
-    box-shadow:inset 0 -10px 0 rgba(0,0,0,.06), 0 6px 0 rgba(0,0,0,.12); display:flex; align-items:center; justify-content:center; }
-  .customer { position:absolute; top:10px; left:12px; display:flex; align-items:center; gap:6px; }
-  .customer .face { font-size:46px; }
-  .bubble { background:#fff; border-radius:16px; padding:6px 10px; font-weight:800; font-size:16px; max-width:200px; box-shadow:0 3px 0 rgba(0,0,0,.1); }
-  .bowlwrap { position:relative; width:220px; height:180px; margin-top:20px; }
-  .bowl { position:absolute; bottom:0; left:50%; transform:translateX(-50%); font-size:130px; line-height:1; }
-  .pile { position:absolute; inset:10px 20px 70px; }
-  .pile span { position:absolute; font-size:44px; transition:transform .25s; }
-  .tip { position:absolute; bottom:8px; right:12px; font-weight:800; font-size:16px; background:rgba(255,255,255,.8); padding:2px 10px; border-radius:10px; }
-  .shelf-label { font-family:'Sniglet',cursive; font-size:18px; margin:0 4px -4px; color:#7a4a22; }
-  .tools, .pantry { display:flex; flex-wrap:wrap; gap:8px; background:rgba(255,250,240,.7); border-radius:18px; padding:8px; }
-  .tool, .ing { border:none; background:#fff; border-radius:16px; padding:6px 8px 4px; min-width:76px; font-size:15px; color:var(--ink);
-    box-shadow:0 5px 0 #e2c9a8; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:0; }
-  .tool { background:#e8f3ff; box-shadow:0 5px 0 #b5d3f2; }
-  .tool b, .ing b { font-size:36px; line-height:1.15; font-weight:400; font-family:system-ui,"Noto Color Emoji",sans-serif; }
-  .tool:active, .ing:active { transform:translateY(3px); box-shadow:0 2px 0 #e2c9a8; }
+  .work { display:flex; flex-direction:column; gap:8px; }
+  .roomwrap { position:relative; width:100%; overflow:hidden; border-radius:22px; box-shadow:0 6px 0 rgba(0,0,0,.15); touch-action:none; }
+  #room { position:absolute; left:0; top:0; width:1000px; height:620px; transform-origin:0 0; overflow:hidden;
+    background:conic-gradient(#f6efe4 25%,#e3d6c3 0 50%,#f6efe4 0 75%,#e3d6c3 0) 0 0/80px 80px; cursor:pointer; }
+  #room .wall { position:absolute; left:0; right:0; top:0; height:150px; background:linear-gradient(#ffe2c2,#ffd3a6); border-bottom:8px solid #c98d55; }
+  #room .wall::after { content:""; position:absolute; inset:0; opacity:.5; background:conic-gradient(#fff 25%,transparent 0 50%,#fff 0 75%,transparent 0) 0 0/30px 30px; }
+  .st { position:absolute; border-radius:12px; display:flex; flex-direction:column; align-items:center; justify-content:center; z-index:2;
+    font-family:'Sniglet',cursive; color:var(--ink); transition:filter .15s, box-shadow .15s; }
+  .st .ic { font-size:44px; line-height:1; font-family:system-ui,"Noto Color Emoji",sans-serif; pointer-events:none; }
+  .st .nm { position:absolute; bottom:-26px; left:50%; transform:translateX(-50%); background:rgba(255,255,255,.92); border-radius:10px;
+    padding:0 8px; font-size:17px; white-space:nowrap; pointer-events:none; box-shadow:0 2px 0 rgba(0,0,0,.12); }
+  .st.top .nm { bottom:auto; top:-2px; }
+  .st.near { filter:brightness(1.08); box-shadow:0 0 0 5px #fff, 0 0 0 9px var(--yellow) !important; }
+  .st.hint { animation:sglow .7s ease-in-out infinite alternate; }
+  @keyframes sglow { from { box-shadow:0 0 0 4px rgba(255,210,63,.3); } to { box-shadow:0 0 0 12px var(--yellow); } }
+  .fridge { background:linear-gradient(90deg,#f4fbff,#dceefc); border:4px solid #9cc4e4; }
+  .fridge::before { content:""; position:absolute; left:8px; right:8px; top:42%; height:4px; background:#9cc4e4; }
+  .fridge::after { content:""; position:absolute; right:10px; top:14%; width:6px; height:22%; border-radius:4px; background:#7aa9d0; }
+  .freezer { background:linear-gradient(90deg,#e8f7ff,#c6e6fb); border:4px solid #84bde6; }
+  .cupboard { background:#c98d55; border:4px solid #9a6534; flex-direction:row; gap:6px; padding:6px; }
+  .cupboard i { flex:1; align-self:stretch; background:#dba06a; border-radius:6px; position:relative; }
+  .cupboard i::after { content:""; position:absolute; top:45%; width:8px; height:8px; border-radius:50%; background:#6b4423; }
+  .cupboard i:first-child::after { right:6px; } .cupboard i:last-of-type::after { left:6px; }
+  .drawers { background:#b97a45; border:4px solid #8a5529; padding:6px; gap:5px; }
+  .drawers i { width:100%; flex:1; background:#d9965c; border-radius:6px; position:relative; }
+  .drawers i::after { content:""; position:absolute; left:50%; top:50%; width:26px; height:6px; margin:-3px 0 0 -13px; border-radius:4px; background:#6b4423; }
+  .sink { background:#d7dde3; border:4px solid #a7b2bd; }
+  .sink::before { content:""; position:absolute; inset:22px 14px 10px; border-radius:14px; background:#9fb3c4; }
+  .stove { background:#3c3f46; border:4px solid #23252a; display:grid; grid-template-columns:1fr 1fr; padding:10px; gap:8px; }
+  .stove i { border-radius:50%; border:5px solid #6d7079; background:#2a2c31; }
+  .oven { background:#5a5e68; border:4px solid #33363d; }
+  .oven::before { content:""; position:absolute; inset:24px 14px 14px; border-radius:8px; background:#ff9d4d; box-shadow:inset 0 0 0 5px #33363d; opacity:.8; }
+  .basket { background:#a3d977; border:4px solid #6fb045; border-radius:50%; }
+  .island { background:linear-gradient(#d6a26b,#c48c52); border:6px solid #8a5529; border-radius:18px; }
+  .board { position:absolute; left:24px; top:26px; width:90px; height:64px; border-radius:10px; background:#f1c88e; border:3px solid #c99a5e; }
+  .island .bowlbox { position:absolute; right:30px; top:10px; width:150px; height:100px; }
+  .island .bowl { position:absolute; left:50%; bottom:0; transform:translateX(-50%); font-size:80px; line-height:1; font-family:system-ui,"Noto Color Emoji",sans-serif; }
+  .island .pile { position:absolute; left:10px; right:10px; top:0; height:60px; z-index:1; }
+  .island .pile span { position:absolute; font-size:30px; transition:transform .25s; font-family:system-ui,"Noto Color Emoji",sans-serif; }
+  .window { background:#8fd3ff; border:8px solid #b97a45; border-radius:10px; overflow:visible; }
+  .window .face { font-size:70px; line-height:1; }
+  .bubble { background:#fff; border-radius:16px; padding:6px 10px; font-weight:800; box-shadow:0 3px 0 rgba(0,0,0,.1); }
+  .window .bubble { position:absolute; right:calc(100% + 10px); top:-4px; width:190px; font-size:17px; font-family:'Nunito',sans-serif; }
+  .window .bubble::after { content:""; position:absolute; right:-10px; top:20px; border:6px solid transparent; border-left:6px solid #fff; }
+  .window .bell { position:absolute; left:-30px; bottom:20px; font-size:30px; }
+  .trash { background:#7c8b96; border:4px solid #4f5b64; border-radius:12px 12px 18px 18px; }
+  .chef { position:absolute; left:0; top:0; width:80px; height:90px; margin:-80px 0 0 -40px; z-index:5; pointer-events:none; }
+  .chef .body { position:absolute; bottom:0; left:0; right:0; text-align:center; font-size:66px; line-height:1; font-family:system-ui,"Noto Color Emoji",sans-serif; }
+  .chef.walk .body { animation:waddle .28s ease-in-out infinite alternate; }
+  @keyframes waddle { from { transform:rotate(-7deg) translateY(0); } to { transform:rotate(7deg) translateY(-5px); } }
+  .chef.left .body { transform:scaleX(-1); }
+  .chef.left.walk .body { animation-name:waddleL; }
+  @keyframes waddleL { from { transform:scaleX(-1) rotate(-7deg); } to { transform:scaleX(-1) rotate(7deg) translateY(-5px); } }
+  .chef .held { position:absolute; left:50%; top:-36px; transform:translateX(-50%); font-size:40px; font-family:system-ui,"Noto Color Emoji",sans-serif;
+    background:#fff; border-radius:50%; width:56px; height:56px; display:none; align-items:center; justify-content:center; box-shadow:0 3px 0 rgba(0,0,0,.15); }
+  .chef .held.on { display:flex; }
+  .chef::after { content:""; position:absolute; left:16px; right:16px; bottom:-6px; height:14px; border-radius:50%; background:rgba(0,0,0,.15); z-index:-1; }
+  .target { position:absolute; width:30px; height:16px; margin:-8px 0 0 -15px; border-radius:50%; border:4px solid var(--yellow); z-index:1; pointer-events:none; display:none; }
+  .hud { display:flex; gap:8px; flex-wrap:wrap; justify-content:space-between; align-items:center; }
+  .hud span { background:var(--paper); border-radius:14px; padding:4px 12px; font-weight:800; font-size:17px; box-shadow:0 3px 0 rgba(0,0,0,.1); }
+  .help { font-size:14px !important; color:#7a5a40; }
+  @media (max-width:720px){ .help { display:none; } .hud span { font-size:15px; } }
+  /* opening fridges, cupboards and drawers */
+  .store { border-radius:18px; padding:14px; position:relative; perspective:900px; min-height:230px; }
+  .store.fridge-in { background:#eef8ff; border:6px solid #9cc4e4; }
+  .store.freezer-in { background:#e1f4ff; border:6px solid #84bde6; }
+  .store.cupboard-in, .store.drawers-in { background:#c98d55; border:6px solid #8a5529; }
+  .store.basket-in { background:#c9ec9f; border:6px solid #6fb045; }
+  .door { position:absolute; inset:0; border-radius:12px; transform-origin:left center; transition:transform .6s ease; z-index:3; display:flex; align-items:center; justify-content:center;
+    font-family:'Sniglet',cursive; font-size:22px; cursor:pointer; backface-visibility:hidden; }
+  .fridge-in .door { background:linear-gradient(90deg,#f4fbff,#dceefc); }
+  .freezer-in .door { background:linear-gradient(90deg,#e8f7ff,#c6e6fb); }
+  .door.open { transform:rotateY(-105deg); pointer-events:none; }
+  .door.r { transform-origin:right center; } .door.r.open { transform:rotateY(105deg); }
+  .shelves { display:flex; flex-direction:column; gap:8px; }
+  .shelf { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; padding:6px 4px 8px; border-bottom:6px solid rgba(0,0,0,.12); border-radius:4px; }
+  .fridge-in .shelf { border-bottom-color:#b8d9f1; }
+  .item { border:none; background:#fff; border-radius:14px; padding:4px 6px 2px; min-width:70px; font-family:'Sniglet',cursive; font-size:14px; color:var(--ink);
+    box-shadow:0 4px 0 rgba(0,0,0,.15); cursor:pointer; display:flex; flex-direction:column; align-items:center; }
+  .item b { font-size:32px; line-height:1.15; font-weight:400; font-family:system-ui,"Noto Color Emoji",sans-serif; }
+  .item:active { transform:translateY(3px); box-shadow:0 1px 0 rgba(0,0,0,.15); }
+  .item.hint { animation:glow .8s ease-in-out infinite alternate; }
+  .cup-wrap { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .cup-side { position:relative; background:#f3dcc0; border-radius:10px; padding:8px 4px; min-height:200px; perspective:700px; }
+  .cup-side .door { background:#dba06a; border:3px solid #9a6534; }
+  .cup-side .door::after { content:""; position:absolute; top:46%; width:12px; height:12px; border-radius:50%; background:#6b4423; right:12px; }
+  .cup-side .door.r::after { right:auto; left:12px; }
+  .drawer { background:#d9965c; border-radius:10px; margin-bottom:10px; overflow:hidden; border:3px solid #8a5529; }
+  .drawer .front { height:50px; display:flex; align-items:center; justify-content:center; cursor:pointer; font-family:'Sniglet',cursive; font-size:18px; position:relative; }
+  .drawer .front::after { content:""; position:absolute; right:20px; width:40px; height:8px; border-radius:4px; background:#6b4423; }
+  .drawer .inside { max-height:0; transition:max-height .4s ease; background:#f3dcc0; display:flex; flex-wrap:wrap; gap:6px; justify-content:center; padding:0 6px; }
+  .drawer.open .inside { max-height:220px; padding:8px 6px 10px; }
   .hint { animation:glow 0.8s ease-in-out infinite alternate; }
   @keyframes glow { from { outline:4px solid rgba(255,210,63,.2); } to { outline:4px solid var(--yellow); transform:scale(1.08);} }
   .shake { animation:shake .35s; }
@@ -148,7 +222,7 @@
   <div class="title">
     <div class="hat">👩‍🍳🧑‍🍳👨‍🍳</div>
     <h1>Star Chef</h1>
-    <p>Follow the recipe, cook yummy food, and earn ⭐⭐⭐!</p>
+    <p>Run around the kitchen, follow the recipe, and earn ⭐⭐⭐!</p>
     <div class="total" id="total">⭐ 0</div>
   </div>
   <div class="levels" id="levels"></div>
@@ -168,15 +242,9 @@
       <ol id="steps"></ol>
     </div>
     <div class="work">
-      <div class="counter">
-        <div class="customer"><span class="face" id="custFace">🐶</span><span class="bubble" id="custSay">Can I have a fruit salad?</span></div>
-        <div class="bowlwrap"><div class="pile" id="pile"></div><div class="bowl" id="bowl">🥣</div></div>
-        <div class="tip" id="tip">Look at step 1!</div>
-      </div>
-      <div class="shelf-label">🧰 Tools</div>
-      <div class="tools" id="tools"></div>
-      <div class="shelf-label">🧺 Pantry</div>
-      <div class="pantry" id="pantry"></div>
+      <div class="roomwrap" id="roomwrap"><div id="room"></div></div>
+      <div class="hud"><span id="holding">✋ Hands: empty</span><span id="tip">Look at step 1!</span></div>
+      <div class="hud"><span class="help" id="helpTxt">Tap the floor to walk. Tap a fridge, drawer or cupboard to open it! (Arrow keys + Space work too)</span></div>
     </div>
   </div>
 </div>
@@ -203,11 +271,6 @@ const ING = {
   frosting:["🤍","Frosting"], candle:["🕯️","Candles"], fish:["🐟","Fish"], rice:["🍚","Rice"],
 };
 const LIQUIDS = { water:"#7cc7ff", milk:"#fbfbff", syrup:"#c46d1c", chocsauce:"#6b3a1e", sauce:"#e0432f", honey:"#f2b51a", frosting:"#fff3f8" };
-
-// Tools. Every step that isn't "add" or "pour" uses one of these.
-const TOOLS = {
-  chop:["🔪","Chop"], squeeze:["✊","Squeeze"], mix:["🥄","Mix"], stove:["🍳","Stove"], oven:["🔥","Oven"], freezer:["❄️","Freezer"], plate:["🍽️","Serve"],
-};
 
 // Steps:  ["add", ingredient]  ["pour", liquid, target%]  ["chop", label]  ["squeeze"]  ["mix"]
 //         ["stove", label]  ["oven", label]  ["freezer", label]  ["serve"]
@@ -314,42 +377,237 @@ function drawMenu(){
   $("total").textContent = `⭐ ${total} / ${LEVELS.length*3}`;
 }
 
-// ============ The kitchen ============
+// ============ The kitchen room ============
 let G = null; // current game
 
+// Things that aren't food, kept in the drawers.
+Object.assign(ING, {
+  knife:["🔪","Knife"], spoon:["🥄","Spoon"], fork:["🍴","Fork"], chopsticks:["🥢","Chopsticks"], scissors:["✂️","Scissors"],
+  napkin:["🧻","Napkins"], balloon:["🎈","Balloon"], mitt:["🧤","Oven Mitt"], sponge:["🧽","Sponge"], ruler:["📏","Ruler"],
+});
+
+// Where everything lives. Groups are shelves, cupboard doors or drawers.
+const STORES = {
+  fridge:  { name:"Fridge", groups:[["milk","egg","butter","cheese","cream","frosting"],["lettuce","tomato","carrot","broccoli","pepper","mushroom"],["patty","meatball","fish","dough"]] },
+  freezer: { name:"Freezer", groups:[["ice","icecream","corn"]] },
+  cupboard:{ name:"Cupboard", groups:[["flour","sugar","salt","honey","syrup","rice","noodles"],["choc","chocsauce","sauce","olive","sprinkles","tortilla","bun"]] },
+  drawers: { name:"Drawers", groups:[["fork","knife","chopsticks","spoon"],["scissors","candle","napkin","balloon"],["mitt","sponge","ruler"]] },
+  basket:  { name:"Fruit & Veggie Basket", groups:[["strawberry","banana","blueberry","apple","grapes","orange","lemon","kiwi","pineapple","watermelon","cherry","onion","potato"]] },
+};
+const HOME = {};
+for (const [s, d] of Object.entries(STORES)) for (const g of d.groups) for (const k of g) HOME[k] = s;
+HOME.water = "sink";
+
+// Two room shapes: wide for computers/tablets, tall for phones.
+// x,y,w,h = the box; u = where the chef stands to use it.
+const STATIONS = [
+  { id:"fridge",   cls:"fridge",   ic:"🥛", name:"Fridge" },
+  { id:"freezer",  cls:"freezer",  ic:"❄️", name:"Freezer" },
+  { id:"cupboard", cls:"cupboard", ic:"",   name:"Cupboard", inner:"<i></i><i></i>" },
+  { id:"drawers",  cls:"drawers",  ic:"",   name:"Drawers", inner:"<i></i><i></i><i></i>" },
+  { id:"sink",     cls:"sink",     ic:"🚰", name:"Sink" },
+  { id:"stove",    cls:"stove",    ic:"",   name:"Stove", inner:"<i></i><i></i><i></i><i></i>" },
+  { id:"oven",     cls:"oven",     ic:"🔥", name:"Oven" },
+  { id:"basket",   cls:"basket",   ic:"🧺", name:"Fruit Basket" },
+  { id:"island",   cls:"island",   ic:"",   name:"Counter", inner:'<div class="board"></div><div class="bowlbox"><div class="pile" id="pile"></div><div class="bowl" id="bowl">🥣</div></div>' },
+  { id:"window",   cls:"window",   ic:"",   name:"Serve here!", inner:'<div class="face" id="custFace">🐶</div><div class="bubble" id="custSay"></div><div class="bell">🛎️</div>' },
+  { id:"trash",    cls:"trash",    ic:"🗑️", name:"Trash" },
+];
+const LAYOUTS = {
+  wide: { W:1000, H:620, top:160, at:{
+    fridge:[20,14,110,150,[[75,205]]], freezer:[145,14,90,126,[[190,185]]], cupboard:[252,14,150,116,[[327,180]]],
+    drawers:[420,14,110,116,[[475,180]]], sink:[548,20,110,110,[[603,180]]], stove:[676,20,120,110,[[736,180]]], oven:[814,20,110,110,[[869,180]]],
+    basket:[22,300,130,120,[[200,360]]], island:[360,300,300,120,[[510,265],[510,470],[315,360],[705,360]]],
+    window:[890,290,100,150,[[845,365]]], trash:[30,520,70,80,[[140,560]]] } },
+  tall: { W:600, H:920, top:160, at:{
+    fridge:[12,14,100,150,[[62,205]]], freezer:[122,14,84,126,[[164,185]]], cupboard:[216,14,130,116,[[281,180]]],
+    drawers:[356,14,100,116,[[406,180]]], sink:[466,20,120,110,[[526,180]]],
+    basket:[14,300,120,110,[[180,355]]], stove:[476,270,110,110,[[430,325]]], oven:[476,420,110,110,[[430,475]]],
+    island:[150,560,280,120,[[290,520],[290,720],[105,620],[475,620]]],
+    window:[240,800,120,110,[[300,760]]], trash:[510,690,70,80,[[470,730]]] } },
+};
+let ROOM_W = 1000, ROOM_H = 620, FLOOR_TOP = 160;
+const R = 24;
+const ST = Object.fromEntries(STATIONS.map(s=>[s.id, s]));
+function applyLayout(){
+  const L = LAYOUTS[innerWidth <= 720 && innerHeight > innerWidth ? "tall" : "wide"];
+  ROOM_W = L.W; ROOM_H = L.H; FLOOR_TOP = L.top; GRID = null; GW = ROOM_W/CELL; GH = ROOM_H/CELL;
+  for (const s of STATIONS){ [s.x, s.y, s.w, s.h, s.u] = L.at[s.id]; }
+  $("room").style.width = ROOM_W + "px"; $("room").style.height = ROOM_H + "px";
+}
+
+function buildRoom(){
+  applyLayout();
+  const room = $("room");
+  room.innerHTML = '<div class="wall"></div><div class="target" id="target"></div>';
+  for (const s of STATIONS){
+    const d = document.createElement("div");
+    d.className = `st ${s.cls}` + (s.y < 100 ? "" : "");
+    d.id = "st-" + s.id;
+    Object.assign(d.style, { left:s.x+"px", top:s.y+"px", width:s.w+"px", height:s.h+"px" });
+    d.innerHTML = (s.inner || "") + (s.ic ? `<span class="ic">${s.ic}</span>` : "") + `<span class="nm">${s.name}</span>`;
+    room.appendChild(d);
+  }
+  const chef = document.createElement("div"); chef.className = "chef"; chef.id = "chef";
+  chef.innerHTML = '<div class="held" id="held"></div><div class="body">🧑‍🍳</div>';
+  room.appendChild(chef);
+}
+
+// ---- walking: grid path-finding so the chef walks around the counter ----
+const CELL = 20; let GW = 50, GH = 31;
+function solid(x, y){
+  if (x < R || x > ROOM_W - R || y < FLOOR_TOP || y > ROOM_H - 14) return true;
+  for (const s of STATIONS) if (x > s.x - R && x < s.x + s.w + R && y > s.y - R*0.6 && y < s.y + s.h + R*0.6) return true;
+  return false;
+}
+let GRID = null;
+function grid(){
+  if (GRID) return GRID;
+  GRID = []; for (let j=0;j<GH;j++){ GRID[j] = []; for (let i=0;i<GW;i++) GRID[j][i] = solid(i*CELL+CELL/2, j*CELL+CELL/2); }
+  return GRID;
+}
+function findPath(x0, y0, x1, y1){
+  const g = grid(), c = v => Math.max(0, Math.min(GW-1, Math.floor(v/CELL))), r = v => Math.max(0, Math.min(GH-1, Math.floor(v/CELL)));
+  const near = (i,j) => { // nearest open cell
+    if (!g[j][i]) return [i,j];
+    for (let d=1; d<12; d++) for (let a=-d;a<=d;a++) for (const [ii,jj] of [[i+a,j-d],[i+a,j+d],[i-d,j+a],[i+d,j+a]])
+      if (ii>=0&&jj>=0&&ii<GW&&jj<GH&&!g[jj][ii]) return [ii,jj];
+    return [i,j];
+  };
+  const [si,sj] = near(c(x0), r(y0)), [ti,tj] = near(c(x1), r(y1));
+  const key = (i,j) => j*GW+i, open = [[si,sj]], from = new Map(), cost = new Map([[key(si,sj),0]]);
+  while (open.length){
+    let bi = 0, best = Infinity;
+    for (let k=0;k<open.length;k++){ const [i,j] = open[k]; const f = cost.get(key(i,j)) + Math.hypot(i-ti, j-tj); if (f < best){ best = f; bi = k; } }
+    const [i,j] = open.splice(bi,1)[0];
+    if (i===ti && j===tj) break;
+    for (let di=-1; di<=1; di++) for (let dj=-1; dj<=1; dj++){
+      if (!di && !dj) continue;
+      const ni=i+di, nj=j+dj;
+      if (ni<0||nj<0||ni>=GW||nj>=GH||g[nj][ni]) continue;
+      if (di && dj && (g[j][ni] || g[nj][i])) continue;
+      const nc = cost.get(key(i,j)) + (di&&dj ? 1.41 : 1);
+      if (nc < (cost.get(key(ni,nj)) ?? Infinity)){ cost.set(key(ni,nj), nc); from.set(key(ni,nj), [i,j]); open.push([ni,nj]); }
+    }
+  }
+  if (!cost.has(key(ti,tj))) return [[x1,y1]];
+  const pts = []; let cur = [ti,tj];
+  while (cur && !(cur[0]===si && cur[1]===sj)){ pts.unshift([cur[0]*CELL+CELL/2, cur[1]*CELL+CELL/2]); cur = from.get(key(cur[0],cur[1])); }
+  // skip waypoints we can see past, so walking looks smooth
+  const out = []; let px = x0, py = y0;
+  for (let k=0;k<pts.length;k++){
+    const nx = pts[k+1]; if (nx && clearLine(px,py,nx[0],nx[1])) continue;
+    out.push(pts[k]); px = pts[k][0]; py = pts[k][1];
+  }
+  if (!solid(x1,y1)) out.push([x1,y1]);
+  return out;
+}
+function clearLine(ax,ay,bx,by){
+  const n = Math.ceil(Math.hypot(bx-ax, by-ay)/8);
+  for (let k=1;k<=n;k++) if (solid(ax+(bx-ax)*k/n, ay+(by-ay)*k/n)) return false;
+  return true;
+}
+
+function useSpot(s){ // the use point closest to the chef
+  let best = s.u[0], bd = Infinity;
+  for (const p of s.u){ const d = Math.hypot(p[0]-G.x, p[1]-G.y); if (d < bd){ bd = d; best = p; } }
+  return best;
+}
+function nearestStation(maxD = 70){
+  let best = null, bd = maxD;
+  for (const s of STATIONS) for (const p of s.u){ const d = Math.hypot(p[0]-G.x, p[1]-G.y); if (d < bd){ bd = d; best = s; } }
+  return best;
+}
+
+function walkTo(x, y, station){
+  G.path = findPath(G.x, G.y, x, y); G.goal = station || null;
+  const t = $("target"); t.style.display = station ? "none" : "block"; t.style.left = x+"px"; t.style.top = y+"px";
+}
+
+const keys = {};
+addEventListener("keydown", e => {
+  if (!G || !$("game").classList.contains("show")) return;
+  if (e.key === "Escape" && $("mini").classList.contains("show") && G.storeOpen) { closeStore(); return; }
+  if (G.busy) return;
+  const k = e.key.toLowerCase();
+  if (["arrowup","arrowdown","arrowleft","arrowright","w","a","s","d"].includes(k)) { keys[k] = true; G.path = []; G.goal = null; $("target").style.display="none"; e.preventDefault(); }
+  if ((k === " " || k === "e" || k === "enter") && !e.repeat) { const s = nearestStation(); if (s) use(s); e.preventDefault(); }
+});
+addEventListener("keyup", e => { keys[e.key.toLowerCase()] = false; });
+addEventListener("blur", () => { for (const k in keys) keys[k] = false; });
+
+function roomPoint(e){
+  const r = $("room").getBoundingClientRect(), sc = r.width / ROOM_W;
+  return [(e.clientX - r.left)/sc, (e.clientY - r.top)/sc];
+}
+function setupRoomInput(){
+  $("room").onpointerdown = e => {
+    if (!G || G.busy) return;
+    e.preventDefault();
+    const [x, y] = roomPoint(e);
+    const el = e.target.closest(".st");
+    if (el) { const s = ST[el.id.slice(3)]; const p = useSpot(s); walkTo(p[0], p[1], s); }
+    else walkTo(x, y, null);
+  };
+}
+
+function fitRoom(){
+  const wrap = $("roomwrap"); if (!wrap || !wrap.clientWidth) return;
+  const maxH = Math.max(260, innerHeight - (innerWidth <= 720 ? 230 : 150));
+  const sc = Math.min(wrap.clientWidth / ROOM_W, maxH / ROOM_H);
+  $("room").style.transform = `scale(${sc})`;
+  $("room").style.left = ((wrap.clientWidth - ROOM_W*sc)/2) + "px";
+  wrap.style.height = (ROOM_H * sc) + "px";
+}
+addEventListener("resize", fitRoom);
+
+let lastT = 0;
+function loop(t){
+  requestAnimationFrame(loop);
+  const dt = Math.min(0.05, (t - lastT)/1000 || 0); lastT = t;
+  if (!G || !$("game").classList.contains("show")) return;
+  const chef = $("chef"); if (!chef) return;
+  let vx = 0, vy = 0, speed = 330;
+  if (!G.busy){
+    vx = (keys.arrowright||keys.d ? 1 : 0) - (keys.arrowleft||keys.a ? 1 : 0);
+    vy = (keys.arrowdown||keys.s ? 1 : 0) - (keys.arrowup||keys.w ? 1 : 0);
+    if (!vx && !vy && G.path.length){
+      const [px, py] = G.path[0], dx = px - G.x, dy = py - G.y, d = Math.hypot(dx, dy);
+      if (d < 6){ G.path.shift(); if (!G.path.length){ $("target").style.display = "none"; if (G.goal){ const s = G.goal; G.goal = null; use(s); } } }
+      else { vx = dx/d; vy = dy/d; }
+    }
+  }
+  const m = Math.hypot(vx, vy);
+  if (m){
+    vx /= m; vy /= m;
+    const nx = G.x + vx*speed*dt, ny = G.y + vy*speed*dt;
+    if (!solid(nx, G.y)) G.x = nx; else if (G.path.length) G.x = nx; // path cells are already safe
+    if (!solid(G.x, ny)) G.y = ny; else if (G.path.length) G.y = ny;
+    if (vx < -0.1) G.face = -1; else if (vx > 0.1) G.face = 1;
+  }
+  chef.style.transform = `translate(${G.x}px, ${G.y}px)`;
+  chef.classList.toggle("walk", !!m); chef.classList.toggle("left", G.face < 0);
+  chef.style.zIndex = Math.round(G.y) > 420 ? 6 : 5;
+  const n = G.busy ? null : nearestStation();
+  if (n !== G.near){ if (G.near) $("st-"+G.near.id).classList.remove("near"); if (n) $("st-"+n.id).classList.add("near"); G.near = n; }
+}
+requestAnimationFrame(loop);
+
+// ============ Starting a level ============
 function startLevel(i){
   const L = LEVELS[i];
-  G = { i, L, step:0, score:100, wrong:0, wrongHere:0, notes:[], busy:false, pile:[] };
+  buildRoom();
+  G = { i, L, step:0, score:100, wrong:0, wrongHere:0, notes:[], busy:false, pile:[], x:ROOM_W/2, y:ROOM_H - 90, face:1, path:[], goal:null, held:null, near:null };
   $("lvlName").textContent = `${L.dish} ${L.name}`;
   $("bowl").textContent = L.bowl;
-  $("pile").innerHTML = "";
-  const face = CUSTOMERS[Math.floor(Math.random()*CUSTOMERS.length)];
-  G.face = face;
-  $("custFace").textContent = face; $("custSay").textContent = L.ask;
-
-  // recipe card
+  G.cust = CUSTOMERS[Math.floor(Math.random()*CUSTOMERS.length)];
+  $("custFace").textContent = G.cust; $("custSay").textContent = L.ask;
   $("recipeTitle").textContent = `📜 ${L.name} Recipe`;
   $("steps").innerHTML = L.steps.map(s=>`<li>${stepText(s)}</li>`).join("");
-
-  // tools shelf: always all tools, so you have to pick the right one
-  $("tools").innerHTML = "";
-  for (const [k,[e,n]] of Object.entries(TOOLS)){
-    const b = document.createElement("button"); b.className = "tool"; b.dataset.k = k;
-    b.innerHTML = `<b>${e}</b>${n}`; b.onclick = () => pickTool(k, b);
-    $("tools").appendChild(b);
-  }
-
-  // pantry: what the recipe needs + some extra "trick" items (more on harder levels)
-  const need = [...new Set(L.steps.filter(s=>s[0]==="add"||s[0]==="pour").map(s=>s[1]))];
-  const others = shuffle(Object.keys(ING).filter(k=>!need.includes(k)));
-  const extra = others.slice(0, 4 + i);
-  $("pantry").innerHTML = "";
-  for (const k of shuffle([...need, ...extra])){
-    const b = document.createElement("button"); b.className = "ing"; b.dataset.k = k;
-    b.innerHTML = `<b>${ING[k][0]}</b>${ING[k][1]}`; b.onclick = () => pickIng(k, b);
-    $("pantry").appendChild(b);
-  }
+  setupRoomInput();
   show("game");
+  fitRoom();
+  setHeld(null);
   drawSteps();
 }
 
@@ -359,56 +617,148 @@ function drawSteps(){
   const now = lis[G.step];
   if (now && window.innerWidth <= 720) now.parentNode.scrollLeft = now.offsetLeft - 20;
   $("scoreChip").textContent = "⭐".repeat(starsFor(G.score)) + "☆".repeat(3-starsFor(G.score));
-  $("tip").textContent = G.step < G.L.steps.length ? `Look at step ${G.step+1}!` : "All done!";
-  document.querySelectorAll(".hint").forEach(b=>b.classList.remove("hint"));
+  $("tip").textContent = G.step < G.L.steps.length ? `📜 Step ${G.step+1}: ${stepText(curStep())}` : "All done!";
+  document.querySelectorAll(".st.hint").forEach(b=>b.classList.remove("hint"));
+  if (G.wrongHere >= 2) { const h = hintStation(); if (h) $("st-"+h).classList.add("hint"); }
 }
 
 function curStep(){ return G.L.steps[G.step]; }
 
-function oops(btn, msg){
+// Which place in the kitchen the current step needs (used for the helper glow)
+function hintStation(){
+  const s = curStep(); if (!s) return null;
+  if (s[0]==="add" || s[0]==="pour") return G.held === s[1] ? "island" : HOME[s[1]];
+  if (s[0]==="chop") return G.held === "knife" ? "island" : "drawers";
+  if (s[0]==="mix") return G.held === "spoon" ? "island" : "drawers";
+  if (s[0]==="squeeze") return "island";
+  if (s[0]==="serve") return "window";
+  return s[0];
+}
+function hintItem(){
+  if (G.wrongHere < 2) return null;
+  const s = curStep(); if (!s) return null;
+  if (s[0]==="add" || s[0]==="pour") return s[1];
+  if (s[0]==="chop") return "knife";
+  if (s[0]==="mix") return "spoon";
+  return null;
+}
+
+function oops(msg){
   G.wrong++; G.wrongHere++;
   G.score = Math.max(0, G.score - 5);
-  sfx.bad(); btn.classList.remove("shake"); void btn.offsetWidth; btn.classList.add("shake");
+  sfx.bad();
+  const c = $("chef").querySelector(".body"); c.classList.remove("shake"); void c.offsetWidth; c.classList.add("shake");
   toast(msg || "Oops! Check the recipe 📜", "bad");
   drawSteps();
-  // after 2 wrong tries on one step, the right button wiggles to help
-  if (G.wrongHere >= 2) {
-    const s = curStep();
-    const sel = (s[0]==="add"||s[0]==="pour") ? `.ing[data-k="${s[1]}"]` : `.tool[data-k="${s[0]==="serve"?"plate":s[0]}"]`;
-    const b = document.querySelector(sel); if (b) b.classList.add("hint");
+  if (G.wrongHere === 2) setTimeout(()=>toast("💡 Look for the glowing spot!", "good"), 1400);
+}
+
+function setHeld(k){
+  G.held = k;
+  const h = $("held");
+  h.classList.toggle("on", !!k); h.textContent = k ? ING[k][0] : "";
+  $("holding").textContent = k ? `✋ Holding: ${ING[k][0]} ${ING[k][1]}` : "✋ Hands: empty";
+  drawSteps();
+}
+
+// ============ Using things in the kitchen ============
+function use(s){
+  if (!G || G.busy) return;
+  const step = curStep(); if (!step) return;
+  const t = step[0];
+  switch (s.id){
+    case "fridge": case "cupboard": case "drawers": case "basket": return openStore(s.id);
+    case "freezer":
+      if (t === "freezer") return heatGame("freezer", step[1], step[2]);
+      return openStore("freezer");
+    case "sink":
+      if (G.held === "water") return toast("You already have water! 💧");
+      setHeld("water"); beep(700,.3,"sine",.08,-300); return toast("Got 💧 Water!");
+    case "trash":
+      if (!G.held) return toast("Nothing to throw away!");
+      toast(`Tossed the ${ING[G.held][1]} 🗑️`); setHeld(null); return beep(160,.15,"square",.06);
+    case "stove": case "oven":
+      if (t === s.id) return heatGame(s.id, step[1], step[2]);
+      return oops(`It's not time for the ${s.name.toLowerCase()} yet!`);
+    case "window":
+      if (t === "serve") return finish();
+      return oops(`${G.cust} "Is it ready? Not yet!" Keep following the recipe.`);
+    case "island": return useCounter(step);
   }
 }
 
-function pickIng(k, btn){
-  if (!G || G.busy) return;
-  const s = curStep(); if (!s) return;
-  if ((s[0]==="add"||s[0]==="pour") && s[1]===k){
-    if (s[0]==="add"){ addToPile(ING[k][0]); sfx.pop(); next(`Added ${ING[k][1]}!`); }
-    else pourGame(k, s[2]);
-  } else if (s[0]==="add"||s[0]==="pour") {
-    oops(btn, `That's ${ING[k][1]}. The recipe needs ${ING[s[1]][1]}!`);
-  } else oops(btn, "Not an ingredient right now. Use a tool! 🧰");
+function useCounter(s){
+  const t = s[0], h = G.held;
+  if (t === "add" || t === "pour"){
+    if (h === s[1]){
+      setHeld(null);
+      if (t === "add"){ addToPile(ING[h][0]); sfx.pop(); return next(`Added ${ING[h][1]}!`); }
+      return pourGame(h, s[2]);
+    }
+    if (h === "knife" || h === "spoon") return toast(`Next you need ${ING[s[1]][0]} ${ING[s[1]][1]}, not the ${ING[h][1].toLowerCase()}.`, "bad");
+    if (h) return oops(`That's ${ING[h][1]}! The recipe needs ${ING[s[1]][1]}.`);
+    return toast(`Go find the ${ING[s[1]][0]} ${ING[s[1]][1]}!`, "bad");
+  }
+  if (t === "chop"){
+    if (h === "knife"){ setHeld(null); return tapGame("chop", s[1], s[2]); }
+    if (h) return oops(`You can't chop with ${ING[h][1]}! Find a 🔪 knife.`);
+    return toast("You need a 🔪 knife! Maybe in a drawer?", "bad");
+  }
+  if (t === "mix"){
+    if (h === "spoon"){ setHeld(null); return mixGame(); }
+    if (h) return oops(`You can't mix with ${ING[h][1]}! Find a 🥄 spoon.`);
+    return toast("You need a 🥄 spoon! Maybe in a drawer?", "bad");
+  }
+  if (t === "squeeze") return tapGame("squeeze", s[1], s[2]);
+  const where = { stove:"stove 🍳", oven:"oven 🔥", freezer:"freezer ❄️", serve:"serving window 🛎️" }[t];
+  return oops(`Next step is at the ${where}!`);
 }
 
-function pickTool(k, btn){
-  if (!G || G.busy) return;
-  const s = curStep(); if (!s) return;
-  const want = s[0]==="serve" ? "plate" : s[0];
-  if (k !== want) {
-    if (s[0]==="add"||s[0]==="pour") return oops(btn, "Grab an ingredient from the pantry! 🧺");
-    return oops(btn);
-  }
-  if (k==="chop" || k==="squeeze") tapGame(k, s[1], s[2]);
-  else if (k==="mix") mixGame();
-  else if (k==="stove" || k==="oven" || k==="freezer") heatGame(k, s[1], s[2]);
-  else if (k==="plate") finish();
+// ---------- opening the fridge, cupboard, drawers... ----------
+function itemBtn(k){
+  return `<button class="item${hintItem()===k ? " hint" : ""}" data-k="${k}"><b>${ING[k][0]}</b>${ING[k][1]}</button>`;
 }
+function openStore(id){
+  G.busy = true; G.storeOpen = true;
+  const S = STORES[id];
+  let inner = "";
+  if (id === "fridge" || id === "freezer"){
+    inner = `<div class="shelves">${S.groups.map(g=>`<div class="shelf">${g.map(itemBtn).join("")}</div>`).join("")}</div>
+      <div class="door" id="door">${id==="fridge"?"🥛 Tap to open":"❄️ Tap to open"}</div>`;
+  } else if (id === "cupboard"){
+    inner = `<div class="cup-wrap">${S.groups.map((g,j)=>`<div class="cup-side"><div class="shelf" style="border:none">${g.map(itemBtn).join("")}</div>
+      <div class="door${j?" r":""}" data-door>Tap to open</div></div>`).join("")}</div>`;
+  } else if (id === "drawers"){
+    inner = S.groups.map((g,j)=>`<div class="drawer"><div class="front" data-drawer>Drawer ${j+1}</div><div class="inside">${g.map(itemBtn).join("")}</div></div>`).join("");
+  } else {
+    inner = `<div class="shelf" style="border:none">${S.groups[0].map(itemBtn).join("")}</div>`;
+  }
+  $("miniCard").innerHTML = `<h2>${S.name}</h2><p>${id==="drawers"?"Pull open a drawer!":id==="basket"?"Pick something!":"Open it up and grab something!"}</p>
+    <div class="store ${id}-in">${inner}</div>
+    <button class="btn small" id="closeStore" style="margin-top:10px;background:#b07b45;box-shadow:0 6px 0 #7d5530">Close</button>`;
+  $("mini").classList.add("show");
+  const card = $("miniCard");
+  const creak = () => beep(240,.25,"triangle",.07,120);
+  const d = $("door");
+  if (d) d.onclick = () => { d.classList.add("open"); creak(); };
+  card.querySelectorAll("[data-door]").forEach(x => x.onclick = () => { x.classList.add("open"); creak(); });
+  card.querySelectorAll("[data-drawer]").forEach(x => x.onclick = () => { x.parentNode.classList.toggle("open"); beep(180,.18,"sawtooth",.04,-60); });
+  // drawers with the hinted item start a little wiggly
+  card.querySelectorAll(".item").forEach(b => b.onclick = () => {
+    const k = b.dataset.k;
+    const had = G.held;
+    closeStore(); setHeld(k); sfx.pop();
+    toast(had && had !== k ? `Put back ${ING[had][0]}, got ${ING[k][0]} ${ING[k][1]}!` : `Got ${ING[k][0]} ${ING[k][1]}!`);
+  });
+  $("closeStore").onclick = closeStore;
+}
+function closeStore(){ G.storeOpen = false; G.busy = false; closeMini(); }
 
 function addToPile(emoji){
   const sp = document.createElement("span"); sp.textContent = emoji;
   const n = G.pile.length;
-  sp.style.left = (8 + (n*37)%120) + "px"; sp.style.top = (60 - Math.floor(n/4)*16 + (n%2)*8) + "px";
-  sp.style.transform = "translateY(-120px) scale(.4)";
+  sp.style.left = (6 + (n*23)%104) + "px"; sp.style.top = (14 - Math.floor(n/5)*10 + (n%2)*6) + "px";
+  sp.style.transform = "translateY(-80px) scale(.4)";
   $("pile").appendChild(sp); G.pile.push(sp);
   requestAnimationFrame(()=>requestAnimationFrame(()=>sp.style.transform = `rotate(${Math.random()*40-20}deg)`));
 }
@@ -567,13 +917,13 @@ function finish(){
     1:["Hmm... it's okay. 🙂","Thanks! Maybe try again?","A little funny, but I'll eat it! 😅"],
   }[stars];
   const review = reviews[Math.floor(Math.random()*reviews.length)];
-  const mistakes = G.wrong ? `<div><span>Wrong picks</span><span>${G.wrong} × −5</span></div>` : `<div><span>Wrong picks</span><span>none! 🎉</span></div>`;
+  const mistakes = G.wrong ? `<div><span>Mix-ups</span><span>${G.wrong} × −5</span></div>` : `<div><span>Mix-ups</span><span>none! 🎉</span></div>`;
   const notes = G.notes.map(n=>`<div><span>${n}</span></div>`).join("");
   const hasNext = G.i + 1 < LEVELS.length;
   $("doneCard").innerHTML = `<h2>Order up!</h2>
     <div class="dish">${G.L.dish}</div>
     <div class="stars" id="starRow"><span>⭐</span><span>⭐</span><span>⭐</span></div>
-    <div class="review">${G.face} "${review}"</div>
+    <div class="review">${G.cust} "${review}"</div>
     <div class="breakdown"><div><span>Chef score</span><span>${G.score} / 100</span></div>${mistakes}${notes}</div>
     <div style="font-size:14px;font-weight:800;color:#9a8a80">90+ = ⭐⭐⭐ &nbsp; 70+ = ⭐⭐</div>
     <button class="btn blue" id="againBtn">↻ Try again</button>
@@ -590,7 +940,7 @@ function finish(){
   $("menuBtn").onclick = () => { close(); drawMenu(); show("menu"); };
 }
 
-$("backBtn").onclick = () => { G = null; closeMini(); drawMenu(); show("menu"); };
+$("backBtn").onclick = () => { G = null; closeMini(); $("done").classList.remove("show"); drawMenu(); show("menu"); };
 drawMenu();
 </script>
 </body>
