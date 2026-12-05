@@ -1021,7 +1021,7 @@ if(comp.count>0){const a=Math.ceil(comp.count);comp.count-=dt;const b=Math.ceil(
  $('timer').textContent='⏱ '+(comp.t+comp.pen).toFixed(1)+'s';
  if(comp.next<6){const j=jumps[comp.next].g.position;marker.visible=true;marker.position.set(j.x,hgt(j.x,j.z)+3.4+Math.sin(T*4)*.25,j.z)}else marker.visible=false;
  cheerT-=dt;for(const c of crowd)c.p.position.y=c.y+(cheerT>0?Math.abs(Math.sin(T*9+c.ph))*.25:0)}
-function endComp(){if(rivalM){scene.remove(rivalM.g);rivalM=null}comp=null;marker.visible=false;$('mountBtn').style.display='inline-block';$('timer').style.display='none';$('home').textContent='🏠 Back to stable';jumps.forEach(j=>j.num.material.opacity=1)}
+function endComp(){if(rivalM){scene.remove(rivalM.A.g);rivalM=null}comp=null;marker.visible=false;$('mountBtn').style.display='inline-block';$('timer').style.display='none';$('home').textContent='🏠 Back to stable';jumps.forEach(j=>j.num.material.opacity=1)}
 function finishComp(){if(comp.race){finishRace();return}const c=CLASSES[comp.ci],h=H();const shiny=h.clean>=80&&h.happy>=70;const bonus=shiny?2:0;const mine=Math.max(1,comp.t+comp.pen-bonus);
  const names=RIVALS.slice().sort(()=>Math.random()-.5).slice(0,3);const rows=names.map(n=>({n,t:c.t[0]+Math.random()*(c.t[1]-c.t[0])}));
  rows.push({n:W.rider.name+' & '+h.name,t:mine,me:true});rows.sort((a,b)=>a.t-b.t);const place=rows.findIndex(r=>r.me);const prize=c.prize[place];
@@ -1053,7 +1053,7 @@ function pickRaceHorse(r,challenged){pendingRival=r;$('raceTitle').textContent=c
  setOv('raceOv',true);document.querySelectorAll('[data-rh]').forEach(b=>b.onclick=()=>{const i=+b.dataset.rh;if(W.horses[i].energy<25){toast(W.horses[i].name+' is too tired. Pick another horse or take a nap 😴',2600);return}
   setOv('raceOv',false);if(W.cur!==i){W.cur=i;rebuildHorse()}startComp(-1,pendingRival)})}
 $('raceX').onclick=()=>setOv('raceOv',false);
-function makeRival(r){if(rivalM)scene.remove(rivalM.g);const A=buildHorse(Object.assign(newHorse(r.horse.name),r.horse,{pad:'red',wrap:'none',bow:'none'}));const R=buildRider(r.rider);poseRider(R,true);A.root.add(R.g);scene.add(A.g);
+function makeRival(r){if(rivalM)scene.remove(rivalM.A.g);const A=buildHorse(Object.assign(newHorse(r.horse.name),r.horse,{pad:'red',wrap:'none',bow:'none'}));const R=buildRider(r.rider);poseRider(R,true);A.root.add(R.g);scene.add(A.g);
  // path through the course
  const pts=[];const a0=-.2;pts.push([ARENA.x+Math.cos(a0)*ARENA.rx*.7,ARENA.z+Math.sin(a0)*ARENA.rz*.7]);const centers=[];
  for(let k=0;k<6;k++){const a=k/6*TAU+TAU/12;const c=jumps[k].g.position;let tx=-Math.sin(a)*ARENA.rx,tz=Math.cos(a)*ARENA.rz;const l=Math.hypot(tx,tz);tx/=l;tz/=l;
