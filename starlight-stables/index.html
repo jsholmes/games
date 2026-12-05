@@ -99,6 +99,7 @@ input[type=text]{font-size:22px;padding:8px 12px;border-radius:14px;border:3px s
   <button class="cb go" data-a="ride"><b>🏇</b>Ride!</button>
 </div>
 <div class="ov" id="compOv"><div class="card" style="width:min(560px,94vw)"><h2>🏆 Horse Show</h2><div id="compBody"></div><button class="big gray" id="compX">Close</button></div></div>
+<div class="ov" id="raceOv"><div class="card" style="width:min(520px,94vw)"><h2 id="raceTitle">⚔️ Race</h2><div id="raceBody"></div><button class="big gray" id="raceX">Not now</button></div></div>
 <div class="ov" id="resOv"><div class="card" style="width:min(520px,94vw)"><h2 id="resTitle">🏆 Results</h2><div id="resBody"></div><button class="big green" id="resOk">🏠 Back to the stable</button></div></div>
 <div id="housebar">
   <button class="cb" id="sleepBtn"><b>😴</b>Sleep</button>
@@ -113,6 +114,7 @@ input[type=text]{font-size:22px;padding:8px 12px;border-radius:14px;border:3px s
   <h2 id="pickName">🐴</h2>
   <div id="pickInfo" style="font-size:18px;margin-bottom:8px"></div>
   <button class="big green" id="pickGo">Take care of this horse</button><br>
+  <button class="big blue" id="pickEdit">✏️ Edit my horse</button><br>
   <button class="big" id="pickShow">🏆 Make show horse</button><br>
   <button class="big gray" id="pickX">Close</button>
 </div></div>
@@ -729,17 +731,17 @@ function drawSlots(){const box=$('slots');box.innerHTML='';
  store.worlds.forEach((w,i)=>{const d=document.createElement('div');d.className='slot';
   if(w){const b=document.createElement('button');b.className='big green';b.innerHTML=`🌍 <b>${esc(w.rider.name)}</b> &amp; ${esc(w.horses.map(h=>h.name).join(', '))}<br><small>🪙 ${w.coins} · 🎀 ${w.ribbons}</small>`;b.onclick=()=>openWorld(i);d.appendChild(b);
    const x=document.createElement('button');x.className='del';x.textContent='🗑️';x.onclick=()=>{if(x.dataset.sure){store.worlds[i]=null;save();drawSlots()}else{x.dataset.sure=1;x.textContent='Sure?';setTimeout(()=>{x.dataset.sure='';x.textContent='🗑️'},2500)}};d.appendChild(x)}
-  else{const b=document.createElement('button');b.className='big gray';b.textContent='➕ New world';b.onclick=()=>{wi=i;W=newWorld();setupEdit=false;startSetup('rider')};d.appendChild(b)}
+  else{const b=document.createElement('button');b.className='big gray';b.textContent='➕ New world';b.onclick=()=>{wi=i;W=newWorld();setupEdit=false;horseEdit=false;startSetup('rider')};d.appendChild(b)}
   box.appendChild(d)})}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 function openWorld(i){wi=i;W=store.worlds[i];W.cur=clamp(W.cur|0,0,W.horses.length-1);if(W.day==null){W.day=1;W.tod=0}if(W.bigBarn==null)W.bigBarn=W.horses.length>2;setOv('startOv',false);lastPhase=-1;applyTime();if(W.at==='house'){enterStable(true);enterHouse()}else enterStable(true)}
 function enterStable(fresh){onFoot=false;clearInside();if(W){W.at='stable';applyBarn()}parkCar(CARPARK);carCircle.x=CARPARK.x;carCircle.z=CARPARK.z;rider.g.visible=true;hp.x=STABLE.x;hp.z=STABLE.z;hp.h=Math.PI/2;hp.spd=0;hp.jy=0;hp.vy=0;hp.air=false;
  if(fresh||!horse)rebuildHorse();else placeHorse();
  if(fresh||!rider)rebuildRider();
- horse.g.rotation.x=0;mode='stable';attachRider(false);camA=.15;camH=1.9;camD=5.4;setMode('stable');updHud()}
+ horse.g.rotation.x=0;mode='stable';attachRider(false);maybeChallenge();camA=.15;camH=1.9;camD=5.4;setMode('stable');updHud()}
 
 /* ---------- setup (rider / horse) ---------- */
-let setupKind='rider',setupHorse=null,setupNew=false,setupEdit=false;
+let setupKind='rider',setupHorse=null,setupNew=false,setupEdit=false,horseEdit=false;
 function startSetup(kind,newHorseObj){setupKind=kind;camA=.15;camH=1.9;camD=5.4;setOv('startOv',false);setOv('setup',true);mode='setup';$('hud').classList.remove('on');$('care').classList.remove('on');
  if(kind==='horse'){setupHorse=newHorseObj||H()}
  hp.x=STABLE.x;hp.z=STABLE.z;hp.h=Math.PI/2;hp.jy=0;rebuildHorse();if(kind==='rider'||!rider)rebuildRider();else attachRider(false);horse.g.rotation.x=0;
@@ -762,19 +764,20 @@ function drawSetup(){const c=$('setupCard');
    if(setupEdit){setupEdit=false;setOv('setup',false);save();enterStable(false);toast('Looking good! ✨');return}
    setupKind='horse';setupHorse=W.horses[0];setupNew=true;drawSetup()};
  }else{const h=setupHorse;
-  c.innerHTML=`<h2>🐴 ${setupNew?'Choose your horse':'Your new horse'}</h2>
+  c.innerHTML=`<h2>${horseEdit?'✏️ Edit '+esc(h.name):'🐴 '+(setupNew?'Choose your horse':'Your new horse')}</h2>
   <div class="row"><div class="lab">Horse's name</div><input type="text" id="hName" maxlength="14" value="${esc(h.name)}" placeholder="Name your horse"></div>
   <div class="row"><div class="lab">Coat</div>${Object.keys(COATS).map(k=>`<span class="chip${h.coat===k?' sel':''}" data-coat="${k}"><span class="sw" style="width:22px;height:22px;background:${COATS[k].body}"></span> ${COATS[k].n}</span>`).join('')}</div>
   <div class="row"><div class="lab">Mane &amp; tail</div>${Object.keys(MANES).map(k=>`<span class="chip${h.mane===k?' sel':''}" data-mane="${k}">${k[0].toUpperCase()+k.slice(1)}</span>`).join('')}</div>
   <div class="row"><div class="lab">Face</div>${Object.keys(FACES).map(k=>`<span class="chip${h.face===k?' sel':''}" data-face="${k}">${FACES[k]}</span>`).join('')}
    <span class="chip${h.socks?' sel':''}" data-socks="1">White socks</span></div>
-  <button class="big green" id="sGo">🏇 Let's go!</button>`;
+  <button class="big green" id="sGo">${horseEdit?'✓ Done':"🏇 Let's go!"}</button>`;
   c.querySelectorAll('[data-coat]').forEach(e=>e.onclick=()=>{h.coat=e.dataset.coat;rebuildHorse();drawSetup()});
   c.querySelectorAll('[data-mane]').forEach(e=>e.onclick=()=>{h.mane=e.dataset.mane;rebuildHorse();drawSetup()});
   c.querySelectorAll('[data-face]').forEach(e=>e.onclick=()=>{h.face=e.dataset.face;rebuildHorse();drawSetup()});
   c.querySelector('[data-socks]').onclick=()=>{h.socks=!h.socks;rebuildHorse();drawSetup()};
   $('hName').oninput=e=>{h.name=e.target.value};
   $('sGo').onclick=()=>{h.name=$('hName').value.trim();if(!h.name){$('hName').focus();toast('Give your horse a name!');return}
+   if(horseEdit){horseEdit=false;setOv('setup',false);save();rebuildHorse();enterStable(false);enterBarn();toast(h.name+' looks great! ✨',2000);sfx.nicker();return}
    setOv('setup',false);if(store.worlds[wi]!==W)store.worlds[wi]=W;save();enterStable(true);sfx.neigh();toast('Welcome, '+h.name+'! 🐴',2200)};
  }}
 
@@ -835,7 +838,7 @@ function buy(id){const h=H();
   for(let i=0;i<24;i++)puff(emojiTex(['🎉','⭐','🐴'][i%3]),new THREE.Vector3((Math.random()-.5)*14,7,-20),{size:.8,vx:(Math.random()-.5)*5,vy:2+Math.random()*3,vz:(Math.random()-.5)*3,g:3,life:2.4});camA=.15;camD=9;camH=3;
   toast('🏗️ Your big barn is ready! Room for 8 horses!',3200);return}
  if(id==='horse'){if(W.horses.length>=maxHorses()){toast(W.bigBarn?'Your barn is full!':'Your little stable is full! Build the big barn 🏗️',2600);return}if(W.coins<PRICES.horse){toast('Not enough coins yet! 🪙');return}
-  W.coins-=PRICES.horse;sfx.coin();const nh=newHorse('');const ks=Object.keys(COATS);nh.coat=ks[Math.random()*ks.length|0];W.horses.push(nh);W.cur=W.horses.length-1;setOv('shopOv',false);setupNew=false;startSetup('horse',nh);return}
+  W.coins-=PRICES.horse;sfx.coin();const nh=newHorse('');const ks=Object.keys(COATS);nh.coat=ks[Math.random()*ks.length|0];W.horses.push(nh);W.cur=W.horses.length-1;setOv('shopOv',false);setupNew=false;horseEdit=false;startSetup('horse',nh);return}
  const [kind,n]=id.split(':');
  if(!W.owned.includes(id)){if(W.coins<PRICES[kind]){toast('Not enough coins yet! 🪙');return}W.coins-=PRICES[kind];W.owned.push(id);sfx.coin()}
  h[kind]=n;rebuildHorse();updHud();save();drawShop()}
@@ -952,6 +955,7 @@ function barnTap(e){ndc.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+
  $('pickShow').style.display=W.show===pickIdx?'none':'inline-block';$('pickGo').textContent=pickIdx===W.cur?'Take '+h.name+' outside':'Take care of '+h.name;setOv('pickOv',true);sfx.nicker()}
 $('pickGo').onclick=()=>{setOv('pickOv',false);W.cur=pickIdx;rebuildHorse();enterStable(true);walkOut();save()};
 $('pickX').onclick=()=>setOv('pickOv',false);
+$('pickEdit').onclick=()=>{setOv('pickOv',false);clearInside();W.cur=pickIdx;horseEdit=true;setupNew=false;startSetup('horse',W.horses[pickIdx])};
 $('pickShow').onclick=()=>{W.show=pickIdx;save();setOv('pickOv',false);toast('🏆 '+W.horses[pickIdx].name+' is your show horse!');clearInside();buildInside()};
 $('outBtn').onclick=()=>{enterStable(false);walkOut()};
 function walkOut(){const z0=W.bigBarn?-19:-21.4;act={type:'walkout',t:0,dur:4,z0};hp.x=0;hp.z=z0;hp.h=0;placeHorse();$('care').classList.remove('on');
@@ -964,7 +968,7 @@ function updWalkOut(dt){const a=act,t=a.t;const walkEnd=3.1;
  if(w&&Math.random()<dt*3.5)sfx.clop()}
 $('addHorseBtn').onclick=()=>{audioInit();if(W.horses.length>=maxHorses()){toast(W.bigBarn?'Your barn is full! 🐴':'Your little stable is full! Build the big barn in the 🛍️ Shop',2800);return}
  if(W.coins<PRICES.horse){toast('A new horse costs 🪙 '+PRICES.horse+'. Keep caring and riding to earn more!',2800);return}
- W.coins-=PRICES.horse;sfx.coin();const nh=newHorse('');const ks=Object.keys(COATS);nh.coat=ks[Math.random()*ks.length|0];W.horses.push(nh);W.cur=W.horses.length-1;clearInside();setupNew=false;setupEdit=false;startSetup('horse',nh)};
+ W.coins-=PRICES.horse;sfx.coin();const nh=newHorse('');const ks=Object.keys(COATS);nh.coat=ks[Math.random()*ks.length|0];W.horses.push(nh);W.cur=W.horses.length-1;clearInside();setupNew=false;setupEdit=false;horseEdit=false;startSetup('horse',nh)};
 
 /* ---------- horse show ---------- */
 const CLASSES=[{n:'🐣 Beginner',t:[34,46],prize:[15,10,6,3]},{n:'⭐ Intermediate',t:[25,33],prize:[25,15,10,5]},{n:'👑 Champion',t:[18,24],prize:[40,25,15,8]}];
@@ -992,23 +996,26 @@ function openComp(){audioInit();if(phaseOf(W.tod)>=3){toast('The horse show is c
  if(!isShow)html+=`<button class="big" id="mkShow">🏆 Make ${esc(h.name)} my show horse</button><div style="font-size:15px;margin:4px 0 10px">Only your show horse can compete.</div>`;
  else{html+=`<div style="font-size:17px;margin:6px 0">Jump all 6 fences <b>in order, 1 to 6</b>, as fast as you can! Knocking into a fence costs 4 seconds.</div><div style="font-size:15px;margin-bottom:6px">✨ Tip: the judges give a bonus to a clean, happy horse.</div>`;
   CLASSES.forEach((c,i)=>{const lock=i>W.compLevel;html+=`<button class="big ${lock?'gray':'green'}" data-cls="${i}" style="display:block;width:100%">${c.n} ${lock?'🔒 Win the class before to unlock':'· 1st prize 🪙 '+c.prize[0]}</button>`})}
- html+=`<div style="margin-top:8px;font-size:16px">🥇 Wins: ${W.trophies||0}</div>`;
+ html+=`<div class="shopsec">⚔️ Challenge a rider</div><div style="font-size:15px;margin-bottom:4px">Race another rider on the jump course. You pick which horse to ride!</div>`+rivals().map((r,i)=>`<button class="big blue" data-rival="${i}" style="display:block;width:100%;text-align:left">🏇 ${esc(r.name)} &amp; ${esc(r.horse.name)} <small>${r.world?'(from your other world)':''} ${'⭐'.repeat(r.stars)}</small></button>`).join('');
+ html+=`<div style="margin-top:8px;font-size:16px">🥇 Wins: ${W.trophies||0} · ⚔️ Races won: ${W.raceWins||0}</div>`;
  $('compBody').innerHTML=html;setOv('compOv',true);
  const mk=$('mkShow');if(mk)mk.onclick=()=>{W.show=W.cur;save();toast('🏆 '+h.name+' is your show horse!');openComp()};
+ document.querySelectorAll('[data-rival]').forEach(b=>b.onclick=()=>{setOv('compOv',false);pickRaceHorse(rivals()[+b.dataset.rival],false)});
  document.querySelectorAll('[data-cls]').forEach(b=>b.onclick=()=>{const i=+b.dataset.cls;if(i>W.compLevel){toast('Win the class before first! 🏆');return}startComp(i)})}
 $('compX').onclick=()=>setOv('compOv',false);
-function startComp(ci){const h=H();if(h.energy<25){toast(h.name+' is too tired to compete. Take a nap first! 😴',2600);return}
+function startComp(ci,race){const h=H();if(h.energy<25){toast(h.name+' is too tired to compete. Take a nap first! 😴',2600);return}
  setOv('compOv',false);startRide();const a=-.2;hp.x=ARENA.x+Math.cos(a)*ARENA.rx*.78;hp.z=ARENA.z+Math.sin(a)*ARENA.rz*.78;hp.h=0;camYaw=0;camera.position.set(hp.x,4,hp.z-8);placeHorse();
- comp={ci,t:0,pen:0,next:0,count:3.99};courseDone.clear();jumps.forEach((j,i)=>j.num.material.opacity=1);$('timer').style.display='block';$('course').style.display='none';$('mountBtn').style.display='none';$('home').textContent='🏳️ Stop';toast('Get ready… 🏁',1200)}
+ comp={ci,t:0,pen:0,next:0,count:3.99,race:race||null};if(race)makeRival(race);courseDone.clear();jumps.forEach((j,i)=>j.num.material.opacity=1);$('timer').style.display='block';$('course').style.display='none';$('mountBtn').style.display='none';$('home').textContent='🏳️ Stop';toast('Get ready… 🏁',1200)}
 function compJump(i){if(i===comp.next){comp.next++;sfx.coin();toast(comp.next<6?'Clear! ✓ Now number '+(comp.next+1):'Clear! ✓',1100);jumps[i].num.material.opacity=.35;cheerT=1.5;if(comp.next>=6)finishComp()}
  else if(i>comp.next)toast('Oops! Jump number '+(comp.next+1)+' first ⬇️',1500)}
-function updComp(dt){if(comp.count>0){const a=Math.ceil(comp.count);comp.count-=dt;const b=Math.ceil(comp.count);if(b!==a&&b>0){toast(String(b),700);tone(440,.15,'square',.07)}if(comp.count<=0){toast('GO! 🏁',900);tone(880,.3,'square',.08);cheerT=1.2}}
+function updComp(dt){if(comp.race&&comp.count<=0)updRival(dt);else if(comp.race)placeRival(0);
+if(comp.count>0){const a=Math.ceil(comp.count);comp.count-=dt;const b=Math.ceil(comp.count);if(b!==a&&b>0){toast(String(b),700);tone(440,.15,'square',.07)}if(comp.count<=0){toast('GO! 🏁',900);tone(880,.3,'square',.08);cheerT=1.2}}
  else if(comp.next<6)comp.t+=dt;
  $('timer').textContent='⏱ '+(comp.t+comp.pen).toFixed(1)+'s';
  if(comp.next<6){const j=jumps[comp.next].g.position;marker.visible=true;marker.position.set(j.x,hgt(j.x,j.z)+3.4+Math.sin(T*4)*.25,j.z)}else marker.visible=false;
  cheerT-=dt;for(const c of crowd)c.p.position.y=c.y+(cheerT>0?Math.abs(Math.sin(T*9+c.ph))*.25:0)}
-function endComp(){comp=null;marker.visible=false;$('mountBtn').style.display='inline-block';$('timer').style.display='none';$('home').textContent='🏠 Back to stable';jumps.forEach(j=>j.num.material.opacity=1)}
-function finishComp(){const c=CLASSES[comp.ci],h=H();const shiny=h.clean>=80&&h.happy>=70;const bonus=shiny?2:0;const mine=Math.max(1,comp.t+comp.pen-bonus);
+function endComp(){if(rivalM){scene.remove(rivalM.g);rivalM=null}comp=null;marker.visible=false;$('mountBtn').style.display='inline-block';$('timer').style.display='none';$('home').textContent='🏠 Back to stable';jumps.forEach(j=>j.num.material.opacity=1)}
+function finishComp(){if(comp.race){finishRace();return}const c=CLASSES[comp.ci],h=H();const shiny=h.clean>=80&&h.happy>=70;const bonus=shiny?2:0;const mine=Math.max(1,comp.t+comp.pen-bonus);
  const names=RIVALS.slice().sort(()=>Math.random()-.5).slice(0,3);const rows=names.map(n=>({n,t:c.t[0]+Math.random()*(c.t[1]-c.t[0])}));
  rows.push({n:W.rider.name+' & '+h.name,t:mine,me:true});rows.sort((a,b)=>a.t-b.t);const place=rows.findIndex(r=>r.me);const prize=c.prize[place];
  const medal=['🥇','🥈','🥉','🎗️'];const ribName=['a blue 1st place','a red 2nd place','a yellow 3rd place','a white 4th place'][place];const words=['1st place! You WON!','2nd place! Great job!','3rd place! Well done!','4th place. Nice try, keep practicing!'];
@@ -1022,6 +1029,53 @@ function finishComp(){const c=CLASSES[comp.ci],h=H();const shiny=h.clean>=80&&h.
  if(place===0)for(let i=0;i<30;i++)puff(emojiTex(['🏆','⭐','🎉'][i%3]),horse.g.position.clone().setY(horse.g.position.y+2.5),{size:.6,vx:(Math.random()-.5)*5,vy:2+Math.random()*3,vz:(Math.random()-.5)*5,g:3,life:2.4});
  setTimeout(()=>setOv('resOv',true),900)}
 $('resOk').onclick=()=>{setOv('resOv',false);gallopHeld=false;gb.classList.remove('on');joy=null;$('joyBase').style.display='none';enterStable(false);save()};
+
+/* ---------- rider challenges ---------- */
+const NPCR=[{name:'Lone Ranger',horse:{name:'Midnight',coat:'black',mane:'natural',face:'star',socks:false},rider:{skin:2,hair:0,style:'short',shirt:7,helmet:0},skill:.9},
+ {name:'Sunny Sue',horse:{name:'Buttercup',coat:'palomino',mane:'cream',face:'blaze',socks:true},rider:{skin:0,hair:3,style:'pigtails',shirt:5,helmet:4},skill:.72},
+ {name:'Captain Gallop',horse:{name:'Thunder',coat:'bay',mane:'natural',face:'none',socks:false},rider:{skin:3,hair:5,style:'short',shirt:3,helmet:3},skill:.82},
+ {name:'Princess Poppy',horse:{name:'Sparkle',coat:'white',mane:'natural',face:'none',socks:false},rider:{skin:1,hair:4,style:'braid',shirt:1,helmet:2},skill:.78},
+ {name:'Speedy Sam',horse:{name:'Rocket',coat:'pinto',mane:'natural',face:'blaze',socks:true},rider:{skin:4,hair:0,style:'curly',shirt:4,helmet:5},skill:.96}];
+function rivals(){const out=[];store.worlds.forEach((w,i)=>{if(!w||i===wi||!w.rider||!w.rider.name||!w.horses||!w.horses.length)return;const hh=w.horses[w.show!=null&&w.horses[w.show]?w.show:0];
+  out.push({name:w.rider.name,horse:hh,rider:w.rider,skill:clamp(.78+.04*(w.trophies||0)+.02*(w.raceWins||0),.78,1),world:true})});
+ NPCR.forEach(r=>out.push(r));out.forEach(r=>r.stars=r.skill>.93?3:r.skill>.8?2:1);return out}
+let rivalM=null,pendingRival=null;
+function pickRaceHorse(r,challenged){pendingRival=r;$('raceTitle').textContent=challenged?'🏇 '+r.name+' challenges you to a race!':'⚔️ Race '+r.name+' & '+r.horse.name;
+ $('raceBody').innerHTML=`<div style="font-size:17px;margin-bottom:8px">${esc(r.name)} is riding <b>${esc(r.horse.name)}</b> ${'⭐'.repeat(r.stars)}. Which horse will you ride?</div>`+
+  W.horses.map((h,i)=>`<button class="big ${h.energy<25?'gray':'green'}" data-rh="${i}" style="display:block;width:100%;text-align:left">🐴 ${esc(h.name)} <small>⚡ ${Math.round(h.energy)}%${(h.rib||[]).length?' · 🎀 '+h.rib.length:''}</small></button>`).join('');
+ setOv('raceOv',true);document.querySelectorAll('[data-rh]').forEach(b=>b.onclick=()=>{const i=+b.dataset.rh;if(W.horses[i].energy<25){toast(W.horses[i].name+' is too tired. Pick another horse or take a nap 😴',2600);return}
+  setOv('raceOv',false);if(W.cur!==i){W.cur=i;rebuildHorse()}startComp(-1,pendingRival)})}
+$('raceX').onclick=()=>setOv('raceOv',false);
+function makeRival(r){if(rivalM)scene.remove(rivalM.g);const A=buildHorse(Object.assign(newHorse(r.horse.name),r.horse,{pad:'red',wrap:'none',bow:'none'}));const R=buildRider(r.rider);poseRider(R,true);A.root.add(R.g);scene.add(A.g);
+ // path through the course
+ const pts=[];const a0=-.2;pts.push([ARENA.x+Math.cos(a0)*ARENA.rx*.7,ARENA.z+Math.sin(a0)*ARENA.rz*.7]);const centers=[];
+ for(let k=0;k<6;k++){const a=k/6*TAU+TAU/12;const c=jumps[k].g.position;let tx=-Math.sin(a)*ARENA.rx,tz=Math.cos(a)*ARENA.rz;const l=Math.hypot(tx,tz);tx/=l;tz/=l;
+  pts.push([c.x-tx*7,c.z-tz*7]);centers.push(pts.length);pts.push([c.x,c.z]);pts.push([c.x+tx*5,c.z+tz*5])}
+ const cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));
+ rivalM={A,R,r,pts,cum,jumpS:centers.map(i=>cum[i]),s:0,v:0,h:0,done:false,t:0,ph:0,top:12.5*r.skill};placeRival(0)}
+function rivalPos(s){const P=rivalM.pts,C=rivalM.cum;let i=1;while(i<C.length-1&&C[i]<s)i++;const k=clamp((s-C[i-1])/(C[i]-C[i-1]),0,1);return[lerp(P[i-1][0],P[i][0],k),lerp(P[i-1][1],P[i][1],k),Math.atan2(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1])]}
+function placeRival(dt){const m=rivalM;if(!m)return;const [x,z,h]=rivalPos(m.s);if(!dt)m.h=h;else m.h+=angDiff(m.h,h)*clamp(dt*6,0,1);
+ let y=0;for(const js of m.jumpS){const d=m.s-js;if(Math.abs(d)<3.4)y=Math.max(y,Math.cos(d/3.4*Math.PI/2)*.95)}
+ m.A.g.position.set(x,hgt(x,z)+y,z);m.A.g.rotation.y=m.h;m.air=y>.05}
+function updRival(dt){const m=rivalM;if(!m)return;const total=m.cum[m.cum.length-1];
+ if(!m.done){m.t+=dt;m.v=lerp(m.v,m.top,clamp(dt*1.2,0,1));m.s+=m.v*dt;if(m.s>=total){m.s=total;m.done=true;m.time=m.t;if(comp&&comp.next<6)toast(m.r.name+' finished! Keep going! 💨',1800)}}
+ else m.v=lerp(m.v,0,clamp(dt*2,0,1));
+ placeRival(dt);
+ // gallop animation
+ const A=m.A;const sp=m.v;A.phase+=dt*(sp>8?1.7+(sp-8)*.05:sp>3.4?1.3:sp*.42);const offs=sp>8?GAITS.gallop:sp>3.4?GAITS.trot:GAITS.walk;const amp=sp>8?.72:sp>3.4?.48:.3*Math.min(1,sp/1.2);
+ A.legs.forEach((l,i)=>{let hipA,knA;if(m.air){hipA=l.front?-.75:.55;knA=l.front?1.9:.4}else{const s=(A.phase+offs[i])*TAU;hipA=Math.sin(s)*amp;knA=Math.max(0,-Math.cos(s))*amp*(l.front?2.2:1.4)}l.hip.rotation.x=hipA;l.knee.rotation.x=knA});
+ A.root.position.y=sp>8&&!m.air?(Math.sin(A.phase*TAU)+1)*.05:0;A.tail.rotation.x=.35+(sp>8?.5:0);A.tail.rotation.z=Math.sin(T*1.6)*.2;
+ if(sp>.5&&Math.random()<dt*sp*.4)noise(.05,800,.12,3)}
+function finishRace(){const m=rivalM,h=H();const mine=comp.t+comp.pen;let theirs=m.done?m.time:m.t+(m.cum[m.cum.length-1]-m.s)/Math.max(6,m.top);
+ const won=mine<theirs;const prize=won?12:4;W.coins+=prize;W.earned+=prize;W.ribbons++;(h.rib=h.rib||[]).push(won?0:1);if(won)W.raceWins=(W.raceWins||0)+1;need('happy',10);need('energy',-12);
+ $('resTitle').textContent=won?'🥇 You beat '+m.r.name+'!':'🥈 '+m.r.name+' won this time!';
+ const rows=[{n:W.rider.name+' & '+h.name,t:mine,me:true},{n:m.r.name+' & '+m.r.horse.name,t:theirs}].sort((a,b)=>a.t-b.t);
+ $('resBody').innerHTML=rows.map((r,i)=>`<div style="display:flex;justify-content:space-between;font-size:19px;padding:6px 10px;margin:3px 0;border-radius:12px;background:${r.me?'#ffe1a8':'#f6e7cf'}"><span>${i?'🥈':'🥇'} ${esc(r.n)}</span><b>${r.t.toFixed(1)}s</b></div>`).join('')+
+  (comp.pen?`<div style="font-size:15px">Includes +${comp.pen}s for knocking into fences</div>`:'')+
+  `<div style="font-size:20px;margin:10px 0">You won 🪙 ${prize} and a ${won?'blue 1st place':'red 2nd place'} ribbon! 🎀</div>`+(won?'':`<div style="font-size:15px">Challenge ${esc(m.r.name)} again from 🏆 Compete!</div>`);
+ updHud();save();endComp();if(won){sfx.win();cheerT=3;for(let i=0;i<24;i++)puff(emojiTex(['🏆','⭐','🎉'][i%3]),horse.g.position.clone().setY(horse.g.position.y+2.5),{size:.6,vx:(Math.random()-.5)*5,vy:2+Math.random()*3,vz:(Math.random()-.5)*5,g:3,life:2.4})}else tone(330,.4,'triangle',.08);
+ setTimeout(()=>setOv('resOv',true),900)}
+function maybeChallenge(){if(!W||W.chDay===W.day||phaseOf(W.tod)>=3)return;W.chDay=W.day;if(Math.random()<.55){const rs=rivals();const r=rs[Math.random()*rs.length|0];setTimeout(()=>{if(mode==='stable'&&!act&&!tool&&!document.querySelector('.ov.on'))pickRaceHorse(r,true)},4500)}}
 
 /* ---------- pause ---------- */
 let paused=false;
