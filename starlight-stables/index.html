@@ -91,6 +91,7 @@ input[type=text]{font-size:22px;padding:8px 12px;border-radius:14px;border:3px s
   <button class="cb" data-a="brush"><b>🖌️</b>Brush</button>
   <button class="cb" data-a="bath"><b>🛁</b>Bath</button>
   <button class="cb" data-a="nap"><b>😴</b>Nap</button>
+  <button class="cb" data-a="tack" id="tackBtn"><b>🧰</b>Take off tack</button>
   <button class="cb" data-a="barn"><b>🏠</b>Barn</button>
   <button class="cb" data-a="shop"><b>🛍️</b>Shop</button>
   <button class="cb" data-a="me"><b>👧</b>Change me</button>
@@ -509,10 +510,32 @@ function buildInside(){if(barnInside){scene.remove(barnInside)}herd.forEach(h=>s
  for(const s of[-1,1]){const hb=box(1.2,.9,.8,straw,s*(L/2-1.2),.45,4);}
  W.horses.forEach((h,i)=>{const A=buildHorse(h);const p=stallPos(i);A.g.position.set(p.x,BI.y,p.z);A.g.rotation.y=p.h;A.idx=i;A.t=Math.random()*5;scene.add(A.g);herd.push(A);
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:nameTex((i===W.show?'🏆 ':'')+(i===W.cur?'⭐ ':'')+h.name)}));sp.scale.set(2,.5,1);sp.position.set(p.x,BI.y+3.3,-2.3);scene.add(sp);A.label=sp;
-  const rib=(h.rib||[]).slice().sort((a,b)=>a-b);const show=rib.slice(0,12);
-  show.forEach((k,j)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(.5,.5),new THREE.MeshStandardMaterial({map:rosTex(k),transparent:true,alphaTest:.1}));m.position.set(p.x-1.5+(j%6)*.6,.68-Math.floor(j/6)*.42,-2.22);m.rotation.z=(Math.random()-.5)*.25;barnInside.add(m)});
+  const rib=(h.rib||[]).slice().sort((a,b)=>a-b);const show=rib.slice(0,8);
+  show.forEach((k,j)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(.5,.5),new THREE.MeshStandardMaterial({map:rosTex(k),transparent:true,alphaTest:.1}));m.position.set(p.x-1.5+(j%4)*.48,.72-Math.floor(j/4)*.4,-2.22);m.rotation.z=(Math.random()-.5)*.25;barnInside.add(m)});
   if(rib.length){const c=new THREE.Sprite(new THREE.SpriteMaterial({map:nameTex('🎀 '+rib.length+(rib.length===1?' ribbon':' ribbons'))}));c.scale.set(1.5,.38,1);c.position.set(p.x,BI.y+2.85,-2.3);scene.add(c);A.label2=c}});
+ drawTackHooks();
  for(let i=W.horses.length;i<maxHorses();i++){const p=stallPos(i);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:nameTex('Empty stall'),transparent:true,opacity:.75}));sp.scale.set(2,.5,1);sp.position.set(p.x,BI.y+3.3,-2.3);scene.add(sp);herd.push({label:sp,empty:true})}}
+let tackHooks=[];
+function hangSaddle(h){const g=new THREE.Group();const padC=(PADS.find(p=>p[0]===h.pad)||PADS[0])[1];const leather=M(0x5a3418,{roughness:.45});
+ const mk=(geo,m,x,y,z)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;g.add(o);return o};
+ mk(arcShell(.3,.62,2.4),M(padC,{side:THREE.DoubleSide,roughness:.9}),0,0,0);mk(arcShell(.315,.46,1.6),leather,0,0,0);
+ mk(new THREE.BoxGeometry(.3,.14,.08),leather,0,.33,.22).rotation.x=-.3;mk(new THREE.BoxGeometry(.34,.12,.08),leather,0,.33,-.18).rotation.x=.4;
+ for(const s of[-1,1]){mk(new THREE.BoxGeometry(.02,.55,.04),leather,s*.3,-.25,.05);mk(new THREE.TorusGeometry(.06,.012,6,12),M(0xcccccc,{metalness:.7,roughness:.3}),s*.31,-.56,.05).rotation.y=Math.PI/2}
+ return g}
+function hangBridle(){const g=new THREE.Group();const brM=M(0x3b2416,{roughness:.6});
+ const a=new THREE.Mesh(new THREE.TorusGeometry(.16,.014,6,24),brM);a.scale.y=1.6;a.position.y=-.24;g.add(a);
+ const b=new THREE.Mesh(new THREE.TorusGeometry(.1,.014,6,20),brM);b.position.y=-.46;g.add(b);
+ const bit=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.22,6),M(0xcccccc,{metalness:.7,roughness:.3}));bit.rotation.z=Math.PI/2;bit.position.y=-.5;g.add(bit);
+ const r=new THREE.Mesh(new THREE.TorusGeometry(.2,.012,6,24,Math.PI),brM);r.rotation.z=Math.PI;r.position.y=-.5;g.add(r);return g}
+function drawTackHooks(){tackHooks.forEach(t=>barnInside.remove(t));tackHooks=[];const brass=M(0xc9a227,{metalness:.7,roughness:.3});
+ W.horses.forEach((h,i)=>{const p=stallPos(i);const t=new THREE.Group();t.position.set(p.x+1.83,0,-2.3);barnInside.add(t);tackHooks.push(t);t.userData.hi=i;
+  // name plate + two hooks on the post
+  const plate=new THREE.Mesh(new THREE.BoxGeometry(.3,.12,.02),brass);plate.position.set(0,2.08,-.08+.2);t.add(plate);
+  for(const y of[1.9]){const k=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.18,8),brass);k.rotation.x=Math.PI/2;k.position.set(0,y,.2);t.add(k)}
+  // saddle rack sticking out of the door top
+  const rack=new THREE.Mesh(new THREE.BoxGeometry(.5,.08,.5),M(0x5c3a22));rack.position.set(-.75,1.08,0);t.add(rack);
+  if(h.tack===false){const br=hangBridle();br.position.set(0,1.92,.27);t.add(br);const sd=hangSaddle(h);sd.rotation.y=Math.PI/2;sd.position.set(-.75,.84,0);t.add(sd)}
+  const hit=new THREE.Mesh(new THREE.BoxGeometry(1.1,1.6,.9),new THREE.MeshBasicMaterial({visible:false}));hit.position.set(-.4,1.3,.1);hit.userData.tack=i;t.add(hit);t.userData.hit=hit})}
 function clearInside(){herd.forEach(h=>{if(h.g)scene.remove(h.g);if(h.label)scene.remove(h.label);if(h.label2)scene.remove(h.label2)});herd=[];if(barnInside){scene.remove(barnInside);barnInside=null}}
 function enterBarn(){endTool();clearInside();buildInside();barnLook=0;barnPan=stallPos(W.cur).x;mode='barn';setMode('barn');toast(W.bigBarn?'🏠 Your big barn! Drag to look around.':'🏠 Your little stable!',2000)}
 function updBarn(dt){const N=maxHorses();const lim=Math.max(0,(N*3.8)/2-4.5);barnPan=clamp(barnPan,-lim,lim);
@@ -583,9 +606,9 @@ function buildHorse(h){
  if(h.face==='blaze')add(head,new THREE.BoxGeometry(.06,.42,.02),whiteM,0,-.32,.128).rotation.x=-.07;
  if(h.face==='star')add(head,SPH,whiteM,0,-.13,.135,.04,.05,.01);
  // bridle
- const brM=M(0x3b2416,{roughness:.6});
- const nb=add(head,new THREE.TorusGeometry(.115,.012,6,24),brM,0,-.48,0);nb.rotation.x=Math.PI/2;
- const cb=add(head,new THREE.TorusGeometry(.15,.012,6,24),brM,0,-.06,-.01);cb.rotation.x=Math.PI/2;cb.rotation.y=.3;
+ const brM=M(0x3b2416,{roughness:.6});const bridle=new THREE.Group();head.add(bridle);
+ const nb=add(bridle,new THREE.TorusGeometry(.115,.012,6,24),brM,0,-.48,0);nb.rotation.x=Math.PI/2;
+ const cb=add(bridle,new THREE.TorusGeometry(.15,.012,6,24),brM,0,-.06,-.01);cb.rotation.x=Math.PI/2;cb.rotation.y=.3;
  // bow
  const bowC=(BOWS.find(b=>b[0]===h.bow)||[])[1];
  if(bowC){const bm=M(bowC,{roughness:.4});for(const s of[-1,1]){const l=add(head,new THREE.ConeGeometry(.05,.1,8),bm,s*.05,.02,.1);l.rotation.z=s*Math.PI/2}add(head,SPH,bm,0,.02,.1,.025,.025,.025)}
@@ -618,8 +641,9 @@ function buildHorse(h){
  add(saddle,new THREE.BoxGeometry(.34,.12,.08),leather,0,1.78,-.18).rotation.x=.4;
  for(const s of[-1,1]){add(saddle,new THREE.BoxGeometry(.02,.5,.04),leather,s*.47,1.17,.12);add(saddle,new THREE.TorusGeometry(.06,.012,6,12),M(0xcccccc,{metalness:.7,roughness:.3}),s*.48,.88,.12).rotation.y=Math.PI/2}
  add(saddle,arcShell(.462,.07,4.2),M(0x3b2416),0,1.25,.3);
+ saddle.visible=bridle.visible=h.tack!==false;
  g.rotation.order='YXZ';
- return{g,root,neckYaw,neck,head,tail,legs,eyes,ears,saddle,muz,phase:0,blink:0,earT:0}
+ return{g,root,neckYaw,neck,head,tail,legs,eyes,ears,saddle,bridle,muz,phase:0,blink:0,earT:0}
 }
 function arcShell(r,len,arc){// open cylinder along z, arc centered on +y
  const g=new THREE.CylinderGeometry(r,r,len,20,1,true,-arc/2,arc);g.rotateX(Math.PI/2);// axis->z, theta0 (from +z towards +x) now from -y? fix by rotating
@@ -715,7 +739,7 @@ function tip(t){const e=$('tip');if(!t){e.style.display='none';return}e.innerHTM
 function setOv(id,on){$(id).classList.toggle('on',on)}
 const NEEDS=[['food','🥕'],['water','💧'],['clean','✨'],['happy','❤️'],['energy','⚡']];
 $('needs').innerHTML=NEEDS.map(n=>`<div class="need">${n[1]}<div class="bar"><i id="b_${n[0]}"></i></div></div>`).join('');
-function updHud(){if(!W)return;$('coins').textContent='🪙 '+W.coins;$('ribbons').textContent='🎀 '+W.ribbons;const h=H();
+function updHud(){if(!W)return;$('tackBtn').innerHTML=H().tack===false?'<b>🧰</b>Put on tack':'<b>🧰</b>Take off tack';$('coins').textContent='🪙 '+W.coins;$('ribbons').textContent='🎀 '+W.ribbons;const h=H();
  for(const n of NEEDS){const v=h[n[0]];const b=$('b_'+n[0]);b.style.width=v+'%';b.style.background=v<25?'#f06a5a':v<50?'#f5c242':'#7ccf5a'}}
 function drawHorses(){const box=$('horses');box.innerHTML='';if(!W||mode!=='stable')return;if(W.horses.length<2)return;
  W.horses.forEach((h,i)=>{const b=document.createElement('button');b.className='hb'+(i===W.cur?' sel':'');b.textContent='🐴 '+h.name;b.onclick=()=>{if(i===W.cur||act)return;W.cur=i;endTool();rebuildHorse();drawHorses();updHud();save();toast('Hi '+h.name+'!')};box.appendChild(b)})}
@@ -796,6 +820,7 @@ document.querySelectorAll('#care .cb').forEach(b=>b.onclick=()=>{audioInit();con
  if(a==='shop')openShop();
  if(a==='me'){endTool();setupEdit=true;startSetup('rider')}
  if(a==='ride')startRide();
+ if(a==='tack')toggleTack(W.cur);
  if(a==='home')startDrive('house');
  if(a==='barn')enterBarn();
  if(a==='comp')openComp()});
@@ -850,7 +875,11 @@ function buy(id){const h=H();
 $('shopClose').onclick=()=>{setOv('shopOv',false);updHud()};
 
 /* ---------- ride ---------- */
-function startRide(){const h=H();if(h.energy<12){toast(h.name+' is too sleepy. Take a nap first! 😴',2200);return}
+function tackOk(){const h=H();if(h.tack===false){toast('Put '+h.name+'\'s tack on first! Tap 🧰 Put on tack',2600);return false}return true}
+function toggleTack(i){const h=W.horses[i];h.tack=h.tack===false;if(i===W.cur&&horse){horse.saddle.visible=horse.bridle.visible=h.tack}
+ const A=herd.find(a=>a.idx===i);if(A&&A.saddle){A.saddle.visible=A.bridle.visible=h.tack}if(barnInside)drawTackHooks();
+ sfx.coin();toast(h.tack?'🐴 '+h.name+' is all tacked up and ready to ride!':'🪝 '+h.name+'\'s saddle and bridle are on the tack hook in the barn',2400);updHud();save()}
+function startRide(){const h=H();if(!tackOk())return;if(h.energy<12){toast(h.name+' is too sleepy. Take a nap first! 😴',2200);return}
  endTool();onFoot=false;setFootUI();mode='ride';attachRider(true);hp.x=STABLE.x+1.5;hp.z=STABLE.z+4;hp.h=0;hp.spd=0;camYaw=0;courseDone.clear();jumps.forEach(j=>j.num.material.opacity=1);
  setMode('ride');updCourse();placeHorse();sfx.neigh();toast('Ride to the jumps! 🏇',1800)}
 function updCourse(){$('course').textContent='Jumps '+courseDone.size+'/6'}
@@ -956,7 +985,9 @@ function doSleep(inBed){audioInit();if(phaseOf(W.tod)<2){toast('It\'s still dayt
 
 /* ---------- barn inside ---------- */
 let pickIdx=-1;
-function barnTap(e){ndc.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(ndc,camera);const ms=[];herd.forEach(A=>{if(A.g)A.g.traverse(o=>{if(o.isMesh){o.userData.hi=A.idx;ms.push(o)}})});const hit=ray.intersectObjects(ms,false)[0];if(!hit)return;
+function barnTap(e){ndc.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(ndc,camera);
+ {const th=ray.intersectObjects(tackHooks.map(t=>t.userData.hit),false)[0];if(th){toggleTack(th.object.userData.tack);return}}
+const ms=[];herd.forEach(A=>{if(A.g)A.g.traverse(o=>{if(o.isMesh){o.userData.hi=A.idx;ms.push(o)}})});const hit=ray.intersectObjects(ms,false)[0];if(!hit)return;
  pickIdx=hit.object.userData.hi;const h=W.horses[pickIdx];$('pickName').textContent='🐴 '+h.name+((h.rib||[]).length?'  🎀 '+h.rib.length:'');
  const lo=['food','water','clean','happy','energy'].filter(k=>h[k]<40);$('pickInfo').textContent=lo.length?h.name+' needs: '+lo.map(k=>({food:'food 🥕',water:'water 💧',clean:'a brush ✨',happy:'love ❤️',energy:'a nap ⚡'})[k]).join(', '):h.name+' is happy! 💖';
  $('pickShow').style.display=W.show===pickIdx?'none':'inline-block';$('pickGo').textContent=pickIdx===W.cur?'Take '+h.name+' outside':'Take care of '+h.name;setOv('pickOv',true);sfx.nicker()}
@@ -1010,7 +1041,7 @@ function openComp(){audioInit();if(phaseOf(W.tod)>=3){toast('The horse show is c
  document.querySelectorAll('[data-rival]').forEach(b=>b.onclick=()=>{setOv('compOv',false);pickRaceHorse(rivals()[+b.dataset.rival],false)});
  document.querySelectorAll('[data-cls]').forEach(b=>b.onclick=()=>{const i=+b.dataset.cls;if(i>W.compLevel){toast('Win the class before first! 🏆');return}startComp(i)})}
 $('compX').onclick=()=>setOv('compOv',false);
-function startComp(ci,race){const h=H();if(h.energy<25){toast(h.name+' is too tired to compete. Take a nap first! 😴',2600);return}
+function startComp(ci,race){const h=H();if(!tackOk())return;if(h.energy<25){toast(h.name+' is too tired to compete. Take a nap first! 😴',2600);return}
  setOv('compOv',false);startRide();const a=-.2;hp.x=ARENA.x+Math.cos(a)*ARENA.rx*.78;hp.z=ARENA.z+Math.sin(a)*ARENA.rz*.78;hp.h=0;camYaw=0;camera.position.set(hp.x,4,hp.z-8);placeHorse();
  comp={ci,t:0,pen:0,next:0,count:3.99,race:race||null};if(race)makeRival(race);courseDone.clear();jumps.forEach((j,i)=>j.num.material.opacity=1);$('timer').style.display='block';$('course').style.display='none';$('mountBtn').style.display='none';$('home').textContent='🏳️ Stop';toast('Get ready… 🏁',1200)}
 function compJump(i){if(i===comp.next){comp.next++;sfx.coin();toast(comp.next<6?'Clear! ✓ Now number '+(comp.next+1):'Clear! ✓',1100);jumps[i].num.material.opacity=.35;cheerT=1.5;if(comp.next>=6)finishComp()}
