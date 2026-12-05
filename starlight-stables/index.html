@@ -78,7 +78,7 @@ input[type=text]{font-size:22px;padding:8px 12px;border-radius:14px;border:3px s
 
 <div id="hud">
   <div style="display:flex;flex-direction:column;gap:6px">
-    <div style="display:flex;gap:6px;align-items:center"><div class="pill" id="coins">🪙 0</div><div class="pill" id="ribbons">🎀 0</div><div class="pill" id="clock">☀️ Day 1</div><div class="pill" id="gait" style="display:none">Walk</div><div class="pill" id="course" style="display:none">Jumps 0/6</div></div>
+    <div style="display:flex;gap:6px;align-items:center"><div class="pill" id="coins">🪙 0</div><div class="pill" id="ribbons">🎀 0</div><div class="pill" id="clock">☀️ Day 1</div><div class="pill" id="gait" style="display:none">Walk</div><div class="pill" id="course" style="display:none">Jumps 0/6</div><div class="pill" id="timer" style="display:none">⏱ 0.0</div></div>
     <div id="needs"></div>
   </div>
   <div id="horses" style="margin-left:10px"></div>
@@ -95,8 +95,11 @@ input[type=text]{font-size:22px;padding:8px 12px;border-radius:14px;border:3px s
   <button class="cb" data-a="shop"><b>🛍️</b>Shop</button>
   <button class="cb" data-a="me"><b>👧</b>Change me</button>
   <button class="cb" data-a="home"><b>🚗</b>Go home</button>
+  <button class="cb" data-a="comp"><b>🏆</b>Compete</button>
   <button class="cb go" data-a="ride"><b>🏇</b>Ride!</button>
 </div>
+<div class="ov" id="compOv"><div class="card" style="width:min(560px,94vw)"><h2>🏆 Horse Show</h2><div id="compBody"></div><button class="big gray" id="compX">Close</button></div></div>
+<div class="ov" id="resOv"><div class="card" style="width:min(520px,94vw)"><h2 id="resTitle">🏆 Results</h2><div id="resBody"></div><button class="big green" id="resOk">🏠 Back to the stable</button></div></div>
 <div id="housebar">
   <button class="cb" id="sleepBtn"><b>😴</b>Sleep</button>
   <button class="cb go" id="driveBtn"><b>🚗</b>Drive to the stable</button>
@@ -110,6 +113,7 @@ input[type=text]{font-size:22px;padding:8px 12px;border-radius:14px;border:3px s
   <h2 id="pickName">🐴</h2>
   <div id="pickInfo" style="font-size:18px;margin-bottom:8px"></div>
   <button class="big green" id="pickGo">Take care of this horse</button><br>
+  <button class="big" id="pickShow">🏆 Make show horse</button><br>
   <button class="big gray" id="pickX">Close</button>
 </div></div>
 <div id="tool" style="position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);display:none;z-index:6;gap:10px">
@@ -356,7 +360,7 @@ for(let i=0;i<3;i++){const d=new THREE.Group();const b=new THREE.Mesh(new THREE.
 /* ================= TREES (instanced) ================= */
 {
  const pts=[];seed=42;
- function okSpot(x,z,m){if(Math.hypot(x-STABLE.x,z+20)<22)return false;if(((x-ARENA.x)/(ARENA.rx+12))**2+((z-ARENA.z)/(ARENA.rz+12))**2<1)return false;if(Math.hypot(x-POND.x,z-POND.z)<POND.r+4)return false;if(Math.abs(x)<5&&z>-5&&z<40)return false;if(offLimits(x,z,3))return false;if(Math.abs(((x-FENCE.cx)/FENCE.rx)**2+((z-FENCE.cz)/FENCE.rz)**2-1)<.08)return false;for(const p of pts)if(Math.hypot(p[0]-x,p[1]-z)<m)return false;return true}
+ function okSpot(x,z,m){if(Math.hypot(x-STABLE.x,z+20)<22)return false;if(((x-ARENA.x)/(ARENA.rx+12))**2+((z-ARENA.z)/(ARENA.rz+12))**2<1)return false;if(Math.hypot(x-POND.x,z-POND.z)<POND.r+4)return false;if(Math.abs(x)<5&&z>-5&&z<40)return false;if(x>34&&x<54&&z>48&&z<76)return false;if(offLimits(x,z,3))return false;if(Math.abs(((x-FENCE.cx)/FENCE.rx)**2+((z-FENCE.cz)/FENCE.rz)**2-1)<.08)return false;for(const p of pts)if(Math.hypot(p[0]-x,p[1]-z)<m)return false;return true}
  for(let i=0;i<900&&pts.length<150;i++){const a=rnd()*TAU,d=30+rnd()*200;const x=Math.cos(a)*d,z=22+Math.sin(a)*d;if(okSpot(x,z,7))pts.push([x,z,.8+rnd()*.7])}
  for(let i=0;i<120;i++){const a=i/120*TAU+rnd()*.03,d=255+rnd()*25;pts.push([Math.cos(a)*d,22+Math.sin(a)*d,1+rnd()*.6])}
  const trunkG=new THREE.CylinderGeometry(.22,.35,4,8);trunkG.translate(0,2,0);
@@ -433,6 +437,7 @@ let gate=null,gateOpen=0;
   else{for(const y of[.55,1.15]){d.position.set((ax+bx)/2,(ay+by)/2+y,(az+bz)/2);d.lookAt(bx,by+y,bz);d.scale.set(1,1,Math.hypot(bx-ax,bz-az,by-ay)+.1);d.updateMatrix();rails.setMatrixAt(ri++,d.matrix)}
    segs.push({ax,az,bx,bz,jump:-1})}}
  rails.count=ri;posts.frustumCulled=rails.frustumCulled=false;posts.castShadow=rails.castShadow=true;scene.add(posts);scene.add(rails)}
+function worldClamp(o){const d=Math.hypot(o.x+20,o.z-10);if(d>232){o.x=-20+(o.x+20)/d*232;o.z=10+(o.z-10)/d*232}}
 function fenceClamp(o){const ex=(o.x-FENCE.cx)/(FENCE.rx-1.2),ez=(o.z-FENCE.cz)/(FENCE.rz-1.2),e=Math.hypot(ex,ez);if(e>1){o.x=FENCE.cx+ex/e*(FENCE.rx-1.2);o.z=FENCE.cz+ez/e*(FENCE.rz-1.2)}}
 
 /* ================= ROAD ================= */
@@ -490,7 +495,7 @@ function buildInside(){if(barnInside){scene.remove(barnInside)}herd.forEach(h=>s
   box(.4,.4,.4,lampM,cx,4.6,-1)}
  for(const s of[-1,1]){const hb=box(1.2,.9,.8,straw,s*(L/2-1.2),.45,4);}
  W.horses.forEach((h,i)=>{const A=buildHorse(h);const p=stallPos(i);A.g.position.set(p.x,BI.y,p.z);A.g.rotation.y=p.h;A.idx=i;A.t=Math.random()*5;scene.add(A.g);herd.push(A);
-  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:nameTex((i===W.cur?'⭐ ':'')+h.name)}));sp.scale.set(2,.5,1);sp.position.set(p.x,BI.y+3.3,-2.3);scene.add(sp);A.label=sp});
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:nameTex((i===W.show?'🏆 ':'')+(i===W.cur?'⭐ ':'')+h.name)}));sp.scale.set(2,.5,1);sp.position.set(p.x,BI.y+3.3,-2.3);scene.add(sp);A.label=sp});
  for(let i=W.horses.length;i<maxHorses();i++){const p=stallPos(i);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:nameTex('Empty stall'),transparent:true,opacity:.75}));sp.scale.set(2,.5,1);sp.position.set(p.x,BI.y+3.3,-2.3);scene.add(sp);herd.push({label:sp,empty:true})}}
 function clearInside(){herd.forEach(h=>{if(h.g)scene.remove(h.g);if(h.label)scene.remove(h.label)});herd=[];if(barnInside){scene.remove(barnInside);barnInside=null}}
 function enterBarn(){endTool();clearInside();buildInside();barnLook=0;barnPan=stallPos(W.cur).x;mode='barn';setMode('barn');toast(W.bigBarn?'🏠 Your big barn! Drag to look around.':'🏠 Your little stable!',2000)}
@@ -775,7 +780,8 @@ document.querySelectorAll('#care .cb').forEach(b=>b.onclick=()=>{audioInit();con
  if(a==='me'){endTool();setupEdit=true;startSetup('rider')}
  if(a==='ride')startRide();
  if(a==='home')startDrive('house');
- if(a==='barn')enterBarn()});
+ if(a==='barn')enterBarn();
+ if(a==='comp')openComp()});
 document.querySelectorAll('#feedOv [data-f]').forEach(b=>b.onclick=()=>{setOv('feedOv',false);const f=b.dataset.f;if(f==='x')return;
  if(f==='hay')startAct('hay',5);else startAct('treat',2.6,f)});
 const FOODS={carrot:['🥕',16],apple:['🍎',18],sugar:['🧊',8]};
@@ -831,7 +837,7 @@ function startRide(){const h=H();if(h.energy<12){toast(h.name+' is too sleepy. T
  endTool();onFoot=false;setFootUI();mode='ride';attachRider(true);hp.x=STABLE.x+1.5;hp.z=STABLE.z+4;hp.h=0;hp.spd=0;camYaw=0;courseDone.clear();jumps.forEach(j=>j.num.material.opacity=1);
  setMode('ride');updCourse();placeHorse();sfx.neigh();toast('Ride to the jumps! 🏇',1800)}
 function updCourse(){$('course').textContent='Jumps '+courseDone.size+'/6'}
-$('home').onclick=()=>{audioInit();gallopHeld=false;joy=null;$('joyBase').style.display='none';enterStable(false);save()};
+$('home').onclick=()=>{audioInit();if(comp){endComp();toast('You left the show.')}gallopHeld=false;joy=null;$('joyBase').style.display='none';enterStable(false);save()};
 let gallopHeld=false,jumpReq=false;
 const gb=$('gallop');
 gb.addEventListener('pointerdown',e=>{e.preventDefault();audioInit();gallopHeld=!gallopHeld;gb.classList.toggle('on',gallopHeld)});
@@ -853,7 +859,7 @@ function moveBlocked(o,nx,nz,r){// returns adjusted pos for walker o
  for(const s of segs)if(cross(o.x,o.z,nx,nz,s.ax,s.az,s.bx,s.bz)){nx=o.x;nz=o.z}
  for(const c of circles){const dx=nx-c.x,dz=nz-c.z,d=Math.hypot(dx,dz),rr=c.r+r;if(d<rr&&d>0){nx=c.x+dx/d*rr;nz=c.z+dz/d*rr}}
  for(const b of boxes){if(nx>b.x0-r&&nx<b.x1+r&&nz>b.z0-r&&nz<b.z1+r){const l=nx-(b.x0-r),R=(b.x1+r)-nx,t=nz-(b.z0-r),bt=(b.z1+r)-nz;const m=Math.min(l,R,t,bt);if(m===l)nx=b.x0-r;else if(m===R)nx=b.x1+r;else if(m===t)nz=b.z0-r;else nz=b.z1+r}}
- o.x=nx;o.z=nz;fenceClamp(o)}
+ o.x=nx;o.z=nz;worldClamp(o)}
 function updFoot(dt){
  let ix=0,iy=0;if(joy){let dx=joy.x-joy.sx,dy=joy.y-joy.sy;const l=Math.hypot(dx,dy);if(l>8){const m=Math.min(1,(l-8)/52);ix=dx/l*m;iy=dy/l*m}}
  if(keys.arrowleft||keys.a)ix-=1;if(keys.arrowright||keys.d)ix+=1;if(keys.arrowup||keys.w)iy-=1;if(keys.arrowdown||keys.s)iy+=1;
@@ -934,13 +940,71 @@ let pickIdx=-1;
 function barnTap(e){ndc.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(ndc,camera);const ms=[];herd.forEach(A=>{if(A.g)A.g.traverse(o=>{if(o.isMesh){o.userData.hi=A.idx;ms.push(o)}})});const hit=ray.intersectObjects(ms,false)[0];if(!hit)return;
  pickIdx=hit.object.userData.hi;const h=W.horses[pickIdx];$('pickName').textContent='🐴 '+h.name;
  const lo=['food','water','clean','happy','energy'].filter(k=>h[k]<40);$('pickInfo').textContent=lo.length?h.name+' needs: '+lo.map(k=>({food:'food 🥕',water:'water 💧',clean:'a brush ✨',happy:'love ❤️',energy:'a nap ⚡'})[k]).join(', '):h.name+' is happy! 💖';
- $('pickGo').textContent=pickIdx===W.cur?'Take '+h.name+' outside':'Take care of '+h.name;setOv('pickOv',true);sfx.nicker()}
+ $('pickShow').style.display=W.show===pickIdx?'none':'inline-block';$('pickGo').textContent=pickIdx===W.cur?'Take '+h.name+' outside':'Take care of '+h.name;setOv('pickOv',true);sfx.nicker()}
 $('pickGo').onclick=()=>{setOv('pickOv',false);W.cur=pickIdx;rebuildHorse();enterStable(true);toast('Hi '+H().name+'! 🐴');save()};
 $('pickX').onclick=()=>setOv('pickOv',false);
+$('pickShow').onclick=()=>{W.show=pickIdx;save();setOv('pickOv',false);toast('🏆 '+W.horses[pickIdx].name+' is your show horse!');clearInside();buildInside()};
 $('outBtn').onclick=()=>{enterStable(false)};
 $('addHorseBtn').onclick=()=>{audioInit();if(W.horses.length>=maxHorses()){toast(W.bigBarn?'Your barn is full! 🐴':'Your little stable is full! Build the big barn in the 🛍️ Shop',2800);return}
  if(W.coins<PRICES.horse){toast('A new horse costs 🪙 '+PRICES.horse+'. Keep caring and riding to earn more!',2800);return}
  W.coins-=PRICES.horse;sfx.coin();const nh=newHorse('');const ks=Object.keys(COATS);nh.coat=ks[Math.random()*ks.length|0];W.horses.push(nh);W.cur=W.horses.length-1;clearInside();setupNew=false;setupEdit=false;startSetup('horse',nh)};
+
+/* ---------- horse show ---------- */
+const CLASSES=[{n:'🐣 Beginner',t:[34,46],prize:[15,10,6,3]},{n:'⭐ Intermediate',t:[25,33],prize:[25,15,10,5]},{n:'👑 Champion',t:[18,24],prize:[40,25,15,8]}];
+const RIVALS=['Maya & Biscuit','Leo & Thunder','Zoe & Clover','Sam & Rocket','Ava & Moonbeam','Noah & Sundance','Lily & Juniper','Max & Comet','Ruby & Pebbles','Eli & Maple'];
+let comp=null;
+const marker=new THREE.Sprite(new THREE.SpriteMaterial({map:emojiTex('⬇️'),transparent:true,depthTest:false}));marker.scale.set(1.4,1.4,1.4);marker.visible=false;scene.add(marker);
+// grandstand
+const crowd=[];
+{const g=new THREE.Group();g.position.set(ARENA.x+ARENA.rx+9,0,ARENA.z);g.rotation.y=-Math.PI/2;scene.add(g);
+ const wood=M(0xd9d2c4),roofM=M(0x2f6fd1);
+ for(let r=0;r<3;r++){const b=new THREE.Mesh(new THREE.BoxGeometry(14,.5+r*.6,1.4),wood);b.position.set(0,(.5+r*.6)/2,-r*1.4);b.castShadow=b.receiveShadow=true;g.add(b)}
+ for(const x of[-7,7]){const p=new THREE.Mesh(new THREE.BoxGeometry(.2,4,.2),wood);p.position.set(x,2,-3.4);g.add(p)}
+ const rf=new THREE.Mesh(new THREE.BoxGeometry(14.6,.2,4.6),roofM);rf.position.set(0,4,-1.8);rf.rotation.x=-.12;rf.castShadow=true;g.add(rf);
+ const cols=[0xe94f64,0x4f8fe6,0xf2c33c,0x3fb58a,0x9b6ad6,0xff8a3d,0xffffff,0xf59fc1];
+ for(let i=0;i<30;i++){const r=i%3,x=-6.3+Math.floor(i/3)*1.4+(Math.random()-.5)*.4;const p=new THREE.Group();p.position.set(x,.5+r*.6+(r?.3:0),-r*1.4);
+  const bd=new THREE.Mesh(new THREE.CylinderGeometry(.18,.2,.5,8),M(cols[i%8]));bd.position.y=.25;p.add(bd);const hd=new THREE.Mesh(new THREE.SphereGeometry(.15,10,8),M(SKINS[i%5]));hd.position.y=.65;p.add(hd);
+  const hr=new THREE.Mesh(new THREE.SphereGeometry(.155,10,8,0,TAU,0,1.4),M(HAIRS[i%6]));hr.position.y=.68;p.add(hr);g.add(p);crowd.push({p,y:p.position.y,ph:Math.random()*6})}
+ const bc=document.createElement('canvas');bc.width=512;bc.height=96;const x=bc.getContext('2d');x.fillStyle='#2f6fd1';x.fillRect(0,0,512,96);x.fillStyle='#fff';x.font='bold 52px Trebuchet MS';x.textAlign='center';x.textBaseline='middle';x.fillText('⭐ Starlight Horse Show ⭐',256,50);
+ const ban=new THREE.Mesh(new THREE.PlaneGeometry(8,1.5),new THREE.MeshStandardMaterial({map:new THREE.CanvasTexture(bc)}));ban.position.set(0,4.9,-.2);g.add(ban);
+ boxes.push({x0:ARENA.x+ARENA.rx+5.5,z0:ARENA.z-7.5,x1:ARENA.x+ARENA.rx+13,z1:ARENA.z+7.5})}
+let cheerT=0;
+function openComp(){audioInit();if(phaseOf(W.tod)>=3){toast('The horse show is closed at night 🌙',2400);return}
+ if(W.compLevel==null)W.compLevel=0;const h=H();const isShow=W.show===W.cur;const sh=W.show!=null&&W.horses[W.show]?W.horses[W.show].name:null;
+ let html=`<div style="font-size:18px;margin-bottom:8px">Your show horse: <b>${sh?'🏆 '+esc(sh):'none yet'}</b></div>`;
+ if(!isShow)html+=`<button class="big" id="mkShow">🏆 Make ${esc(h.name)} my show horse</button><div style="font-size:15px;margin:4px 0 10px">Only your show horse can compete.</div>`;
+ else{html+=`<div style="font-size:17px;margin:6px 0">Jump all 6 fences <b>in order, 1 to 6</b>, as fast as you can! Knocking into a fence costs 4 seconds.</div><div style="font-size:15px;margin-bottom:6px">✨ Tip: the judges give a bonus to a clean, happy horse.</div>`;
+  CLASSES.forEach((c,i)=>{const lock=i>W.compLevel;html+=`<button class="big ${lock?'gray':'green'}" data-cls="${i}" style="display:block;width:100%">${c.n} ${lock?'🔒 Win the class before to unlock':'· 1st prize 🪙 '+c.prize[0]}</button>`})}
+ html+=`<div style="margin-top:8px;font-size:16px">🥇 Wins: ${W.trophies||0}</div>`;
+ $('compBody').innerHTML=html;setOv('compOv',true);
+ const mk=$('mkShow');if(mk)mk.onclick=()=>{W.show=W.cur;save();toast('🏆 '+h.name+' is your show horse!');openComp()};
+ document.querySelectorAll('[data-cls]').forEach(b=>b.onclick=()=>{const i=+b.dataset.cls;if(i>W.compLevel){toast('Win the class before first! 🏆');return}startComp(i)})}
+$('compX').onclick=()=>setOv('compOv',false);
+function startComp(ci){const h=H();if(h.energy<25){toast(h.name+' is too tired to compete. Take a nap first! 😴',2600);return}
+ setOv('compOv',false);startRide();const a=-.2;hp.x=ARENA.x+Math.cos(a)*ARENA.rx*.78;hp.z=ARENA.z+Math.sin(a)*ARENA.rz*.78;hp.h=0;camYaw=0;camera.position.set(hp.x,4,hp.z-8);placeHorse();
+ comp={ci,t:0,pen:0,next:0,count:3.99};courseDone.clear();jumps.forEach((j,i)=>j.num.material.opacity=1);$('timer').style.display='block';$('course').style.display='none';$('mountBtn').style.display='none';$('home').textContent='🏳️ Stop';toast('Get ready… 🏁',1200)}
+function compJump(i){if(i===comp.next){comp.next++;sfx.coin();toast(comp.next<6?'Clear! ✓ Now number '+(comp.next+1):'Clear! ✓',1100);jumps[i].num.material.opacity=.35;cheerT=1.5;if(comp.next>=6)finishComp()}
+ else if(i>comp.next)toast('Oops! Jump number '+(comp.next+1)+' first ⬇️',1500)}
+function updComp(dt){if(comp.count>0){const a=Math.ceil(comp.count);comp.count-=dt;const b=Math.ceil(comp.count);if(b!==a&&b>0){toast(String(b),700);tone(440,.15,'square',.07)}if(comp.count<=0){toast('GO! 🏁',900);tone(880,.3,'square',.08);cheerT=1.2}}
+ else if(comp.next<6)comp.t+=dt;
+ $('timer').textContent='⏱ '+(comp.t+comp.pen).toFixed(1)+'s';
+ if(comp.next<6){const j=jumps[comp.next].g.position;marker.visible=true;marker.position.set(j.x,hgt(j.x,j.z)+3.4+Math.sin(T*4)*.25,j.z)}else marker.visible=false;
+ cheerT-=dt;for(const c of crowd)c.p.position.y=c.y+(cheerT>0?Math.abs(Math.sin(T*9+c.ph))*.25:0)}
+function endComp(){comp=null;marker.visible=false;$('mountBtn').style.display='inline-block';$('timer').style.display='none';$('home').textContent='🏠 Back to stable';jumps.forEach(j=>j.num.material.opacity=1)}
+function finishComp(){const c=CLASSES[comp.ci],h=H();const shiny=h.clean>=80&&h.happy>=70;const bonus=shiny?2:0;const mine=Math.max(1,comp.t+comp.pen-bonus);
+ const names=RIVALS.slice().sort(()=>Math.random()-.5).slice(0,3);const rows=names.map(n=>({n,t:c.t[0]+Math.random()*(c.t[1]-c.t[0])}));
+ rows.push({n:W.rider.name+' & '+h.name,t:mine,me:true});rows.sort((a,b)=>a.t-b.t);const place=rows.findIndex(r=>r.me);const prize=c.prize[place];
+ const medal=['🥇','🥈','🥉','🎗️'];const words=['1st place! You WON!','2nd place! Great job!','3rd place! Well done!','4th place. Nice try, keep practicing!'];
+ W.coins+=prize;W.earned+=prize;need('happy',10);need('energy',-15);if(place===0){W.trophies=(W.trophies||0)+1;W.ribbons++}
+ let unlock='';if(place===0&&comp.ci===W.compLevel&&W.compLevel<2){W.compLevel++;unlock=`<div style="font-size:18px;margin-top:8px">🔓 You unlocked <b>${CLASSES[W.compLevel].n}</b>!</div>`}
+ $('resTitle').textContent=medal[place]+' '+words[place];
+ $('resBody').innerHTML=`<div style="font-size:16px;margin-bottom:6px">${c.n} class</div>`+rows.map((r,i)=>`<div style="display:flex;justify-content:space-between;font-size:19px;padding:6px 10px;margin:3px 0;border-radius:12px;background:${r.me?'#ffe1a8':'#f6e7cf'}"><span>${medal[i]} ${esc(r.n)}</span><b>${r.t.toFixed(1)}s</b></div>`).join('')+
+  (comp.pen?`<div style="font-size:15px">Includes +${comp.pen}s for knocking into fences</div>`:'')+(shiny?`<div style="font-size:15px">✨ The judges loved how shiny ${esc(h.name)} is! −2s</div>`:'')+
+  `<div style="font-size:20px;margin:10px 0">You won 🪙 ${prize}!</div>`+unlock;
+ updHud();save();endComp();sfx.win();cheerT=3;
+ if(place===0)for(let i=0;i<30;i++)puff(emojiTex(['🏆','⭐','🎉'][i%3]),horse.g.position.clone().setY(horse.g.position.y+2.5),{size:.6,vx:(Math.random()-.5)*5,vy:2+Math.random()*3,vz:(Math.random()-.5)*5,g:3,life:2.4});
+ setTimeout(()=>setOv('resOv',true),900)}
+$('resOk').onclick=()=>{setOv('resOv',false);gallopHeld=false;gb.classList.remove('on');joy=null;$('joyBase').style.display='none';enterStable(false);save()};
 
 /* ---------- pause ---------- */
 let paused=false;
@@ -948,7 +1012,7 @@ $('pauseBtn').onclick=()=>{paused=true;$('pSound').textContent=muted?'🔇 Sound
 $('pResume').onclick=()=>{paused=false;setOv('pauseOv',false)};
 $('pSound').onclick=()=>{muted=!muted;$('pSound').textContent=muted?'🔇 Sound off':'🔊 Sound on';$('soundBtn').textContent=muted?'🔇':'🔊'};
 $('soundBtn').onclick=()=>{muted=!muted;$('soundBtn').textContent=muted?'🔇':'🔊'};
-$('pExit').onclick=()=>{save();clearInside();drive=null;paused=false;setOv('pauseOv',false);endTool();act=null;hayPile.visible=false;if(treatSpr){scene.remove(treatSpr);treatSpr=null}setMode('start');mode='start';drawSlots();setOv('startOv',true)};
+$('pExit').onclick=()=>{if(comp)endComp();save();clearInside();drive=null;paused=false;setOv('pauseOv',false);endTool();act=null;hayPile.visible=false;if(treatSpr){scene.remove(treatSpr);treatSpr=null}setMode('start');mode='start';drawSlots();setOv('startOv',true)};
 
 /* ================= INPUT ================= */
 const cv=renderer.domElement;
@@ -1019,11 +1083,13 @@ function loop(now){requestAnimationFrame(loop);let dt=Math.min(.05,(now-last)/10
   else if(mode==='drive')updDrive(dt);
   else if(mode==='house')updHouse(dt);
   else if(mode==='barn')updBarn(dt);
+  if(comp)updComp(dt);
   else if(mode==='stable'||mode==='setup')updStable(dt);
   animHorse(dt);
  }
  for(const s of shoes){if(!s.m.visible){s.t+=dt;if(s.t>45)placeShoe(s);continue}s.m.rotation.y+=dt*2;s.m.position.y=hgt(s.x,s.z)+1.2+Math.sin(T*2+s.x)*.12}
  for(const d of ducks){d.a+=d.s*dt;d.g.position.x=POND.x+Math.cos(d.a)*d.r;d.g.position.z=POND.z+Math.sin(d.a)*d.r;d.g.rotation.y=-d.a;d.g.position.y=.1+Math.sin(T*3+d.r)*.02}
+ if(!comp&&cheerT>0){cheerT-=dt;for(const c of crowd)c.p.position.y=c.y+Math.abs(Math.sin(T*9+c.ph))*.25}
  for(const c of clouds){c.position.x+=dt*1.2;if(c.position.x>420)c.position.x=-420}
  updParts(dt);
  if(gate){gateOpen=lerp(gateOpen,(mode==='drive'&&drive&&Math.hypot(car.position.x-gate.seg.ax,car.position.z-gate.seg.az)<16)?1:0,clamp(dt*3,0,1));gate.g.rotation.y=gate.base+gateOpen*1.6}
@@ -1063,6 +1129,7 @@ function updBubble(dt){const b=$('bubble');if(bubbleT>0&&horse&&(mode==='stable'
 function updRide(dt){const h=H();if(onFoot){updFoot(dt);return}
  let ix=0,iy=0;if(joy){let dx=joy.x-joy.sx,dy=joy.y-joy.sy;const l=Math.hypot(dx,dy);if(l>8){const m=Math.min(1,(l-8)/52);ix=dx/l*m;iy=dy/l*m}}
  if(keys.arrowleft||keys.a)ix-=1;if(keys.arrowright||keys.d)ix+=1;if(keys.arrowup||keys.w)iy-=1;if(keys.arrowdown||keys.s)iy+=1;
+ if(comp&&comp.count>0){ix=iy=0;jumpReq=false;gallopHeld=false}
  const mag=Math.min(1,Math.hypot(ix,iy));
  const tired=h.energy<8;if(tired&&gallopHeld){gallopHeld=false;gb.classList.remove('on');toast(h.name+' is tired. Slow down! 😴')}
  let target=0;if(mag>.05){const want=camYaw+Math.atan2(-ix,-iy);// joystick relative to camera
@@ -1075,15 +1142,18 @@ function updRide(dt){const h=H();if(onFoot){updFoot(dt);return}
  hp.x+=Math.sin(hp.h)*hp.spd*dt;hp.z+=Math.cos(hp.h)*hp.spd*dt;
  // fences & jumps
  for(const s of segs){if(cross(ox,oz,hp.x,hp.z,s.ax,s.az,s.bx,s.bz)){
-  if(s.jump>=0&&hp.jy>.45){if(!courseDone.has(s.jump)){courseDone.add(s.jump);jumps[s.jump].num.material.opacity=.35;coin(2,horse.g.position.clone().setY(horse.g.position.y+2));toast(['Great jump!','Wow!','Super jump!','Amazing!'][Math.random()*4|0]+' ⭐');need('happy',4);updCourse();
+  if(s.jump<0&&hp.jy>.45){if(bumpT<=0){toast(['Wheee! Over the fence! ⭐','Great jump! ⭐','Up and over! ⭐'][Math.random()*3|0],1200);need('happy',2);bumpT=1.2}}
+  else if(s.jump>=0&&hp.jy>.45&&comp){compJump(s.jump)}
+  else if(s.jump>=0&&hp.jy>.45){if(!courseDone.has(s.jump)){courseDone.add(s.jump);jumps[s.jump].num.material.opacity=.35;coin(2,horse.g.position.clone().setY(horse.g.position.y+2));toast(['Great jump!','Wow!','Super jump!','Amazing!'][Math.random()*4|0]+' ⭐');need('happy',4);updCourse();
     if(courseDone.size===6){W.ribbons++;setTimeout(()=>{sfx.win();coin(10);toast('🎀 You won a ribbon! +10 🪙',2800);for(let i=0;i<20;i++)puff(emojiTex(['🎀','⭐','✨'][i%3]),horse.g.position.clone().setY(horse.g.position.y+2.5),{size:.5,vx:(Math.random()-.5)*4,vy:2+Math.random()*2,vz:(Math.random()-.5)*4,g:3,life:2});courseDone.clear();jumps.forEach(j=>j.num.material.opacity=1);updCourse();save()},500)}}
     else toast('Nice jump! ⭐')}
-  else{hp.x=ox;hp.z=oz;hp.spd=0;if(bumpT<=0){sfx.bump();toast(s.jump>=0?'Whoa! Tap ⤴️ Jump to go over!':'Whoa! A fence!');bumpT=1.2}}}}
+  else{hp.x=ox;hp.z=oz;hp.spd=0;if(bumpT<=0&&comp&&s.jump>=0&&comp.count<=0){comp.pen+=4;sfx.bump();toast('Refusal! +4 seconds ⏱');bumpT=1.2}
+   if(bumpT<=0){sfx.bump();toast('Whoa! Tap ⤴️ Jump to go over!');bumpT=1.2}}}}
  bumpT-=dt;
  // circles/boxes
  for(const c of circles){const dx=hp.x-c.x,dz=hp.z-c.z,d=Math.hypot(dx,dz),r=c.r+.7;if(d<r&&d>0){hp.x=c.x+dx/d*r;hp.z=c.z+dz/d*r}}
  for(const b of boxes){if(hp.x>b.x0-.8&&hp.x<b.x1+.8&&hp.z>b.z0-.8&&hp.z<b.z1+.8){const l=hp.x-(b.x0-.8),r=(b.x1+.8)-hp.x,t=hp.z-(b.z0-.8),bt=(b.z1+.8)-hp.z;const m=Math.min(l,r,t,bt);if(m===l)hp.x=b.x0-.8;else if(m===r)hp.x=b.x1+.8;else if(m===t)hp.z=b.z0-.8;else hp.z=b.z1+.8}}
- fenceClamp(hp);
+ worldClamp(hp);
  placeHorse();
  // slope pitch
  const fx=Math.sin(hp.h),fz=Math.cos(hp.h);const pitch=-Math.atan2(hgt(hp.x+fx*.9,hp.z+fz*.9)-hgt(hp.x-fx*.9,hp.z-fz*.9),1.8);horse.g.rotation.x=0;horse.g.rotation.order='YXZ';horse.g.rotation.x=pitch;
