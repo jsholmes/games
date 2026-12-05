@@ -342,6 +342,16 @@ const ZONES = {
               wild:['embercub','sizzlet','blazehorn','cloudrift','voltwhisk','embercub'] },
 };
 const ZKEYS = Object.keys(ZONES);
+// A Champion waits at the end of each path!
+const CHAMP_DIST = 29;
+const CHAMPS = [
+  { zone:'woods',    id:'thornback', lvl:8,  tx:CX-CHAMP_DIST, ty:CY },
+  { zone:'beach',    id:'tidalfin',  lvl:8,  tx:CX,            ty:CY+CHAMP_DIST },
+  { zone:'peaks',    id:'bouldorr',  lvl:10, tx:CX+CHAMP_DIST, ty:CY },
+  { zone:'mountain', id:'blazehorn', lvl:12, tx:CX,            ty:CY-CHAMP_DIST },
+];
+const inArena = (x,y) => CHAMPS.some(c => Math.hypot(x-c.tx, y-c.ty) < 2.6);
+let champs = [];
 const zoneMap = [], blockMap = [], pathMap = [];
 function buildMap(){
   for (let y=0;y<MH;y++){ zoneMap[y]=[]; blockMap[y]=[]; pathMap[y]=[];
@@ -352,7 +362,7 @@ function buildMap(){
       else if (Math.abs(dy) > Math.abs(dx) + (noise(x,y,8,3)-.5)*8) z = dy<0 ? 'mountain':'beach';
       else z = dx<0 ? 'woods':'peaks';
       zoneMap[y][x]=z;
-      const path = (Math.abs(dx)<=1 || Math.abs(dy)<=1) && Math.hypot(dx,dy) < 33;
+      const path = ((Math.abs(dx)<=1 || Math.abs(dy)<=1) && Math.hypot(dx,dy) < CHAMP_DIST) || inArena(x,y);
       pathMap[y][x]=path;
       let b = false;
       const edge = x<2||y<2||x>=MW-2||y>=MH-2;
@@ -402,6 +412,7 @@ function spawnWild(zoneKey, farFromPlayer){
     const x = tx*TILE+TILE/2, y = ty*TILE+TILE/2;
     if (farFromPlayer && Math.hypot(x-P.x,y-P.y) < 9*TILE) continue;
     if (wilds.some(w => Math.hypot(w.x-x,w.y-y) < 3*TILE)) continue;
+    if (inArena(tx,ty)) continue;
     const z = ZONES[zoneKey];
     const id = z.wild[randi(0,z.wild.length-1)];
     let lvl = randi(z.lv[0], z.lv[1]) + (SP[id].big ? 1 : 0);
@@ -477,10 +488,14 @@ function updateWorld(dt){
     w.t -= dt; w.sleepy = Math.max(0, w.sleepy-dt);
     if (w.t <= 0) { w.t = rand(1,3); if (Math.random()<.35) { w.vx=0; w.vy=0; } else { const a=rand(0,Math.PI*2), s=rand(30,70); w.vx=Math.cos(a)*s; w.vy=Math.sin(a)*s; } }
     const nx = w.x + w.vx*dt, ny = w.y + w.vy*dt;
-    const ok = (x,y) => !blockedAt(x-12,y-12)&&!blockedAt(x+12,y-12)&&!blockedAt(x-12,y+12)&&!blockedAt(x+12,y+12) && zoneAtPx(x,y)===w.zone && Math.hypot(x-CX*TILE,y-CY*TILE) > 3.5*TILE;
+    const ok = (x,y) => !blockedAt(x-12,y-12)&&!blockedAt(x+12,y-12)&&!blockedAt(x-12,y+12)&&!blockedAt(x+12,y+12) && zoneAtPx(x,y)===w.zone && !inArena(x/TILE-.5,y/TILE-.5) && Math.hypot(x-CX*TILE,y-CY*TILE) > 3.5*TILE;
     if (ok(nx,ny)) { w.x=nx; w.y=ny; } else { w.vx=-w.vx; w.vy=-w.vy; }
     if (Math.abs(w.vx)>5) w.face = w.vx>0?1:-1;
     if (!P.safe && !w.sleepy && Math.hypot(w.x-P.x, w.y-P.y) < 34) { startBattle(w); return; }
+  }
+  for (const ch of champs) {
+    ch.sleepy = Math.max(0, ch.sleepy-dt); ch.face = P.x > ch.x ? 1 : -1;
+    if (!P.safe && !ch.sleepy && Math.hypot(ch.x-P.x, ch.y-P.y) < 44) { startBattle(ch); return; }
   }
 }
 
@@ -537,6 +552,18 @@ function drawSpring(c, t){
   for (let i=0;i<5;i++){ const a=t*1.2+i*1.26, r=18+Math.sin(t*2+i)*6; c.beginPath(); c.arc(x+Math.cos(a)*r*1.3,y+Math.sin(a)*r*.7,3,0,7); c.fill(); }
   c.font = '22px sans-serif'; c.textAlign='center'; c.fillText('💖', x, y-TILE*.75 + Math.sin(t*3)*3);
 }
+function drawArenas(c, t){
+  for (const ch of CHAMPS) {
+    const x = ch.tx*TILE+TILE/2, y = ch.ty*TILE+TILE/2, won = S.trophies && S.trophies[ch.zone];
+    const tc = TYPES[SP[ch.id].type].color;
+    c.fillStyle='#d9c7a0'; c.strokeStyle=INK; c.lineWidth=3; c.beginPath(); c.ellipse(x,y,TILE*2.3,TILE*1.7,0,0,7); c.fill(); c.stroke();
+    c.strokeStyle=tc; c.lineWidth=5; c.beginPath(); c.ellipse(x,y,TILE*1.9,TILE*1.35,0,0,7); c.stroke();
+    for (const fx of [-1,1]) { const px = x+fx*TILE*2.1, py = y-TILE*.9;
+      c.strokeStyle=INK; c.lineWidth=3; c.beginPath(); c.moveTo(px,py+TILE*.9); c.lineTo(px,py-TILE*.6); c.stroke();
+      c.fillStyle=tc; c.beginPath(); c.moveTo(px,py-TILE*.6); c.lineTo(px+fx*TILE*.6+Math.sin(t*4)*4,py-TILE*.4); c.lineTo(px,py-TILE*.2); c.closePath(); c.fill(); c.stroke(); }
+    if (won) { c.font='40px sans-serif'; c.textAlign='center'; c.fillText('🏆', x, y+12+Math.sin(t*2)*3); nameTag(c, 'Champion beaten!', x, y-TILE*1.2, '#3a9a47'); }
+  }
+}
 function nameTag(c, text, x, y, colr){
   c.font = "bold 13px Nunito, sans-serif"; c.textAlign='center';
   const w = c.measureText(text).width + 12;
@@ -555,6 +582,7 @@ function drawWorld(){
   const y0 = Math.max(0,Math.floor(camY/TILE)-1), y1 = Math.min(MH-1,Math.ceil((camY+vh)/TILE)+1);
   for (let y=y0;y<=y1;y++) for (let x=x0;x<=x1;x++) drawTile(c,x,y,zoneMap[y][x],T);
   drawSpring(c,T);
+  drawArenas(c,T);
   const tgt = joy ? toWorld(joy.x,joy.y) : goal;
   if (tgt) { c.strokeStyle='rgba(255,111,174,.9)'; c.lineWidth=3; const r=10+Math.sin(T*8)*3; c.beginPath(); c.ellipse(tgt.x,tgt.y,r*1.4,r*.7,0,0,7); c.stroke(); }
   // sort blocks + critters by y
@@ -569,6 +597,15 @@ function drawWorld(){
       c.globalAlpha = 1;
       const lc = curC().lvl, col = w.lvl > lc+2 ? '#e2435b' : w.lvl < lc-1 ? '#3a9a47' : '#e09a00';
       nameTag(c, 'Lv '+w.lvl, w.x, w.y-34, col);
+    }}); }
+  for (const ch of champs) { const x = ch.x, y = ch.y;
+    items.push({ y:y+14, f:()=>{
+      c.globalAlpha = ch.sleepy ? .55 : 1;
+      c.fillStyle='rgba(0,0,0,.2)'; c.beginPath(); c.ellipse(x,y+22,24,7,0,0,7); c.fill();
+      drawCritter(c, SP[ch.id], x, y - Math.abs(Math.sin(T*2))*3, 24, ch.face, T+1);
+      c.globalAlpha = 1;
+      c.font='26px sans-serif'; c.textAlign='center'; c.fillText('👑', x, y-36+Math.sin(T*3)*2);
+      nameTag(c, 'CHAMPION Lv '+ch.lvl, x, y-60, '#e2435b');
     }}); }
   items.push({ y:P.y+14, f:()=>{
     const bob = P.moving ? Math.abs(Math.sin(T*12))*5 : Math.sin(T*3)*1.2;
@@ -593,11 +630,12 @@ function fighter(id, lvl, hp){ return { id, lvl, hp: hp==null ? maxHp(id,lvl) : 
 function startBattle(w){
   mode = 'battle'; joy = null; goal = null; Object.keys(keys).forEach(k=>keys[k]=false);
   const c = curC();
-  B = { w, p: fighter(S.cur, c.lvl, c.hp), e: fighter(w.id, w.lvl), snacks:2, pops:[], zone:w.zone, intro:0, fx:[] };
+  B = { w, p: fighter(S.cur, c.lvl, c.hp), e: fighter(w.id, w.lvl), snacks:w.champ?3:2, pops:[], zone:w.zone, intro:0, fx:[] };
   $('hud').style.display='none'; $('battleUI').style.display='block';
   $('toast').style.opacity=0; $('banner').style.opacity=0;
   sfx.start();
-  setMsg('A wild <b>' + SP[w.id].name + '</b> (Lv ' + w.lvl + ') wants to battle!');
+  setMsg(w.champ ? '👑 The <b>' + ZONES[w.zone].name + ' Champion</b>, ' + SP[w.id].name + ' (Lv ' + w.lvl + '), wants to battle! You get 3 snacks.'
+                 : 'A wild <b>' + SP[w.id].name + '</b> (Lv ' + w.lvl + ') wants to battle!');
   renderButtons();
 }
 function setMsg(h){ $('bmsg').innerHTML = h; }
@@ -698,6 +736,9 @@ async function win(){
   else if (B.e.lvl > had.lvl) { had.lvl = B.e.lvl; had.xp = 0; had.hp = maxHp(B.e.id,had.lvl); line = 'Your <b>'+esp.name+'</b> got stronger! Now it\'s <b>Lv '+had.lvl+'</b>!'; }
   else { had.xp += gain; while (had.xp >= xpNeed(had.lvl)) { had.xp -= xpNeed(had.lvl); had.lvl++; } had.hp = maxHp(B.e.id,had.lvl); line = 'Your <b>'+esp.name+'</b> in the Critter Book got <b>'+gain+' XP</b> too! (Lv '+had.lvl+')'; }
   wilds = wilds.filter(x => x !== B.w);
+  if (B.w.champ) { S.trophies = S.trophies || {}; S.trophies[B.w.zone] = true; champs = champs.filter(x => x !== B.w);
+    const n = Object.keys(S.trophies).length;
+    line = '🏆 You beat the <b>' + ZONES[B.w.zone].name + ' Champion</b>! That\'s <b>' + n + ' of 4</b> trophies' + (n===4 ? '. You beat EVERY Champion! 🎉' : '!') + '<br>' + line; }
   save();
   showWinChoice(B.e.id, line, !had);
 }
@@ -833,7 +874,7 @@ function saveNow(){ save(); sfx.heal(); const n = Object.keys(S.owned).length; r
 $('saveBtn').onclick = () => { unlockAudio(); if (mode!=='world') return; toast(saveNow()); };
 const isPaused = () => $('pause').classList.contains('show');
 function pauseGame(){ if (mode!=='world' || isPaused()) return; joy=null; goal=null; Object.keys(keys).forEach(k=>keys[k]=false);
-  $('pauseInfo').textContent = 'You are ' + SP[S.cur].name + ' (Lv ' + curC().lvl + '). Critters caught: ' + Object.keys(S.owned).length + ' of ' + SPECIES.length + '.';
+  $('pauseInfo').textContent = 'You are ' + SP[S.cur].name + ' (Lv ' + curC().lvl + '). Critters caught: ' + Object.keys(S.owned).length + ' of ' + SPECIES.length + '. Champion trophies: ' + Object.keys(S.trophies||{}).length + ' of 4 🏆';
   $('pauseMsg').textContent = ''; $('pause').classList.add('show'); save(); }
 function resumeGame(){ $('pause').classList.remove('show'); P.safe = Math.max(P.safe, .8); }
 $('pauseBtn').onclick = () => { unlockAudio(); pauseGame(); };
@@ -870,14 +911,15 @@ function drawStarters(){
   for (const b of $('starters').children) { const c = b._cnv.getContext('2d'); c.setTransform(2,0,0,2,0,0); c.clearRect(0,0,150,130); drawCritter(c, SP[b._id], 75, 72 - Math.abs(Math.sin(T*3 + b._id.length))*6, 38, 1, T); }
 }
 function newGame(id){ begin({ cur:id, owned:{ [id]:{ lvl:3, xp:0, hp:maxHp(id,3) } } }); }
+function makeChamps(){ const t = S.trophies || {}; champs = CHAMPS.filter(ch => !t[ch.zone]).map(ch => ({ ...ch, champ:true, x:ch.tx*TILE+TILE/2, y:ch.ty*TILE+TILE/2, face:1, sleepy:0 })); }
 function begin(data){
-  S = data;
+  S = data; makeChamps();
   if (S.px && !blockedAt(S.px,S.py)) { P.x=S.px; P.y=S.py; }
   $('start').classList.remove('show'); $('hud').style.display='flex';
   mode = 'world'; P.safe = 1.5; sfx.start();
   wilds = []; fillWilds(true);
   updateHUD(); save();
-  toast('Tap where you want to walk! Bump into wild critters to battle. 💖 = Healing Spring', 4500);
+  toast('Tap where you want to walk! Bump into wild critters to battle. Follow a path to its end to find a 👑 Champion!', 5000);
 }
 
 // ======================= LOOP =======================
