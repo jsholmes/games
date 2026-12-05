@@ -91,6 +91,7 @@ input[type=text]{font-size:22px;padding:8px 12px;border-radius:14px;border:3px s
   <button class="cb" data-a="bath"><b>🛁</b>Bath</button>
   <button class="cb" data-a="nap"><b>😴</b>Nap</button>
   <button class="cb" data-a="shop"><b>🛍️</b>Shop</button>
+  <button class="cb" data-a="me"><b>👧</b>Change me</button>
   <button class="cb go" data-a="ride"><b>🏇</b>Ride!</button>
 </div>
 <div id="tool" style="position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);display:none;z-index:6;gap:10px">
@@ -584,7 +585,7 @@ function drawSlots(){const box=$('slots');box.innerHTML='';
  store.worlds.forEach((w,i)=>{const d=document.createElement('div');d.className='slot';
   if(w){const b=document.createElement('button');b.className='big green';b.innerHTML=`🌍 <b>${esc(w.rider.name)}</b> &amp; ${esc(w.horses.map(h=>h.name).join(', '))}<br><small>🪙 ${w.coins} · 🎀 ${w.ribbons}</small>`;b.onclick=()=>openWorld(i);d.appendChild(b);
    const x=document.createElement('button');x.className='del';x.textContent='🗑️';x.onclick=()=>{if(x.dataset.sure){store.worlds[i]=null;save();drawSlots()}else{x.dataset.sure=1;x.textContent='Sure?';setTimeout(()=>{x.dataset.sure='';x.textContent='🗑️'},2500)}};d.appendChild(x)}
-  else{const b=document.createElement('button');b.className='big gray';b.textContent='➕ New world';b.onclick=()=>{wi=i;W=newWorld();startSetup('rider')};d.appendChild(b)}
+  else{const b=document.createElement('button');b.className='big gray';b.textContent='➕ New world';b.onclick=()=>{wi=i;W=newWorld();setupEdit=false;startSetup('rider')};d.appendChild(b)}
   box.appendChild(d)})}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 function openWorld(i){wi=i;W=store.worlds[i];W.cur=clamp(W.cur|0,0,W.horses.length-1);setOv('startOv',false);enterStable(true)}
@@ -594,8 +595,8 @@ function enterStable(fresh){hp.x=STABLE.x;hp.z=STABLE.z;hp.h=Math.PI/2;hp.spd=0;
  horse.g.rotation.x=0;mode='stable';attachRider(false);camA=.15;camH=1.9;camD=5.4;setMode('stable');updHud()}
 
 /* ---------- setup (rider / horse) ---------- */
-let setupKind='rider',setupHorse=null,setupNew=false;
-function startSetup(kind,newHorseObj){setupKind=kind;setOv('startOv',false);setOv('setup',true);mode='setup';$('hud').classList.remove('on');$('care').classList.remove('on');
+let setupKind='rider',setupHorse=null,setupNew=false,setupEdit=false;
+function startSetup(kind,newHorseObj){setupKind=kind;camA=.15;camH=1.9;camD=5.4;setOv('startOv',false);setOv('setup',true);mode='setup';$('hud').classList.remove('on');$('care').classList.remove('on');
  if(kind==='horse'){setupHorse=newHorseObj||H()}
  hp.x=STABLE.x;hp.z=STABLE.z;hp.h=Math.PI/2;hp.jy=0;rebuildHorse();if(kind==='rider'||!rider)rebuildRider();else attachRider(false);horse.g.rotation.x=0;
  drawSetup()}
@@ -608,10 +609,12 @@ function drawSetup(){const c=$('setupCard');
   <div class="row"><div class="lab">Hair</div><div data-k="hair">${swatches(HAIRS,r.hair)}</div></div>
   <div class="row"><div class="lab">Shirt</div><div data-k="shirt">${swatches(SHIRTS,r.shirt)}</div></div>
   <div class="row"><div class="lab">Riding helmet</div><div data-k="helmet">${swatches(HELMETS,r.helmet)}</div></div>
-  <button class="big green" id="sNext">Next: your horse ➜</button>`;
+  <button class="big green" id="sNext">${setupEdit?'✓ Done':'Next: your horse ➜'}</button>`;
   c.querySelectorAll('[data-k] .sw').forEach(s=>s.onclick=()=>{r[s.parentNode.dataset.k]=+s.dataset.i;rebuildRider();drawSetup()});
   $('rName').oninput=e=>{r.name=e.target.value};
-  $('sNext').onclick=()=>{r.name=$('rName').value.trim();if(!r.name){$('rName').focus();toast('Type your name first!');return}setupKind='horse';setupHorse=W.horses[0];setupNew=true;drawSetup()};
+  $('sNext').onclick=()=>{r.name=$('rName').value.trim();if(!r.name){$('rName').focus();toast('Type your name first!');return}
+   if(setupEdit){setupEdit=false;setOv('setup',false);save();enterStable(false);toast('Looking good! ✨');return}
+   setupKind='horse';setupHorse=W.horses[0];setupNew=true;drawSetup()};
  }else{const h=setupHorse;
   c.innerHTML=`<h2>🐴 ${setupNew?'Choose your horse':'Your new horse'}</h2>
   <div class="row"><div class="lab">Horse's name</div><input type="text" id="hName" maxlength="14" value="${esc(h.name)}" placeholder="Name your horse"></div>
@@ -637,6 +640,7 @@ document.querySelectorAll('#care .cb').forEach(b=>b.onclick=()=>{audioInit();con
  if(a==='bath')startTool('bath');
  if(a==='nap')startAct('nap',7);
  if(a==='shop')openShop();
+ if(a==='me'){endTool();setupEdit=true;startSetup('rider')}
  if(a==='ride')startRide()});
 document.querySelectorAll('#feedOv [data-f]').forEach(b=>b.onclick=()=>{setOv('feedOv',false);const f=b.dataset.f;if(f==='x')return;
  if(f==='hay')startAct('hay',5);else startAct('treat',2.6,f)});
@@ -764,6 +768,7 @@ let last=performance.now(),T=0,clopAcc=0,needT=0,saveT=0;
 const tmpV=new THREE.Vector3();
 function loop(now){requestAnimationFrame(loop);let dt=Math.min(.05,(now-last)/1000);last=now;if(paused)dt=0;T+=dt;
  if(horse){
+  if(mode!=='setup'&&camera.view&&camera.view.enabled)camera.clearViewOffset();
   if(mode==='ride')updRide(dt);
   else if(mode==='start')startCam(dt);
   else if(mode==='stable'||mode==='setup')updStable(dt);
@@ -783,9 +788,14 @@ function tickNeeds(s){const h=H();const r=mode==='ride';const g=r?hp.spd/12:0;
  if(mode==='stable'&&!tool)syncDirt();updHud()}
 
 function updStable(dt){
+ if(mode==='setup'){const pw=Math.min(430,innerWidth*.58)+innerWidth*.02;const off=-pw*.5;
+  camera.setViewOffset(innerWidth,innerHeight,off,0,innerWidth,innerHeight);
+  if(setupKind==='rider'){const rp=rider.g.position;const ang=rider.g.rotation.y+camA-.15;const d=clamp(camD-2.6,1.6,4);
+   camera.position.set(rp.x+Math.sin(ang)*d,.75+clamp(camH-1.5,-.3,1.2),rp.z+Math.cos(ang)*d);camera.lookAt(rp.x,.72,rp.z);sunFollow(rp);return}}
+ else if(camera.view&&camera.view.enabled)camera.clearViewOffset();
  // camera orbit
  const c=horse.g.position;const cx=c.x+.2,cz=c.z,cy=hgt(c.x,c.z)+1.25;
- const setupShift=mode==='setup'?-1.1:0;
+ const setupShift=0;
  camera.position.set(cx+Math.sin(camA)*camD+setupShift,cy+camH,cz+Math.cos(camA)*camD);
  camera.lookAt(cx+setupShift,cy,cz);
  sunFollow(c);
