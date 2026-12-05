@@ -56,6 +56,7 @@ input[type=text]{font-size:22px;padding:8px 12px;border-radius:14px;border:3px s
 #gallop,#jump{pointer-events:auto;width:100px;height:100px;border-radius:50%;font-size:17px;font-weight:bold;background:rgba(255,248,236,.92);box-shadow:0 5px 0 #d6b98d;margin-left:10px}
 #gallop b,#jump b{display:block;font-size:36px}
 #gallop.on{background:#ffb347}
+#mountBtn{pointer-events:auto;width:100px;height:100px;border-radius:50%;font-size:17px;font-weight:bold;background:rgba(255,248,236,.92);box-shadow:0 5px 0 #d6b98d;margin-left:10px}#mountBtn b{display:block;font-size:36px}
 #home{pointer-events:auto;position:fixed;left:12px;bottom:max(12px,env(safe-area-inset-bottom));display:none}
 #tip{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);background:rgba(255,248,236,.95);padding:10px 18px;border-radius:18px;font-size:20px;font-weight:bold;display:none;z-index:6;box-shadow:0 4px 12px rgba(0,0,0,.25);text-align:center;max-width:90vw}
 #toast{position:fixed;left:50%;top:22%;transform:translateX(-50%);font-size:30px;font-weight:bold;color:#fff;text-shadow:0 3px 0 #a0521a,0 0 12px rgba(0,0,0,.4);pointer-events:none;z-index:8;opacity:0;transition:opacity .3s;text-align:center;white-space:nowrap}
@@ -100,6 +101,7 @@ input[type=text]{font-size:22px;padding:8px 12px;border-radius:14px;border:3px s
 </div>
 
 <div id="ridebar">
+  <button id="mountBtn" class="mb"><b>🧍</b>Get off</button>
   <button id="gallop"><b>💨</b>Gallop</button>
   <button id="jump"><b>⤴️</b>Jump</button>
 </div>
@@ -544,7 +546,7 @@ let courseDone=new Set(),bumpT=0,muted=false,lastPet=0,bubbleT=0;
 
 function rebuildHorse(){if(horse)scene.remove(horse.g);horse=buildHorse(H());scene.add(horse.g);dirt=[];foam=[];placeHorse();if(mode==='ride')attachRider(true);syncDirt()}
 function rebuildRider(){const was=rider&&rider.g.parent;if(rider&&rider.g.parent)rider.g.parent.remove(rider.g);rider=buildRider(W.rider);attachRider(mode==='ride')}
-function attachRider(riding){if(rider.g.parent)rider.g.parent.remove(rider.g);poseRider(rider,riding);if(riding){horse.root.add(rider.g)}else{scene.add(rider.g);rider.g.position.set(2.7,.78,-10.5);rider.g.rotation.y=-1.0}}
+function attachRider(riding){if(rider.g.parent)rider.g.parent.remove(rider.g);poseRider(rider,riding);if(riding){horse.root.add(rider.g);rider.g.rotation.set(0,0,0)}else{scene.add(rider.g);rider.g.position.set(2.7,.78,-10.5);rider.g.rotation.y=-1.0}}
 function placeHorse(){horse.g.position.set(hp.x,hgt(hp.x,hp.z)+hp.jy,hp.z);horse.g.rotation.y=hp.h}
 
 /* ================= DIRT & FOAM ================= */
@@ -596,7 +598,7 @@ function drawSlots(){const box=$('slots');box.innerHTML='';
   box.appendChild(d)})}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 function openWorld(i){wi=i;W=store.worlds[i];W.cur=clamp(W.cur|0,0,W.horses.length-1);setOv('startOv',false);enterStable(true)}
-function enterStable(fresh){hp.x=STABLE.x;hp.z=STABLE.z;hp.h=Math.PI/2;hp.spd=0;hp.jy=0;hp.vy=0;hp.air=false;
+function enterStable(fresh){onFoot=false;hp.x=STABLE.x;hp.z=STABLE.z;hp.h=Math.PI/2;hp.spd=0;hp.jy=0;hp.vy=0;hp.air=false;
  if(fresh||!horse)rebuildHorse();else placeHorse();
  if(fresh||!rider)rebuildRider();
  horse.g.rotation.x=0;mode='stable';attachRider(false);camA=.15;camH=1.9;camD=5.4;setMode('stable');updHud()}
@@ -699,7 +701,7 @@ $('shopClose').onclick=()=>{setOv('shopOv',false);updHud()};
 
 /* ---------- ride ---------- */
 function startRide(){const h=H();if(h.energy<12){toast(h.name+' is too sleepy. Take a nap first! 😴',2200);return}
- endTool();mode='ride';attachRider(true);hp.x=STABLE.x+1.5;hp.z=STABLE.z+4;hp.h=0;hp.spd=0;camYaw=0;courseDone.clear();jumps.forEach(j=>j.num.material.opacity=1);
+ endTool();onFoot=false;setFootUI();mode='ride';attachRider(true);hp.x=STABLE.x+1.5;hp.z=STABLE.z+4;hp.h=0;hp.spd=0;camYaw=0;courseDone.clear();jumps.forEach(j=>j.num.material.opacity=1);
  setMode('ride');updCourse();placeHorse();sfx.neigh();toast('Ride to the jumps! 🏇',1800)}
 function updCourse(){$('course').textContent='Jumps '+courseDone.size+'/6'}
 $('home').onclick=()=>{audioInit();gallopHeld=false;joy=null;$('joyBase').style.display='none';enterStable(false);save()};
@@ -708,6 +710,52 @@ const gb=$('gallop');
 gb.addEventListener('pointerdown',e=>{e.preventDefault();audioInit();gallopHeld=!gallopHeld;gb.classList.toggle('on',gallopHeld)});
 $('jump').addEventListener('pointerdown',e=>{e.preventDefault();audioInit();jumpReq=true});
 
+
+/* ---------- on foot (dismount) ---------- */
+let onFoot=false;const fp={x:0,z:0,h:0,spd:0,ph:0};
+function setFootUI(){$('mountBtn').innerHTML=onFoot?'<b>🐴</b>Get on':'<b>🧍</b>Get off';$('gallop').style.display=$('jump').style.display=onFoot?'none':'inline-block'}
+$('mountBtn').addEventListener('pointerdown',e=>{e.preventDefault();audioInit();if(mode!=='ride')return;
+ if(!onFoot){if(hp.air)return;onFoot=true;gallopHeld=false;gb.classList.remove('on');hp.spd=0;
+  const rx=Math.cos(hp.h),rz=-Math.sin(hp.h);fp.x=hp.x+rx*1.2;fp.z=hp.z+rz*1.2;fp.h=hp.h;fp.spd=0;
+  if(rider.g.parent)rider.g.parent.remove(rider.g);poseRider(rider,false);scene.add(rider.g);horse.g.rotation.x=0;
+  toast('You hopped off! 🧍',1400)}
+ else{const d=Math.hypot(fp.x-hp.x,fp.z-hp.z);if(d>4){toast('Walk to '+H().name+' first!');return}
+  onFoot=false;attachRider(true);camYaw=hp.h;toast('Up you go! 🐴',1200);sfx.nicker()}
+ setFootUI()});
+function moveBlocked(o,nx,nz,r){// returns adjusted pos for walker o
+ for(const s of segs)if(cross(o.x,o.z,nx,nz,s.ax,s.az,s.bx,s.bz)){nx=o.x;nz=o.z}
+ for(const c of circles){const dx=nx-c.x,dz=nz-c.z,d=Math.hypot(dx,dz),rr=c.r+r;if(d<rr&&d>0){nx=c.x+dx/d*rr;nz=c.z+dz/d*rr}}
+ for(const b of boxes){if(nx>b.x0-r&&nx<b.x1+r&&nz>b.z0-r&&nz<b.z1+r){const l=nx-(b.x0-r),R=(b.x1+r)-nx,t=nz-(b.z0-r),bt=(b.z1+r)-nz;const m=Math.min(l,R,t,bt);if(m===l)nx=b.x0-r;else if(m===R)nx=b.x1+r;else if(m===t)nz=b.z0-r;else nz=b.z1+r}}
+ const dc=Math.hypot(nx,nz-22);if(dc>235){nx=nx/dc*235;nz=22+(nz-22)/dc*235}
+ o.x=nx;o.z=nz}
+function updFoot(dt){
+ let ix=0,iy=0;if(joy){let dx=joy.x-joy.sx,dy=joy.y-joy.sy;const l=Math.hypot(dx,dy);if(l>8){const m=Math.min(1,(l-8)/52);ix=dx/l*m;iy=dy/l*m}}
+ if(keys.arrowleft||keys.a)ix-=1;if(keys.arrowright||keys.d)ix+=1;if(keys.arrowup||keys.w)iy-=1;if(keys.arrowdown||keys.s)iy+=1;
+ const mag=Math.min(1,Math.hypot(ix,iy));let target=0;
+ if(mag>.05){const want=camYaw+Math.atan2(-ix,-iy);fp.h+=angDiff(fp.h,want)*clamp(dt*10,0,1);target=mag>.75?4.2:2+1.5*mag}
+ fp.spd=lerp(fp.spd,target,clamp(dt*8,0,1));
+ moveBlocked(fp,fp.x+Math.sin(fp.h)*fp.spd*dt,fp.z+Math.cos(fp.h)*fp.spd*dt,.35);
+ rider.g.position.set(fp.x,hgt(fp.x,fp.z)+.78,fp.z);rider.g.rotation.y=fp.h;
+ // walk animation
+ fp.ph+=dt*fp.spd*2.2;const sw=Math.sin(fp.ph)*Math.min(.7,fp.spd*.22);
+ rider.legs[0].hp.rotation.x=sw;rider.legs[1].hp.rotation.x=-sw;rider.legs[0].kn.rotation.x=Math.max(0,-Math.cos(fp.ph))*Math.min(.8,fp.spd*.25);rider.legs[1].kn.rotation.x=Math.max(0,Math.cos(fp.ph))*Math.min(.8,fp.spd*.25);
+ rider.arms[0].sh.rotation.x=-sw*.8;rider.arms[1].sh.rotation.x=sw*.8;rider.g.position.y+=Math.abs(Math.sin(fp.ph))*.03*Math.min(1,fp.spd);
+ if(fp.spd>.5){clopAcc+=dt*fp.spd*.7;if(clopAcc>1){clopAcc=0;noise(.04,400,.12,2)}}
+ // horse follows you
+ const tx=fp.x+Math.cos(fp.h)*2.4-Math.sin(fp.h)*.6,tz=fp.z-Math.sin(fp.h)*2.4-Math.cos(fp.h)*.6;
+ const dx=tx-hp.x,dz=tz-hp.z,d=Math.hypot(dx,dz);let ht=0;
+ if(d>(hp.spd>.3?.8:2.2)){const want=Math.atan2(dx,dz);hp.h+=clamp(angDiff(hp.h,want),-2.5*dt,2.5*dt);ht=d>9?7:d>4?4.5:2.2}
+ hp.spd=lerp(hp.spd,ht,clamp(dt*2,0,1));
+ moveBlocked(hp,hp.x+Math.sin(hp.h)*hp.spd*dt,hp.z+Math.cos(hp.h)*hp.spd*dt,.7);
+ hp.jy=0;placeHorse();horse.g.rotation.x=0;
+ // horseshoes
+ for(const s of shoes){if(s.m.visible&&Math.hypot(s.x-fp.x,s.z-fp.z)<1.3){s.m.visible=false;s.t=0;coin(1,s.m.position)}}
+ $('gait').textContent=fp.spd>3.4?'Running':fp.spd>.3?'Walking':'Standing';
+ // camera
+ if(fp.spd>.8)camYaw+=angDiff(camYaw,fp.h)*clamp(dt*1.2,0,1);camLook*=Math.pow(.6,dt);
+ const cy=camYaw+camLook;const camP=new THREE.Vector3(fp.x-Math.sin(cy)*6,0,fp.z-Math.cos(cy)*6);camP.y=Math.max(hgt(camP.x,camP.z)+1,hgt(fp.x,fp.z)+3.6);
+ camera.position.lerp(camP,clamp(dt*5,0,1));camera.lookAt(fp.x,hgt(fp.x,fp.z)+1.1,fp.z);sunFollow(rider.g.position);
+}
 /* ---------- pause ---------- */
 let paused=false;
 $('pauseBtn').onclick=()=>{paused=true;$('pSound').textContent=muted?'🔇 Sound off':'🔊 Sound on';setOv('pauseOv',true)};
@@ -819,7 +867,7 @@ function updStable(dt){
 }
 function updBubble(dt){const b=$('bubble');if(bubbleT>0&&horse&&(mode==='stable'||mode==='ride')){bubbleT-=dt;const p=horse.head.getWorldPosition(tmpV);p.y+=.55;p.project(camera);if(p.z<1){b.style.display='block';b.style.left=(p.x*.5+.5)*innerWidth+'px';b.style.top=(-p.y*.5+.5)*innerHeight+'px'}}else b.style.display='none'}
 
-function updRide(dt){const h=H();
+function updRide(dt){const h=H();if(onFoot){updFoot(dt);return}
  let ix=0,iy=0;if(joy){let dx=joy.x-joy.sx,dy=joy.y-joy.sy;const l=Math.hypot(dx,dy);if(l>8){const m=Math.min(1,(l-8)/52);ix=dx/l*m;iy=dy/l*m}}
  if(keys.arrowleft||keys.a)ix-=1;if(keys.arrowright||keys.d)ix+=1;if(keys.arrowup||keys.w)iy-=1;if(keys.arrowdown||keys.s)iy+=1;
  const mag=Math.min(1,Math.hypot(ix,iy));
@@ -884,6 +932,7 @@ function animHorse(dt){const A=horse;const sp=mode==='ride'?hp.spd:0;
  else if(a==='drink'){nx=2.0;hx=-1.5;ny=.72}
  else if(a==='treat'){nx=1.0;hx=-1.6;ny=-.25}
  else if(a==='nap'){nx=1.15;hx=-1.2}
+ else if(mode==='ride'&&onFoot&&sp<.3){nx=2.15;hx=-1.55;ny=-.2+Math.sin(T*.3)*.2}
  else if(mode==='ride'){nx=.62+(sp>8?.25+Math.sin(A.phase*TAU)*.08:sp>3.4?.12:0);hx=-1.45}
  else{nx+=Math.sin(T*.7)*.04}
  if(a==='hay'||a==='drink')nx+=Math.sin(T*6)*.03;
@@ -895,7 +944,7 @@ function animHorse(dt){const A=horse;const sp=mode==='ride'?hp.spd:0;
  // blink
  A.blink-=dt;const closed=a==='nap'||(A.blink<.12);if(A.blink<0)A.blink=2+Math.random()*4;A.eyes.forEach(e=>e.scale.y=closed?.006:.042);
  // rider
- if(rider&&mode==='ride'){rider.torso.rotation.x=.08+(sp>8?.18:0)-(hp.air?.2:0);rider.g.position.y=1.82+(offs===GAITS.trot&&sp>.3?Math.abs(Math.sin(A.phase*TAU*2))*.04:0)}
+ if(rider&&mode==='ride'&&!onFoot){rider.torso.rotation.x=.08+(sp>8?.18:0)-(hp.air?.2:0);rider.g.position.y=1.82+(offs===GAITS.trot&&sp>.3?Math.abs(Math.sin(A.phase*TAU*2))*.04:0)}
  if(rider&&mode!=='ride'){rider.head.rotation.y=Math.sin(T*.5)*.15;rider.arms[1].sh.rotation.x=act&&act.type==='treat'&&act.t<1.2?-1.3:Math.sin(T*.9)*.04}
 }
 
