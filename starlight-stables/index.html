@@ -178,6 +178,7 @@ const MANES={natural:null,black:'#161212',brown:'#5a3218',cream:'#f4ebd4',white:
 const FACES={none:'No marking',star:'Star',blaze:'Blaze'};
 const SKINS=['#f6d7c3','#eabf9f','#c99572','#a06c4b','#6e4630'];
 const HAIRS=['#2b1d14','#5a3a22','#a8652e','#e4c27a','#c0462a','#111111'];
+const HSTYLES=[['ponytail','Ponytail'],['braid','Braid'],['pigtails','Pigtails'],['bun','Bun'],['long','Long'],['curly','Curly'],['short','Short']];
 const SHIRTS=['#e94f64','#f59fc1','#9b6ad6','#4f8fe6','#3fb58a','#f2c33c','#ffffff','#333a4a'];
 const HELMETS=['#222','#6b4bc4','#d6336c','#2f6fd1','#ffffff','#2e8b57'];
 const PADS=[['blue','#3f7fd6'],['red','#d63a3a'],['pink','#f28cbc'],['purple','#8a5bd1'],['green','#3aa66a'],['white','#f6f6f2'],['black','#222'],['gold','#e6b437']];
@@ -186,7 +187,7 @@ const BOWS=[['none',null],['pink','#ff6fae'],['purple','#a46cf0'],['blue','#4aa7
 const PRICES={pad:5,wrap:8,bow:6,horse:25};
 
 function newHorse(name){return{name:name||'Star',coat:'chestnut',mane:'natural',face:'blaze',socks:true,pad:'blue',wrap:'none',bow:'none',food:75,water:70,clean:55,happy:70,energy:90}}
-function newWorld(){return{rider:{name:'',skin:0,hair:1,shirt:0,helmet:1},horses:[newHorse('')],cur:0,coins:5,earned:0,ribbons:0,owned:['pad:blue','wrap:none','bow:none'],made:Date.now()}}
+function newWorld(){return{rider:{name:'',skin:0,hair:1,style:'ponytail',shirt:0,helmet:1},horses:[newHorse('')],cur:0,coins:5,earned:0,ribbons:0,owned:['pad:blue','wrap:none','bow:none'],made:Date.now()}}
 
 /* ================= THREE SETUP ================= */
 const renderer=new THREE.WebGLRenderer({antialias:true});
@@ -502,10 +503,16 @@ function buildRider(r){
  // helmet
  const hm=add(head,new THREE.SphereGeometry(.14,20,10,0,TAU,0,Math.PI/2),helm,0,.03,-.01);
  const brim=add(head,new THREE.CylinderGeometry(.09,.09,.015,16,1,false,-1,2),helm,0,.04,.08);brim.rotation.x=.15;
- // ponytail
- const pt=new THREE.Group();pt.position.set(0,-.02,-.13);head.add(pt);
- add(pt,SPH,hair,0,-.08,-.02).scale.set(.05,.11,.05);
- add(pt,SPH,M(0xff6fae),0,0,0).scale.set(.03,.03,.03);
+ // hairstyle
+ const pt=new THREE.Group();head.add(pt);const tie=M(0xff6fae);const st=r.style||'ponytail';
+ const blob=(x,y,z,sx,sy,sz,m)=>add(pt,SPH,m||hair,x,y,z).scale.set(sx,sy,sz);
+ if(st==='ponytail'){blob(0,-.1,-.15,.05,.11,.05);blob(0,-.02,-.13,.03,.03,.03,tie)}
+ if(st==='braid'){blob(0,-.02,-.13,.03,.03,.03,tie);for(let i=0;i<6;i++)blob(0,-.06-i*.055,-.14-i*.012,.04-i*.003,.035,.04-i*.003);blob(0,-.4,-.21,.025,.025,.025,tie)}
+ if(st==='pigtails'){for(const s of[-1,1]){blob(s*.12,-.03,-.06,.028,.028,.028,tie);blob(s*.14,-.13,-.07,.045,.1,.045)}}
+ if(st==='bun'){blob(0,.02,-.15,.07,.065,.06);blob(0,.0,-.12,.075,.02,.03,tie)}
+ if(st==='long'){blob(0,-.12,-.07,.13,.2,.08);for(const s of[-1,1])blob(s*.1,-.1,-.01,.04,.15,.06)}
+ if(st==='short'){blob(0,-.04,-.04,.118,.06,.105)}
+ if(st==='curly'){for(let i=0;i<14;i++){const a=i/14*Math.PI*1.4-Math.PI*.7;const y=-.05-(i%3)*.06;blob(Math.sin(a)*.12,y,-Math.cos(a)*.11-.01,.045,.045,.045)}}
  // arms
  const arms=[];for(const s of[-1,1]){const sh=new THREE.Group();sh.position.set(s*.17,.42,0);torso.add(sh);
   add(sh,new THREE.CylinderGeometry(.045,.04,.26,10),shirt,0,-.13,0);
@@ -607,10 +614,12 @@ function drawSetup(){const c=$('setupCard');
   <div class="row"><div class="lab">Your name</div><input type="text" id="rName" maxlength="14" value="${esc(r.name)}" placeholder="Type your name"></div>
   <div class="row"><div class="lab">Skin</div><div data-k="skin">${swatches(SKINS,r.skin)}</div></div>
   <div class="row"><div class="lab">Hair</div><div data-k="hair">${swatches(HAIRS,r.hair)}</div></div>
+  <div class="row"><div class="lab">Hairstyle</div>${HSTYLES.map(([k,n])=>`<span class="chip${(r.style||'ponytail')===k?' sel':''}" data-style="${k}">${n}</span>`).join('')}</div>
   <div class="row"><div class="lab">Shirt</div><div data-k="shirt">${swatches(SHIRTS,r.shirt)}</div></div>
   <div class="row"><div class="lab">Riding helmet</div><div data-k="helmet">${swatches(HELMETS,r.helmet)}</div></div>
   <button class="big green" id="sNext">${setupEdit?'✓ Done':'Next: your horse ➜'}</button>`;
   c.querySelectorAll('[data-k] .sw').forEach(s=>s.onclick=()=>{r[s.parentNode.dataset.k]=+s.dataset.i;rebuildRider();drawSetup()});
+  c.querySelectorAll('[data-style]').forEach(e=>e.onclick=()=>{r.style=e.dataset.style;rebuildRider();drawSetup()});
   $('rName').oninput=e=>{r.name=e.target.value};
   $('sNext').onclick=()=>{r.name=$('rName').value.trim();if(!r.name){$('rName').focus();toast('Type your name first!');return}
    if(setupEdit){setupEdit=false;setOv('setup',false);save();enterStable(false);toast('Looking good! ✨');return}
