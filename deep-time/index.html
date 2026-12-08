@@ -140,6 +140,54 @@ body.touch #keys { display:none; }
 #card .cap { color:var(--amber); } #card h1 { font-size:clamp(32px,8vw,60px); margin:6px 0 4px; } #card .ma { font-family:var(--serif); font-size:18px; color:#cfdcd8; } #card p { max-width:520px; margin:12px auto; line-height:1.55; color:#d5e0dc; font-size:15px; }
 #card .stats2 { display:flex; gap:18px; justify-content:center; flex-wrap:wrap; margin:10px 0; font-size:12px; color:var(--dim); text-transform:uppercase; letter-spacing:.1em; } #card .stats2 b { display:block; font-family:var(--serif); font-size:24px; color:var(--txt); font-weight:400; letter-spacing:0; }
 #fps { position:absolute; left:8px; bottom:6px; font-size:10px; color:#9fb; font-family:monospace; text-shadow:0 0 3px #000; }
+/* round two: saved note, watching, study, guide flash */
+#saved { position:absolute; left:10px; bottom:calc(env(safe-area-inset-bottom,0px) + 8px); padding:4px 12px; font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:#c9f0c0; background:rgba(6,18,22,.72); border:1px solid rgba(142,207,122,.45); border-radius:999px; opacity:0; z-index:30; }
+#saved.go { animation:savedfade 2.2s ease-out forwards; } @keyframes savedfade { 0% { opacity:0; } 12% { opacity:1; } 70% { opacity:1; } 100% { opacity:0; } }
+#watch { position:absolute; left:50%; top:58px; transform:translateX(-50%); padding:5px 12px 7px; font-size:11.5px; letter-spacing:.06em; color:#d5efe9; background:rgba(6,18,22,.62); border-radius:8px; text-align:center; white-space:nowrap; }
+#watch div { height:3px; margin-top:4px; background:rgba(255,255,255,.18); border-radius:2px; overflow:hidden; } #watch i { display:block; height:100%; width:0; background:var(--teal); }
+.float.st { color:#bff0e6; font-family:var(--sans); font-size:13px; font-weight:600; letter-spacing:.04em; animation-duration:1.6s; }
+.ib.flash { animation:gflash .9s infinite alternate; border-color:var(--teal); } @keyframes gflash { from { box-shadow:0 0 0 0 rgba(111,208,192,.0); background:rgba(6,18,22,.55); } to { box-shadow:0 0 0 6px rgba(111,208,192,.35); background:rgba(60,150,135,.75); } }
+#guide .tipb { margin:2px 0 10px; padding:9px 11px; background:rgba(142,207,122,.1); border-left:2px solid var(--green); border-radius:0 8px 8px 0; font-size:13.5px; line-height:1.5; color:#dcebd8; } #guide .tipb .cap { color:var(--green); display:block; margin-bottom:2px; }
+#guide .todo { font-size:12.5px; color:var(--dim); font-style:italic; margin:6px 0; }
+#guide .lv { display:inline-block; font-size:9.5px; letter-spacing:.1em; color:var(--teal); margin-left:6px; }
+/* round two: question card, clutch, subtitles, recap, path */
+#quiz { z-index:20; } #quiz .box { width:min(94vw,520px); } #quiz h3 { font-size:20px; margin:12px 0 10px; line-height:1.3; } #quiz h3.ok { color:var(--green); } #quiz h3.no { color:#e6907f; }
+.prize { margin:10px 0 4px; padding:9px 12px; background:rgba(232,180,92,.1); border-left:2px solid var(--amber); border-radius:0 8px 8px 0; font-size:14px; line-height:1.45; color:#f3e3c2; } .prize .cap { display:block; color:var(--amber); margin-bottom:2px; } .prize small { color:var(--dim); }
+.ans { display:flex; flex-direction:column; gap:8px; margin:8px 0; } .an { display:flex; align-items:center; gap:10px; text-align:left; padding:13px 14px; min-height:50px; border-radius:10px; border:1px solid var(--line); background:rgba(255,255,255,.05); font-size:15px; line-height:1.3; } .an:active, .an:focus-visible { background:rgba(111,208,192,.25); outline:none; border-color:var(--teal); }
+.an kbd, .sib kbd { flex:none; font-family:var(--sans); font-size:11px; background:rgba(255,255,255,.14); border-radius:4px; padding:2px 7px; } body.touch .an kbd, body.touch .sib kbd { display:none; }
+#quiz .qa { font-size:15px; margin:6px 0; }
+.qz { margin-top:6px; padding:6px 9px; font-size:12.5px; line-height:1.4; color:#e9dcc0; background:rgba(232,180,92,.07); border-radius:6px; } .qz.won { color:#ffe2a8; background:rgba(232,180,92,.16); } .qb { padding:6px 10px; margin-right:6px; border-radius:6px; border:1px solid rgba(232,180,92,.7); color:#ffe9c2; font-size:12.5px; }
+.fc.pq { border-left-color:var(--amber); } .fc.pq .ans { margin:8px 0 6px; } .fc.pq small { color:var(--dim); }
+#clutch { background:none; } .chead { flex:none; padding:12px 16px 8px; background:var(--panel2); border-bottom:1px solid var(--line); } .chead > * { max-width:900px; margin-left:auto; margin-right:auto; } .chead h2 { font-size:24px; } .chead p { margin:6px auto; font-size:14px; line-height:1.45; color:#c8d6d2; }
+.predres { margin:8px 0 2px; padding:9px 12px; border-left:2px solid var(--green); background:rgba(142,207,122,.09); border-radius:0 8px 8px 0; font-size:13.5px; line-height:1.45; } .predres.no { border-left-color:#e6907f; background:rgba(230,144,127,.08); } .predres .cap { display:block; margin-bottom:2px; }
+.sibs { flex:1; display:flex; gap:10px; padding:8px 12px 14px; min-height:0; max-width:1100px; width:100%; margin:0 auto; } .sib { flex:1; display:flex; flex-direction:column; min-width:0; border:1px solid var(--line); border-radius:12px; overflow:hidden; text-align:left; background:none; } .sib:active, .sib:focus-visible { border-color:var(--amber); outline:none; }
+.sv { flex:1; min-height:120px; } .si { flex:none; padding:10px 12px 12px; background:#0a1a1f; border-top:1px solid var(--line); } .si b { font-size:15px; display:block; } .sd { display:flex; flex-wrap:wrap; gap:3px 10px; margin:6px 0 8px; font-size:12px; color:var(--dim); min-height:16px; } .sd .up { color:var(--green); } .sd .dn { color:#e6907f; }
+.pick { display:block; text-align:center; padding:9px; border-radius:999px; background:var(--amber); color:#1d1404; font-weight:600; font-size:13px; letter-spacing:.12em; text-transform:uppercase; }
+@media (orientation:portrait) { .sibs { flex-direction:column; } .sib { flex-direction:row; min-height:118px; } .sv { min-height:0; flex:1.1; } .si { flex:1; border-top:0; border-left:1px solid var(--line); display:flex; flex-direction:column; justify-content:center; } .chead h2 { font-size:21px; } .chead p { font-size:13px; } }
+@media (orientation:landscape) and (max-height:480px) { .chead { padding:6px 14px 2px; } .chead h2 { font-size:18px; } .chead p { font-size:12px; margin:3px 0; } .si { padding:6px 10px 8px; } .sd { margin:3px 0 5px; } .pick { padding:6px; } .sv { min-height:70px; } }
+#subs { position:absolute; left:50%; bottom:calc(env(safe-area-inset-bottom,0px) + 58px); transform:translateX(-50%); width:max-content; max-width:min(92vw,640px); padding:8px 14px; font-family:var(--serif); font-size:16px; line-height:1.4; text-align:center; color:#f2efe6; background:rgba(3,10,12,.72); border-radius:8px; z-index:40; pointer-events:none; text-wrap:balance; }
+#subs.top { bottom:auto; top:6px; } body.subs-on #evo, body.subs-on #clutch { padding-top:64px; } body.subs-on #card { padding-top:70px; } body.touch #subs:not(.top) { bottom:calc(env(safe-area-inset-bottom,0px) + 226px); }
+@media (orientation:landscape) and (max-height:480px) { body.touch #subs:not(.top) { bottom:auto; top:44px; font-size:14px; } #subs { font-size:14px; } }
+.recap { max-width:520px; margin:0 auto 18px; padding:12px 14px; text-align:left; background:rgba(255,255,255,.05); border-left:2px solid var(--teal); border-radius:0 10px 10px 0; } #card .recap p { margin:6px 0; font-size:14px; line-height:1.45; } #card .recap .lost { color:var(--dim); font-size:13px; } .recap .cap { color:var(--teal) !important; }
+#card { overflow-y:auto; touch-action:pan-y; } #card.withrecap h1 { font-size:clamp(28px,6vw,46px); }
+.path { max-width:560px; margin:8px auto; text-align:left; max-height:30vh; overflow-y:auto; touch-action:pan-y; padding:10px 12px; background:rgba(3,10,12,.55); border-radius:10px; border:1px solid var(--line); } .pn { margin:8px 0; padding-left:10px; border-left:2px solid var(--amber); font-size:13px; line-height:1.45; color:#d5e0dc; } .pn em { color:var(--amber); font-style:normal; } .pn span { display:block; color:var(--dim); font-size:12px; }
+@media (orientation:portrait) { body.subs-on #evo, body.subs-on #clutch { padding-top:86px; } body.subs-on #card { padding-top:96px; } #subs { font-size:15px; } }
+body.subs-on #guide, body.subs-on #pause, body.subs-on #quiz { padding-top:70px; }
+@media (orientation:portrait) { body.subs-on #guide, body.subs-on #pause, body.subs-on #quiz { padding-top:92px; } }
+@media (orientation:portrait) { #watch { top:86px; } }
+body[data-st="evo"] #saved { bottom:calc(env(safe-area-inset-bottom,0px) + 72px); }
+/* layout pass after round two: on a phone, nothing sits on top of anything else */
+@media (orientation:portrait) {
+  #hud .tl { width:min(46vw,250px,calc(100vw - 236px)); } #goal { max-width:min(48vw,300px); }
+  #sight { top:60px; bottom:auto; max-width:45vw; }
+  #watch { top:auto; left:auto; right:10px; transform:none; bottom:calc(env(safe-area-inset-bottom,0px) + 186px); }
+}
+@media (orientation:portrait) and (max-height:700px) { #subs { font-size:14px; padding:6px 12px; } }
+@media (orientation:landscape) and (max-height:480px) {
+  body.touch #subs:not(.top) { top:auto; bottom:calc(env(safe-area-inset-bottom,0px) + 50px); max-width:max(260px,calc(100vw - 390px)); }
+  #watch { top:8px; }
+}
+@media (orientation:portrait) { #toast { top:max(20%,168px); } }
 
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"}}</script>
@@ -161,6 +209,9 @@ const __fatal = (msg, sub) => { const f = document.getElementById('fatal'); f.cl
 window.__fatal = __fatal;
 const __slow = setTimeout(() => { if (!window.__booted) document.getElementById('fatal-sub').textContent = 'Still fetching the three.js library from cdn.jsdelivr.net. If this never finishes, the network or a content blocker is stopping it.'; }, 6000);
 function __main(THREE) {
+
+const NARR_LINES = [{"id":"title","text":"Five hundred million years ago, in a warm and shallow sea, a creature no longer than your finger begins a very long journey."},{"id":"stage_cambrian","text":"The Cambrian shallows. Life has only lately learned to see, to hunt and to hide, and almost everything here is an experiment."},{"id":"stage_ordovician","text":"The Ordovician. The seas are fuller now: sea lilies sway over the shell beds, and giant nautiloids rule the open water."},{"id":"stage_silurian","text":"The Silurian. The ice has gone, the first great reefs are rising, and among them swim the first fishes with jaws."},{"id":"stage_devonian","text":"The Devonian, the Age of Fishes. Armoured placoderms, early sharks and bony fish crowd the reef, and one giant hunts them all."},{"id":"stage_estuary","text":"A Devonian river mouth. The water is warm, shallow and short of oxygen, and beyond the mud bar lies a pool no fish can reach."},{"id":"stage_shore","text":"The shore, at last. Millipedes and scorpions were here first. For a newcomer the air is dry, and every egg must still be laid in water."},{"id":"stage_swamp","text":"The coal swamps of the Carboniferous. Scale trees stand in black water, and in air rich with oxygen the insects have grown enormous."},{"id":"stage_uplands","text":"Higher, drier ground. Here the ponds come and go with the seasons, and only an egg that carries its own water will do."},{"id":"ev_bloom","text":"A plankton bloom is coming. For one generation at least, there will be food enough for everyone."},{"id":"ev_cooling","text":"Far to the south, ice is building. The sea will draw back from the shallows, and lean times favour the small and the thrifty."},{"id":"ev_scorpions","text":"The sea scorpions are gathering in the lagoon to moult and to mate. The shallows are about to become a dangerous place."},{"id":"ev_reefbloom","text":"A calm, rich season lies ahead. Shoals of small fish will crowd the reef flat, to the benefit of anything quick enough to catch them."},{"id":"ev_deadwater","text":"Dead water is rising from the deep: water with no oxygen in it. Those that breathe only with gills will have to turn back."},{"id":"ev_stale","text":"The channel is turning stale. Rotting weed has used up the oxygen, and a fish that can gulp air will have the place to itself."},{"id":"ev_stale2","text":"A long, hot season. The river runs low and warm, and the stale patches spread. The air-breathers scarcely notice."},{"id":"ev_neap","text":"The tides are falling. The pools will shrink and the mud will bake between them, and a soft skin dries quickly in the sun."},{"id":"ev_fire","text":"The air now holds so much oxygen that even damp forest will burn. When the lightning comes, the water is the only safe place."},{"id":"ev_oxygen","text":"Oxygen is at its peak. The litter is alive with insects, and above them hunt griffinflies with wings as long as your arm."},{"id":"ev_drying","text":"The dry season. For months no rain will fall, the ponds will shrink, and every crossing between them becomes a risk."},{"id":"ev_collapse","text":"The great rainforest is breaking apart into islands of green. Water is becoming scarce, and the future belongs to those who can leave it behind."},{"id":"grade_jawless","text":"A skull, a pair of eyes, a row of gills. The first true fish: it cannot bite, but at last it can see what is coming."},{"id":"grade_jawed","text":"The front gill arches have hinged forward and become jaws. For the first time, this lineage can seize its food and hold on."},{"id":"grade_bony","text":"A skeleton of bone, and a skin of overlapping scales. Stronger, heavier, and the pattern for most fishes alive today."},{"id":"grade_lobefin","text":"Fins on fleshy stalks, with bones inside: one bone, then two, then many. The same pattern lies inside your own arm."},{"id":"grade_fishapod","text":"A flat head, a neck, and fins that bend at the wrist. Here is a fish that can prop itself up, and look about."},{"id":"grade_tetrapod","text":"Legs, with toes. They evolved for clambering through weedy shallows, but they will carry this animal out onto the land."},{"id":"grade_walker","text":"Ribs and a sturdy spine now hold the body clear of the ground. This is an animal built to walk, though it must still breed in water."},{"id":"grade_amniote","text":"Dry, scaly skin, and an egg with a shell: a private pond for each embryo. Nothing now ties this lineage to the water."},{"id":"see_anomalocaris","text":"Anomalocaris. Half a metre long, with eyes on stalks and a pair of grasping arms, it is the largest hunter this world has yet seen."},{"id":"see_opabinia","text":"Opabinia: five eyes on stalks, and a long trunk ending in a claw. Nothing quite like it has lived since."},{"id":"see_trilobite","text":"A trilobite, armoured in a shell of three lobes. Animals like this will plough the sea floor for more than two hundred and fifty million years."},{"id":"see_endoceras","text":"A giant nautiloid, jetting slowly through the open water. Its straight, chambered shell is several metres long: among the largest animals of its age."},{"id":"see_megalograptus","text":"Megalograptus, a sea scorpion. Those spiny front limbs probably swept together like a rake, trapping whatever lay in front of them."},{"id":"see_sacabambaspis","text":"Sacabambaspis: a jawless fish in a box of bony plates, with its eyes set right at the front, like headlamps."},{"id":"see_eurypterus","text":"Eurypterus, the commonest of the sea scorpions. It walks on spiny legs, and rows itself along with a pair of paddles."},{"id":"see_pterygotus","text":"Pterygotus. As long as a man is tall, with great toothed claws: one of the largest arthropods that has ever lived."},{"id":"see_cladoselache","text":"Cladoselache, an early relative of the sharks. Sleek and fast, it is built to run down its prey in open water."},{"id":"see_dunkleosteus","text":"Dunkleosteus. Four metres of armoured fish, with self-sharpening blades of bone where teeth should be. Nothing on this reef is safe from it."},{"id":"see_hyneria","text":"Hyneria, the giant of the river: a lobe-finned fish nearly three metres long, with fangs to match. The shallows are safer."},{"id":"see_tiktaalik","text":"Tiktaalik: a fish with a neck, with lungs, and with wrists inside its fins. It can lift its head and look about, as no fish before it could."},{"id":"see_ichthyostega","text":"Ichthyostega, one of the first four-legged animals. Heavy and broad-ribbed, it hauls itself over the mud rather as a seal does."},{"id":"see_arthropleura","text":"Arthropleura: a relative of the millipedes, as long as a small car. It eats plants, as far as we know, but it does not step aside."},{"id":"see_meganeura","text":"Meganeura, a relative of the dragonflies, with wings spanning seventy centimetres. It hunts on the wing."},{"id":"see_pulmonoscorpius","text":"Pulmonoscorpius: a scorpion as long as your arm, breathing air and hunting on land."},{"id":"see_crassigyrinus","text":"Crassigyrinus lies in the dark water. Its ancestors grew legs; it has all but lost them again, and gone back to hunting as a fish does."},{"id":"see_proterogyrinus","text":"Proterogyrinus. Long-bodied and rather like a crocodile, it is at home in the water and on the bank, and close to the ancestry of reptiles."},{"id":"see_eryops","text":"Eryops waits at the water's edge: a broad-headed, heavily built amphibian with a mouth full of fangs."},{"id":"see_hylonomus","text":"Hylonomus. Small, quick and scaly: the earliest animal we can be sure was a reptile, and very nearly what this lineage has become."},{"id":"clutch_first","text":"The eggs have hatched, and no two of the young are quite alike. Whichever survives to breed will pass its differences on."},{"id":"mature_first","text":"Fully grown, and ready to breed. Back in the shelter of the nursery, the next generation can begin."},{"id":"study_first","text":"Watch an animal for a while and its habits become clear. Knowing your neighbours is half of staying alive."},{"id":"quiz_first","text":"A change understood is a change mastered. Small advantages like this one, added up over many generations, are how evolution works."},{"id":"land_first","text":"Out of the water, for the first time. The body feels heavy, the skin is drying, and the air is rich with oxygen."},{"id":"death_first","text":"This one's life is over. But it was one of many, and a brother or sister from the same clutch carries the lineage on."},{"id":"death_again","text":"Most animals that ever lived died young. What matters, in the long run, is that some of the family did not."},{"id":"ending","text":"In the dry heart of a hollow stump lie the eggs: each one sealed in its shell, with its own small pond inside."},{"id":"ending_permian","text":"From a ribbon of flesh in a Cambrian sea to the first reptile: two hundred million years. And on the ridge, the Permian is waiting."}];
+const NARR_HAVE = [];
 
 // ---- 00_core.js ----
 'use strict';
@@ -222,7 +273,7 @@ function worley(x, y, seed, period) {
 const Store = {
   key: 'deeptime.v1',
   get(k) { try { const s = window.localStorage.getItem(this.key + '.' + k); return s ? JSON.parse(s) : null; } catch (e) { return null; } },
-  set(k, v) { try { window.localStorage.setItem(this.key + '.' + k, JSON.stringify(v)); return true; } catch (e) { return false; } },
+  set(k, v) { try { const s = JSON.stringify(v), key = this.key + '.' + k; window.localStorage.setItem(key, s); return window.localStorage.getItem(key) === s; } catch (e) { return false; } },   // read back: a browser that blocks storage is reported, not hidden
   del(k) { try { window.localStorage.removeItem(this.key + '.' + k); } catch (e) { } }
 };
 
@@ -233,8 +284,8 @@ const Bus = { h: {}, on(n, f) { (this.h[n] = this.h[n] || []).push(f); }, emit(n
 const G = {
   state: 'boot',        // boot | title | play | evo | card | ending
   paused: false, time: 0, simTime: 0, timeScale: 1,
-  settings: Object.assign({ quality: 'auto', sound: true, fps: false }, Store.get('settings') || {}),
-  stats: { deaths: 0, eaten: 0, gens: 0, playSec: 0 },
+  settings: Object.assign({ quality: 'auto', sound: true, fps: false, marks: true, narr: true, narrVol: 0.9 }, Store.get('settings') || {}),
+  stats: { deaths: 0, eaten: 0, gens: 0, playSec: 0, earned: 0 },
 };
 function saveSettings() { Store.set('settings', G.settings); }
 
@@ -301,7 +352,7 @@ const INNOV = [
     plus: 'Pressure sensors along the flanks feel movement all around you, even in murk.', minus: 'A small running cost. Useless in air.',
     looks: 'A line of pale pores along each flank.' },
   { id: 'smell', kind: 'sense', name: 'Keen smell', cost: 40, req: ['cranium'],
-    plus: 'You scent food from far away: a marker points to the nearest meal.', minus: 'A small running cost.',
+    plus: 'You scent food from much farther away, and a second marker tracks the nearest prey you can eat.', minus: 'A small running cost.',
     looks: 'Fleshy barbels by the mouth.' },
   { id: 'eyelids', kind: 'sense', name: 'Eyelids', cost: 35, req: ['wrists'],
     plus: 'Lids and tears keep eyes wet in air: full eyesight on land.', minus: 'A small running cost.',
@@ -428,6 +479,7 @@ function computeStats(g) {
   st.deathLoss = I.clutch ? 0.12 : 0.25;
   st.regen = 0.012 + 0.004 * s.metab;
   st.spiny = I.spines ? 1 : 0; st.tongue = I.tongue ? 1 : 0;
+  Quiz.apply(st, I);      // mastered innovations: permanent bonuses won by answering, never bought
   return st;
 }
 // stats shown in the evolution screen: [key, label, formatter, higherIsBetter, normaliser for the bar]
@@ -978,6 +1030,21 @@ function blobShadowMat() {
     vertexShader: 'attribute float aAlpha; varying vec2 vU; varying float vA; void main(){ vU = uv; vA = aAlpha; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position,1.0); }',
     fragmentShader: 'varying vec2 vU; varying float vA; void main(){ vec2 q = vU - 0.5; float d = 1.0 - smoothstep(0.08, 0.5, length(q)); gl_FragColor = vec4(0.0, 0.02, 0.03, d * d * vA); }'
   });
+}
+
+// rings under animals: what each one is to you (0 food, 1 too tough, 2 bites back, 3 hunts you). Shape differs as well as colour.
+function ringMat() {
+  return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, uniforms: { uTime: GU.uTime },
+    vertexShader: 'attribute vec2 aK; varying vec2 vU; varying vec2 vK; void main(){ vU = uv; vK = aK; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position,1.0); }',
+    fragmentShader: `uniform float uTime; varying vec2 vU; varying vec2 vK;
+      void main(){ vec2 q = (vU - 0.5) * 2.0; float r = length(q); float a = atan(q.y, q.x); float k = vK.x; vec3 col; float m;
+        if (k < 0.5) { col = vec3(0.3, 0.95, 0.38); m = smoothstep(0.80, 0.84, r) * (1.0 - smoothstep(0.90, 0.94, r)); }
+        else if (k < 1.5) { col = vec3(0.82, 0.86, 0.88); m = smoothstep(0.80, 0.84, r) * (1.0 - smoothstep(0.88, 0.92, r)) * step(0.5, fract(a * 16.0 / 6.2832)); }
+        else if (k < 2.5) { col = vec3(1.0, 0.7, 0.16); m = smoothstep(0.77, 0.81, r) * (1.0 - smoothstep(0.91, 0.95, r)) * step(0.24, fract(a * 4.0 / 6.2832 + 0.12)); }
+        else { col = vec3(1.0, 0.22, 0.18); float t = abs(fract((a + uTime * 0.5) * 10.0 / 6.2832) - 0.5) * 2.0; float inner = 0.64 + 0.16 * t; m = smoothstep(inner, inner + 0.04, r) * (1.0 - smoothstep(0.93, 0.97, r)); }
+        gl_FragColor = vec4(col, m * vK.y);
+        #include <colorspace_fragment>
+      }` });
 }
 
 
@@ -1851,6 +1918,48 @@ Object.assign(EVENTS, {
 EVENTS.bloom.short = 'More scraps and algae this generation.';
 
 
+// ---- 35_teach.js ----
+// ---------- teaching data: forecast predictions, what each stage lost, and which real animal a body resembles ----------
+// predict.a lists the right answer first; the order shown is shuffled.
+for (const k in EVENTS) EVENTS[k].id = k;
+const PREDICT = {
+  bloom: { a: ['A large body with a big appetite', 'A small, thrifty body', 'A heavily armoured body'], why: 'When food is no limit, size pays: a big body turns plenty into health and bite, and its extra need is easily met.' },
+  cooling: { a: ['A small, thrifty body that needs little food', 'A large body with a big appetite', 'A fast, hungry metabolism'], why: 'With a third less to eat, every extra mouthful a body needs is harder to find. Small and slow-burning wins lean times.' },
+  scorpions: { a: ['Armour or spines', 'Bigger eyes alone', 'A bigger appetite'], why: 'More hunters means more bites. Armour blunts each one, and spines make a hunter let go.' },
+  reefbloom: { a: ['A fast swimmer with jaws', 'A slow, armoured grazer', 'A scrap-gatherer without jaws'], why: 'The extra food is shoals of quick little fish. Only speed and a mouth that can seize will catch them.' },
+  deadwater: { a: ['One that can gulp air', 'A faster swimmer', 'A more heavily armoured one'], why: 'Gills take oxygen from water, and this water has none. A lung takes air from the surface instead, and the dead patches hold food nothing else can reach.' },
+  neap: { a: ['Sturdier legs for quick crossings', 'A bigger tail fin', 'Thicker armour'], why: 'With the pools shrunk there is more dry mud to cross, and skin dries faster. A quicker walk means less time drying.' },
+  fire: { a: ['One that swims well and keeps near water', 'A slow, heavy land-dweller', 'One with the biggest jaws'], why: 'Fire burns on land only. An animal at home in the pools can sit out the flames, then feed on what they drive into the open.' },
+  oxygen: { a: ['A quick hunter of insects on land', 'A scrap-gatherer in the pools', 'A slow, armoured one'], why: 'The feast is on land: insects and millipedes in the litter. A fast walker with a good bite makes the most of it.' },
+  drying: { a: ['Waterproof skin', 'A bigger tail fin', 'A larger body'], why: 'With ponds low and far apart, the danger is drying out. Skin that holds water in removes that danger altogether.' },
+  collapse: { a: ['A shelled egg and waterproof skin', 'Stronger swimming', 'A larger body'], why: 'When standing water fails, an animal that neither dries out nor needs a pond to breed in is the one that carries on.' },
+  ordovician: { a: ['A head with eyes', 'A longer body alone', 'A bigger appetite'], why: 'The Ordovician sea is full of hunters. Seeing them first is worth more than anything else a small animal can have.' },
+  silurian: { a: ['Jaws', 'More armour alone', 'A smaller body'], why: 'On the reef, the food is other animals. Jaws turn a gatherer into a hunter.' },
+  devonian: { a: ['Jaws and a bony frame', 'A soft, jawless body', 'A slow metabolism'], why: 'In the Age of Fishes nearly everything bites. Bone adds health and bite, and opens the way to a lung.' },
+  estuary: { a: ['One that can gulp air', 'One with the biggest tail fin', 'One with the thickest armour'], why: 'Warm, shallow river water holds little oxygen. Air-breathers thrive where gill-breathers gasp.' },
+  shore: { a: ['One with limbs and toes', 'One with a bigger tail fin', 'One with bigger gills'], why: 'Between the pools lies open mud. Limbs cross it faster, and a quicker crossing means less drying.' },
+  swamp: { a: ['A sturdy walker', 'A pure swimmer', 'A tiny scrap-gatherer'], why: 'The food of the coal swamp crawls through the litter on land. An animal that walks well reaches it.' },
+  uplands: { a: ['Waterproof skin and a shelled egg', 'Longer fins', 'A bigger appetite'], why: 'Upland ponds dry out. Only a body that holds its water, and an egg that carries its own, can stay.' },
+};
+PREDICT.stale = PREDICT.stale2 = PREDICT.deadwater;
+const LOST = {
+  cambrian: 'Anomalocaris and its kin, the radiodonts, died out, and so did the line of five-eyed Opabinia.',
+  ordovician: 'The giant straight-shelled nautiloids died out. Conodont animals lasted until the end of the Triassic, then vanished.',
+  silurian: 'Sea scorpions lasted until the great Permian extinction and left no descendants. The armoured jawless fishes were gone by the end of the Devonian.',
+  devonian: 'Every placoderm, Dunkleosteus included, died out at the end of the Devonian. The trilobites followed in the Permian.',
+  estuary: 'Fishapods like Tiktaalik gave way to their four-legged relatives. Most lobe-finned fishes died out; only lungfishes and coelacanths remain.',
+  shore: 'Acanthostega, Ichthyostega and the other earliest four-legged animals were side branches that left no descendants.',
+  swamp: 'Arthropleura and the giant griffinflies died out in the Permian, as the coal forests dried and shrank.',
+  uplands: 'The scale trees dwindled as the climate dried. Their living relatives are small clubmosses and quillworts.',
+};
+function resembles(g) {
+  const I = g.i, gr = gradeOf(g);
+  if (gr === 0) return 'Pikaia'; if (gr === 1) return I.shield ? (I.pairedfins ? 'Hemicyclaspis' : 'Sacabambaspis') : 'Haikouichthys';
+  if (gr === 2) return I.shield ? 'Coccosteus' : 'Climatius'; if (gr === 3) return I.lung && I.crushers ? 'Dipterus' : 'Cheirolepis';
+  if (gr === 4) return 'Eusthenopteron'; if (gr === 5) return 'Tiktaalik'; if (gr === 6) return g.s.girth >= 5 ? 'Ichthyostega' : 'Acanthostega'; if (gr === 7) return 'Pederpes'; return 'Hylonomus';
+}
+
+
 // ---- 40_world.js ----
 // ---------- the world: terrain, light, water, scenery, camera ----------
 const World = {
@@ -1886,7 +1995,7 @@ const World = {
   clear() {
     if (this.group) { this.scene.remove(this.group); this.group.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material.dispose) o.material.dispose(); }); }
     if (this.hTex) { this.hTex.dispose(); this.hTex = null; }
-    this.group = new THREE.Group(); this.scene.add(this.group); this.obstacles = []; this.hazards = []; this.water = null; this.blob = null; this.parts = null; this.terrainMat = null;
+    this.group = new THREE.Group(); this.scene.add(this.group); this.obstacles = []; this.hazards = []; this.water = null; this.blob = null; this.marks = null; this.parts = null; this.terrainMat = null;
   },
   build(stage, mods) {
     this.clear(); this.stage = stage; this.mods = mods = mods || {};
@@ -1946,6 +2055,8 @@ const World = {
     const bg = new THREE.PlaneGeometry(1, 1); bg.rotateX(-Math.PI / 2);
     const MAXB = 96; bg.setAttribute('aAlpha', new THREE.InstancedBufferAttribute(new Float32Array(MAXB), 1));
     this.blob = new THREE.InstancedMesh(bg, blobShadowMat(), MAXB); this.blob.frustumCulled = false; this.blob.count = 0; this.blob.renderOrder = 0.5; this.group.add(this.blob);
+    const mg = new THREE.PlaneGeometry(1, 1); mg.rotateX(-Math.PI / 2); mg.setAttribute('aK', new THREE.InstancedBufferAttribute(new Float32Array(160 * 2), 2));
+    this.marks = new THREE.InstancedMesh(mg, ringMat(), 160); this.marks.frustumCulled = false; this.marks.count = 0; this.marks.renderOrder = 0.9; this.group.add(this.marks);
     this.applyPalette(0, true);
   },
   _c: new THREE.Color(),
@@ -2038,6 +2149,10 @@ const World = {
     const m = new THREE.MeshBasicMaterial({ color: dead ? 0x0a1206 : 0xff5a14, alphaMap: Tex.dot, transparent: true, opacity: dead ? 0.8 : 0.55, depthWrite: false, depthTest: false, blending: dead ? THREE.NormalBlending : THREE.AdditiveBlending });
     const d = new THREE.Mesh(g, m); d.position.set(h.x, this.hAt(h.x, h.z) + 0.3 * this.ref, h.z); d.renderOrder = dead ? 0.6 : 0.7; this.group.add(d); h.mesh = d; this.hazards.push(h);
   },
+  // rings: list of [x, y, z, size, kind, alpha]
+  setMarks(list, n) { const b = this.marks; if (!b) return; const m4 = World._m4 || (World._m4 = new THREE.Matrix4()), ak = b.geometry.attributes.aK; n = Math.min(n, 160);
+    for (let i = 0; i < n; i++) { const o = i * 6, s = list[o + 3]; m4.makeScale(s, 1, s); m4.setPosition(list[o], list[o + 1], list[o + 2]); b.setMatrixAt(i, m4); ak.array[i * 2] = list[o + 4]; ak.array[i * 2 + 1] = list[o + 5]; }
+    b.count = n; b.instanceMatrix.needsUpdate = true; ak.needsUpdate = true; },
   // contact shadows: list of [x, y(ground), z, radiusX, radiusZ, yaw, alpha]
   setBlobs(list, n) {
     const b = this.blob; if (!b) return; const m4 = World._m4 || (World._m4 = new THREE.Matrix4()), q = World._q || (World._q = new THREE.Quaternion()), s = World._s || (World._s = new THREE.Vector3()), p = World._p || (World._p = new THREE.Vector3()), up = World._up || (World._up = new THREE.Vector3(0, 1, 0));
@@ -2066,9 +2181,9 @@ PROPS.stromatolite = { r: 1.0, shadow: true,
   mat: () => litMat({ vcol: true, normalMap: Tex.nRock, nScale: 0.8, rough: 0.8 }) };
 PROPS.sponge = { r: 0.35, shadow: true,
   geo: () => { const b = new GB(); const tube = (x, z, h, w, lean) => { const pts = [], rad = []; for (let i = 0; i <= 6; i++) { const s = i / 6; pts.push([x + lean * s * s, s * h, z + lean * 0.4 * s]); rad.push(w * (0.35 + 0.65 * Math.pow(s, 0.7))); }
-      b.tube(pts, rad, 9, u => { const k = 0.75 + 0.25 * u; return [0.88 * k, 0.74 * k, 0.46 * k]; }); b.ball([pts[6][0], h * 0.97, pts[6][2]], w * 0.82, [1, 0.25, 1], [0.12, 0.09, 0.05], 3, 9); };
+      b.tube(pts, rad, 9, u => { const k = 0.75 + 0.25 * u; return [0.88 * k, 0.74 * k, 0.46 * k]; }); b.ball([pts[6][0], h * 0.97, pts[6][2]], w * 0.8, [1, 0.25, 1], [0.42, 0.3, 0.16], 3, 9); };
     tube(0, 0, 1.0, 0.3, 0.12); tube(0.34, 0.2, 0.7, 0.22, 0.2); tube(-0.26, 0.28, 0.5, 0.18, -0.15); return b.build(true); },
-  mat: () => litMat({ vcol: true, normalMap: Tex.nCoral, nScale: 0.9, rough: 0.75, sway: 0.02 }) };
+  mat: () => litMat({ vcol: true, normalMap: Tex.nSkin, nScale: 0.5, rough: 0.8, sway: 0.02 }) };
 PROPS.algae = { r: 0, noRecv: true,
   geo: () => { const b = new GB(), rg = mulberry(9); for (let i = 0; i < 16; i++) { const a = rg() * TAU, l = 0.35 + rg() * 0.55, lean = 0.25 + rg() * 0.4, w = 0.025 + rg() * 0.03, dx = Math.cos(a), dz = Math.sin(a), g = 0.6 + rg() * 0.5, red = rg() < 0.3 ? 1 : 0;
       const base = [], tip = []; for (let k = 0; k <= 4; k++) { const s = k / 4, x = dx * lean * s * s, z = dz * lean * s * s, y = l * s, ww = w * (1 - 0.7 * s * s); base.push([x - dz * ww, y, z + dx * ww]); tip.push([x + dz * ww, y, z - dx * ww]); }
@@ -2441,18 +2556,18 @@ const Player = {
     if (inFire) { this.fireT = (this.fireT || 0) + dt; if (this.fireT > 0.5 && e.hp > e.maxHp * 0.15) { this.fireT = 0; this.hurt(e.maxHp * 0.06, null, 'fire'); } }
     this.onLand = land;
   },
-  gainMP(n, x, y, z) { n = Math.max(1, Math.round(n)); this.mp += n; Bus.emit('mp', n, x, y, z); },
+  gainMP(n, x, y, z) { n = Math.max(1, Math.round(n)); this.mp += n; G.stats.earned = (G.stats.earned || 0) + n; Bus.emit('mp', n, x, y, z); },
   feed(food) { const need = this.need(); this.energy = Math.min(1, this.energy + food / (need * 0.6));
     if (!this.mature) { this.growth = Math.min(1, this.growth + food / need); this.applyGrowth(); if (this.growth >= 1) { this.mature = true; Bus.emit('mature'); } } },
   eatFood(f) { Foods.remove(f); this.feed(f.food); this.gainMP(f.mp * (this.mature ? 0.6 : 1), f.x, f.y, f.z); G.stats.eaten++; Bus.emit('eat', f.kind); },
   bite() {
     const e = this.e, st = this.stats; this.biteCd = 0.42; e.jaw = 1; e.spd = Math.min(e.top * 1.6, e.spd + e.top * 0.35); Bus.emit('bite');
     const fx = Math.sin(e.yaw), fz = Math.cos(e.yaw), tongue = st.tongue && this.onLand ? 2.2 : 1; let best = null, bs = 1e9;
-    for (const o of Sim.ents) { if (o === e || !o.alive) continue; const dx = o.x - e.x, dz = o.z - e.z, d = hyp(dx, dz), reach = (e.len * 0.62 + o.rad) * (tongue > 1 && o.len < e.len * 0.4 ? tongue : 1);
+    for (const o of Sim.ents) { if (o === e || !o.alive) continue; const dx = o.x - e.x, dz = o.z - e.z, d = hyp(dx, dz), reach = (e.len * 0.62 * (st.reach || 1) + o.rad) * (tongue > 1 && o.len < e.len * 0.4 ? tongue : 1);
       if (d > reach) continue; if (o.sp.medium === 'air' && o.alt > e.len * 1.2) continue; const dot = d > 1e-6 ? (dx * fx + dz * fz) / d : 1; if (dot < 0.3 && d > e.len * 0.35) continue; const s = d - dot * e.len * 0.3; if (s < bs) { bs = s; best = o; } }
     const mx = e.x + fx * e.len * 0.5, mz = e.z + fz * e.len * 0.5;
     if (!best) { Sim.puff(mx, e.y, mz, e.len * 0.35, 'snap'); return; }
-    const o = best;
+    const o = best; Study.gain(o.sp, 4, o);
     if (st.grade < 1) { Bus.emit('hint', 'nojaw'); Sim.puff(mx, e.y, mz, e.len * 0.35, 'snap'); return; }
     if (o.len <= st.gape * st.len && (st.grade >= 2 || o.sp.soft) && (o.hp <= this.biteDamage(o) * 3 || o.sp.soft)) return this.eatAnimal(o, true);
     if (st.grade < 2) { Bus.emit('hint', o.sp.soft ? 'toobig' : 'hardshell'); Sim.puff(mx, e.y, mz, e.len * 0.35, 'snap'); return; }
@@ -2474,6 +2589,7 @@ const Player = {
     const e = this.e; if (!e.alive || e.invuln > 0) return false;
     dmg *= (1 - this.stats.armour); e.hp -= dmg; e.invuln = 0.55; World.shake = Math.min(1, 0.5 + dmg / e.maxHp * 2); this.lastHurt = src ? src.sp : null;
     if (src) { const dx = e.x - src.x, dz = e.z - src.z, d = hyp(dx, dz) || 1; e.x += dx / d * e.len * 0.5; e.z += dz / d * e.len * 0.5; }
+    if (src && src.sp) Study.gain(src.sp, 4, src);
     e.mesh.userData.tint.set(1, 0.25, 0.2, 0.6); Bus.emit('hurt', kind, dmg / e.maxHp);
     if (e.hp <= 0) { if (kind === 'fire' || kind === 'sting') { e.hp = e.maxHp * 0.05; return true; } e.hp = 0; e.alive = false; Bus.emit('death', src ? src.sp : null, kind); }
     return true;
@@ -2542,6 +2658,72 @@ const Foods = {
 };
 
 
+// ---- 54_study.js ----
+// ---------- study: what each animal is to you right now, and a field guide that fills in as you pay attention ----------
+// Sim.seen[id] is a bit mask: 1 seen, 2 watched (habits), 4 tasted (a tip for dealing with it).
+const Study = {
+  WATCH: 4, w: {}, cur: null, last: null, lastT: -99, legend: false,
+  // 0 food, 1 too tough for this mouth, 2 bites back or hurts to touch, 3 hunts you. Follows the same rules the game uses.
+  classOf(o) {
+    const pl = Sim.player, st = Player.stats, sp = o.sp; if (!pl || !st) return 1;
+    if ((sp.hunts && Sim.dangerous(o, pl)) || (o.state === 'chase' && o.target === pl) || o.state === 'lunge') return 3;
+    const hurts = sp.biteK > 0 || sp.spiny || sp.sting || sp.ai === 'bulk';
+    if (Player.wouldEat(o)) { const whole = o.len <= st.gape * st.len && (st.grade >= 2 || sp.soft); return (whole && !sp.sting) || !hurts ? 0 : 2; }
+    return hurts ? 2 : 1;
+  },
+  level(id) { return Sim.seen[id] | 0; },
+  surf() { if (!this._surf) { this._surf = {}; STAGES.forEach(s => { if (s.mode !== 'sea') s.spawns.forEach(d => this._surf[d.sp] = 1); }); } return this._surf; },
+  firstFact(sp) { const t = sp.guide.text, i = t.indexOf('. '); return i < 0 ? t : t.slice(0, i + 1); },
+  restFact(sp) { const t = sp.guide.text, i = t.indexOf('. '); return i < 0 ? '' : t.slice(i + 2); },
+  habit(sp) {
+    const a = sp.ai;
+    if (a === 'drift') return 'It drifts with the water and chases nothing.';
+    if (a === 'ambush') return 'It stays hidden in one spot and waits for a meal to come within reach.';
+    if (a === 'aerial') return 'It patrols on the wing and dives on animals caught in the open.';
+    if (a === 'bulk') return 'It ploughs through the litter feeding on plants. It does not hunt.';
+    if (a === 'guard') return 'It keeps to a home patch and drives off anything that comes too close.';
+    if (a === 'hunt') return sp.apex ? 'The top hunter here. It patrols its own stretch, chases, then rests.' : 'An active hunter. It patrols, chases smaller animals, then rests.';
+    if (a === 'school') return 'It keeps to a shoal, and the whole shoal flees together.';
+    if (sp.enroll) return 'It feeds along the bottom and rolls into an armoured ball when threatened.';
+    if (a === 'flee') return 'Wary and quick: it darts away from anything large.';
+    return 'It feeds slowly and keeps to a small home range.';
+  },
+  // a play tip built from the animal's real numbers, so it is always true to the rules of this game
+  tip(sp) {
+    const p = [], lo = sp.hunts ? fmtLen(sp.hunts[0] * sp.len) : '', hi = sp.hunts ? fmtLen(sp.hunts[1] * sp.len) : '';
+    if (sp.hunts) {
+      if (sp.ai === 'ambush') p.push(`It lunges when an animal ${lo} to ${hi} long passes within about ${fmtLen(sp.sight * sp.len)} of it. Give it a wide berth, or outgrow it.`);
+      else if (sp.ai === 'guard') p.push(`It attacks animals ${lo} to ${hi} long that enter its patch, but it will not follow far. Back away and it loses interest.`);
+      else if (sp.ai === 'aerial') p.push(`It swoops on animals ${lo} to ${hi} long caught in the open. It cannot strike you in water: wade into a pool until it climbs away.`);
+      else p.push(`It hunts animals ${lo} to ${hi} long. It chases for about ${sp.chase || 4} seconds, and after a chase or two bites it rests for several seconds: the moment to slip past.`);
+      if (sp.turnK && sp.turnK < 0.8) p.push('It turns slowly. Dodge sideways rather than fleeing in a straight line.');
+      if (this.surf()[sp.id] && sp.medium === 'water') p.push('It cannot leave the water.'); else if (sp.medium === 'land') p.push('It cannot swim: water is safe from it.');
+    } else if (sp.ai === 'bulk') p.push('It never hunts, but it tramples whatever it walks into. Stay beside or behind it.');
+    else if (sp.sting) p.push('Only touching it stings. Your bite reaches further than your body, so do not bump into it.');
+    if (sp.enroll) p.push('When it rolls up, its armour is a third stronger. Wait for it to unroll before you bite.');
+    if (sp.armour >= 0.3) p.push(`Its armour turns about ${Math.round(sp.armour * 100)}% of an ordinary bite. Crushing tooth plates get through three-quarters of that; shearing teeth get no help.`);
+    if (sp.spiny) p.push('Biting it pricks you unless your own armour is 30% or more. Swallowed whole, the spines do nothing.');
+    if (sp.soft && !sp.hunts && !sp.sting) p.push('Soft-bodied: even a jawless mouth sucks it in whole once it is under a third of your length.');
+    if ((sp.ai === 'flee' || sp.ai === 'school' || sp.ai === 'graze') && !sp.enroll && sp.spd > 1.5) p.push('It bolts sooner if you sprint at it. Drift close, then bite.');
+    return p.join(' ') || 'Harmless and slow. Eat it if your mouth is big enough.';
+  },
+  gain(sp, bit, o) {
+    if (!sp || !SPECIES[sp.id] || sp.hidden) return false; const cur = Sim.seen[sp.id] | 0; if (cur & bit) return false;
+    Sim.seen[sp.id] = cur | bit | 1; if (bit === 1) return true;
+    const r = 2 + Game.stageIdx; Player.mp += r; G.stats.earned = (G.stats.earned || 0) + r; this.last = sp.id; this.lastT = G.time; Audio_.play('sight');
+    if (o) UI.float((bit === 2 ? 'Habits learned +' : 'Tip learned +') + r, o.x, o.y, o.z, 'st');
+    if (bit === 4) UI.toast(`<em>${sp.name}:</em> ${this.tip(sp)}`, 9000); else UI.toast(`<em>${sp.name}</em> habits added to the field guide.`, 2600);
+    UI.guideFlash(); if (bit === 2) Narr.say('study_first'); return true;
+  },
+  update(dt) {
+    const pl = Sim.player; if (!pl || !pl.alive) return; const near = World.viewLen * 4.2; let best = null, bd = 1e9;
+    for (const o of Sim.ents) { if (o.isPlayer || !o.alive) continue; const id = o.sp.id, lv = Sim.seen[id] | 0; if (!(lv & 1) || (lv & 2)) continue; const d = hyp(o.x - pl.x, o.z - pl.z); if (d < near && d < bd) { bd = d; best = o; } }
+    if (best) { const id = best.sp.id; this.w[id] = (this.w[id] || 0) + dt; this.cur = best; if (this.w[id] >= this.WATCH) { this.gain(best.sp, 2, best); this.cur = null; } } else this.cur = null;
+    const el2 = $('#watch'); if (el2) { if (this.cur) { el2.classList.remove('hidden'); el2.firstChild.textContent = 'Watching ' + this.cur.sp.name; el2.lastChild.firstChild.style.width = Math.min(100, this.w[this.cur.sp.id] / this.WATCH * 100) + '%'; } else el2.classList.add('hidden'); }
+  },
+};
+
+
 // ---- 60_input.js ----
 // ---------- input: keyboard, mouse and multi-touch ----------
 const Input = {
@@ -2551,6 +2733,7 @@ const Input = {
   init() {
     const K = this.keys, map = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'bite', ShiftLeft: 'sprint', ShiftRight: 'sprint', KeyE: 'use', Enter: 'use' };
     window.addEventListener('keydown', e => {
+      if (Quiz.cur) { Quiz.key(e.code); e.preventDefault(); return; } if (Clutch.open_ && Clutch.key(e.code)) { e.preventDefault(); return; }
       if (e.repeat) { if (map[e.code]) e.preventDefault(); return; }
       this.setMode('keys'); const k = map[e.code];
       if (k) { K[k] = true; if (k === 'bite' || k === 'use') this.q[k] = true; e.preventDefault(); }
@@ -2613,8 +2796,10 @@ const UI = {
       <div class="tr"><div class="mp"><span id="h-mp">0</span><small>POINTS</small></div><button class="ib" id="h-guide" aria-label="Field guide">&#9776;</button><button class="ib" id="h-mute" aria-label="Sound">&#9834;</button><button class="ib" id="h-pause" aria-label="Pause">&#10074;&#10074;</button></div>
       <div id="toast"></div><div id="sight" class="hidden"></div>
       <div id="keys"><kbd>WASD</kbd> swim <kbd>Space</kbd> bite <kbd>Shift</kbd> sprint <kbd>E</kbd> lay eggs <kbd>P</kbd> pause</div>
+      <div id="watch" class="hidden"><span></span><div><i></i></div></div>
       <div id="fps" class="hidden"></div>
     </div>
+    <div id="saved" class="hidden">&#10003; Saved</div><div id="subs" class="hidden"></div>
     <div id="title" class="screen hidden"><div class="logo"><h1>DEEP TIME</h1><div class="tag">An evolution game</div></div>
       <div><button class="btn go" id="t-start">Begin</button></div><div><button class="btn hidden" id="t-new">New lineage</button></div>
       <div><button class="btn sec" id="t-guide">Field guide</button><button class="btn sec" id="t-set">Settings</button></div>
@@ -2622,7 +2807,9 @@ const UI = {
     <div id="pause" class="screen sheet hidden"><div class="box"></div></div>
     <div id="evo" class="screen hidden"></div>
     <div id="guide" class="screen sheet hidden"></div>
-    <div id="card" class="screen hidden"></div>`;
+    <div id="card" class="screen hidden"></div>
+    <div id="clutch" class="screen hidden"></div>
+    <div id="quiz" class="screen sheet hidden"></div>`;
     this.hud = $('#hud'); this.touch = $('#touch'); this.goalEl = $('#goal'); this.toastEl = $('#toast');
     Input.bindTouch(this.touch, $('#stick'), { bite: $('#b-bite'), sprint: $('#b-sprint'), use: $('#b-use') });
     $('#h-pause').onclick = () => Game.togglePause(); $('#h-guide').onclick = () => Guide.open(); $('#h-mute').onclick = () => { G.settings.sound = !G.settings.sound; saveSettings(); Audio_.apply(); this.syncMute(); };
@@ -2632,6 +2819,8 @@ const UI = {
     Bus.on('inputmode', () => this.useLabel());
     this.syncMute();
   },
+  saved() { const s = $('#saved'); s.classList.remove('hidden', 'go'); void s.offsetWidth; s.classList.add('go'); },
+  guideFlash() { const b = $('#h-guide'); b.classList.add('flash'); clearTimeout(this._gf); this._gf = setTimeout(() => b.classList.remove('flash'), 15000); },
   syncMute() { $('#h-mute').style.opacity = G.settings.sound ? 1 : 0.4; },
   show(id, on) { $('#' + id).classList.toggle('hidden', !on); },
   setPlayUI(on) { this.hud.classList.toggle('hidden', !on); this.touch.classList.toggle('hidden', !on); },
@@ -2639,7 +2828,7 @@ const UI = {
     setTimeout(() => { t.classList.add('out'); setTimeout(() => w.remove(), 650); }, ms || 3600); },
   hint(id, html, ms) { if (this.hintsShown[id]) return; this.hintsShown[id] = 1; setTimeout(() => { this.hintsShown[id] = 0; }, 14000); this.toast(html, ms || 4500); },
   goal(html) { if (this._goal === html) return; this._goal = html; this.goalEl.innerHTML = html; this.goalEl.classList.toggle('hidden', !html); },
-  float(text, x, y, z) { const v = UI._v || (UI._v = new THREE.Vector3()); v.set(x, y, z).project(World.cam); const f = el('div', 'float', text); f.style.left = ((v.x * 0.5 + 0.5) * Gfx.w) + 'px'; f.style.top = ((-v.y * 0.5 + 0.5) * Gfx.h - 20) + 'px'; $('#floats').appendChild(f); setTimeout(() => f.remove(), 1000); },
+  float(text, x, y, z, cls) { const v = UI._v || (UI._v = new THREE.Vector3()); v.set(x, y, z).project(World.cam); const f = el('div', 'float' + (cls ? ' ' + cls : ''), text); f.style.left = ((v.x * 0.5 + 0.5) * Gfx.w) + 'px'; f.style.top = ((-v.y * 0.5 + 0.5) * Gfx.h - 20) + 'px'; $('#floats').appendChild(f); setTimeout(() => f.remove(), cls ? 1600 : 1000); },
   flash(k) { const f = $('#flash'); f.style.transition = 'none'; f.style.opacity = Math.min(1, 0.35 + k * 2); requestAnimationFrame(() => { f.style.transition = 'opacity .6s'; f.style.opacity = 0; }); },
   useLabel() { const b = $('#b-use'); b.classList.toggle('kb', Input.mode !== 'touch'); b.innerHTML = Input.mode === 'touch' ? 'Lay<br>eggs' : 'Lay eggs &nbsp;<kbd>E</kbd>'; },
   // first sighting card
@@ -2677,7 +2866,11 @@ const UI = {
       ${fromTitle ? '' : `<p>${GRADES[Player.stats.grade].name} &middot; generation ${Game.gen} &middot; ${Game.stage().period}, about ${Game.ma()} million years ago</p>`}
       <div class="row"><span>Graphics quality<br><small class="cap" id="q-now"></small></span>${seg('s-q', [['auto', 'Auto'], ['low', 'Low'], ['medium', 'Med'], ['high', 'High']], q in TIERS ? q : 'auto')}</div>
       <div class="row"><span>Sound</span>${seg('s-s', [['1', 'On'], ['0', 'Off']], G.settings.sound ? '1' : '0')}</div>
+      <div class="row"><span>Narration<br><small class="cap">voice and subtitles</small></span>${seg('s-n', [['1', 'On'], ['0', 'Off']], G.settings.narr ? '1' : '0')}</div>
+      <div class="row"><span>Narration volume</span>${seg('s-nv', [['0.4', 'Low'], ['0.7', 'Mid'], ['1', 'High']], G.settings.narrVol <= 0.5 ? '0.4' : G.settings.narrVol < 0.9 ? '0.7' : '1')}</div>
+      <div class="row"><span>Rings under animals<br><small class="cap"><b style="color:#5fe870">food</b> &middot; <b style="color:#cfd8dc">too tough</b> &middot; <b style="color:#ffb52e">bites back</b> &middot; <b style="color:#ff5a4a">hunter</b></small></span>${seg('s-m', [['1', 'On'], ['0', 'Off']], G.settings.marks ? '1' : '0')}</div>
       <div class="row"><span>Frame-rate readout</span>${seg('s-f', [['1', 'On'], ['0', 'Off']], G.settings.fps ? '1' : '0')}</div>
+      ${fromTitle ? '' : '<div class="row"><span>Save game<br><small class="cap" id="sv-note">saved automatically at every hatch</small></span><button class="btn sec" id="p-save">Save now</button></div>'}
       ${fromTitle ? '' : '<div class="row"><span>Controls</span><span style="text-align:right;font-size:12px;color:var(--dim)">Stick or WASD: steer &middot; Bite: Space<br>Sprint: Shift &middot; Lay eggs: E &middot; Guide: G</span></div>'}
       <div class="center"><button class="btn go" id="p-res">${fromTitle ? 'Done' : 'Resume'}</button>${fromTitle ? '' : '<br><button class="btn sec" id="p-guide">Field guide</button><button class="btn sec" id="p-quit">Quit to title</button>'}</div>`;
     const now = () => { $('#q-now').textContent = 'now: ' + Gfx.tierName; }; now();
@@ -2685,6 +2878,10 @@ const UI = {
     bind('s-q', v => { G.settings.quality = v; saveSettings(); Gfx.auto = v === 'auto'; if (v !== 'auto') { Gfx.scale = 1; Gfx.setTier(v); } else { Gfx.benchDone = false; Gfx.benchN = 0; Gfx.benchT = 0; Gfx.benchUp = false; } now(); });
     bind('s-s', v => { G.settings.sound = v === '1'; saveSettings(); Audio_.apply(); this.syncMute(); });
     bind('s-f', v => { G.settings.fps = v === '1'; saveSettings(); });
+    bind('s-m', v => { G.settings.marks = v === '1'; saveSettings(); });
+    bind('s-n', v => { G.settings.narr = v === '1'; saveSettings(); if (typeof Narr !== 'undefined') Narr.apply(); });
+    bind('s-nv', v => { G.settings.narrVol = +v; saveSettings(); if (typeof Narr !== 'undefined') Narr.apply(); });
+    if (!fromTitle) $('#p-save').onclick = () => { const ok = Game.save(true); $('#sv-note').innerHTML = ok ? `<b style="color:var(--green)">Saved</b>: generation ${Game.gen}, ${Game.stage().name}. Continue restarts this generation.` : '<b style="color:#e6907f">Not saved</b>: this browser is blocking storage.'; };
     $('#p-res').onclick = () => this.closePause();
     if (!fromTitle) { $('#p-guide').onclick = () => { p.classList.add('hidden'); Guide.open(); }; $('#p-quit').onclick = () => { p.classList.add('hidden'); Game.toTitle(); }; }
   },
@@ -2722,6 +2919,12 @@ const Preview = {
     m.geometry.computeBoundingBox(); const bb = m.geometry.boundingBox; this.gy = bb.min.y; this.halfW = Math.max(bb.max.x, 0.12); this.top = bb.max.y;
     this.shadow.position.y = this.gy - 0.02; this.shadow.scale.set(this.halfW * 3.4, 1, 1.25);
   },
+  sibs: [],
+  setSibs(list) { this.clearSibs(); this.sibs = list.map(o => { const ph = phenoFromGenome(o.g), m = Creatures.make(null, { geo: buildVertebrate(ph, 1), look: vertebrateLook(ph) }), k = o.scale || 1; m.userData.key = null; m.scale.setScalar(k); m.geometry.computeBoundingBox(); const bb = m.geometry.boundingBox;
+      return { m, gy: bb.min.y * k, halfW: Math.max(bb.max.x, 0.12) * k, top: bb.max.y * k, land: ph.grade >= 6 }; }); },
+  clearSibs() { for (const s of this.sibs) Creatures.dispose(s.m, true); this.sibs = []; },
+  renderSib(i, elm, dt) { const s = this.sibs[i]; if (!s) return; const keep = this.mesh; if (keep && keep.parent) this.pivot.remove(keep); for (const x of this.sibs) if (x.m.parent) this.pivot.remove(x.m); this.pivot.add(s.m);
+    this.mesh = s.m; this.gy = s.gy; this.halfW = s.halfW; this.top = s.top; this.land = s.land; this.shadow.position.y = s.gy - 0.02; this.shadow.scale.set(s.halfW * 3.4, 1, 1.25); this.render(elm, i === 0 ? dt : 0); this.pivot.remove(s.m); this.mesh = keep; if (keep) this.pivot.add(keep); },
   setGenome(g) { const ph = phenoFromGenome(g); this.set({ geo: buildVertebrate(ph, 2), look: vertebrateLook(ph) }, true); this.land = ph.grade >= 6; },
   render(elm, dt, bg) {
     if (!this.mesh) return; const rc = elm.getBoundingClientRect(); if (rc.width < 8 || rc.height < 8) return;
@@ -2744,18 +2947,21 @@ const Evo = {
       <div class="right"><div class="tabs"><button data-act="tab:inn">Innovations</button><button data-act="tab:body">Body</button><button data-act="tab:world">World <i id="e-warn"></i></button></div>
       <div id="evo-list"></div><div class="foot"><div class="cost" id="e-cost"></div><div style="white-space:nowrap"><button class="btn sec" data-act="reset">Reset</button><button class="btn go" data-act="hatch" id="e-go">Hatch</button></div></div></div></div>`;
     ev.onclick = e => { const t = e.target.closest('[data-act]'); if (t && !t.disabled) this.act(t.dataset.act); };
-    Preview.bind($('#evo-view')); Preview.spin = true; Preview.begin(gradeOf(this.draft) >= 6);
+    Preview.bind($('#evo-view')); Preview.spin = true; Preview.view = 'three'; Preview.begin(gradeOf(this.draft) >= 6);
+    const fk = Game.forecastKey(); this.predOrder = [0, 1, 2].sort(() => Math.random() - 0.5); if (fk && fk.kind === 'ev') Narr.say('ev_' + fk.key);
     $('#e-cap').textContent = 'Generation ' + Game.gen + ' has bred · ' + Game.stage().period + ', ' + Game.ma() + ' million years ago';
     this.refresh(true);
   },
-  close() { $('#evo').classList.add('hidden'); $('#evo').innerHTML = ''; Preview.end(); },
+  close() { $('#evo').classList.add('hidden'); $('#evo').innerHTML = ''; Preview.end(); if (Quiz.cur) { Quiz.cur.done = null; Quiz.close(); } },
   cost() { let c = 0; for (const s of SLIDERS) if (this.draft.s[s.id] !== this.base.s[s.id]) c += sliderMoveCost(s, this.base.s[s.id], this.draft.s[s.id]); for (const id of this.bought) c += INN[id].cost; return c; },
   act(a) {
     const [k, v] = a.split(':'), d = this.draft, b = this.base;
     if (k === 'tab') { this.tab = v; this.refresh(false); $('#evo-list').scrollTop = 0; return; }
     if (k === 'inc' || k === 'dec') { const s = SLD[v], nv = d.s[v] + (k === 'inc' ? 1 : -1); if (nv < s.min || nv > s.max || Math.abs(nv - b.s[v]) > MAX_SLIDER_STEP) return; const old = d.s[v]; d.s[v] = nv; if (this.cost() > Player.mp) { d.s[v] = old; UI.toast('Not enough points for that.', 1800); return; } }
     else if (k === 'buy') { const i = this.bought.indexOf(v); if (i >= 0) { this.bought.splice(i, 1); delete d.i[v]; for (const s of SLIDERS) if (!sliderUnlocked(d, s)) d.s[s.id] = b.s[s.id]; }
-      else { const inn = INN[v]; if (innovMissing(b, inn).length || innovExcluded(d, inn).length) return; if (this.cost() + inn.cost > Player.mp) { UI.toast('Not enough points for that.', 1800); return; } this.bought.push(v); d.i[v] = 1; } }
+      else { const inn = INN[v]; if (innovMissing(b, inn).length || innovExcluded(d, inn).length) return; if (this.cost() + inn.cost > Player.mp) { UI.toast('Not enough points for that.', 1800); return; } this.bought.push(v); d.i[v] = 1; if (QUIZ[v] && Quiz.ready(v) && !Game.botOn && !this.silent) { this.refresh(true); Quiz.open(v, () => this.refresh(true)); return; } } }
+    else if (k === 'quiz') { Quiz.open(v, () => this.refresh(true)); return; }
+    else if (k === 'pred') { Game.setPred(+v); this.refresh(false); return; }
     else if (k === 'hue') d.hue = +v; else if (k === 'pat') d.pat = +v;
     else if (k === 'reset') { this.draft = cloneGenome(b); this.bought = []; }
     else if (k === 'hatch') { Player.mp -= this.cost(); const bought = this.bought.slice(); Player.genome = cloneGenome(d); this.close(); Game.hatch(bought); return; }
@@ -2797,7 +3003,7 @@ const Evo = {
       if (ex.length) req += (req ? ' &middot; ' : '') + `<span class="no">Ruled out by ${ex.map(x => INN[x].name).join(', ')}</span>`;
       const btn = own ? '<span class="cap">in your lineage</span>' : `<button class="buy ${sel ? 'sel' : ''}" data-act="buy:${inn.id}" ${locked || (!sel && inn.cost > left) ? 'disabled' : ''}>${sel ? '✓ ' : ''}${inn.cost} pts</button>`;
       const html = `<div class="inn ${own ? 'own' : locked ? 'locked' : ''}"><div class="top"><div><div class="tagk ${inn.kind}">${kindName}</div><h4>${inn.name}</h4></div>${btn}</div>
-        <div class="fx"><span class="p">+ ${inn.plus}</span><br><span class="m">&minus; ${inn.minus}</span><br>Looks: ${inn.looks}</div>${req ? `<div class="req">${req}</div>` : ''}</div>`;
+        <div class="fx"><span class="p">+ ${inn.plus}</span><br><span class="m">&minus; ${inn.minus}</span><br>Looks: ${inn.looks}</div>${Quiz.line(inn.id, own || sel)}${req ? `<div class="req">${req}</div>` : ''}</div>`;
       (own ? rows.o : locked ? rows.l : rows.a).push(html); }
     return (rows.a.length ? '<div class="grp cap">Within reach</div>' + rows.a.join('') : '<div class="fc">Nothing new is within reach this generation. Adjust the body, or bank your points.</div>') +
       (rows.l.length ? '<div class="grp cap">Not yet possible</div>' + rows.l.join('') : '') + (rows.o.length ? '<div class="grp cap">Already evolved</div>' + rows.o.join('') : '');
@@ -2805,6 +3011,10 @@ const Evo = {
   htmlWorld() {
     const fc = Game.forecast(), g = Game.goalInfo(this.draft); let h = '';
     if (fc) h += `<div class="fc ${fc.warn ? 'warn' : ''}"><div class="cap">Forecast for the next generation</div><h4>${fc.title}</h4>${fc.text}</div>`;
+    const fk = Game.forecastKey(), P = fk && PREDICT[fk.key];
+    if (P) { const pn = Game.predNext && Game.predNext.key === fk.key ? Game.predNext : null;
+      h += pn ? `<div class="fc pq"><div class="cap">Your prediction</div><b>${pn.pick}.</b> You will see how it went when the next generation breeds.</div>`
+        : `<div class="fc pq"><div class="cap">Predict, then watch</div><b>Which kind of body will cope best with this?</b><div class="ans">${this.predOrder.map(k => `<button class="an" data-act="pred:${k}">${P.a[k]}</button>`).join('')}</div><small>A right call earns 8 points when that generation breeds. A wrong one costs nothing.</small></div>`; }
     h += `<div class="fc"><div class="cap">${g.title}</div><div class="chk">${g.items.map(i => `<div class="${i.ok ? 'ok' : 'no'}">${i.ok ? '✓' : '✗'} ${i.name}</div>`).join('')}</div>${g.note}</div>`;
     const tl = Game.timeline(); h += `<div class="grp cap">Deep time</div><div class="tline">${tl.map(t => `<i class="${t}"></i>`).join('')}</div><div class="fx">${Game.timelineText()}</div>`;
     h += `<div class="fc" style="margin-top:14px"><div class="cap">How evolution works here</div>Points come from what you eat and from breeding. A new structure must build on one your lineage already has. If you die you carry on as a sibling and lose ${Math.round(computeStats(this.draft).deathLoss * 100)}% of unspent points, so banking is a gamble.</div>`;
@@ -2815,27 +3025,177 @@ const fmtLen = m => m < 0.1 ? (m * 100).toFixed(1) + ' cm' : m < 1 ? Math.round(
 
 
 // ---- 72_guide.js ----
-// ---------- field guide: every animal met so far, with a turnable model ----------
+// ---------- field guide: fills in as you study each animal (seen, watched, tasted), with a turnable model ----------
 const Guide = {
   isOpen: false, sel: null, order: null,
   list() { if (this.order) return this.order; const o = []; const first = {}; STAGES.forEach((s, i) => s.spawns.forEach(d => { if (first[d.sp] == null) first[d.sp] = i; })); first.pikaia = 0;
     for (const id in SPECIES) if (!SPECIES[id].hidden && first[id] != null) o.push({ id, st: first[id] }); o.sort((a, b) => a.st - b.st); return this.order = o; },
   known(id) { return !!Sim.seen[id] || id === 'pikaia'; },
+  lv(id) { return id === 'pikaia' ? 7 : (Sim.seen[id] | 0); },
   open(id) {
-    if (G.state === 'play' && !G.paused) Game.setPaused(true); $('#pause').classList.add('hidden');
+    if (G.state === 'play' && !G.paused) Game.setPaused(true); $('#pause').classList.add('hidden'); $('#h-guide').classList.remove('flash'); $('#hud').classList.add('hidden'); $('#touch').classList.add('hidden');
+    if (!id && Study.last && G.time - Study.lastT < 90) id = Study.last;       // open on what was just learned
     this.isOpen = true; const g = $('#guide'); g.classList.remove('hidden'); const L = this.list(), n = L.filter(e => this.known(e.id)).length;
     let h = `<div class="box"><div class="gh"><div><div class="cap">Field guide &middot; ${n} of ${L.length} met</div><h2>Life of the Paleozoic</h2></div><button class="btn sec" id="g-x">Close</button></div><div class="gb"><div class="gl">`; let st = -1;
-    for (const e of L) { if (e.st !== st) { st = e.st; h += `<div class="cap">${STAGES[st].period}</div>`; } const k = this.known(e.id); h += `<button data-id="${e.id}" class="${k ? '' : 'un'}">${k ? SPECIES[e.id].name : 'Not yet met'}</button>`; }
+    for (const e of L) { if (e.st !== st) { st = e.st; h += `<div class="cap">${STAGES[st].period}</div>`; } const k = this.known(e.id), lv = this.lv(e.id);
+      h += `<button data-id="${e.id}" class="${k ? '' : 'un'}">${k ? SPECIES[e.id].name + `<span class="lv">${'●'.repeat(1 + ((lv & 2) ? 1 : 0) + ((lv & 4) ? 1 : 0))}${'○'.repeat(2 - ((lv & 2) ? 1 : 0) - ((lv & 4) ? 1 : 0))}</span>` : 'Not yet met'}</button>`; }
     h += '</div><div class="gd"><div id="guide-view"></div><div class="gt" id="g-text"></div></div></div></div>'; g.innerHTML = h;
     $('#g-x').onclick = () => this.close(); g.querySelector('.gl').onclick = ev => { const b = ev.target.closest('button'); if (b && this.known(b.dataset.id)) this.select(b.dataset.id); };
     Preview.bind($('#guide-view')); Preview.view = 'three'; Preview.spin = true;
     this.select(id && this.known(id) ? id : (this.sel && this.known(this.sel) ? this.sel : 'pikaia'));
+    const on = g.querySelector('.gl button.on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'center' });
   },
-  select(id) { this.sel = id; const sp = SPECIES[id]; for (const b of document.querySelectorAll('#guide .gl button')) b.classList.toggle('on', b.dataset.id === id);
-    $('#g-text').innerHTML = `<h3>${sp.name}</h3><i>${sp.sci || ''}</i><p><b>${sp.guide.size}</b> &middot; ${sp.guide.when}</p><p>${sp.guide.text}</p>`;
+  // the learned tip comes first so it is never pushed off a small screen; the rest scrolls
+  select(id) { this.sel = id; const sp = SPECIES[id], lv = this.lv(id); for (const b of document.querySelectorAll('#guide .gl button')) b.classList.toggle('on', b.dataset.id === id);
+    let h = (lv & 4) ? `<div class="tipb"><span class="cap">How to deal with it</span>${id === 'pikaia' ? 'This is where your own lineage begins.' : Study.tip(sp)}</div>` : '';
+    h += `<h3>${sp.name}</h3><i>${sp.sci || ''}</i><p><b>${sp.guide.size}</b> &middot; ${sp.guide.when}</p><p>${Study.firstFact(sp)}</p>`;
+    h += (lv & 2) ? `<p>${id === 'pikaia' ? '' : Study.habit(sp) + ' '}${Study.restFact(sp)}</p>` : '<div class="todo">Habits: stay near one for a few seconds to learn how it lives.</div>';
+    if (!(lv & 4)) h += '<div class="todo">Tip: the first bite, yours or its, teaches how to deal with it.</div>';
+    const t = $('#g-text'); t.innerHTML = h; t.scrollTop = 0;
     Preview.begin(sp.medium === 'land' || sp.medium === 'air'); Preview.set(Creatures.model(sp), false); Preview.land = sp.medium === 'land'; },
-  close() { this.isOpen = false; $('#guide').classList.add('hidden'); $('#guide').innerHTML = ''; if (Preview.mesh) { Creatures.dispose(Preview.mesh, false); Preview.mesh = null; } Preview.end(); if (G.state === 'play') UI.openPause(); },
+  close() { this.isOpen = false; $('#guide').classList.add('hidden'); $('#guide').innerHTML = ''; if (Preview.mesh) { Creatures.dispose(Preview.mesh, false); Preview.mesh = null; } Preview.end(); if (G.state === 'play') { UI.setPlayUI(true); UI.openPause(); } },
   render(dt) { const v = $('#guide-view'); if (v) Preview.render(v, dt); },
+};
+
+
+// ---- 73_quiz.js ----
+// ---------- bonus questions: "how did it really happen?" A right answer masters the change: a permanent bonus points cannot buy ----------
+// Facts reused from the checked question set of the sister game. The first answer in each list is the right one; the order shown is shuffled.
+// q[1], where present, is asked on a retry. m: stat changes applied in computeStats while the lineage owns the innovation.
+const QUIZ_RETRY = 30;
+const QUIZ = {
+  cranium: { bonus: 'Sturdy skull: health +12%.', m: { hpM: 1.12 }, q: [
+    { q: 'The first fishes had a skull, eyes and gills. What did they not have yet?', a: ['Jaws', 'A tail', 'Muscles'], why: 'For tens of millions of years fishes had no jaws. They sucked, scraped or filtered their food.' },
+    { q: 'Many animals evolved eyes in the Cambrian seas. Why were eyes such an advantage?', a: ['You can find food and spot hunters from far away', 'They make you swim faster', 'They let you breathe'], why: 'Once some animals could see, others that could not were easy to catch or easy to lose. Sight spread fast.' }] },
+  jaws: { bonus: 'Strong hinge: bite +15%.', m: { biteM: 1.15 }, q: [
+    { q: 'Jaws evolved from a body part that fishes already had. Which one?', a: ['The front gill arches', 'The front fins', 'The eyes'], why: 'The front pair of gill arches hinged forward and became the upper and lower jaws.' },
+    { q: 'What do gill arches do in a fish?', a: ['They hold the gills open so water can flow over them', 'They store food', 'They pump the blood'], why: 'Gill arches are hoops of gristle or bone behind the mouth. The front pair found another use: as jaws.' }] },
+  bone: { bonus: 'Dense bone: health +10%, swim speed +4%.', m: { hpM: 1.1, swimM: 1.04 }, q: [
+    { q: 'Sharks have skeletons of rubbery cartilage. What did the bony fishes grow instead?', a: ['A skeleton of hard bone', 'A shell', 'A second tail'], why: 'Bone is stronger and stiffer than cartilage. Most fishes alive today are bony fishes.' }] },
+  lobefins: { bonus: 'Muscular fins: turning +15%.', m: { turnM: 1.15 }, q: [
+    { q: 'What is inside a lobe fin that an ordinary fish fin does not have?', a: ['Bones and muscles', 'Air', 'Extra gills'], why: 'One bone, then two, then many: the same pattern as the bones in your own arm.' }] },
+  wrists: { bonus: 'Supple neck: your bite reaches 25% further.', m: { reachM: 1.25 }, q: [
+    { q: 'Tiktaalik could do something no fish before it could. What?', a: ['Turn its head: it had a neck', 'Breathe underwater', 'Lay eggs'], why: 'In fishes the skull is joined to the shoulders. Tiktaalik lost that link, so its head could move on its own.' }] },
+  digits: { bonus: 'Sure-footed: walking speed +12%.', m: { landM: 1.12 }, q: [
+    { q: 'Acanthostega was one of the first animals with fingers. How many did it have on each hand?', a: ['Eight', 'Five', 'Two'], why: 'The earliest limbs had seven or eight digits. Five became the usual number later.' },
+    { q: 'Where did legs with toes first evolve?', a: ['In the water, among weedy shallows', 'On dry land', 'Up in the trees'], why: 'The first legs were paddles for pushing through weeds and shallows. Walking on land came afterwards.' }] },
+  ribcage: { bonus: 'Strong frame: health +10%, walking speed +5%.', m: { hpM: 1.1, landM: 1.05 }, q: [
+    { q: 'Why did the early four-legged animals still have to go back to the water?', a: ['Their soft eggs would dry out on land', 'They could not breathe air', 'They could not see on land'], why: 'Like frog spawn, their eggs had no shell and had to be laid in water.' }] },
+  amnion: { bonus: 'Safe nest: health +8%, and a death costs 5% less of your points.', m: { hpM: 1.08, deathD: -0.05 }, q: [
+    { q: 'Why can a shelled egg be laid on dry land?', a: ['It holds its own water and food inside', 'It is too hard to break', 'It can float'], why: 'Inside the shell, thin membranes wrap the embryo in fluid: a private pond.' },
+    { q: 'Which animals alive today descend from the first amniotes?', a: ['Reptiles, birds and mammals', 'Frogs and newts', 'Sharks and rays'], why: 'Every reptile, bird and mammal, people included, descends from those small egg-layers.' }] },
+  shield: { bonus: 'Thicker shield: 6% more of every bite is turned.', m: { armourA: 0.06 }, q: [
+    { q: 'Where did bone first appear in the history of fishes?', a: ['As armour plates in the skin', 'Inside the fins', 'In the backbone'], why: 'The earliest bone was on the outside: shields and scales on jawless fishes. Bony skeletons inside came later.' }] },
+  lung: { bonus: 'Rich blood: wounds heal 30% faster.', m: { regenM: 1.3 }, q: [
+    { q: 'Lungs first appeared in fishes. What were they for?', a: ['Gulping air when the water ran low on oxygen', 'Making sounds', 'Storing food'], why: 'Warm, still water holds little oxygen. A pouch off the gut let a fish swallow air at the surface.' },
+    { q: 'In most fishes alive today, the air pouch turned into something else. What?', a: ['A swim bladder that keeps them afloat', 'A second stomach', 'A new set of gills'], why: 'Lungs came first. The swim bladder that lets modern fishes hover in the water evolved from them.' }] },
+  dryskin: { bonus: 'Tough scales: 5% more of every bite is turned.', m: { armourA: 0.05 }, q: [
+    { q: 'What does waterproof, scaly skin protect a land animal from?', a: ['Drying out', 'Getting wet', 'The dark'], why: 'Skin sealed with tough keratin keeps the water inside the body, so the animal can live far from a pond.' }] },
+  lateral: { bonus: 'Fine-tuned: the lateral line reaches 60% further.', m: { lateralM: 1.6 }, q: [
+    { q: 'What does the lateral line of a fish sense?', a: ['Movement and pressure in the water', 'Light', 'Smells'], why: 'A row of tiny sensors along each side feels the ripples made by anything moving nearby.' }] },
+};
+const Quiz = {
+  state: {}, cur: null,     // state[id] = { s: 1 mastered | 2 missed, at: points earned when missed, n: tries }
+  won(id) { const s = this.state[id]; return !!s && s.s === 1; },
+  wait(id) { const s = this.state[id]; return s && s.s === 2 ? Math.max(0, s.at + QUIZ_RETRY - (G.stats.earned || 0)) : 0; },
+  ready(id) { return !!QUIZ[id] && !this.won(id) && this.wait(id) <= 0; },
+  apply(st, I) { for (const id in QUIZ) { if (!I[id] || !this.won(id)) continue; const m = QUIZ[id].m;
+      if (m.hpM) st.hp *= m.hpM; if (m.biteM) st.bite *= m.biteM; if (m.swimM) { st.swim *= m.swimM; st.swimBL *= m.swimM; } if (m.turnM) st.turn *= m.turnM; if (m.landM) { st.land *= m.landM; st.landBL *= m.landM; }
+      if (m.armourA) st.armour = Math.min(0.7, st.armour + m.armourA); if (m.regenM) st.regen *= m.regenM; if (m.lateralM) st.lateral *= m.lateralM; if (m.deathD) st.deathLoss = Math.max(0.05, st.deathLoss + m.deathD); if (m.reachM) st.reach = m.reachM; } },
+  // one line for the innovation card
+  line(id, owned) { const Q = QUIZ[id]; if (!Q) return '';
+    if (this.won(id)) return `<div class="qz won">★ Mastered. ${Q.bonus}</div>`;
+    const w = this.wait(id); if (w > 0) return `<div class="qz">Bonus question: try again after ${w} more points. Prize: ${Q.bonus}</div>`;
+    return owned ? `<div class="qz"><button class="qb" data-act="quiz:${id}">Bonus question</button> Answer it to master this. Prize: ${Q.bonus}</div>` : `<div class="qz">Evolve this and a bonus question follows. Prize for a right answer: ${Q.bonus}</div>`; },
+  open(id, done) {
+    const Q = QUIZ[id]; if (!Q || !this.ready(id)) return false; const st = this.state[id], item = Q.q[st && st.n ? st.n % Q.q.length : 0];
+    const order = [0, 1, 2].sort(() => Math.random() - 0.5); this.cur = { id, item, order, done, phase: 1 };
+    const c = $('#quiz'); c.classList.remove('hidden');
+    c.innerHTML = `<div class="box"><div class="cap">Bonus question &middot; ${INN[id].name}</div><div class="prize"><span class="cap">Prize for a right answer</span>${Q.bonus}<br><small>A permanent bonus that points cannot buy. A wrong answer costs nothing.</small></div>
+      <h3>${item.q}</h3><div class="ans">${order.map((k, i) => `<button class="an" data-k="${k}"><kbd>${i + 1}</kbd>${item.a[k]}</button>`).join('')}</div><div class="center"><button class="btn sec" id="qz-skip">Not now</button></div></div>`;
+    c.querySelector('.ans').onclick = e => { const b = e.target.closest('.an'); if (b) this.answer(+b.dataset.k); }; $('#qz-skip').onclick = () => this.close();
+    Audio_.play('card'); return true;
+  },
+  answer(k) {
+    const c = this.cur; if (!c || c.phase !== 1) return; c.phase = 2; const Q = QUIZ[c.id], right = k === 0, prev = this.state[c.id] || { n: 0 };
+    this.state[c.id] = right ? { s: 1, n: prev.n + 1 } : { s: 2, at: G.stats.earned || 0, n: prev.n + 1 };
+    const box = $('#quiz .box'); Audio_.play(right ? 'breed' : 'tick');
+    box.innerHTML = `<div class="cap">Bonus question &middot; ${INN[c.id].name}</div><h3 class="${right ? 'ok' : 'no'}">${right ? '★ Mastered' : 'Not quite'}</h3>
+      <p class="qa">${right ? '' : 'The answer: '}<b>${c.item.a[0]}.</b></p><p>${c.item.why}</p>
+      <div class="prize">${right ? `<span class="cap">Yours for good</span>${Q.bonus}` : `Nothing is lost. You can try again once you have earned ${QUIZ_RETRY} more points.<br><small>Prize still on offer: ${Q.bonus}</small>`}</div>
+      <div class="center"><button class="btn go" id="qz-ok">Continue</button></div>`;
+    $('#qz-ok').onclick = () => this.close(); if (right) Narr.say('quiz_first'); Game.save();
+  },
+  close() { const c = this.cur; this.cur = null; $('#quiz').classList.add('hidden'); $('#quiz').innerHTML = ''; if (c && c.done) c.done(); },
+  key(code) { const c = this.cur; if (!c) return false; if (c.phase === 1) { const i = ['Digit1', 'Digit2', 'Digit3', 'Numpad1', 'Numpad2', 'Numpad3'].indexOf(code) % 3; if (code.startsWith('Digit') || code.startsWith('Numpad')) { if (i >= 0) this.answer(c.order[i]); } else if (code === 'Escape') this.close(); }
+    else if (code === 'Enter' || code === 'Space' || code === 'Escape') this.close(); return true; },
+};
+
+
+// ---- 74_clutch.js ----
+// ---------- variation and selection: each clutch hatches three siblings that differ a little; you choose which one carries the line ----------
+const Clutch = {
+  sibs: [], open_: false, sel: 0,
+  WORDS: { size: ['longer', 'shorter'], girth: ['stockier', 'slimmer'], tail: ['bigger tail fin', 'smaller tail fin'], metab: ['livelier', 'calmer'], eyes: ['bigger eyes', 'smaller eyes'], fins: ['bigger fins', 'smaller fins'], jaw: ['bigger jaws', 'smaller jaws'], armour: ['thicker armour', 'thinner armour'] },
+  // small, free differences in one or two traits: the raw material selection works on
+  make(parent) {
+    const ids = SLIDERS.filter(s => sliderUnlocked(parent, s)).map(s => s.id), out = [], firsts = {};
+    for (let k = 0; k < 3; k++) { const g = cloneGenome(parent), notes = [], used = {}; let tries = 0;
+      const vary = (dir) => { for (let t = 0; t < 12; t++) { const id = ids[Math.floor(Math.random() * ids.length)], s = SLD[id], v = g.s[id] + dir; if (used[id] || v < s.min || v > s.max) continue; if (!notes.length && firsts[id + dir] && tries++ < 8) continue; used[id] = 1; g.s[id] = v; if (!notes.length) firsts[id + dir] = 1;
+          notes.push(this.WORDS[id][dir > 0 ? 0 : 1].replace('fins', gradeOf(g) >= 6 ? 'limbs' : 'fins')); return; } };
+      vary(1); if (Math.random() < 0.75) vary(-1);
+      out.push({ g, notes }); }
+    return out;
+  },
+  open() {
+    const parent = Player.genome; this.sibs = this.make(parent); this.open_ = true; this.sel = 0; const A = displayStats(parent), pl = computeStats(parent).len;
+    Preview.begin(gradeOf(parent) >= 6); Preview.view = 'three'; Preview.spin = true; Preview.setSibs(this.sibs.map(s => ({ g: s.g, scale: computeStats(s.g).len / pl })));
+    const res = Game.predResult(); const c = $('#clutch'); c.classList.remove('hidden');
+    let h = `<div class="chead"><div class="cap">Generation ${Game.gen} has bred</div><h2>Your clutch has hatched</h2><p>No two offspring are quite alike. Those that survive to breed pass their differences on: that is natural selection. Choose which sibling carries your line.</p>${res}</div><div class="sibs">`;
+    this.sibs.forEach((s, i) => { const B = displayStats(s.g); let d = '';
+      for (const [key, label, fmt, hib] of STAT_ROWS) { const dv = B[key] - A[key]; if (Math.abs(dv) < 1e-6) continue; const good = (dv > 0) === !!hib; d += `<span class="${good ? 'up' : 'dn'}">${label} ${dv > 0 ? '▲' : '▼'}</span>`; }
+      h += `<button class="sib" data-i="${i}"><div class="sv" id="sib-v${i}"></div><div class="si"><b><kbd>${i + 1}</kbd> ${s.notes.map((n, j) => j ? n : n[0].toUpperCase() + n.slice(1)).join(', ')}</b><div class="sd">${d || 'Much like the parent'}</div><span class="pick">Choose</span></div></button>`; });
+    c.innerHTML = h + '</div>';
+    c.querySelector('.sibs').onclick = e => { const b = e.target.closest('.sib'); if (b) this.pick(+b.dataset.i); };
+    Narr.say('clutch_first');
+  },
+  pick(i) { const s = this.sibs[i]; if (!s || !this.open_) return; this.open_ = false; Player.genome = cloneGenome(s.g); Game.sibDone = true; $('#clutch').classList.add('hidden'); $('#clutch').innerHTML = ''; Preview.clearSibs(); Audio_.play('tick');
+    G.state = 'evo'; Game.save(); Evo.open(); },
+  render(dt) { for (let i = 0; i < this.sibs.length; i++) { const v = $('#sib-v' + i); if (v) Preview.renderSib(i, v, dt); } },
+  key(code) { if (!this.open_) return false; const i = ['Digit1', 'Digit2', 'Digit3'].indexOf(code); if (i >= 0) this.pick(i); return true; },
+};
+
+
+// ---- 75_narr.js ----
+// ---------- narration: a documentary voice-over, queued, subtitled, and silent where no recording exists ----------
+// NARR_LINES ({id, text}) comes from narration.json and NARR_HAVE (ids with an mp3 in dist/audio) from the build.
+// Only files known to exist are requested: any request for a missing file would log an error in the browser console.
+const NARR = {}; NARR_LINES.forEach(l => NARR[l.id] = l.text);
+const Narr = {
+  q: [], cur: null, done: {}, el: null, unlocked: false, timer: 0, have: {}, played: [],
+  init() { NARR_HAVE.forEach(id => this.have[id] = 1); if (/[?&]audio=all\b/.test(location.search)) NARR_LINES.forEach(l => this.have[l.id] = 1);      // ?audio=all: assume every recording is present (no rebuild needed)
+    const first = () => { if (this.unlocked) return; this.unlocked = true; try { this.el = new Audio(); this.el.preload = 'auto'; } catch (e) { this.el = null; } this.prime(); if (G.state === 'title') this.say('title'); this.pump(); };
+    window.addEventListener('pointerdown', first, true); window.addEventListener('keydown', first, true);
+    document.addEventListener('visibilitychange', () => { if (!this.el || !this.cur) return; try { if (document.hidden) this.el.pause(); else if (this.playing) this.el.play().catch(() => { }); } catch (e) { } }); },
+  // play a moment of silence inside the first tap, so phones that only allow sound started by a touch let later lines play
+  prime() { if (!this.el || !Object.keys(this.have).length) return; try { const n = 400, b = new Uint8Array(44 + n), dv = new DataView(b.buffer), W = (o, t) => { for (let i = 0; i < t.length; i++) b[o + i] = t.charCodeAt(i); };
+      W(0, 'RIFF'); dv.setUint32(4, 36 + n, true); W(8, 'WAVEfmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true); dv.setUint32(24, 8000, true); dv.setUint32(28, 8000, true); dv.setUint16(32, 1, true); dv.setUint16(34, 8, true); W(36, 'data'); dv.setUint32(40, n, true); b.fill(128, 44);
+      this.el.src = URL.createObjectURL(new Blob([b], { type: 'audio/wav' })); const p = this.el.play(); if (p && p.catch) p.catch(() => { }); } catch (e) { } },
+  // once: say a line only the first time in a lineage (the default)
+  say(id, again) { if (!G.settings.narr || !NARR[id] || Game.botOn) return; if (!again && this.done[id]) return; this.done[id] = 1; if (this.cur === id || this.q.includes(id)) return; if (this.q.length >= 3) this.q.shift(); this.q.push(id); this.pump(); },
+  pump() {
+    if (this.cur || !this.q.length || !this.unlocked) return; const id = this.q.shift(), text = NARR[id]; this.cur = id; this.played.push(id); if (this.played.length > 40) this.played.shift();
+    const s = $('#subs'); s.textContent = text; s.className = ''; this.top_ = null; this.place(); Audio_.duck(true);
+    const est = 1400 + text.split(' ').length * 380; let ended = false;
+    const finish = () => { if (ended) return; ended = true; clearTimeout(this.timer); this.playing = false; this.cur = null; this.top_ = null; s.classList.add('hidden'); document.body.classList.remove('subs-on'); Audio_.duck(false); setTimeout(() => this.pump(), 450); };
+    this.finish = finish;
+    if (this.have[id] && this.el) { const a = this.el; try { a.onended = finish; a.onerror = () => { this.have[id] = 0; this.timer = setTimeout(finish, est); }; a.src = 'audio/' + id + '.mp3'; a.volume = clamp(G.settings.narrVol, 0, 1); this.playing = true;
+        const p = a.play(); if (p && p.catch) p.catch(() => { this.playing = false; clearTimeout(this.timer); this.timer = setTimeout(finish, est); }); this.timer = setTimeout(finish, est * 2 + 9000); } catch (e) { this.timer = setTimeout(finish, est); } }
+    else this.timer = setTimeout(finish, est);
+  },
+  // subtitles sit above the controls in play, and in a band at the top of every other screen
+  place() { if (!this.cur) return; const top = G.state !== 'play' || G.paused || Guide.isOpen; if (top === this.top_) return; this.top_ = top; $('#subs').classList.toggle('top', top); document.body.classList.toggle('subs-on', top); },
+  apply() { if (this.el) this.el.volume = clamp(G.settings.narrVol, 0, 1); if (!G.settings.narr) { this.q.length = 0; if (this.el) { try { this.el.pause(); } catch (e) { } } if (this.finish && this.cur) this.finish(); } },
 };
 
 
@@ -2850,7 +3210,8 @@ const Audio_ = {
       this.padG = c.createGain(); this.padG.gain.value = 0.05; this.padG.connect(this.master);
       this.timer = setInterval(() => this.tick(), 450); this.apply(); if (this.mode) this.setAmbience(this.mode);
     } catch (e) { this.ctx = null; } },
-  apply() { if (!this.ctx) return; const on = G.settings.sound && !(G.paused && G.state === 'play') && !document.hidden; try { this.master.gain.setTargetAtTime(on ? 0.8 : 0, this.ctx.currentTime, 0.15); } catch (e) { } },
+  duck(on) { this.ducked = on; this.apply(); },      // ambience drops under the narrator
+  apply() { if (!this.ctx) return; const on = G.settings.sound && !(G.paused && G.state === 'play') && !document.hidden; try { this.master.gain.setTargetAtTime(on ? (this.ducked ? 0.28 : 0.8) : 0, this.ctx.currentTime, 0.2); } catch (e) { } },
   setAmbience(m) { this.mode = m; if (!this.ctx) return; const t = this.ctx.currentTime; this.ambF.type = m === 'sea' ? 'lowpass' : 'bandpass'; this.ambF.frequency.setTargetAtTime(m === 'sea' ? 380 : 1500, t, 0.5); this.ambG.gain.setTargetAtTime(m === 'sea' ? 0.5 : 0.1, t, 0.5); },
   tone(f0, f1, dur, type, vol, delay) { const c = this.ctx; if (!c || !G.settings.sound) return; try { const t = c.currentTime + (delay || 0), o = c.createOscillator(), g = c.createGain(); o.type = type || 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + Math.min(0.02, dur * 0.3)); g.gain.exponentialRampToValueAtTime(0.0005, t + dur); o.connect(g); g.connect(this.master); o.start(t); o.stop(t + dur + 0.05); } catch (e) { } },
@@ -2876,6 +3237,7 @@ const Audio_ = {
 // ---- 90_game.js ----
 // ---------- game flow: generations, stages, saving, main loop, test hooks ----------
 const Game = {
+  hist: [], pred: null, predNext: null, sibDone: false,
   stageIdx: 0, gen: 1, genInStage: 0, acc: 0, last: 0, cross: false, deadT: 0, tut: 0, moved: 0, botOn: false, sightT: 0, pendingEvo: false, shots: 0,
   stage() { return STAGES[this.stageIdx]; },
   ma() { const s = this.stage(); return Math.round(s.ma - this.genInStage * (s.maStep || 3)); },
@@ -2897,8 +3259,8 @@ const Game = {
 
   // ---------- boot ----------
   boot() {
-    Gfx.init(); Tex.init(); World.init(); Preview.init(); UI.init(); Input.init();
-    Bus.on('breed', s => this.onBreed(s)); Bus.on('death', (sp, kind) => this.onDeath(sp, kind)); Bus.on('mature', () => { UI.toast('<b>Fully grown.</b> Follow the amber marker to the nursery and lay your eggs.', 5000); Audio_.play('mature'); });
+    Gfx.init(); Tex.init(); World.init(); Preview.init(); UI.init(); Input.init(); Narr.init();
+    Bus.on('breed', s => this.onBreed(s)); Bus.on('death', (sp, kind) => this.onDeath(sp, kind)); Bus.on('mature', () => { UI.toast('<b>Fully grown.</b> Follow the amber marker to the nursery and lay your eggs.', 5000); Audio_.play('mature'); Narr.say('mature_first'); });
     Bus.on('mp', (n, x, y, z) => UI.float('+' + n, x, y, z)); Bus.on('hurt', (kind, k) => { UI.flash(k); Audio_.play('hurt'); });
     Bus.on('eat', () => Audio_.play('eat')); Bus.on('bite', () => Audio_.play('bite')); Bus.on('ate', (sp, first) => { Audio_.play('gulp'); if (first) UI.toast(`First <b>${sp.name}</b> eaten: bonus points.`, 2600); });
     Bus.on('thinned', sp => UI.toast(`<em>${sp.name}</em> are thinning out here. Hunt something else and they will recover.`, 5000));
@@ -2908,7 +3270,7 @@ const Game = {
     Bus.on('tier', () => { if (World.stage) { Creatures.clearAll(); this.buildWorld(true); } });
     document.addEventListener('visibilitychange', () => { if (document.hidden && G.state === 'play' && !G.paused) this.togglePause(); this.last = 0; });
     const sv = Store.get('save'); this.hasSave = !!(sv && sv.v === 1);
-    if (this.hasSave) { $('#t-start').textContent = 'Continue'; UI.show('t-new', true); $('#t-note').textContent = `Saved lineage: ${GRADES[gradeOf(sv.genome)].name}, generation ${sv.gen}, ${STAGES[Math.min(sv.stageIdx, STAGES.length - 1)].name}.`; }
+    if (this.hasSave) { $('#t-start').textContent = 'Continue'; UI.show('t-new', true); this.titleNote(sv); }
     if (this.hasSave) Sim.seen = sv.seen || {};
     this.toTitle(true);
     window.__booted = true; $('#fatal').classList.remove('show');
@@ -2918,7 +3280,7 @@ const Game = {
     if (!first) this.save();
     G.state = 'title'; G.paused = false; UI.setPlayUI(false); UI.show('title', true); UI.show('card', false);
     const sv = Store.get('save'); this.hasSave = !!(sv && sv.v === 1);
-    if (this.hasSave) { $('#t-start').textContent = 'Continue'; UI.show('t-new', true); }
+    if (this.hasSave) { $('#t-start').textContent = 'Continue'; UI.show('t-new', true); this.titleNote(sv); }
     this.stageIdx = this.hasSave ? Math.min(sv.stageIdx, STAGES.length - 1) : 0; this.genInStage = this.hasSave ? sv.genInStage : 0;
     Player.genome = this.hasSave ? sv.genome : newGenome(); Player.mp = 0;
     this.buildWorld(false); Player.growth = 1; Player.applyGrowth(); this.titleA = 0;
@@ -2928,21 +3290,26 @@ const Game = {
     try { const d = document.documentElement; if (Input.mode === 'touch' && d.requestFullscreen && !document.fullscreenElement) d.requestFullscreen().catch(() => { }); } catch (e) { }
     UI.show('title', false);
     const sv = !fresh && Store.get('save');
-    if (sv && sv.v === 1) { Player.genome = sv.genome; Player.mp = sv.mp; this.stageIdx = Math.min(sv.stageIdx, STAGES.length - 1); this.gen = sv.gen; this.genInStage = sv.genInStage; Sim.seen = sv.seen || {}; Player.eatenKinds = sv.eaten || {}; G.stats = Object.assign(G.stats, sv.stats || {}); this.tut = 9;
+    if (sv && sv.v === 1) { Player.genome = sv.genome; Player.mp = sv.mp; this.stageIdx = Math.min(sv.stageIdx, STAGES.length - 1); this.gen = sv.gen; this.genInStage = sv.genInStage; Sim.seen = sv.seen || {}; Player.eatenKinds = sv.eaten || {}; G.stats = Object.assign(G.stats, sv.stats || {}); this.tut = 9; this.loadExtra(sv.x);
       // resuming on the evolution screen: keep the stage crossing that was earned by breeding at the far site
-      if (sv.pendingEvo) { this.pendingEvo = true; this.cross = !!sv.cross; this.buildWorld(false); G.state = 'evo'; Evo.open(); return; } }
-    else { Player.genome = newGenome(); Player.mp = 0; this.stageIdx = 0; this.gen = 1; this.genInStage = 0; Sim.seen = {}; Player.eatenKinds = {}; G.stats = { deaths: 0, eaten: 0, gens: 0, playSec: 0 }; this.tut = 0; this.moved = 0; Store.del('save'); }
+      if (sv.pendingEvo) { this.pendingEvo = true; this.cross = !!sv.cross; this.buildWorld(false); this.gradeWas = gradeOf(Player.genome); if (this.sibDone) { G.state = 'evo'; Evo.open(); } else { G.state = 'clutch'; Clutch.open(); } return; } }
+    else { Player.genome = newGenome(); Player.mp = 0; this.stageIdx = 0; this.gen = 1; this.genInStage = 0; Sim.seen = {}; Player.eatenKinds = {}; G.stats = { deaths: 0, eaten: 0, gens: 0, playSec: 0, earned: 0 }; this.tut = 0; this.moved = 0; Store.del('save'); this.loadExtra(null); }
     this.buildWorld(false); this.stageCard();
   },
   stageCard() {
-    const s = this.stage(); G.state = 'card'; UI.setPlayUI(false);
-    UI.show('card', true); UI.card(`<div class="cap">${s.era === 0 ? 'The ocean era' : 'The first land era'} &middot; ${s.period}</div><h1>${s.name}</h1><div class="ma">about ${this.ma()} million years ago</div><p>${s.blurb}</p>`, '', () => this.beginPlay(), this.gen === 1 ? 'Begin' : 'Continue');
-    Audio_.play('card');
+    const s = this.stage(); G.state = 'card'; UI.setPlayUI(false); const r = this.recap; this.recap = null;
+    // deep-time recap: where the lineage stands and which real animal it now resembles
+    const rc = r ? `<div class="recap"><div class="cap">Recap &middot; the ${r.prev.name} is behind you</div><div class="tline">${this.timeline().map(t => `<i class="${t}"></i>`).join('')}</div>
+      <p>Your lineage is now a <b>${GRADES[r.gr].name.toLowerCase()}</b>, ${fmtLen(r.len)} long. Of the real animals, it is most like <b>${r.like}</b>.</p><p class="lost">Side branches: ${LOST[r.prev.id]}</p></div>` : '';
+    UI.show('card', true); UI.card(`${rc}<div class="cap">${s.era === 0 ? 'The ocean era' : 'The first land era'} &middot; ${s.period}</div><h1>${s.name}</h1><div class="ma">about ${this.ma()} million years ago</div><p>${s.blurb}</p>`, r ? 'withrecap' : '', () => this.beginPlay(), this.gen === 1 ? 'Begin' : 'Continue');
+    Audio_.play('card'); Narr.say('stage_' + s.id);
   },
   beginPlay() {
     G.state = 'play'; G.paused = false; UI.setPlayUI(true); UI.useLabel(); const s = this.stage();
-    $('#h-place').textContent = s.name; $('#h-sub').textContent = `Gen ${this.gen} · ${this.ma()} Ma · ${GRADES[Player.stats.grade].short}`;
+    $('#h-place').textContent = s.name; $('#h-sub').textContent = `Gen ${this.gen} \u00b7 ${this.ma()} Ma \u00b7 ${GRADES[Player.stats.grade].short}`;
     const ev = this.eventAt(this.genInStage); if (ev && this.gen > 1) UI.toast(`<b>${ev.title}.</b> ${ev.short || ''}`, 5200);
+    if (this.pred && !this.pred.told) { this.pred.told = 1; const pk = this.pred.pick.toLowerCase(); setTimeout(() => { if (G.state === 'play') UI.toast(`Your prediction: <em>${pk}</em> copes best. Watch how it goes.`, 5200); }, 7000); }
+    if (this.newGrade) { Narr.say('grade_' + GRADES[this.newGrade].id); this.newGrade = 0; }
     Audio_.setAmbience(s.mode === 'sea' ? 'sea' : 'land'); this.save();
   },
   buildWorld(keepPlayer) {
@@ -2962,21 +3329,32 @@ const Game = {
   // ---------- generation loop ----------
   onBreed(site) {
     if (G.state !== 'play') return; const s = this.stage(); Audio_.play('breed');
+    this.hist.push({ st: this.stageIdx, gen: this.gen, gr: Player.stats.grade, len: Player.stats.len, like: resembles(Player.genome) });
     if (site === 'goal' && s.final) { this.save(); return this.ending(); }
-    this.cross = site === 'goal'; const bonus = 25 + 6 * this.stageIdx; Player.mp += bonus;
-    G.state = 'evo'; UI.setPlayUI(false); this.pendingEvo = true; this.save(); Evo.open();
+    this.cross = site === 'goal'; const bonus = 25 + 6 * this.stageIdx; Player.mp += bonus; G.stats.earned = (G.stats.earned || 0) + bonus;
+    this.gradeWas = Player.stats.grade; UI.setPlayUI(false); this.pendingEvo = true; this.sibDone = false;
     UI.toast(`Eggs laid. <b>+${bonus}</b> points for a new generation.`, 3000);
+    if (this.botOn) { G.state = 'evo'; this.save(); Evo.open(); } else { G.state = 'clutch'; this.save(); Clutch.open(); }      // the clutch hatches: choose a sibling, then evolve
   },
+  // ---- predict, then watch ----
+  forecastKey() { if (this.cross || this.willAdvance()) { const n = STAGES[this.stageIdx + 1]; return n ? { key: n.id, kind: 'stage', title: n.name } : null; } const e = this.eventAt(this.genInStage + 1); return e ? { key: e.id, kind: 'ev', title: e.title } : null; },
+  setPred(k) { const fk = this.forecastKey(), P = fk && PREDICT[fk.key]; if (!P || !P.a[k]) return; this.predNext = { key: fk.key, title: fk.title, pick: P.a[k], right: k === 0, ans: P.a[0], why: P.why }; Audio_.play('tick'); },
+  // shown on the clutch screen of the generation the prediction was about
+  predResult() { const p = this.pred; if (!p) return ''; this.pred = null; if (p.right) { Player.mp += 8; G.stats.earned = (G.stats.earned || 0) + 8; }
+    return `<div class="predres ${p.right ? 'ok' : 'no'}"><span class="cap">Your prediction for &ldquo;${p.title}&rdquo;</span><b>${p.right ? '\u2713 It held: +8 points.' : '\u2717 Not this time.'}</b> ${p.right ? '' : 'What coped best: ' + p.ans.toLowerCase() + '. '}${p.why}</div>`; },
   hatch(bought) {
-    this.pendingEvo = false; this.gen++; this.genInStage++; G.stats.gens++;
+    this.pendingEvo = false; this.gen++; this.genInStage++; G.stats.gens++; const prev = this.stage();
     const adv = this.cross || (!this.stage().goal && this.genInStage >= this.stage().gens && this.stageIdx + 1 < STAGES.length); this.cross = false;
     if (adv) { this.stageIdx++; this.genInStage = 0; }
+    this.pred = this.predNext || this.pred; this.predNext = null; this.sibDone = false;
+    const st = computeStats(Player.genome); if (this.gradeWas != null && st.grade > this.gradeWas) this.newGrade = st.grade; this.gradeWas = st.grade;
+    if (adv) this.recap = { prev, gr: st.grade, len: st.len, like: resembles(Player.genome) };
     this.buildWorld(false); this.save();
     if (adv) this.stageCard(); else this.beginPlay();
     if (bought && bought.length) setTimeout(() => { for (const id of bought) if (TIPS[id]) UI.toast('<b>' + INN[id].name + '.</b> ' + TIPS[id], 6000); }, adv ? 300 : 900);
   },
   onDeath(sp, kind) {
-    G.stats.deaths++; const loss = Math.round(Player.mp * Player.stats.deathLoss); Player.mp -= loss; this.deadT = 2.4; Audio_.play('death');
+    Narr.say(G.stats.deaths ? 'death_again' : 'death_first'); G.stats.deaths++; const loss = Math.round(Player.mp * Player.stats.deathLoss); Player.mp -= loss; this.deadT = 2.4; Audio_.play('death');
     const why = kind === 'bite' && sp ? `Caught by <b>${sp.name}</b>.` : kind === 'spines' ? 'Spiked on a mouthful of spines.' : kind === 'trample' ? `Trampled by <b>${sp.name}</b>.` : 'Your animal has died.';
     UI.toast(`${why} A sibling from the same clutch carries on${loss ? `: <b>&minus;${loss}</b> points` : ''}.`, 5000);
   },
@@ -2992,17 +3370,25 @@ const Game = {
   },
   togglePause() { if (G.state !== 'play') return; this.setPaused(!G.paused); if (G.paused) UI.openPause(); else $('#pause').classList.add('hidden'); },
   setPaused(p) { G.paused = p; this.last = 0; if (p) this.save(); Audio_.apply(); },
-  save() { if (G.state === 'title' || G.state === 'boot') return; Store.set('save', { v: 1, genome: Player.genome, mp: Player.mp, stageIdx: this.stageIdx, gen: this.gen, genInStage: this.genInStage, seen: Sim.seen, eaten: Player.eatenKinds, stats: G.stats, pendingEvo: this.pendingEvo, cross: this.pendingEvo && this.cross }); },
+  save(manual) { if (G.state === 'title' || G.state === 'boot') return false;
+    const ok = Store.set('save', { v: 1, t: Date.now(), genome: Player.genome, mp: Player.mp, stageIdx: this.stageIdx, gen: this.gen, genInStage: this.genInStage, seen: Sim.seen, eaten: Player.eatenKinds, stats: G.stats, pendingEvo: this.pendingEvo, cross: this.pendingEvo && this.cross, x: this.extra() });
+    this.saveOk = ok; if (ok) UI.saved(); else if (manual || !this.warnedSave) { this.warnedSave = true; UI.toast('This browser is blocking storage, so progress <b>cannot be saved</b> here.', 7000); } return ok; },
+  // round-two state that rides along in the save
+  extra() { return { quiz: Quiz.state, hist: this.hist, pred: this.pred, predNext: this.predNext, narr: Narr.done, sib: !!this.sibDone, w: Study.w }; },
+  loadExtra(x) { x = x || {}; Quiz.state = x.quiz || {}; this.hist = x.hist || []; this.pred = x.pred || null; this.predNext = x.predNext || null; Narr.done = x.narr || {}; this.sibDone = !!x.sib; Study.w = x.w || {}; this.recap = null; this.newGrade = 0; this.gradeWas = null; },
+  titleNote(sv) { const d = sv.t ? new Date(sv.t) : null, hm = d ? ' \u00b7 saved ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') : '';
+    $('#t-note').textContent = `Continue loads: ${GRADES[gradeOf(sv.genome)].name}, generation ${sv.gen}, ${STAGES[Math.min(sv.stageIdx, STAGES.length - 1)].name}${hm}. It restarts that generation with your points and discoveries.`; },
 
   // ---------- per step ----------
   step(dt) {
     G.simTime += dt; G.stats.playSec += dt;
     if (this.botOn) this.bot(dt);
-    Input.update(); Player.update(dt); Sim.update(dt); Foods.update(dt);
+    Input.update(); Player.update(dt); Sim.update(dt); Foods.update(dt); Study.update(dt);
     const e = Player.e;
     if (!e.alive) { this.deadT -= dt; e.mesh.rotation.z = lerp(e.mesh.rotation.z, 2.6, dt * 2); e.mesh.material.opacity = Math.max(0, this.deadT / 2.4); if (this.deadT <= 0) this.respawn(); return; }
     // sightings feed the field guide
-    this.sightT -= dt; if (this.sightT <= 0) { this.sightT = 0.6; const view = World.viewLen * 7; for (const o of Sim.ents) if (!o.isPlayer && !Sim.seen[o.sp.id] && hyp(o.x - e.x, o.z - e.z) < view) { Sim.seen[o.sp.id] = 1; UI.sighted(o.sp); Audio_.play('sight'); break; } }
+    this.sightT -= dt; if (this.sightT <= 0) { this.sightT = 0.6; const view = World.viewLen * 7; for (const o of Sim.ents) if (!o.isPlayer && !Sim.seen[o.sp.id] && hyp(o.x - e.x, o.z - e.z) < view) { Sim.seen[o.sp.id] = 1; UI.sighted(o.sp); Narr.say('see_' + o.sp.id); Audio_.play('sight'); break; } }
+    if (Player.onLand && !this.landSaid) { this.landSaid = 1; Narr.say('land_first'); }
     this.tutorial(dt);
   },
   tutorial(dt) {
@@ -3025,6 +3411,14 @@ const Game = {
     for (const o of Sim.ents) { if (!o.mesh || n >= 96) continue; const h = World.hAt(o.x, o.z); let gy = h, a = 0.5; if (!sea && o.inWater && o.sp.medium !== 'air') { a = 0.3; } const hgt = Math.max(0, o.y - gy) / o.len, k = 1 + hgt * 0.35; a *= clamp(1.1 - hgt * 0.22, 0.25, 1) * (o.fade != null ? o.fade : 1);
       const i = n * 7; B[i] = o.x + World.sunDir.x * -hgt * o.len * 0.3; B[i + 1] = gy + World.ref * 0.03; B[i + 2] = o.z + World.sunDir.z * -hgt * o.len * 0.3; B[i + 3] = Math.max(o.rad * 2.6, o.len * 0.3) * k; B[i + 4] = o.len * 1.1 * k; B[i + 5] = o.yaw; B[i + 6] = a; n++; }
     World.setBlobs(B, n);
+    // rings: what each animal (and each morsel) is to you right now
+    const MK = Game._mk || (Game._mk = new Float32Array(160 * 6)); let mn = 0, animals = 0;
+    if (G.state === 'play' && G.settings.marks && e.alive) { const vr = World.viewLen * 13;
+      for (const o of Sim.ents) { if (o.isPlayer || !o.mesh || !o.alive || mn >= 150) continue; if (Math.abs(o.x - e.x) > vr || Math.abs(o.z - e.z) > vr) continue; const c = Study.classOf(o), k = mn * 6; animals++;
+        MK[k] = o.x; MK[k + 1] = o.y; MK[k + 2] = o.z; MK[k + 3] = Math.max(o.len * 1.2, o.rad * 3.2); MK[k + 4] = c; MK[k + 5] = (c === 3 ? 0.95 : 0.75) * (o.fade != null ? o.fade : 1); mn++; }
+      for (const f of Foods.list) { if (mn >= 160) break; if (Math.abs(f.x - e.x) > vr || Math.abs(f.z - e.z) > vr) continue; const k = mn * 6; MK[k] = f.x; MK[k + 1] = f.y; MK[k + 2] = f.z; MK[k + 3] = f.r * 4.4; MK[k + 4] = 0; MK[k + 5] = 0.5; mn++; }
+      if (animals && !G.stats.legend && this.tut >= 1) { G.stats.legend = 1; UI.toast(LEGEND_HTML, 8000); } }
+    World.setMarks(MK, mn);
     if (G.state !== 'play') return;
     // edge markers
     const M = [], st = Player.stats, pl = e, N = World.nursery;
@@ -3032,14 +3426,19 @@ const Game = {
     if (World.goal && World.goal.active) M.push({ x: World.goal.x, z: World.goal.z, y: World.hAt(World.goal.x, World.goal.z), cls: 'go', txt: '★', label: World.stage.goalName || 'new ground' });
     const land = Player.onLand, range = Math.max(land ? st.sightAir : st.sight, land ? st.hear : st.lateral) * World.viewLen * (World.mods.murk && !st.lateral ? 0.6 : 1);
     let tn = 0; for (const o of Sim.ents) { if (o.isPlayer || !o.alive || tn >= 4) continue; if (!Sim.dangerous(o, pl) || o.sp.sting) continue; const d = hyp(o.x - pl.x, o.z - pl.z); if (d < range) { M.push({ x: o.x, z: o.z, y: o.y, cls: 'th', txt: '!', label: o.state === 'chase' && o.target === pl ? 'hunting you' : '' }); tn++; } }
-    if (st.smell && !Player.mature) { let best = null, bd = st.smell * World.viewLen; for (const f of Foods.list) { const d = hyp(f.x - pl.x, f.z - pl.z); if (d < bd && (f.kind === 'chunk' || d > World.viewLen * 6)) { if (f.kind === 'chunk') { best = f; break; } bd = d; best = f; } } if (best) M.push({ x: best.x, z: best.z, y: best.y, cls: 'fo', txt: '•', label: 'scent' }); }
+    if (!Player.mature) {      // a direction to food for everyone; keen smell reaches further and tracks prey as well
+      const fr = (st.smell ? st.smell * 1.5 : 20) * World.viewLen; let bf = null, bd = fr, bp = null, bpd = fr;
+      for (const f of Foods.list) { const d = hyp(f.x - pl.x, f.z - pl.z); if (d < bd) { bd = d; bf = f; } }
+      for (const o of Sim.ents) { if (o.isPlayer || !o.alive || !Player.wouldEat(o) || Sim.dangerous(o, pl)) continue; const d = hyp(o.x - pl.x, o.z - pl.z); if (d < bpd) { bpd = d; bp = o; } }
+      if (bf) M.push({ x: bf.x, z: bf.z, y: bf.y, cls: 'fo', txt: '\u25CF', label: 'food' });
+      if (bp && (st.smell || !bf)) M.push({ x: bp.x, z: bp.z, y: bp.y, cls: 'fo', txt: '\u25C6', label: 'prey' }); }
     UI.markers(M); UI.updateHUD(dt);
   },
   loop(ts) {
     requestAnimationFrame(t => this.loop(t));
     if (!this.last) this.last = ts; const real = Math.min(0.1, (ts - this.last) / 1000); this.last = ts; G.time += real;
     if (document.hidden || Gfx.lost) return;
-    Gfx.tick(real * 1000);
+    Gfx.tick(real * 1000); Narr.place(); if (document.body.dataset.st !== G.state) document.body.dataset.st = G.state;
     if ((G.state === 'play' && !G.paused) || G.state === 'title' || G.state === 'card') {
       if (G.state !== 'play') this.titleDrive();
       this.acc = Math.min(this.acc + real * G.timeScale, 0.25); const h = 1 / 60; let n = 0;
@@ -3049,6 +3448,7 @@ const Game = {
   },
   titleDrive() { const t = G.time * 0.25, e = Player.e, N = World.nursery; const tx = N.x + Math.cos(t) * World.ref * 9, tz = N.z + Math.sin(t * 1.3) * World.ref * 6; const dx = tx - e.x, dz = tz - e.z, d = hyp(dx, dz) || 1; Input.auto = { x: dx / d * 0.6, z: dz / d * 0.6 }; e.invuln = 1; Player.energy = 1; },
   draw(real) {
+    if (G.state === 'clutch') { Gfx.clear(0x0b1b20); Clutch.render(real); return; }
     if (G.state === 'evo') { Gfx.clear(0x0b1b20); const v = $('#evo-view'); if (v) Preview.render(v, real); return; }
     if (G.state === 'ending') { Ending.draw(real); return; }
     if (G.state === 'sheet') { if (this.sheetFn) this.sheetFn(real); return; }
@@ -3058,10 +3458,11 @@ const Game = {
     this.frame(real); Gfx.render(World.scene, World.cam);
   },
 };
+const LEGEND_HTML = 'Rings show what each thing is to you: <b style="color:#5fe870">green</b> you can eat &middot; <b style="color:#cfd8dc">dotted grey</b> too tough for your mouth &middot; <b style="color:#ffb52e">amber</b> bites back or hurts to touch &middot; <b style="color:#ff5a4a">red</b> hunts you.';
 const TIPS = { cranium: 'You have eyes now: red markers warn of hunters. Press Bite near small soft animals to suck them in.', jaws: 'Press Bite to seize prey. Small animals are swallowed whole; bigger ones take several bites.',
   pairedfins: 'You turn much more sharply now.', lung: 'You can gulp air: dead, stagnant water is now safe for you.', lobefins: 'Sturdy fins: sharper turns in tight places.', wrists: 'You can haul out onto mud for a short time. Watch the skin-moisture bar.',
   digits: 'You can walk. Water still keeps your skin wet and your eggs alive.', ribcage: 'Longer stays on land, and a faster walk.', dryskin: 'Your skin no longer dries out on land.', amnion: 'You can nest on dry ground. Find the hollow stump.',
-  smell: 'A pale marker now points to food you can smell.', lateral: 'You sense hunters all around you, even in murky water.', spines: 'Hunters that bite you are hurt and let go.', shield: 'Bites hurt less. You are heavier: plan your escapes.',
+  smell: 'Your food marker reaches much further, and a second one tracks prey you can eat.', lateral: 'You sense hunters all around you, even in murky water.', spines: 'Hunters that bite you are hurt and let go.', shield: 'Bites hurt less. You are heavier: plan your escapes.',
   fangs: 'Your bite on soft prey is much stronger.', crushers: 'You can crack shells and armour now.', tongue: 'On land, Bite flicks your tongue at small insects from a distance.', camo: 'Hunters notice you later.', burst: 'Sprints are faster and last longer.', clutch: 'Death now costs fewer points.', ears: 'You hear hunters on land.', eyelids: 'You see clearly in air.' };
 // ---------- ending: the Permian teaser ----------
 const Ending = {
@@ -3081,9 +3482,14 @@ const Ending = {
   show() {
     if (!this.scene) this.build(); Preview.begin(true); GU.uWater.value.set(1, -1e6, 0, 0); GU.uCaust.value.x = 0; setC(GU.uRimCol.value, [1, 0.55, 0.2]); this.scene.environment = null;
     const st = G.stats, mins = Math.max(1, Math.round(st.playSec / 60)); Store.set('done', 1); Audio_.play('breed'); Audio_.setAmbience('land');
+    // the whole path taken, stage by stage, with the side branches that died out
+    const last = {}; for (const h of Game.hist) last[h.st] = h; let path = '';
+    STAGES.forEach((sg, i) => { const h = last[i]; if (!h) return; path += `<div class="pn"><b>${sg.period}</b> &middot; ${Math.round(sg.ma)} million years ago<br>${GRADES[h.gr].name}, ${fmtLen(h.len)}, like <em>${h.like}</em><span>\u2514 ${LOST[sg.id]}</span></div>`; });
     UI.show('card', true); UI.card(`<div class="cap">Carboniferous, about 310 million years ago</div><h1>The shelled egg</h1><p>In the dry heart of a hollow stump your eggs lie safe, each with its own private pond inside a shell. Your lineage no longer needs the water. From a five-centimetre ribbon in a Cambrian sea, it has become the first of the amniotes.</p>
       <div class="stats2"><div><b>${Game.gen}</b>generations</div><div><b>${st.eaten}</b>meals</div><div><b>${st.deaths}</b>deaths</div><div><b>${mins}</b>minutes</div></div>
+      <div class="path"><div class="cap">The path your lineage took, and the branches that ended</div>${path}</div>
       <p style="font-size:13px;color:var(--dim)">Next era: the Permian drylands, where a sail-backed hunter waits on the ridge. Dimetrodon is no dinosaur: it is closer kin to you.</p>`, 'ending', null, null);
+    Narr.say('ending'); Narr.say('ending_permian');
     const c = $('#card'); const row = el('div'); row.innerHTML = '<button class="btn go" id="end-title">Back to title</button><button class="btn sec" id="end-more">Keep exploring the uplands</button>'; c.appendChild(row);
     $('#end-title').onclick = () => { Preview.end(); UI.show('card', false); Game.toTitle(); }; $('#end-more').onclick = () => { Preview.end(); UI.show('card', false); Player.mature = false; Player.growth = 0.3; Player.applyGrowth(); Game.beginPlay(); };
   },
@@ -3122,6 +3528,7 @@ Game.bot = function (dt) {
 };
 // spend points the way a sensible player might: the main path first, then useful sliders
 Game.botEvolve = function () {
+  if (G.state === 'clutch') { Clutch.pick(0); }
   if (G.state !== 'evo') return false;
   const nref = (STAGES[Math.min(STAGES.length - 1, this.stageIdx + (this.willAdvance() || this.cross ? 1 : 0))] || this.stage()).ref;
   for (let k = 0; k < 2; k++) { const s = SLD.size, v = Evo.draft.s.size; if (lenOfSize(v) < nref * 0.7 && v - Evo.base.s.size < MAX_SLIDER_STEP && Player.mp - Evo.cost() >= notchCost(s, v, v + 1)) Evo.act('inc:size'); }
@@ -3138,7 +3545,7 @@ Game.botEvolve = function () {
 // ---------- start-up and test hooks ----------
 Game.boot();
 window.__game = {
-  G, Game, Player, Sim, World, Gfx, Foods, UI, Input, Evo, Preview, Guide, STAGES, SPECIES, INNOV, Creatures,
+  G, Game, Player, Sim, World, Gfx, Foods, UI, Input, Evo, Preview, Guide, Study, STAGES, SPECIES, INNOV, Creatures, EVENTS, Store, get Quiz() { return typeof Quiz !== 'undefined' ? Quiz : null; }, get Narr() { return typeof Narr !== 'undefined' ? Narr : null; }, get Clutch() { return typeof Clutch !== 'undefined' ? Clutch : null; },
   state() { const e = Player.e; return { state: G.state, paused: G.paused, stage: Game.stage().id, gen: Game.gen, genInStage: Game.genInStage, mp: Player.mp, grade: Player.stats ? Player.stats.grade : 0, growth: +Player.growth.toFixed(3), mature: Player.mature,
     hp: e ? +(e.hp / e.maxHp).toFixed(2) : 0, energy: +Player.energy.toFixed(2), deaths: G.stats.deaths, ents: Sim.ents.length, foods: Foods.list.length, tier: Gfx.tierName, t: +G.simTime.toFixed(1), x: e ? e.x : 0, z: e ? e.z : 0 }; },
   grant(n) { Player.mp += n; },
