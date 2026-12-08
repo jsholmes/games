@@ -23,7 +23,7 @@
   h2 { font-family:'MedievalSharp',Georgia,serif; font-size:clamp(30px,6vw,44px); margin:0 0 8px; }
   p { font-size:17px; margin:6px 0; }
   .how { text-align:left; display:inline-block; font-size:16px; line-height:1.5; margin:6px 0 10px; }
-  .how b { display:inline-block; min-width:118px; }
+  .how b { display:inline-block; min-width:160px; }
   .btn { font-family:'MedievalSharp',Georgia,serif; font-size:24px; border:none; border-radius:16px; padding:10px 26px; margin:6px; color:#fff;
     background:var(--blue); box-shadow:0 6px 0 #2453b8; cursor:pointer; }
   .btn:active { transform:translateY(4px); box-shadow:0 2px 0 #2453b8; }
@@ -56,7 +56,8 @@
   #stick { position:fixed; z-index:6; width:120px; height:120px; border-radius:50%; background:rgba(255,255,255,.18); border:3px solid rgba(255,255,255,.5);
     display:none; pointer-events:none; }
   #stick i { position:absolute; left:35px; top:35px; width:50px; height:50px; border-radius:50%; background:rgba(255,255,255,.75); }
-  #orderTag { font-size:13px; }
+  #orderTag, #weaponTag { font-size:13px; }
+  #weaponTag { cursor:pointer; }
   @media (max-width:900px) { #top { left:10px; transform:none; } #top .bar { width:16vw; } }
 </style>
 </head>
@@ -69,13 +70,13 @@
   <div class="bar" id="rBar"><i></i></div><span>🚩</span>
 </div>
 <div id="side"><button id="orderBtn" title="Tell your team to charge or defend (C)">📯</button><button id="muteBtn" title="Sound">🔊</button><button id="pauseBtn" title="Pause (P)">⏸️</button></div>
-<div id="me">🛡️ You <div class="bar" id="hpBar"><i></i></div><div id="orderTag">Team: CHARGE!</div></div>
+<div id="me">🛡️ You <div class="bar" id="hpBar"><i></i></div><div id="orderTag">Team: CHARGE!</div><div id="weaponTag"></div></div>
 <div id="banner"></div>
 
 <div id="touch">
   <div id="stick"><i></i></div>
   <div class="tbtn" id="tSword">⚔️</div>
-  <div class="tbtn" id="tBow">🏹</div>
+  <div class="tbtn" id="tBow">🔄</div>
   <div class="tbtn" id="tOrder">📯</div>
 </div>
 
@@ -84,10 +85,15 @@
   <p>You are a knight of the <b style="color:var(--blue)">Blue Kingdom</b>! You and 17 brave friends must knock down the <b style="color:var(--red)">Red Castle</b>, but watch out: the Red army will sometimes charge at <i>your</i> castle!</p>
   <div class="how">
     <div><b>Move</b> WASD or arrow keys</div>
-    <div><b>⚔️ Sword</b> Space, J, or left click</div>
-    <div><b>🏹 Bow</b> K, F, or right click (aims at the mouse)</div>
+    <div><b>Attack</b> Space, J, or left click</div>
+    <div><b>🔄 Switch weapon</b> Q, Tab, or right click</div>
     <div><b>📯 Orders</b> C: Charge! or Defend!</div>
     <div><b>On a tablet</b> drag on the left to move, tap the buttons</div>
+  </div>
+  <div class="lbl">Choose your weapon!</div>
+  <div class="row" id="weaponRow">
+    <button class="btn sel" data-w="sword">⚔️ Sword</button>
+    <button class="btn" data-w="bow">🏹 Bow</button>
   </div>
   <div class="lbl">How tough are the Red Knights?</div>
   <div class="row" id="diffRow">
@@ -252,14 +258,17 @@ function newGame() {
 
 // ======================= input =======================
 const keys = {};
-const input = { mx: 0, my: 0, mouseWorld: null, mouseT: -99, sword: false, bow: false, stickX: 0, stickY: 0 };
+const input = { mx: 0, my: 0, mouseWorld: null, mouseT: -99, attack: false, stickX: 0, stickY: 0 };
 addEventListener('keydown', e => {
   if (e.repeat) { if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault(); return; }
   keys[e.code] = true; audio();
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
   if (!G || !G.running) return;
-  if (e.code === 'Space' || e.code === 'KeyJ') input.sword = true;
-  if (e.code === 'KeyK' || e.code === 'KeyF') input.bow = true;
+  if (e.code === 'Space' || e.code === 'KeyJ' || e.code === 'KeyK' || e.code === 'KeyF') input.attack = true;
+  if (e.code === 'KeyQ' || e.code === 'Tab' || e.code === 'Digit1' || e.code === 'Digit2') {
+    e.preventDefault();
+    switchWeapon(e.code === 'Digit1' ? 'sword' : e.code === 'Digit2' ? 'bow' : null);
+  }
   if (e.code === 'KeyC') toggleOrder();
   if (e.code === 'KeyP' || e.code === 'Escape') setPaused(true);
 });
@@ -268,7 +277,7 @@ cv.addEventListener('contextmenu', e => e.preventDefault());
 cv.addEventListener('mousemove', e => { input.mx = e.clientX; input.my = e.clientY; input.mouseT = performance.now(); });
 cv.addEventListener('mousedown', e => {
   audio(); input.mx = e.clientX; input.my = e.clientY; input.mouseT = performance.now();
-  if (e.button === 0) input.sword = true; else if (e.button === 2) input.bow = true;
+  if (e.button === 0) input.attack = true; else if (e.button === 2) switchWeapon();
 });
 
 // touch
@@ -276,7 +285,7 @@ let stickId = null, stickOx = 0, stickOy = 0;
 const stickEl = document.getElementById('stick'), knob = stickEl.querySelector('i');
 function isUiTarget(t) { return t.closest && t.closest('.tbtn, #side, .overlay.show'); }
 addEventListener('touchstart', e => {
-  document.body.classList.add('touch'); audio();
+  if (!document.body.classList.contains('touch')) { document.body.classList.add('touch'); updateWeaponUi(); } audio();
   for (const t of e.changedTouches) {
     if (isUiTarget(t.target)) continue;
     if (stickId === null && t.clientX < VW * 0.6) {
@@ -304,9 +313,9 @@ function holdBtn(id, on) {
   const off = e => { el.classList.remove('on'); on(false); };
   el.addEventListener('touchend', off); el.addEventListener('touchcancel', off);
 }
-let holdSword = false, holdBow = false;
-holdBtn('tSword', v => { holdSword = v; if (v) input.sword = true; });
-holdBtn('tBow', v => { holdBow = v; if (v) input.bow = true; });
+let holdAttack = false;
+holdBtn('tSword', v => { holdAttack = v; if (v) input.attack = true; });
+holdBtn('tBow', v => { if (v) switchWeapon(); });
 holdBtn('tOrder', v => { if (v) toggleOrder(); });
 
 // ======================= UI =======================
@@ -319,7 +328,7 @@ hud(false);
 for (const b of document.querySelectorAll('#diffRow .btn')) b.onclick = () => {
   diffIdx = +b.dataset.d; for (const o of document.querySelectorAll('#diffRow .btn')) o.classList.toggle('sel', o === b);
 };
-function startGame() { audio(); show('title', false); show('end', false); show('pause', false); newGame(); hud(true); last = performance.now(); }
+function startGame() { audio(); show('title', false); show('end', false); show('pause', false); newGame(); hud(true); updateWeaponUi(); last = performance.now(); }
 $('startBtn').onclick = startGame;
 $('againBtn').onclick = startGame;
 $('menuBtn').onclick = () => { show('end', false); show('title', true); hud(false); };
@@ -328,6 +337,28 @@ $('resumeBtn').onclick = () => setPaused(false);
 $('pauseBtn').onclick = () => setPaused(true);
 $('orderBtn').onclick = () => toggleOrder();
 $('muteBtn').onclick = () => { muted = !muted; $('muteBtn').textContent = muted ? '🔇' : '🔊'; };
+// ----- weapon choice -----
+let playerWeapon = 'sword';
+const WEAPON_NAME = { sword: '⚔️ Sword', bow: '🏹 Bow' };
+for (const b of document.querySelectorAll('#weaponRow .btn')) b.onclick = () => {
+  playerWeapon = b.dataset.w; for (const o of document.querySelectorAll('#weaponRow .btn')) o.classList.toggle('sel', o === b);
+};
+function switchWeapon(to) {
+  if (!G || G.over) return;
+  const w = to || (playerWeapon === 'sword' ? 'bow' : 'sword');
+  if (w === playerWeapon) return;
+  playerWeapon = w; updateWeaponUi(); tone(w === 'bow' ? 520 : 400, 0.08, 'triangle', 0.05);
+  G.texts = G.texts.filter(t => !t.weapon);
+  addText(w === 'bow' ? '🏹 Bow!' : '⚔️ Sword!', G.player.x, G.player.y - 100, '#fff'); G.texts[G.texts.length - 1].weapon = true;
+}
+function updateWeaponUi() {
+  $('weaponTag').textContent = 'Weapon: ' + WEAPON_NAME[playerWeapon] + (document.body.classList.contains('touch') ? '' : ' (Q)');
+  $('tSword').textContent = playerWeapon === 'bow' ? '🏹' : '⚔️';
+  for (const o of document.querySelectorAll('#weaponRow .btn')) o.classList.toggle('sel', o.dataset.w === playerWeapon);
+}
+$('weaponTag').onclick = () => switchWeapon();
+updateWeaponUi();
+
 function setPaused(p) { if (!G || G.over) return; G.running = !p; show('pause', p); last = performance.now(); }
 function toggleOrder() {
   if (!G || G.over) return;
@@ -398,7 +429,7 @@ function bowAttack(u, tx, ty) {
   u.aimA = a; u.face = Math.cos(a) >= 0 ? 1 : -1;
   const sp = u.isPlayer ? 760 : 560;
   G.arrows.push({ x: u.x + Math.cos(a) * 18, y: u.y - 14 + Math.sin(a) * 18, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, team: u.team, from: u,
-    life: u.isPlayer ? 0.85 : 0.95, dmg: u.isPlayer ? 28 : 18, cdmg: u.isPlayer ? 10 : 7, a });
+    life: u.isPlayer ? 0.85 : 0.95, dmg: u.isPlayer ? 28 : 18, cdmg: u.isPlayer ? 14 : 7, a });
   if (u.isPlayer || Math.random() < 0.25) SFX.bow();
 }
 
@@ -514,9 +545,10 @@ function updateUnit(u, dt) {
       else { ax = u.x + (L > 0.1 ? mx : u.face) * 100; ay = u.y + (L > 0.1 ? my : 0) * 100; }
     }
     u.aimA = Math.atan2(ay - u.y, ax - u.x);
-    if ((input.sword || holdSword) && u.swordCd <= 0) { if (Math.cos(u.aimA) * u.face < 0 && !usingMouse) u.aimA = u.face > 0 ? 0 : Math.PI; if (usingMouse) u.face = Math.cos(u.aimA) >= 0 ? 1 : -1; swordAttack(u); }
-    if ((input.bow || holdBow) && u.bowCd <= 0) bowAttack(u, ax, ay);
-    input.sword = input.bow = false;
+    const wantAttack = input.attack || holdAttack;
+    if (wantAttack && playerWeapon === 'sword' && u.swordCd <= 0) { if (Math.cos(u.aimA) * u.face < 0 && !usingMouse) u.aimA = u.face > 0 ? 0 : Math.PI; if (usingMouse) u.face = Math.cos(u.aimA) >= 0 ? 1 : -1; swordAttack(u); }
+    if (wantAttack && playerWeapon === 'bow' && u.bowCd <= 0) bowAttack(u, ax, ay);
+    input.attack = false;
     // slow healing when out of the fight
     if (u.lastHitT > 4) u.hp = Math.min(u.maxHp, u.hp + 8 * dt);
     // heal fast inside your own castle yard
@@ -781,7 +813,7 @@ function drawKnight(u) {
   c.fillStyle = '#3b2b20'; c.fillRect(-8 + leg, -2, 8, 3); c.fillRect(1 - leg, -2, 8, 3);
   c.translate(0, -bob);
   // bow on the back (player) / bow in hand (archer)
-  const showBow = u.kind === 'bow' || u.bowT > 0;
+  const showBow = u.isPlayer ? playerWeapon === 'bow' : (u.kind === 'bow' || u.bowT > 0);
   if (u.isPlayer && !showBow) { c.strokeStyle = '#7a4a1e'; c.lineWidth = 3; c.beginPath(); c.arc(-6, -24, 13, -1.2, 1.2); c.stroke(); }
   // body (tabard)
   if (u.hurtT > 0) c.filter = 'brightness(1.8)';
@@ -804,7 +836,7 @@ function drawKnight(u) {
     c.beginPath(); c.ellipse(-4, -53, 4, 8, -0.6, 0, 7); c.fill();
   }
   // shield (sword folks)
-  if (u.kind !== 'bow') {
+  if (u.kind !== 'bow' && !(u.isPlayer && showBow)) {
     c.fillStyle = dark; c.beginPath(); c.moveTo(4, -30); c.lineTo(15, -30); c.lineTo(15, -20); c.quadraticCurveTo(15, -12, 9.5, -9); c.quadraticCurveTo(4, -12, 4, -20); c.fill();
     c.fillStyle = '#ffd84a'; c.fillRect(8.5, -27, 2, 12); c.fillRect(6, -23, 7, 2);
   }
@@ -898,7 +930,7 @@ function drawFx(f) {
 }
 
 function drawMinimap() {
-  const c = ctx, mw = Math.min(260, VW * 0.26), mh = mw * H / W, x = 10, y = VH - mh - 84;
+  const c = ctx, mw = Math.min(260, VW * 0.26), mh = mw * H / W, x = 10, y = VH - mh - 102;
   const sx = mw / W, sy = mh / H;
   c.save(); c.globalAlpha = 0.85;
   c.fillStyle = '#3f7d2c'; c.fillRect(x, y, mw, mh);
