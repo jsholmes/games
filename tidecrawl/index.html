@@ -23,6 +23,23 @@ body.touch.split:not(.menu) #bE{opacity:.8}
 body.touch.tap:not(.menu) #stk,body.touch.tap:not(.menu) #bA,body.touch.tap:not(.menu) #bB{display:none}
 body.touch.menu #bG{display:none}
 body.touch.split:not(.menu) #bG{opacity:.8}
+
+/* a new player's name: a real text field so phone keyboards work; sits near the top so a keyboard does not cover it */
+#nm{display:none;position:fixed;left:50%;top:max(8px,9%);transform:translateX(-50%);z-index:20;box-sizing:border-box;width:min(88vw,320px);
+padding:14px 14px 12px;background:#182040;border:3px solid #fff6b0;box-shadow:0 0 0 3px #0a0e1c,0 8px 0 3px rgba(0,0,0,.4);
+font:bold 17px/1.2 ui-monospace,Menlo,Consolas,monospace;color:#fff2c0;text-align:center;touch-action:manipulation}
+#nm.on{display:block}
+#nm label{display:block;margin-bottom:10px;letter-spacing:.06em;text-transform:uppercase}
+#nmi{display:block;box-sizing:border-box;width:100%;padding:9px 10px;font:bold 22px/1.2 ui-monospace,Menlo,Consolas,monospace;text-align:center;
+color:#fff;background:#0c1428;border:3px solid #3a6ab0;border-radius:0;outline:none;-webkit-user-select:text;user-select:text;touch-action:manipulation;-webkit-appearance:none;appearance:none}
+#nmi:focus{border-color:#fff6b0}
+#nmi::placeholder{color:#59638a}
+#nm .row{display:flex;gap:10px;margin-top:12px}
+#nm button{flex:1;min-height:46px;font:bold 17px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;text-transform:uppercase;color:#fff;
+background:#8a3838;border:3px solid #0a0e1c;border-radius:0;touch-action:manipulation;cursor:pointer}
+#nm #nmo{background:#2f8a5c;flex:1.6}
+#nm button:focus-visible{outline:3px solid #fff6b0}
+@media (max-height:430px){#nm{top:6px;padding:8px 12px}#nm label{display:inline-block;margin:0 0 6px}#nm .row{margin-top:8px}#nm button{min-height:40px}}
 </style>
 </head>
 <body>
@@ -37,6 +54,7 @@ body.touch.split:not(.menu) #bG{opacity:.8}
 <canvas class="pb" id="bG"></canvas>
 </div>
 </div>
+<div id="nm"><label id="nml" for="nmi">Who is playing?</label><input id="nmi" type="text" maxlength="10" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="done"><div class="row"><button id="nmb" type="button">Back</button><button id="nmo" type="button">OK</button></div></div>
 <script>(function(){
 // ---- 00-core.js ----
 'use strict';
@@ -245,13 +263,15 @@ function axis(){const h=Input.held,s=Input.stick;return{x:clamp((h.right?1:0)-(h
 function pressAct(a,code){const p=Input.press;p[a]=1;Input.any=true;
   if(a==='bite'||code==='Enter')p.ok=1;
   if(code==='Escape'||a==='dash'||a==='back')p.back=1;}
-window.addEventListener('keydown',e=>{const a=KEYMAP[e.code];if(!a)return;e.preventDefault();audioUnlock();setMode('key');
+// keys typed into the name field belong to the field
+function typing(e){const t=e.target;return!!t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA');}
+window.addEventListener('keydown',e=>{if(typing(e))return;const a=KEYMAP[e.code];if(!a)return;e.preventDefault();audioUnlock();setMode('key');
   if(e.repeat)return;Input.held[a]=1;pressAct(a,e.code);});
-window.addEventListener('keyup',e=>{const a=KEYMAP[e.code];if(a){Input.held[a]=0;
+window.addEventListener('keyup',e=>{if(typing(e))return;const a=KEYMAP[e.code];if(a){Input.held[a]=0;
   // releasing one key of a pair must not cancel the other (arrows + WASD)
   for(const c in KEYMAP)if(KEYMAP[c]===a&&c!==e.code&&Input.down&&Input.down[c])Input.held[a]=1;}
   if(Input.down)Input.down[e.code]=0;});
-Input.down={};window.addEventListener('keydown',e=>{Input.down[e.code]=1;},true);
+Input.down={};window.addEventListener('keydown',e=>{if(!typing(e))Input.down[e.code]=1;},true);
 window.addEventListener('blur',()=>{Input.held={};Input.down={};if(Input.tap)tapReset();});
 const Nav={t:0,last:''};
 function navDir(dt){const a=axis();let d='';if(a.y<-.55)d='up';else if(a.y>.55)d='down';else if(a.x<-.55)d='left';else if(a.x>.55)d='right';
@@ -1348,7 +1368,7 @@ function unstick(){const P=G.P,st=G.st;if(!boxSolid(st,P.x,P.y,P.w,P.h))return;
     if(x>P.w/2+2&&x<st.pw-P.w/2-2&&y>P.h/2&&!boxSolid(st,x,y,P.w,P.h)){P.x=x;P.y=y;return;}}}
 function noticeMul(){const S=G.S,P=G.P;return S.notice*((S.camo&&S.size<2&&P.dashT<=0)?.65:1);}
 function envDamage(amt){const P=G.P;if(P.hp>1){P.hp=max(1,P.hp-amt);P.envT+=amt;if(P.envT>=1){P.envT=0;P.hurtFlash=.15;}}P.noDmg=0;}
-function hurtPlayer(dmg,sx,e){const P=G.P,S=G.S;if(P.inv>0||P.dead||G.god)return false;if(e&&e.sp)studyGain(e,2);
+function hurtPlayer(dmg,sx,e){const P=G.P,S=G.S;if(P.inv>0||P.dead||G.god||G.tut)return false;if(e&&e.sp)studyGain(e,2);
   const d=max(1,round(dmg*(1-S.armor)));P.hp-=d;P.inv=1;P.noDmg=0;P.hurtFlash=.2;
   P.vx=sgn(P.x-sx||1)*130;P.vy=P.inWater?-40:-110;P.dashT=0;
   G.cam.shake=5;sfx('hurt');pop(P.x,P.y-P.h,'-'+d,'#ff6a5a');burst(P.x,P.y,'#ffffff',6);
@@ -1404,7 +1424,7 @@ function updatePlayer(){const P=G.P,S=G.S,st=G.st,dt=DT;
     else{const ac=400*S.acc*dt;P.vx=approach(P.vx,ix*sp,ac*(ix?1:.55));P.vy=approach(P.vy,iy*sp,ac*(iy?1:.55));}
     if(take('dash')){if(P.dashCd<=0&&P.en>=3){let dx=ix,dy=iy;if(m<.3){dx=P.face;dy=0;}else{dx/=max(m,.01)*1;dy/=max(m,.01)*1;const mm=hypot(dx,dy);dx/=mm;dy/=mm;}
         const v=sp*2.5*S.dashMul;P.vx=dx*v;P.vy=dy*v;P.dashT=.2;P.dashCd=S.dashCd;P.en=max(0,P.en-3);sfx('dash');
-        for(let i=0;i<5;i++)part(P.x-dx*6,P.y-dy*6+rnd.r(-3,3),-dx*30+rnd.r(-10,10),-dy*30+rnd.r(-10,10),.4,'#e8fbff');hintDone('dash');}}
+        for(let i=0;i<5;i++)part(P.x-dx*6,P.y-dy*6+rnd.r(-3,3),-dx*30+rnd.r(-10,10),-dy*30+rnd.r(-10,10),.4,'#e8fbff');hintDone('dash');tutEvent('dash');}}
     if(z.fx)moveBox(st,P,z.fx*dt,0,false);
     step=true;
   }else{P.dashT=0;P.vy=min(P.vy+GRAV*dt,300);const wsp=S.walk*slow;
@@ -1477,7 +1497,7 @@ function hitEnemy(e,dmg,thorn){const P=G.P,S=G.S,sp=e.sp;if(e.dead)return;if(!th
   if(!sp.boss&&sp.ai!=='ambush'&&sp.ai!=='crawl'){e.vx+=sgn(e.x-P.x||1)*70;}
   if(sp.curl&&e.st!=='curl'&&e.hp>0){e.st='curl';e.t=2.2;e.pose=1;}
   if(e.st==='lurk'){e.st='rest';e.t=.5;e.hidden=false;}
-  if(e.hp<=0)killEnemy(e);}
+  if(e.hp<=0){killEnemy(e);if(!thorn)tutEvent('bite');}}
 function killEnemy(e,quiet){const sp=e.sp;e.dead=true;burst(e.x,e.y,'#ffffff',10);burst(e.x,e.y,'#ffd0b0',6);
   const n=sp.ep<8?1:sp.ep<30?2:sp.ep<100?3:6;let left=sp.ep;
   for(let i=0;i<n;i++){const v=i===n-1?left:max(1,round(sp.ep/n));left-=v;dropMeat(e.x+rnd.r(-e.w*.3,e.w*.3),e.y+rnd.r(-3,3),v,n>2?2:sp.ep>=10?1:0,e.roast);}
@@ -1606,9 +1626,9 @@ const HINTS={
  cold:{key:'Cold water saps energy. Keep eating',touch:'Cold water saps energy. Keep eating'},
  land:{key:'In air your skin dries (H2 bar). Dip into pools to soak',touch:'In air your skin dries (H2 bar). Dip into pools to soak'}
 };
-function hint(k,force){const sv=G.save;if(!sv||(!force&&sv.hints[k]))return;if(G.hintCur&&G.hintCur.k===k)return;if(G.hintCur&&!force&&G.hintCur.t>1.5)return;sv.hints[k]=1;G.hintCur={k,t:6.5};}
+function hint(k,force){const sv=G.save;if(G.tut)return;if(!sv||(!force&&sv.hints[k]))return;if(G.hintCur&&G.hintCur.k===k)return;if(G.hintCur&&!force&&G.hintCur.t>1.5)return;sv.hints[k]=1;G.hintCur={k,t:6.5};}
 function hintDone(k){if(G.hintCur&&G.hintCur.k===k&&G.hintCur.t>1)G.hintCur.t=1;if(G.save)G.save.hints[k]=1;}
-function hintText(s,t){G.hintCur={k:'_',t:t||5,s};}
+function hintText(s,t){if(G.tut)return;G.hintCur={k:'_',t:t||5,s};}
 function banner(a,b,t){G.ban={a,b,t:t||3.5,T:t||3.5};}
 function part(x,y,vx,vy,t,col,g){if(G.parts.length<220)G.parts.push({x,y,vx,vy,t,col,g:g||0});}
 function burst(x,y,col,n){for(let i=0;i<n;i++){const a=rnd()*TAU,s=rnd.r(20,70);part(x,y,cos(a)*s,sin(a)*s,rnd.r(.2,.5),col,0);}}
@@ -1616,7 +1636,7 @@ function splash(x,y){sfx('splash');for(let i=0;i<7;i++)part(x+rnd.r(-5,5),y,rnd.
 function pop(x,y,s,col){G.pops.push({x,y,s:String(s),col,t:.9});}
 G.inDead=(x,y)=>{const zs=G.st.def.zones;if(!zs)return false;const c=x/T,r=y/T;for(const q of zs)if(q.t==='dead'&&c>=q.c0&&c<=q.c1&&r>=q.r0&&r<=q.r1)return true;return false;};
 function startStage(i,keep){const def=STAGES[i];G.stageIdx=i;const st=G.st=stageCache[def.id]||(stageCache[def.id]=buildStage(def));
-  G.ents=[];G.meats=[];G.parts=[];G.pops=[];G.respawns=[];G.scraps=[];G.boss=null;G.bossSeen=false;G.bossDown=false;G.cp=-1;G.stageT=0;G.fire=null;st.tide=0;G.hintCur=null;G.gateT=0;G.watch={};
+  G.ents=[];G.meats=[];G.parts=[];G.pops=[];G.respawns=[];G.scraps=[];G.boss=null;G.bossSeen=false;G.bossDown=false;G.cp=-1;G.stageT=0;G.fire=null;st.tide=0;G.hintCur=null;G.gateT=0;G.watch={};G.tut=null;
   for(const s of def.spawns){const sp=SPECIES[s[0]];for(let k=0;k<s[3];k++){const p=spawnPoint(st,sp,s[1],s[2]);if(p)spawnEnemy(s[0],p.x,p.y,{id:s[0],c0:s[1],c1:s[2]});}}
   if(def.boss){const b=def.boss,sp=SPECIES[b.sp];let y=b.r*T;if(sp.boss.gnd)y=groundBelow(st,b.c*T,0)-sp.h/2;G.boss=spawnEnemy(b.sp,b.c*T,y,null);G.bossDef=b;}
   for(let k=0;k<(def.scraps||0);k++)G.scraps.push(newScrap(st,true));
@@ -1624,6 +1644,8 @@ function startStage(i,keep){const def=STAGES[i];G.stageIdx=i;const st=G.st=stage
   if(def.fire)G.fire={x:0,on:false,done:false};
   const P=G.P=newPlayer();refreshPlayer();P.hp=G.S.hp;P.en=G.S.emax;placePlayer(-1);
   G.state='play';banner(def.n,def.per+', '+def.ma,4.5);music(def.music);G.save.stage=i;
+  // a new player's first stage, or "How to play" from the title: the hands-on tutorial
+  if(i===0&&!G.bot&&(G.save.tut||G.tutWant)){tutStart();G.ban=null;}G.tutWant=false;
   if(i===0){hint('move');}if(i===5&&G.S.dry>0)hint('land');drawPadButtons();}
 function newScrap(st,any){for(let i=0;i<30;i++){const c=rnd.i(2,st.w-3),fy=st.floor[c]*T,wt=st.wt[c];if(fy<wt+24)continue;
     const x=c*T+rnd.r(0,8);if(!any&&abs(x-G.P.x)<W*.7)continue;const y=rnd.r(max(wt+8,fy-90),fy-5);if(solidAt(st,x,y))continue;
@@ -1640,7 +1662,7 @@ function computeZone(){const z={cold:false,dead:false,fx:0,fy:0,fire:false,rain:
   if(G.fire&&G.fire.on&&!P.inWater&&P.x<G.fire.x&&P.x>G.fire.x-72)z.fire=true;
   G.zone=z;}
 function eatMeat(m){const P=G.P,S=G.S,sv=G.save;sv.ep+=m.ep;sv.total+=m.ep;P.en=min(S.emax,P.en+m.ep*1.6+6);P.hp=min(S.hp,P.hp+max(1,m.ep*.3));
-  pop(m.x,m.y-6,'+'+m.ep,'#b8f070');sfx('eat');P.biteT=max(P.biteT,.1);hintDone('eat');}
+  pop(m.x,m.y-6,'+'+m.ep,'#b8f070');sfx('eat');P.biteT=max(P.biteT,.1);hintDone('eat');tutEvent('meat');tutEvent('eat');}
 function updateWorld(){const P=G.P,st=G.st,dt=DT,def=st.def;G.stageT+=dt;
   if(def.tide)st.tide=def.tide.amp*sin(G.stageT*TAU/def.tide.per);
   computeZone();updatePlayer();if(G.state!=='play')return;
@@ -1660,12 +1682,13 @@ function updateWorld(){const P=G.P,st=G.st,dt=DT,def=st.def;G.stageT+=dt;
     if(abs(P.x-m.x)<P.w/2+7&&abs(P.y-m.y)<P.h/2+7){eatMeat(m);G.meats.splice(i,1);continue;}
     if(m.t<=0)G.meats.splice(i,1);}
   for(const s of G.scraps){s.ph+=dt;if(abs(P.x-s.x)<P.w/2+5&&abs(P.y-(s.y+sin(s.ph)*2))<P.h/2+5){const sv=G.save;sv.ep+=1;sv.total+=1;P.en=min(G.S.emax,P.en+7);P.hp=min(G.S.hp,P.hp+.5);
-      pop(s.x,s.y-5,'+1','#b8f070');sfx('eat');hintDone('eat');Object.assign(s,newScrap(st,false));}
+      pop(s.x,s.y-5,'+1','#b8f070');sfx('eat');hintDone('eat');Object.assign(s,newScrap(st,false));tutEvent('eat');}
     else if(!G.save.hints.eat&&abs(P.x-s.x)<60&&G.stageT>4)hint('eat');}
   for(let i=G.parts.length-1;i>=0;i--){const p=G.parts[i];p.t-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=p.g*dt;p.vx*=.96;if(p.t<=0)G.parts.splice(i,1);}
   for(let i=G.pops.length-1;i>=0;i--){const p=G.pops[i];p.t-=dt;p.y-=14*dt;if(p.t<=0)G.pops.splice(i,1);}
   if(G.fire)updateFire();
-  // tutorial nudges
+  if(G.tut)tutUpdate(dt);
+  // nudges (held back while the hands-on tutorial is running)
   if(G.stageIdx===0){if(G.stageT>7&&!G.S.sight)hint('blind');if(!G.save.hints.bite&&G.stageT>10)for(const e of G.ents)if(!e.dead&&!e.hidden&&abs(e.x-P.x)<46&&abs(e.y-P.y)<36){hint('bite');break;}
     if(G.stageT>70)hint('goal');if(G.save.build.g>=1&&G.stageT>20)hint('dash');}
   if(!G.bot){if(!G.save.hints.guide&&G.newSeen>0)hint('guide');
@@ -1691,7 +1714,7 @@ function respawn(){const S=G.S;const P=G.P=newPlayer();refreshPlayer();P.hp=max(
   if(G.boss&&!G.boss.dead){const b=G.boss;b.hp=b.mhp;b.x=b.hx;b.y=b.hy;b.st=b.sp.boss.lurk?'lurk':'idle';b.hidden=!!b.sp.boss.lurk;b.vx=b.vy=0;b.t=1;}G.bossSeen=false;
   if(G.fire&&!G.fire.done){G.fire.on=false;G.fire.warned=false;}
   G.state='play';music(G.st.def.music);drawPadButtons();}
-function stageClear(){const sv=G.save,i=G.stageIdx;sv.cleared[i]=1;sv.stage=min(STAGES.length-1,i+1);sfx('clear');saveGame();music(null);
+function stageClear(){const sv=G.save,i=G.stageIdx;if(G.tut)tutDone();sv.cleared[i]=1;sv.stage=min(STAGES.length-1,i+1);sfx('clear');saveGame();music(null);
   G.state='clear';G.cardT=0;}
 // ---------- drawing ----------
 let visionHole=null;
@@ -1801,7 +1824,8 @@ function drawHUD(){const P=G.P,S=G.S,sv=G.save,bw=min(64,round(W*.2));
   if(G.hintCur&&G.state==='play'){const h=G.hintCur,hs=HINTS[h.k]||{},s=h.s||(Lay.tap&&hs.tap)||hs[Input.mode==='touch'?'touch':'key'],L=wrapTxt(s,W-24),y=H-(G.boss&&G.bossSeen&&!G.boss.dead?40:22)-(L.length-1)*9;
     ctx.globalAlpha=clamp(h.t*2,0,1);ctx.fillStyle='rgba(8,12,28,.72)';ctx.fillRect(0,y-3,W,L.length*9+5);L.forEach((l,i)=>txt(l,W/2,y+i*9,'#fff6b0',1));ctx.globalAlpha=1;}
   if(P.hp<S.hp*.3&&((G.tick>>4)&1)){ctx.fillStyle='rgba(255,40,30,.25)';ctx.fillRect(0,0,W,2);ctx.fillRect(0,H-2,W,2);ctx.fillRect(0,0,2,H);ctx.fillRect(W-2,0,2,H);}
-  if(Input.mode==='key'&&sv.playT<90&&!G.hintCur)txt('Z bite   X '+(P.inWater?'dash':'jump')+'   E evolve   P pause',W-4,H-10,'rgba(255,255,255,.55)',2);}
+  drawTut();
+  if(Input.mode==='key'&&sv.playT<90&&!G.hintCur&&!G.tut)txt('Z bite   X '+(P.inWater?'dash':'jump')+'   E evolve   P pause',W-4,H-10,'rgba(255,255,255,.55)',2);}
 
 // ---- 14-ui.js ----
 // Screens: title, map, evolution menu, field guide, pause, death, stage clear, story cards.
@@ -1817,7 +1841,7 @@ function button(x,y,w,h,label,focus,col,dis){x=round(x);y=round(y);panel(x,y,w,h
 function dim(a){ctx.fillStyle='rgba(6,8,20,'+(a||.7)+')';ctx.fillRect(0,0,W,H);}
 function fitTxt(s,w){if(txtW(s)<=w)return s;while(s.length>3&&txtW(s+'.')>w)s=s.slice(0,-1);return s+'.';}
 // ---------------- title ----------------
-const TI={sel:0,confirm:false,x:0};
+const TI={sel:0,x:0,scanAt:-9};
 function drawTitle(dt){uiBegin(dt);const st=stageCache.cambrian||(stageCache.cambrian=buildStage(STAGES[0]));
   TI.x+=dt*14;const cam={x:(TI.x%(st.pw-W-40))+20,y:clamp(st.ph-H-30,0,st.ph-H)};drawBG(st,cam,G.time);drawTerrain(st,cam);
   if(!TI.spr)TI.spr=playerSprites({g:0,t:{tailfold:1,eyes:1}});
@@ -1825,26 +1849,104 @@ function drawTitle(dt){uiBegin(dt);const st=stageCache.cambrian||(stageCache.cam
   ctx.fillStyle='rgba(6,10,30,.35)';ctx.fillRect(0,0,W,H);
   const sc=W>=300?4:3,ty=round(H*.14);txt('TIDECRAWL',W/2,ty+sin(G.time*2)*1.5,'#fff2c0',1,'#123a5c',sc);
   txt('from the sea to the shore',W/2,ty+sc*8+4,'#bfeaff',1,'#0a1c30');
-  const has=!!(G.save&&(G.save.total>0||G.save.build.g>0)),items=has?['Continue','New game','Sound: '+(Snd.mute?'off':'on')]:['Start','Sound: '+(Snd.mute?'off':'on')];
-  if(Lay.touch)items.push(ctlLabel());if(TI.sel>=items.length)TI.sel=0;
-  if(TI.confirm){panel(W/2-100,H*.5,200,50,'#3a1c28');txt('Erase your lineage and start over?',W/2,H*.5+8,'#ffd0c0',1);
-    const a=button(W/2-88,H*.5+26,80,16,'Yes, erase',TI.sel===0,'#a03838'),b=button(W/2+8,H*.5+26,80,16,'Keep it',TI.sel===1);
-    if(UI.nav==='left'||UI.nav==='right'){TI.sel^=1;sfx('sel');}
-    if(a||(UI.ok&&TI.sel===0)){TI.confirm=false;newGame();return;}if(b||UI.back||(UI.ok&&TI.sel===1)){TI.confirm=false;TI.sel=0;}return;}
-  if(UI.nav==='up'){TI.sel=(TI.sel+items.length-1)%items.length;sfx('sel');}if(UI.nav==='down'){TI.sel=(TI.sel+1)%items.length;sfx('sel');}
-  let act=-1;const bw=120,by=round(H*.5);items.forEach((s,i)=>{if(button(W/2-bw/2,by+i*20,bw,17,s,TI.sel===i,i===0?'#2f8a5c':'#2c5a8c')){TI.sel=i;act=i;}});
+  if(G.time-TI.scanAt>1){slotScan();TI.scanAt=G.time;}
+  // One wide button for the obvious thing to do, then the rest two to a row.
+  const sv=G.save,live=Store.live,any=live||Store.info.some(o=>o),items=[live?'Continue: '+sv.name:any?'Choose player':'Start'];
+  if(live)items.push('Players','How to play');items.push('Sound: '+(Snd.mute?'off':'on'));if(live&&Lay.touch)items.push(ctlLabel());
+  const n=items.length;if(TI.sel>=n)TI.sel=0;
+  const bw=min(150,W-16),cw=min(96,floor((W-10)/2)),by=round(H*.5),rh=20,k=TI.sel,col=i=>(i-1)&1;
+  const pos=i=>i===0?[round(W/2-bw/2),by,bw]:[i===n-1&&!col(i)?round(W/2-cw/2):round(W/2)+(col(i)?1:-cw-1),by+rh*(1+((i-1)>>1)),cw];
+  let to=k;
+  if(UI.nav==='up'&&k>0)to=k<3?0:k-2;
+  if(UI.nav==='down')to=k===0?min(1,n-1):k+2<n?k+2:((k-1)>>1)<((n-2)>>1)?n-1:k;
+  if(UI.nav==='left'&&k>0&&col(k))to=k-1;if(UI.nav==='right'&&k>0&&!col(k)&&k+1<n)to=k+1;
+  if(to!==k){TI.sel=to;sfx('sel');}
+  let act=-1;items.forEach((s,i)=>{const p=pos(i),hue=i===0?'#2f8a5c':s==='How to play'&&!sv.hints.tutDone?'#8a5a2c':'#2c5a8c';
+    if(button(p[0],p[1],p[2],17,fitTxt(s,p[2]-6),TI.sel===i,hue)){TI.sel=i;act=i;}});
   if(UI.ok)act=TI.sel;
-  if(has)txt('Saved: '+GRADES[G.save.build.g].n+', '+STAGES[clamp(G.save.stage||0,0,STAGES.length-1)].n,W/2,by-11,'#c8f4ff',1,'#0a1c30');
+  if(live)txt(fitTxt(GRADES[sv.build.g].n+', '+STAGES[clamp(sv.stage||0,0,STAGES.length-1)].n,W-8),W/2,by-11,'#c8f4ff',1,'#0a1c30');
   if(G.storeOk===false)txt('This browser will not keep your save.',W/2,4,'#ffb0a0',1,'#200808');
-  if(act>=0){const s=items[act];sfx('open');if(s==='Continue'){G.state='map';MAP.sel=clamp(G.save.stage||0,0,STAGES.length-1);music('ocean');}
-    else if(s==='Start'){newGame();}else if(s==='New game'){TI.confirm=true;TI.sel=1;}else if(s.indexOf('Controls')===0){toggleCtl();}else{setMute(!Snd.mute);G.save.mute=Snd.mute;saveGame();}}
+  if(act>=0){const s=items[act];sfx('open');
+    if(act===0){if(live){G.state='map';MAP.sel=clamp(sv.stage||0,0,STAGES.length-1);music('ocean');drawPadButtons();}else if(any)openSlots();else openName(0,'title');}
+    else if(s==='Players')openSlots();else if(s==='How to play'){G.tutWant=true;startStage(0);}
+    else if(s.indexOf('Controls')===0)openCtl('title');else toggleMute();}
   txt(Input.mode!=='touch'?'arrows / WASD, Z, X, E':Lay.tap?'touch to move, hold a creature to bite':'stick + buttons',W/2,H-11,'rgba(255,255,255,.6)',1);}
-// Touch control scheme: a saved preference, switchable from the title screen and the pause menu.
+// ---------------- players: one save slot each ----------------
+const SL={sel:0,x:0,confirm:-1,csel:1};
+function openSlots(){slotScan();SL.sel=Store.live?Store.cur:max(0,Store.info.findIndex(o=>o));SL.x=0;SL.confirm=-1;G.state='slots';sfx('open');drawPadButtons();}
+function toMap(){G.state='map';MAP.sel=clamp(G.save.stage||0,0,STAGES.length-1);music('ocean');drawPadButtons();}
+function drawSlots(dt){uiBegin(dt);ctx.fillStyle='#0c1428';ctx.fillRect(0,0,W,H);
+  txt('WHO IS PLAYING?',W/2,6,'#fff2c0',1,'#402010',W>=260?2:1);
+  const y0=26,bh=16,rh=min(36,floor((H-y0-bh-8)/SLOTS)),x=6,w=W-12,two=rh>=27;
+  if(SL.confirm>=0){const o=Store.info[SL.confirm],py=round(H*.36);panel(W/2-110,py,220,54,'#3a1c28','#fff6b0');
+    txt(fitTxt('Erase '+(o?o.name:'this')+"'s game for good?",212),W/2,py+8,'#ffd0c0',1);txt('This cannot be undone.',W/2,py+18,'#c8a0a0',1);
+    const a=button(W/2-92,py+32,84,16,'Yes, erase',SL.csel===0,'#a03838'),b=button(W/2+8,py+32,84,16,'Keep it',SL.csel===1);
+    if(UI.nav==='left'||UI.nav==='right'){SL.csel^=1;sfx('sel');}
+    if(a||(UI.ok&&SL.csel===0)){slotErase(SL.confirm);SL.confirm=-1;SL.x=0;sfx('no');}else if(b||UI.back||(UI.ok&&SL.csel===1)){SL.confirm=-1;sfx('sel');}return;}
+  if(UI.nav==='up'){SL.sel=(SL.sel+SLOTS)%(SLOTS+1);SL.x=0;sfx('sel');}if(UI.nav==='down'){SL.sel=(SL.sel+1)%(SLOTS+1);SL.x=0;sfx('sel');}
+  // a used row has two small buttons at its right-hand end: NAME (rename) and X (erase)
+  if((UI.nav==='left'||UI.nav==='right')&&SL.sel<SLOTS&&Store.info[SL.sel]){SL.x=(SL.x+(UI.nav==='right'?1:2))%3;sfx('sel');}
+  let act=-1,del=-1,ren=-1;
+  for(let i=0;i<SLOTS;i++){const o=Store.info[i],y=y0+i*rh,h=rh-3,on=SL.sel===i,cur=Store.live&&i===Store.cur;
+    panel(x,y,w,h,o?(cur?'#1f3a66':'#1c2850'):'#141c38',on&&SL.x===0?'#fff6b0':'#0a0e1c');
+    if(o){const ew=22,nw=34,rw=ew+nw+6,sub=GRADES[o.g].n+', '+STAGES[o.stage].n;
+      if(two){txt(fitTxt(o.name,w-rw-(cur?72:14)),x+6,y+4,'#fff2c0',0,'#402010');if(cur)txt('playing now',x+w-rw-6,y+4,'#90f090',2);txt(fitTxt(sub,w-rw-14),x+6,y+15,'#9fc8f0');}
+      else txt(fitTxt(o.name+': '+sub,w-rw-14),x+6,y+floor((h-7)/2),'#fff2c0');
+      if(button(x+w-rw,y+3,nw,h-6,'NAME',on&&SL.x===1,'#2c5a8c')){SL.sel=i;ren=i;}
+      else if(button(x+w-ew-3,y+3,ew,h-6,'X',on&&SL.x===2,'#8a3838')){SL.sel=i;del=i;}
+      else if(hit(x,y,w-rw-2,h)){SL.sel=i;SL.x=0;act=i;}}
+    else{if(two){txt('Empty',x+6,y+4,'#7a86a8');txt('New player: start here',x+6,y+15,'#90f090');}else txt('Empty: new player',x+6,y+floor((h-7)/2),'#90f090');
+      if(hit(x,y,w,h)){SL.sel=i;SL.x=0;act=i;}}}
+  const back=button(W/2-40,H-bh-3,80,bh,'BACK',SL.sel===SLOTS,'#8a3838');
+  if(UI.ok){if(SL.sel===SLOTS){toTitle();return;}const used=!!Store.info[SL.sel];if(SL.x===1&&used)ren=SL.sel;else if(SL.x===2&&used)del=SL.sel;else act=SL.sel;}
+  if(ren>=0){openName(ren,'rename');return;}
+  if(del>=0){SL.confirm=del;SL.csel=1;sfx('sel');return;}
+  if(act>=0){if(Store.info[act]){if(slotUse(act)){sfx('open');toMap();}}else openName(act,'slots');return;}
+  if(back||UI.back||take('pause'))toTitle();}
+function toTitle(){G.state='title';TI.sel=0;TI.scanAt=-9;sfx('sel');drawPadButtons();}
+// ---------------- a new player's name (a real text field, so phone keyboards work) ----------------
+const NM={slot:0,ret:'title'};
+function openName(i,ret){NM.slot=i;NM.ret=ret;G.state='name';const inp=$('nmi'),ren=ret==='rename',o=Store.info[i];
+  $('nml').textContent=ren?'New name?':'Who is playing?';inp.value=ren&&o?o.name:'';inp.placeholder='Player '+(i+1);$('nm').classList.add('on');
+  try{inp.focus();if(ren)inp.select();}catch(e){}sfx('open');drawPadButtons();}
+function closeName(){$('nm').classList.remove('on');try{$('nmi').blur();}catch(e){}}
+function nameOk(){if(G.state!=='name')return;const s=$('nmi').value;closeName();audioUnlock();
+  if(NM.ret==='rename'){slotRename(NM.slot,s);openSlots();SL.sel=NM.slot;return;}
+  slotNew(NM.slot,s);sfx('open');if(Lay.touch)openCtl('intro');else introCard();}
+function nameBack(){if(G.state!=='name')return;closeName();if(NM.ret==='title')toTitle();else{openSlots();SL.sel=NM.slot;}}
+$('nmo').addEventListener('click',nameOk);$('nmb').addEventListener('click',nameBack);
+$('nmi').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();nameOk();}else if(e.key==='Escape'){e.preventDefault();nameBack();}});
+function drawName(dt){uiBegin(dt);ctx.fillStyle='#0c1428';ctx.fillRect(0,0,W,H);
+  if(!TI.spr)TI.spr=playerSprites({g:0,t:{tailfold:1,eyes:1}});
+  blit(TI.spr.f[floor(G.time*5)&3],W*.5+sin(G.time*.7)*W*.3,H*.8+sin(G.time*1.3)*6,cos(G.time*.7)<0);
+  if(UI.ok)nameOk();else if(UI.back)nameBack();}
+// ---------------- touch controls: two schemes, explained side by side ----------------
+// A saved preference per player. New players on a touch screen choose before their first game;
+// the title screen and the pause menu come back here.
 function ctlLabel(){return'Controls: '+(G.save.ctl==='tap'?'Tap':'Stick');}
-const CTL_HELP={tap:'Touch where you want to go. Double-tap to dash or jump. Hold a finger on a creature to bite it.',pad:'Steer with the stick. The buttons bite and dash or jump.'};
-function toggleCtl(){G.save.ctl=G.save.ctl==='tap'?'pad':'tap';saveGame();tapReset();Input.stick.id=null;Input.stick.x=0;Input.stick.y=0;Input.held={};layout();sfx('sel');}
-function newGame(){const ctl=G.save&&G.save.ctl;G.save=freshSave();G.save.mute=Snd.mute;if(ctl)G.save.ctl=ctl;G.P=newPlayer();refreshPlayer();saveGame();
-  showCard({title:'520 MILLION YEARS AGO',lines:['The sea is warm and shallow, and full of new kinds of animal.','You are a soft sliver of muscle the size of a fingertip, with a stiff rod along your back.','Eat. Change. Your descendants have a long way to go.'],art:'sea',next:()=>startStage(0)});}
+const CTL_OPT=[
+ {id:'tap',n:'TAP',tag:'EASIEST',sub:'best for a first game',l:['Touch where you want to go.','Hold a finger on a creature to bite it.','Double-tap to dash or jump.']},
+ {id:'pad',n:'STICK',tag:'MORE CONTROL',sub:'best in big fights',l:['A stick under your left thumb steers.','BITE and DASH buttons sit under your right thumb.']}];
+const CT={sel:0,ret:'title'};
+function openCtl(ret){CT.ret=ret;CT.sel=ret!=='intro'&&G.save.ctl!=='tap'?1:0;G.state='ctl';sfx('open');drawPadButtons();}
+function setCtl(v){if(G.save.ctl===v)return;G.save.ctl=v;saveGame(true);tapReset();Input.stick.id=null;Input.stick.x=0;Input.stick.y=0;Input.held={};layout();}
+function ctlLeave(){const r=CT.ret;if(r==='intro'){introCard();return;}G.state=r==='pause'?'pause':'title';drawPadButtons();}
+function drawCtl(dt){uiBegin(dt);ctx.fillStyle='#0c1428';ctx.fillRect(0,0,W,H);
+  txt('HOW DO YOU WANT TO STEER?',W/2,6,'#fff2c0',1,'#402010');
+  const wide=W>=300,cw=wide?floor((W-18)/2):W-12,ch=wide?H-54:floor((H-54)/2)-2,first=CT.ret==='intro';
+  if(UI.nav){CT.sel^=1;sfx('sel');}
+  let act=-1;
+  CTL_OPT.forEach((o,i)=>{const x=wide?6+i*(cw+6):6,y=wide?19:19+i*(ch+4),on=CT.sel===i;
+    panel(x,y,cw,ch,on?'#24407c':'#182040',on?'#fff6b0':'#0a0e1c');
+    txt(o.n,x+cw/2,y+5,'#ffffff',1,'#0a0e1c',2);txt(o.tag,x+cw/2,y+23,i?'#ffd860':'#90f090',1);txt(o.sub,x+cw/2,y+32,'#bfe8ff',1);
+    let yy=y+45;for(const s of o.l){for(const l of wrapTxt(s,cw-12)){if(yy<y+ch-9)txt(l,x+6,yy,'#d8e0f0');yy+=9;}yy+=2;}
+    if(!first&&G.save.ctl===o.id&&yy<y+ch-9)txt('using this now',x+cw/2,y+ch-11,'#90f090',1);
+    if(hit(x,y,cw,ch)){CT.sel=i;act=i;}});
+  txt('Switch any time: pause, then Controls.',W/2,H-31,'#9fc8f0',1);
+  const go=button(W/2-54,H-20,108,16,'USE '+CTL_OPT[CT.sel].n,true,'#2f8a5c');
+  if(go||UI.ok)act=CT.sel;
+  if(act>=0){setCtl(CTL_OPT[act].id);sfx('sel');ctlLeave();}else if(UI.back&&!first)ctlLeave();}
+function introCard(){showCard({title:'520 MILLION YEARS AGO',lines:['The sea is warm and shallow, and full of new kinds of animal.','You are a soft sliver of muscle the size of a fingertip, with a stiff rod along your back.','Eat. Change. Your descendants have a long way to go.'],art:'sea',next:()=>startStage(0)});}
 // ---------------- story cards ----------------
 let CARD=null;
 function showCard(c){CARD=c;CARD.t=0;G.state='card';music(c.music===undefined?'ocean':c.music);}
@@ -1884,7 +1986,7 @@ function drawMap(dt){uiBegin(dt);const sv=G.save,n=STAGES.length,ty=round(H*.3);
   const nx=i=>round(20+(W-40)*i/(n-1)),sx=round((nx(4)+nx(5))/2);
   for(let y=0;y<34;y++){ctx.fillStyle=mixHex('#1a6c9c','#123a6c',y/34);ctx.fillRect(0,ty-17+y,sx,1);ctx.fillStyle=mixHex('#5c8a3c','#3c5a2c',y/34);ctx.fillRect(sx,ty-17+y,W-sx,1);}
   ctx.fillStyle='#e8d49a';ctx.fillRect(sx-1,ty-17,2,34);ctx.fillStyle='rgba(255,255,255,.25)';for(let x=0;x<sx;x+=9)ctx.fillRect(x+(floor(G.time*2)&3),ty-17+((x*7)%30),4,1);
-  txt('DEEP TIME',6,5,'#fff2c0',0,'#402010');txt(IC.ep+' '+sv.ep,W-6,5,'#ffe070',2,'#402800');
+  txt('DEEP TIME',6,5,'#fff2c0',0,'#402010');txt(IC.ep+' '+sv.ep,W-6,5,'#ffe070',2,'#402800');if(sv.name)txt(fitTxt(sv.name,W-150),W/2,5,'#bfe8ff',1);
   txt('OCEAN',4,ty-27,'#7ac8f0');txt('LAND',W-4,ty-27,'#a8d878',2);
   if(UI.nav==='left'&&MAP.sel>0){MAP.sel--;sfx('sel');}if(UI.nav==='right'&&MAP.sel<n-1){MAP.sel++;sfx('sel');}
   for(let i=0;i<n;i++){const x=nx(i),y=ty+((i&1)?5:-5),lk=stageLock(i),cl=sv.cleared[i];
@@ -1906,15 +2008,19 @@ function drawMap(dt){uiBegin(dt);const sv=G.save,n=STAGES.length,ty=round(H*.3);
   const a=button(4,by,bw,15,lk?'LOCKED':'START',true,'#2f8a5c',!!lk),b=button(6+bw,by,bw,15,Input.mode==='key'?'E: EVOLVE':'EVOLVE',false,'#8a5a2c'),c=button(8+bw*2,by,bw,15,Input.mode==='key'?'G: GUIDE':'GUIDE',false);
   if(a||UI.ok){if(lk)sfx('no');else{sfx('open');startStage(i);return;}}
   if(b||take('evo')){openEvolve('map');return;}if(c||take('guide')){openGuide('map');return;}
-  if(take('pause')){G.state='title';TI.sel=0;}}
+  if(take('pause')){G.state='title';TI.sel=0;TI.scanAt=-9;drawPadButtons();}}
 // ---------------- evolution menu ----------------
 const EV={tab:0,sel:0,ret:'play',msg:'',msgT:0,confirm:'',pk:'',pv:null,quiz:null};
 function openEvolve(ret){EV.ret=ret;EV.msg='';EV.msgT=0;EV.confirm='';EV.quiz=null;G.state='evolve';sfx('open');hintDone('evo');
-  if(!G.save.hints.evoSeen){G.save.hints.evoSeen=1;EV.tab=G.save.build.t.tailfold?2:6;EV.sel=0;}drawPadButtons();}
-function closeEvolve(){G.state=EV.ret;sfx('sel');G.seenOk={};for(const id of affordable())G.seenOk[id]=1;G.canEvo=false;drawPadButtons();}
+  if(!G.save.hints.evoSeen){G.save.hints.evoSeen=1;EV.tab=G.save.build.t.tailfold?2:6;EV.sel=0;}
+  if(tutIs('evo')){EV.msg=Input.mode==='touch'?'Choose one you can afford, then tap EVOLVE':'Choose one you can afford, then press Z';EV.msgT=7;}drawPadButtons();}
+function closeEvolve(){G.state=EV.ret;sfx('sel');
+  // tutorial: looking is enough when there is nothing the player could have bought
+  if(tutIs('evo')&&!affordable().some(id=>id.indexOf('q:')!==0))tutEvent('evo');
+  G.seenOk={};for(const id of affordable())G.seenOk[id]=1;G.canEvo=false;drawPadButtons();}
 function doBuy(o){const sv=G.save,b=sv.build,P=G.P,isG=o.id[0]==='g'&&o.id.length===2,cost=netCost(b,o),lost=swapOut(b,o).map(t=>t.n);
   sv.ep-=cost;applyBuy(b,o);const oldHp=G.S.hp;refreshPlayer();P.hp=isG?G.S.hp:min(G.S.hp,P.hp+(G.S.hp-oldHp>0?G.S.hp-oldHp:0)+G.S.hp*.3);P.morph=1;P.moist=100;P.breath=100;
-  if(isG){sv.seen[o.id]=1;sfx('grade');}else sfx('evolve');EV.msg='Evolved: '+o.n+(lost.length?'  (lost '+lost.join(', ')+')':'');EV.msgT=3;EV.pk='';saveGame();G.canEvo=anyAffordable();}
+  if(isG){sv.seen[o.id]=1;sfx('grade');}else sfx('evolve');EV.msg='Evolved: '+o.n+(lost.length?'  (lost '+lost.join(', ')+')':'');EV.msgT=3;EV.pk='';saveGame();G.canEvo=anyAffordable();tutEvent('evo');}
 function doRegress(o){const sv=G.save;delete sv.build.t[o.id];sv.ep+=refundOf(o);refreshPlayer();sfx('no');EV.msg='Lost: '+o.n+'  (+'+refundOf(o)+' back)';EV.msgT=3;EV.pk='';saveGame();}
 const STAT_ROWS=[['hp','HP',1,1],['bite','Bite',1,1],['swim','Swim',1,1],['walk','Walk',1,1],['jump','Jump',1,1],['armor','Armour',1,100],['up','Food',-1,100],['acc','Turn',1,100],['emax','Energy',1,1],['notice','Seen',-1,100],['dashCd','Dash wait',-1,100]];
 function statDiff(a,b){const o=[];for(const r of STAT_ROWS){const x=round(a[r[0]]*r[3]),y=round(b[r[0]]*r[3]);if(x===y)continue;if((r[0]==='walk'||r[0]==='jump')&&max(x,y)<10)continue;o.push([r[1]+' '+x+IC.r+y,(y-x)*r[2]>0]);}return o;}
@@ -2068,18 +2174,18 @@ function drawGuide(dt){uiBegin(dt);const L=guideList(),sv=G.save;ctx.fillStyle='
 const PA={sel:0,msg:'',msgT:0};
 function openPause(){G.state='pause';PA.sel=0;sfx('sel');drawPadButtons();}
 function drawPause(dt){uiBegin(dt);drawWorld();dim(.72);if(PA.msgT>0)PA.msgT-=dt;
-  const items=['Resume','Evolve','Field guide',PA.msgT>0?PA.msg:'Save game','Sound: '+(Snd.mute?'off':'on')];
-  if(Lay.touch)items.push(ctlLabel());items.push('Back to map');const n=items.length;if(PA.sel>=n)PA.sel=0;
+  const nm=G.save.name,items=['Resume','Evolve','Field guide',PA.msgT>0?PA.msg:fitTxt('Save game'+(nm?': '+nm:''),122),'Sound: '+(Snd.mute?'off':'on')];
+  if(Lay.touch)items.push(ctlLabel());if(G.tut)items.push('Skip tutorial');items.push('Back to map');const n=items.length;if(PA.sel>=n)PA.sel=0;
   txt('PAUSED',W/2,round(H*(n>5?.06:.1)),'#fff2c0',1,'#402010',2);
   if(UI.nav==='up'){PA.sel=(PA.sel+n-1)%n;sfx('sel');}if(UI.nav==='down'){PA.sel=(PA.sel+1)%n;sfx('sel');}
   let act=-1;const y0=round(H*(n>5?.19:.26)),bh=H<200?(n>5?15:17):19;items.forEach((s,i)=>{if(button(W/2-64,y0+i*(bh+3),128,bh,s,PA.sel===i,i===0?'#2f8a5c':'#2c5a8c')){PA.sel=i;act=i;}});
-  if(Lay.touch)wrapTxt(CTL_HELP[G.save.ctl==='tap'?'tap':'pad'],W-16).forEach((l,i)=>txt(l,W/2,y0+n*(bh+3)+3+i*9,'#bfe8ff',1,'#101420'));
   if(UI.ok)act=PA.sel;if(UI.back||take('pause'))act=0;const s=act>=0?items[act]:'';
   if(act===0){G.state='play';drawPadButtons();}else if(act===1)openEvolve('play');else if(act===2)openGuide('pause');
-  else if(act===3){const ok=saveGame(true);PA.msg=ok?'Saved!':'Cannot save here';PA.msgT=2.2;sfx(ok?'cp':'no');}
-  else if(s.indexOf('Sound')===0){setMute(!Snd.mute);G.save.mute=Snd.mute;saveGame(true);}
-  else if(s.indexOf('Controls')===0){toggleCtl();if(G.save.ctl==='tap')hintText(CTL_HELP.tap);else G.hintCur=null;}
-  else if(s==='Back to map'){saveGame();G.state='map';MAP.sel=G.stageIdx;music('ocean');drawPadButtons();}}
+  else if(act===3){const ok=saveGame(true);PA.msg=ok?fitTxt('Saved'+(nm?': '+nm:'')+'!',122):'Cannot save here';PA.msgT=2.2;sfx(ok?'cp':'no');}
+  else if(s.indexOf('Sound')===0)toggleMute();
+  else if(s.indexOf('Controls')===0)openCtl('pause');
+  else if(s==='Skip tutorial'){tutDone(true);G.state='play';drawPadButtons();}
+  else if(s==='Back to map'){G.tut=null;saveGame();G.state='map';MAP.sel=G.stageIdx;music('ocean');drawPadButtons();}}
 function drawDead(dt){uiBegin(dt);G.deadT+=dt;drawWorld();dim(min(.7,G.deadT*.6));const y=round(H*.3);
   txt('Your line carries on',W/2,y,'#fff2c0',1,'#402010',W>=300?2:1);
   if(G.deadT>.6)txt('A sibling hatches at the last spawning ground.',W/2,y+24,'#d8e8ff',1);
@@ -2095,7 +2201,80 @@ function drawClear(dt){uiBegin(dt);G.cardT+=dt;drawWorld();dim(min(.78,G.cardT))
       else if(i===STAGES.length-1)ending();else{G.state='map';MAP.sel=min(STAGES.length-1,i+1);music('ocean');drawPadButtons();}}}}
 function ending(){const sv=G.save;sv.done=1;saveGame();const mins=max(1,round(sv.playT/60));
   showCard({title:'THE FIRST EGG ON DRY LAND',lines:['Inside a hollow stump, far from any pond, you lay a clutch of shelled eggs.','Each one holds its own small sea. Your young will hatch as tiny copies of you and never need the water.','It took 200 million years to get here from the Cambrian shallows.'],art:'nest',music:'land',next:()=>{
-    showCard({title:'NEXT: THE PERMIAN',lines:['The swamps are drying into red plains. Something with a sail on its back is watching from the ridge.','To be continued.','Your run: about '+mins+' min, '+sv.deaths+' deaths, '+Object.keys(sv.seen).length+' species met.'],art:'permian',music:'boss',next:()=>{G.state='title';TI.sel=0;music('ocean');}});}});}
+    showCard({title:'NEXT: THE PERMIAN',lines:['The swamps are drying into red plains. Something with a sail on its back is watching from the ridge.','To be continued.','Your run: about '+mins+' min, '+sv.deaths+' deaths, '+Object.keys(sv.seen).length+' species met.'],art:'permian',music:'boss',next:()=>{G.state='title';TI.sel=0;TI.scanAt=-9;music('ocean');drawPadButtons();}});}});}
+
+// ---- 15-tutorial.js ----
+// Hands-on tutorial: the first minutes of a new player's game in the Cambrian shallows.
+// Every step waits until the player has done the thing with their own hands, in whichever controls they are using.
+// G.tut is null when no tutorial is running. A new player's save carries tut:1 until it is finished or skipped.
+const TUT_STEPS=['move','eat','bite','meat','dash','evo','end'];
+const TUT_TXT={
+ move:{h:'SWIM',key:'Swim with the ARROW KEYS or W A S D. Go to the flashing marker.',
+  touch:'Push the stick to swim. Go to the flashing marker.',tap:'Touch the water where you want to go. Swim to the flashing marker.'},
+ eat:{h:'EAT',key:'Swim into the drifting scrap to eat it. Food gives you points and energy.'},
+ bite:{h:'BITE',key:'An animal! Swim up to it and press Z or SPACE to bite. Keep biting until it drops meat.',
+  touch:'An animal! Swim up to it and press the red BITE button. Keep biting until it drops meat.',
+  tap:'An animal! Hold your finger on it. You swim over and keep biting until it drops meat.'},
+ meat:{h:'EAT THE MEAT',key:'Swim into the meat. Meat is worth more points than scraps, and it heals you.'},
+ dash:{h:'DASH',key:'Press X or SHIFT for a burst of speed. Use it to catch food and to get away.',
+  touch:'Press the blue DASH button for a burst of speed. Use it to catch food and to get away.',
+  tap:'Double-tap the water for a burst of speed that way. Use it to catch food and to get away.'},
+ evo:{h:'EVOLVE',key:'You have points to spend! Press E, choose a body part you can afford, then press Z to grow it.',
+  touch:'You have points to spend! Press the green EVOLVE button, choose a body part you can afford, then tap EVOLVE under it.'},
+ end:{h:'WELL DONE',key:'That is all you need. Swim right to reach the next age. P pauses: the field guide and saving are there.',
+  touch:'That is all you need. Swim right to reach the next age. The II button pauses: the field guide and saving are there.'}};
+function tutIs(k){return!!G.tut&&TUT_STEPS[G.tut.i]===k;}
+// A free spot in open water near the player, preferring the way they are facing.
+function tutSpot(dx,dy){const P=G.P,st=G.st;
+  for(const m of[P.face,-P.face,P.face*.6,-P.face*.6,P.face*1.5])for(const up of[0,-10,10,-20,20,-32]){const x=clamp(P.x+dx*m,16,st.pw-16),y=P.y+dy+up;
+    if(isWater(st,x,y)&&!solidAt(st,x,y)&&!solidAt(st,x,y+6)&&!solidAt(st,x,y-6)&&!solidAt(st,x-6,y)&&!solidAt(st,x+6,y))return{x,y};}
+  return{x:P.x,y:P.y};}
+function tutStart(){G.tut={i:0,t:0,tx:0,ty:0,prey:null,good:0};G.P.face=1;const p=tutSpot(84,-4);G.tut.tx=p.x;G.tut.ty=p.y;}
+function tutEvent(k){if(tutIs(k))tutNext();}
+function tutNext(){const tu=G.tut,P=G.P,sv=G.save;tu.i++;tu.t=0;tu.good=1.2;sfx('cp');pop(P.x,P.y-14,'Good!','#90f090');
+  if(TUT_STEPS[tu.i]==='evo'){
+    // the first purchase must be within reach, once per player
+    if(!sv.tutBonus){sv.tutBonus=1;const need=max(0,15-sv.ep);if(need){sv.ep+=need;sv.total+=need;pop(P.x,P.y-26,'+'+need+' points to get you started','#ffe070');}}
+    G.seenOk={};G.canEvo=anyAffordable();}}
+function tutUpdate(dt){const tu=G.tut,P=G.P,S=G.S,st=G.st,k=TUT_STEPS[tu.i];tu.t+=dt;if(tu.good>0)tu.good-=dt;
+  P.en=max(P.en,S.emax*.5);   // nobody starves during the lesson
+  if(k==='move'){if(hypot(P.x-tu.tx,P.y-tu.ty)<16)tutNext();}
+  else if(k==='eat'){let near=null,bd=1e9;for(const s of G.scraps){const d=hypot(s.x-P.x,s.y-P.y);if(d<bd){bd=d;near=s;}}
+    if(!near){near={x:0,y:0,ph:0,k:0};G.scraps.push(near);bd=1e9;}
+    if(bd>80){const p=tutSpot(46,-2);near.x=p.x;near.y=p.y;}
+    tu.tx=near.x;tu.ty=near.y;}
+  else if(k==='bite'){let e=tu.prey;
+    if(!e||e.dead||hypot(e.x-P.x,e.y-P.y)>170){   // a slow, harmless animal on the sea floor just ahead
+      if(e&&!e.dead)e.dead=true;
+      const sp=SPECIES.halluci;let c=clamp(round((P.x+P.face*60)/T),3,st.w-4);if(st.floor[c]*T<st.wt[c]+12)c=clamp(round((P.x-P.face*60)/T),3,st.w-4);
+      e=tu.prey=spawnEnemy('halluci',c*T+4,st.floor[c]*T-sp.h/2,null);}
+    tu.tx=e.x;tu.ty=e.y;}
+  else if(k==='meat'){let near=null,bd=1e9;for(const m of G.meats){const d=hypot(m.x-P.x,m.y-P.y);if(d<bd){bd=d;near=m;}}
+    if(!near||bd>150){const p=tutSpot(34,-4);G.meats.push(near={x:p.x,y:p.y,vx:0,vy:0,ep:3,size:0,t:26,roast:false,bob:0});}
+    near.t=max(near.t,8);tu.tx=near.x;tu.ty=near.y;}
+  else if(k==='end'){if(tu.t>11)tutDone();}}
+function tutDone(skipped){const sv=G.save;G.tut=null;sv.tut=0;sv.hints.tutDone=1;for(const k of['move','eat','bite','dash','evo'])sv.hints[k]=1;saveGame(true);
+  if(skipped)hintText('Tutorial skipped. "How to play" on the title screen brings it back.',6);}
+// Which on-screen button the current step is asking for (stick scheme and the EVOLVE button).
+function tutBtn(){if(!G.tut||G.state!=='play')return'';const k=TUT_STEPS[G.tut.i];return k==='evo'?'bE':Lay.tap?'':k==='bite'?'bA':k==='dash'?'bB':'';}
+// A marker drawn over everything, so it shows even in the dark before you have eyes.
+function tutMark(wx,wy,box,minY){const cam=G.cam,sx=round(wx-cam.x),sy=round(wy-cam.y),b=(G.tick>>3)&1,col=b?'#ffffff':'#ffd040';
+  if(sx<6||sx>W-6||sy<minY||sy>H-6){txt(sx<6?IC.l:sx>W-6?IC.r:sy<minY?IC.u:IC.d,clamp(sx-2,3,W-9),clamp(sy,minY,H-12),col,0,'#402800');return;}
+  const r=box+b;ctx.fillStyle='#402800';
+  for(const ax of[-1,1])for(const ay of[-1,1]){const cx=sx+ax*r,cy=sy+ay*r;ctx.fillRect((ax>0?cx-2:cx)-1,cy-1,5,3);ctx.fillRect(cx-1,(ay>0?cy-2:cy)-1,3,5);}
+  ctx.fillStyle=col;
+  for(const ax of[-1,1])for(const ay of[-1,1]){const cx=sx+ax*r,cy=sy+ay*r;ctx.fillRect(ax>0?cx-2:cx,cy,3,1);ctx.fillRect(cx,ay>0?cy-2:cy,1,3);}
+  if(sy-r-11>=minY)txt(IC.d,sx-2,sy-r-10+b,'#ffd040',0,'#402800');}
+function drawTut(){const tu=G.tut;if(!tu||G.state!=='play')return;const k=TUT_STEPS[tu.i],tx=TUT_TXT[k],n=TUT_STEPS.length-1;
+  const s=(Lay.tap&&tx.tap)||(Input.mode==='touch'&&tx.touch)||tx.key,L=wrapTxt(s,W-20);
+  // below the health bars, and below the on-screen buttons where they overlap the top of the picture
+  const y0=max(30,Lay.touch&&Lay.hudR?ceil(54/Lay.px)+2:0),h=L.length*9+17;
+  ctx.fillStyle='rgba(8,12,28,.86)';ctx.fillRect(3,y0,W-6,h);ctx.fillStyle=tu.good>0?'#90f090':'#fff6b0';ctx.fillRect(3,y0,W-6,1);ctx.fillRect(3,y0+h-1,W-6,1);
+  txt(k==='end'?tx.h:'HOW TO PLAY '+(tu.i+1)+' OF '+n+': '+tx.h,W/2,y0+4,tu.good>0?'#90f090':'#ffd860',1,'#402800');
+  L.forEach((l,i)=>txt(l,W/2,y0+14+i*9,'#ffffff',1));
+  const minY=y0+h+5;
+  if(k==='move')tutMark(tu.tx,tu.ty,8,minY);else if(k==='eat'||k==='meat')tutMark(tu.tx,tu.ty,6,minY);
+  else if(k==='bite'&&tu.prey&&!tu.prey.dead)tutMark(tu.prey.x,tu.prey.y,ceil(max(tu.prey.w,tu.prey.h)/2)+3,minY);}
 
 // ---- 16-events.js ----
 // Environment event: wildfire (coal swamp). Warned in advance, cannot kill, leaves roasted food.
@@ -2170,33 +2349,61 @@ function botAdvance(){switch(G.state){
   case'evolve':closeEvolve();break;case'pause':case'guide':G.state='play';break;}}
 
 // ---- 18-main.js ----
-// Save, main loop, boot, and the window.__game test hook.
-const SAVE_KEY='tidecrawl.save.v1';
-function freshSave(){return{v:1,build:newBuild(),ep:0,total:0,cleared:[],seen:{g0:1},kills:{},beaten:{},deaths:0,playT:0,done:0,mute:false,hints:{},stage:0,ctl:'pad',study:{},quiz:{},quizAt:{},seed:(Date.now()&0xffff)|1};}
-// Saves, then reads the save back: some browsers and embedded viewers refuse storage without throwing.
-// quiet: no on-screen notice.
-function saveGame(quiet){let ok=false;try{const s=JSON.stringify(G.save);window.localStorage.setItem(SAVE_KEY,s);ok=window.localStorage.getItem(SAVE_KEY)===s;}catch(e){ok=false;}
-  G.saveOk=ok;if(!quiet)G.savedT=ok?1.6:6;return ok;}
-function loadGame(){try{const s=window.localStorage.getItem(SAVE_KEY);if(!s)return null;const o=JSON.parse(s);
+// Save slots, main loop, boot, and the window.__game test hook.
+// Each player has a slot of their own. Which slot is in use and the sound setting are kept beside the slots.
+const OLD_KEY='tidecrawl.save.v1',META_KEY='tidecrawl.meta.v1',SLOTS=4;
+const Store={cur:0,live:false,mute:false,info:[]};   // live: G.save belongs to slot cur
+const slotKey=i=>'tidecrawl.slot'+i+'.v1';
+function lsGet(k){try{return window.localStorage.getItem(k);}catch(e){return null;}}
+// Writes, then reads back: some browsers and embedded viewers refuse storage without throwing.
+function lsSet(k,v){try{window.localStorage.setItem(k,v);return window.localStorage.getItem(k)===v;}catch(e){return false;}}
+function lsDel(k){try{window.localStorage.removeItem(k);}catch(e){}}
+function freshSave(){return{v:1,name:'',build:newBuild(),ep:0,total:0,cleared:[],seen:{g0:1},kills:{},beaten:{},deaths:0,playT:0,done:0,mute:false,hints:{},stage:0,ctl:'pad',study:{},quiz:{},quizAt:{},tut:0,seed:(Date.now()&0xffff)|1};}
+function parseSave(s){try{if(!s)return null;const o=JSON.parse(s);
     if(!o||o.v!==1||!o.build||!(o.build.g>=0&&o.build.g<GRADES.length))return null;
     for(const k in o.build.t)if(!TR[k])delete o.build.t[k];return Object.assign(freshSave(),o);}catch(e){return null;}}
+// Names are drawn with the pixel font, which has plain ASCII only.
+function cleanName(s,i){s=String(s||'').replace(/[^\x20-\x7e]/g,'').replace(/\s+/g,' ').trim().slice(0,10);return s||('Player '+(i+1));}
+function saveMeta(){return lsSet(META_KEY,JSON.stringify({v:1,cur:Store.cur,moved:1,mute:Store.mute}));}
+// quiet: no on-screen notice. Before a player has been chosen there is nothing to save.
+function saveGame(quiet){if(!Store.live){G.saveOk=G.storeOk!==false;return G.saveOk;}
+  const ok=lsSet(slotKey(Store.cur),JSON.stringify(G.save));G.saveOk=ok;if(!quiet)G.savedT=ok?1.6:6;return ok;}
+function slotLoad(i){return parseSave(lsGet(slotKey(i)));}
+function slotInfo(i){const o=Store.live&&i===Store.cur?G.save:slotLoad(i);
+  return o?{name:cleanName(o.name,i),g:o.build.g,stage:clamp(o.stage||0,0,STAGES.length-1),done:!!o.done}:null;}
+function slotScan(){Store.info=[];for(let i=0;i<SLOTS;i++)Store.info.push(slotInfo(i));}
+function slotEnter(){G.tut=null;G.P=newPlayer();refreshPlayer();saveMeta();slotScan();layout();}
+function slotUse(i){if(!(Store.live&&i===Store.cur)){const o=slotLoad(i);if(!o)return false;saveGame(true);G.save=o;o.name=cleanName(o.name,i);Store.cur=i;Store.live=true;}slotEnter();return true;}
+function slotNew(i,name){saveGame(true);Store.cur=i;Store.live=true;G.save=freshSave();G.save.name=cleanName(name,i);G.save.tut=1;G.save.mute=Snd.mute;saveGame(true);slotEnter();}
+function slotRename(i,name){if(Store.live&&i===Store.cur){G.save.name=cleanName(name,i);saveGame(true);}else{const o=slotLoad(i);if(o){o.name=cleanName(name,i);lsSet(slotKey(i),JSON.stringify(o));}}slotScan();}
+function slotErase(i){lsDel(slotKey(i));if(Store.live&&i===Store.cur){Store.live=false;G.save=freshSave();G.tut=null;G.P=newPlayer();refreshPlayer();layout();}slotScan();}
+function toggleMute(){setMute(!Snd.mute);Store.mute=Snd.mute;G.save.mute=Snd.mute;saveMeta();}
+// Start-up: find the current player. The single save from before there were slots moves into slot 1, once.
+function bootStore(){let meta=null;try{meta=JSON.parse(lsGet(META_KEY)||'null');}catch(e){}
+  if(!meta||!meta.moved){const o=parseSave(lsGet(OLD_KEY));
+    if(o&&(o.total>0||o.build.g>0)&&!lsGet(slotKey(0))){o.name=cleanName(o.name,0);lsSet(slotKey(0),JSON.stringify(o));}
+    meta={v:1,cur:0,moved:1,mute:!!(o&&o.mute)};lsSet(META_KEY,JSON.stringify(meta));}
+  Store.cur=clamp(meta.cur|0,0,SLOTS-1);Store.mute=!!meta.mute;
+  const sv=slotLoad(Store.cur);if(sv){sv.name=cleanName(sv.name,Store.cur);G.save=sv;Store.live=true;}else{G.save=freshSave();Store.live=false;}
+  slotScan();}
 function step(){G.tick++;G.time+=DT;if(G.state!=='play')return;if(G.hitstop>0){G.hitstop-=DT;return;}G.save.playT+=DT;updateWorld();
   if(G.bot)botStep();
   if((G.tick%1800)===0)saveGame();}
 function render(dt){switch(G.state){
   case'play':drawWorld();drawHUD();break;
-  case'title':drawTitle(dt);break;case'map':drawMap(dt);break;case'evolve':drawEvolve(dt);break;case'guide':drawGuide(dt);break;
+  case'title':drawTitle(dt);break;case'slots':drawSlots(dt);break;case'name':drawName(dt);break;case'ctl':drawCtl(dt);break;case'map':drawMap(dt);break;case'evolve':drawEvolve(dt);break;case'guide':drawGuide(dt);break;
   case'pause':drawPause(dt);break;case'dead':drawDead(dt);break;case'clear':drawClear(dt);break;case'card':drawCard(dt);break;}}
 let lastT=0,acc=0;
 function frame(t){requestAnimationFrame(frame);let dt=(t-lastT)/1000;lastT=t;if(!(dt>0))dt=0;if(dt>.1)dt=.1;if(document.hidden)return;
   const t0=performance.now(),was=G.state;
   acc+=dt*G.timeScale;let n=0;while(acc>=DT&&n<8){step();acc-=DT;n++;}if(n>=8)acc=0;
-  if(take('mute')){setMute(!Snd.mute);G.save.mute=Snd.mute;saveGame();}
+  if(take('mute'))toggleMute();
   render(dt);musicTick();
   const p=Input.press;if(was!=='play'||G.state!=='play'){for(const k in p)p[k]=0;}else{p.ok=0;p.back=0;if(n>0){p.bite=0;p.dash=0;}}
   Input.click=null;
   const cpu=performance.now()-t0,pf=G.perf;pf.n++;pf.sum+=dt*1000;pf.max=max(pf.max,dt*1000);pf.cpu+=cpu;pf.cpuMax=max(pf.cpuMax||0,cpu);
-  if(Lay.touch&&(G.tick&31)===0){drawPadButtons();$('bE').style.filter=G.canEvo&&G.state==='play'&&((G.tick>>5)&1)?'brightness(1.5)':'';
+  if(Lay.touch&&(G.tick&31)===0){drawPadButtons();const tb=tutBtn(),bl=(G.tick>>5)&1;$('bE').style.filter=(G.canEvo||tb==='bE')&&G.state==='play'&&bl?'brightness(1.5)':'';
+    $('bA').style.filter=tb==='bA'&&bl?'brightness(1.7)':'';$('bB').style.filter=tb==='bB'&&bl?'brightness(1.7)':'';
     $('bG').style.filter=G.newSeen>0&&G.time-(G.newT||0)<15&&G.state==='play'&&((G.tick>>5)&1)?'brightness(1.6)':'';}
   if(G.savedT>0)G.savedT-=dt;}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){Input.held={};if(G.state==='play')openPause();saveGame();}else{lastT=performance.now();acc=0;}});
@@ -2204,7 +2411,7 @@ window.addEventListener('blur',()=>{if(G.state==='play'&&!G.bot)openPause();});
 window.addEventListener('pagehide',()=>saveGame());
 // ---- boot ----
 buildItems();
-G.save=loadGame()||freshSave();G.storeOk=saveGame(true);setMute(!!G.save.mute);G.P=newPlayer();refreshPlayer();
+G.storeOk=lsSet('tidecrawl.probe','1');bootStore();setMute(Store.mute);G.P=newPlayer();refreshPlayer();
 try{if(window.matchMedia&&window.matchMedia('(pointer: coarse)').matches)setMode('touch');}catch(e){}
 layout();G.state='title';music('ocean');requestAnimationFrame(frame);
 // ---- test hook (harmless for players: nothing calls it) ----
@@ -2212,7 +2419,8 @@ window.__held=o=>{Input.held=Object.assign({},o);};
 window.Input_dbg=()=>{const o={};for(const k in Input.held)if(Input.held[k])o[k]=1;return o;};
 window.__game={G,sprOf,playerSprites,DECO,RNG,ITEM,STAGES,SPECIES,TRAITS,GRADES,
   state:()=>G.state,view:()=>({W,H,SCALE,DPR,touch:Lay.touch,split:Lay.split}),
-  newGame(){G.save=freshSave();G.P=newPlayer();refreshPlayer();G.state='map';MAP.sel=0;},
+  newGame(){Store.cur=0;Store.live=true;G.save=freshSave();G.save.name='Tester';G.tut=null;G.P=newPlayer();refreshPlayer();G.state='map';MAP.sel=0;},
+  Store,SL,CT,NM,TI,slots(){slotScan();return Store.info;},slotNew,slotUse,slotErase,tutOn(){G.tutWant=true;startStage(0);},tutStep:()=>G.tut?TUT_STEPS[G.tut.i]:null,tutDone,openCtl,openSlots,openName,
   start(i){startStage(i);},grant(n){G.save.ep+=n;G.save.total+=n;},
   buy(id){const o=id[0]==='g'&&id.length===2?GRADES[+id[1]]:TR[id];const s=optState(G.save.build,o,G.save.ep);if(s!=='ok')return s;doBuy(o);return'ok';},
   unlock(n){for(let i=0;i<n;i++)G.save.cleared[i]=1;},
