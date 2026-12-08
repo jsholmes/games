@@ -1,0 +1,706 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Go Bananas!</title>
+<link rel="icon" href="../img/go-bananas.png">
+<link rel="apple-touch-icon" href="../img/go-bananas.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sniglet:wght@400;800&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+  :root { --yellow:#ffd23f; --green:#4cbf5a; --red:#ff5a5a; --blue:#4fa9ff; --ink:#3a2a1a; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; height:100%; overflow:hidden; background:#5fae4a; font-family:'Nunito',system-ui,sans-serif; color:var(--ink);
+    -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; touch-action:none; }
+  canvas#game { position:fixed; inset:0; width:100%; height:100%; display:block; touch-action:none; }
+  .overlay { position:fixed; inset:0; display:none; align-items:center; justify-content:center; padding:16px; z-index:20; background:rgba(30,50,20,.5); }
+  .overlay.show { display:flex; }
+  .card { background:#fffaf0; border-radius:28px; padding:20px 22px; box-shadow:0 10px 0 rgba(0,0,0,.15), 0 20px 40px rgba(0,0,0,.25);
+    max-width:min(94vw,760px); max-height:92vh; overflow:auto; text-align:center; touch-action:pan-y; }
+  h1 { font-family:'Sniglet',cursive; font-weight:800; font-size:clamp(44px,10vw,84px); margin:0 0 4px; line-height:1;
+    color:var(--yellow); -webkit-text-stroke:3px var(--ink); paint-order:stroke fill; letter-spacing:1px; }
+  h2 { font-family:'Sniglet',cursive; font-size:clamp(26px,5.5vw,38px); margin:0 0 8px; line-height:1.1; }
+  .sub { font-size:18px; margin:6px 0 12px; font-weight:800; }
+  .btn { font-family:'Sniglet',cursive; font-size:26px; border:none; border-radius:20px; padding:12px 30px; margin:6px;
+    color:#fff; background:#f2a516; box-shadow:0 6px 0 #c07c05; cursor:pointer; }
+  .btn:active { transform:translateY(4px); box-shadow:0 2px 0 #c07c05; }
+  .btn.green { background:var(--green); box-shadow:0 6px 0 #34903f; }
+  .btn.green:active { box-shadow:0 2px 0 #34903f; }
+  .btn.blue { background:var(--blue); box-shadow:0 6px 0 #2f7fd0; }
+  .row { display:flex; gap:10px; align-items:center; justify-content:center; flex-wrap:wrap; }
+  #lineup { width:100%; max-width:640px; height:auto; aspect-ratio:640/190; display:block; margin:4px auto 2px; }
+  .how { text-align:left; font-weight:800; font-size:16px; line-height:1.5; margin:8px auto 4px; max-width:560px; }
+  @media (max-height:520px){ h1 { font-size:40px; } .sub { font-size:15px; margin:2px 0 4px; } #lineup { max-width:400px; } .how { font-size:14px; line-height:1.35; } .card { padding:12px 16px; } .btn { font-size:22px; padding:8px 26px; } #dashBtn { width:80px; height:80px; font-size:19px; } }
+  .ring { display:inline-block; width:15px; height:15px; border-radius:50%; border:4px solid; vertical-align:-2px; }
+  /* HUD */
+  #hud { position:fixed; top:max(10px,env(safe-area-inset-top)); left:10px; right:10px; z-index:5; display:none; justify-content:space-between; align-items:flex-start; pointer-events:none; }
+  #me { background:rgba(255,250,240,.94); border-radius:18px; padding:6px 14px 9px; box-shadow:0 4px 0 rgba(0,0,0,.15); min-width:200px; font-family:'Sniglet',cursive; font-size:20px; }
+  #meCount { font-size:26px; }
+  .bar { height:14px; background:#efe3c8; border-radius:8px; overflow:hidden; margin-top:4px; border:2px solid var(--ink); }
+  .bar i { display:block; height:100%; background:linear-gradient(#ffe25c,#f2b705); width:0; transition:width .25s; }
+  #meNext { font-family:'Nunito',sans-serif; font-weight:800; font-size:13px; margin-top:3px; }
+  #hudBtns { display:flex; gap:8px; pointer-events:auto; }
+  #hudBtns button, #hudBtns a { width:54px; height:54px; border-radius:18px; border:none; background:rgba(255,250,240,.94); font-size:27px;
+    box-shadow:0 4px 0 rgba(0,0,0,.15); display:grid; place-items:center; text-decoration:none; cursor:pointer; padding:0; }
+  #dashBtn { position:fixed; right:max(16px,env(safe-area-inset-right)); bottom:max(18px,env(safe-area-inset-bottom)); z-index:5; display:none;
+    width:96px; height:96px; border-radius:50%; border:5px solid var(--ink); background:#ffd23f; font-family:'Sniglet',cursive; font-size:22px; color:var(--ink);
+    box-shadow:0 6px 0 rgba(0,0,0,.25); cursor:pointer; touch-action:none; }
+  #dashBtn.cool { filter:grayscale(1); opacity:.6; }
+  #banner { position:fixed; top:20%; left:50%; transform:translateX(-50%); z-index:6; font-family:'Sniglet',cursive; font-size:clamp(28px,6.5vw,50px);
+    color:#ffe25c; -webkit-text-stroke:2px var(--ink); paint-order:stroke fill; text-align:center; pointer-events:none; opacity:0; transition:opacity .5s; white-space:nowrap; }
+  #banner small { display:block; font-size:.5em; color:#fff; -webkit-text-stroke:1px var(--ink); }
+  #toast { position:fixed; bottom:max(130px,calc(env(safe-area-inset-bottom) + 120px)); left:50%; transform:translateX(-50%); z-index:7; background:rgba(255,250,240,.96);
+    border-radius:18px; padding:8px 16px; font-weight:800; font-size:18px; box-shadow:0 4px 0 rgba(0,0,0,.15); opacity:0; transition:opacity .4s; pointer-events:none; text-align:center; max-width:92vw; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="hud">
+  <div id="me"><span id="meName">Baby Monkey</span> · 🍌 <span id="meCount">0</span>
+    <div class="bar"><i id="meBar"></i></div><div id="meNext"></div></div>
+  <div id="hudBtns">
+    <button id="pauseBtn" aria-label="Pause">⏸️</button>
+    <button id="soundBtn" aria-label="Sound">🔊</button>
+    <a href="../" aria-label="All games">🏠</a>
+  </div>
+</div>
+<button id="dashBtn">DASH!</button>
+<div id="banner"></div>
+<div id="toast"></div>
+
+<div class="overlay show" id="start"><div class="card">
+  <h1>Go Bananas!</h1>
+  <p class="sub">You're a little monkey in a big jungle. Grab bananas, chase other monkeys, and grow all the way up to the <b>Silverback King</b>!</p>
+  <canvas id="lineup" width="1280" height="380"></canvas>
+  <div class="how">
+    🍌 Run into bananas to grab them. Golden ones are worth 5!<br>
+    <span class="ring" style="border-color:#3ddc5a"></span> <b>Green ring</b> = smaller than you. Chase and tag them to make them drop bananas!<br>
+    <span class="ring" style="border-color:#ff4b4b"></span> <b>Red ring</b> = bigger than you. Run away, or they'll tag you!<br>
+    🎮 Arrow keys / WASD to move, <b>Space</b> to dash. On a tablet, hold your finger where you want to go.
+  </div>
+  <p id="best" style="font-weight:800;margin:6px 0 0"></p>
+  <div class="row"><button class="btn" id="playBtn">Play!</button></div>
+</div></div>
+
+<div class="overlay" id="paused"><div class="card">
+  <h2>Paused</h2>
+  <div class="row"><button class="btn green" id="resumeBtn">Keep going!</button><button class="btn blue" id="restartBtn">Start over</button></div>
+</div></div>
+
+<div class="overlay" id="win"><div class="card">
+  <h2>👑 King of the Jungle! 👑</h2>
+  <canvas id="winPic" width="440" height="360" style="width:220px;height:180px"></canvas>
+  <p class="sub">You grew from a Baby Monkey all the way to the Silverback King! Time: <span id="winTime"></span></p>
+  <div class="row"><button class="btn green" id="keepBtn">Keep playing</button><button class="btn blue" id="againBtn">Play again</button></div>
+</div></div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const cv = $('game'), ctx = cv.getContext('2d');
+const WORLD = 3000;
+
+// ---------- the forms you grow into ----------
+const STAGES = [
+  { name:'Baby Monkey',     need:0,   r:16, fur:'#b9834d', belly:'#e8bf8c', face:'#f7d6ac', tail:true },
+  { name:'Monkey',          need:15,  r:21, fur:'#8e5a2b', belly:'#d9a46c', face:'#f3c99a', tail:true },
+  { name:'Baboon',          need:40,  r:26, fur:'#a08f5c', belly:'#c9b98a', face:'#ef8f8f', tail:true, mane:'#bba86e' },
+  { name:'Chimpanzee',      need:80,  r:31, fur:'#3f2c22', belly:'#5a4234', face:'#e8c39e', bigEars:true },
+  { name:'Orangutan',       need:130, r:37, fur:'#d0661f', belly:'#e58a45', face:'#8a5a3c', cheeks:true },
+  { name:'Gorilla',         need:200, r:44, fur:'#33333b', belly:'#47474f', face:'#5b5b66', brow:true },
+  { name:'Silverback King', need:300, r:52, fur:'#2a2a30', belly:'#404048', face:'#55555f', brow:true, silver:true, crown:true },
+];
+const KING = STAGES.length - 1;
+const speedOf = st => 250 - st * 6;
+function stageFor(n){ let s = 0; for (let i = 0; i < STAGES.length; i++) if (n >= STAGES[i].need) s = i; return s; }
+
+// ---------- sound ----------
+let AC = null, muted = false;
+try { muted = localStorage.getItem('gobananasMute') === '1'; } catch(e){}
+function unlockAudio(){ try { if (!AC) AC = new (window.AudioContext||window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch(e){} }
+function tone(f, d, type, vol, slide, delay){
+  if (muted || !AC) return;
+  try {
+    const t0 = AC.currentTime + (delay||0);
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = type||'square'; o.frequency.setValueAtTime(f, t0);
+    if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, slide), t0 + d);
+    g.gain.setValueAtTime(vol||.06, t0); g.gain.exponentialRampToValueAtTime(.001, t0 + d);
+    o.connect(g); g.connect(AC.destination); o.start(t0); o.stop(t0 + d + .02);
+  } catch(e){}
+}
+const sfx = {
+  pick(){ tone(880, .07, 'square', .04, 1320); },
+  gold(){ [988,1319,1568,1976].forEach((f,i)=>tone(f, .1, 'square', .05, 0, i*.06)); },
+  tag(){ tone(520, .18, 'triangle', .1, 1040); tone(780, .12, 'square', .04, 0, .08); },
+  ouch(){ tone(400, .25, 'sawtooth', .06, 140); },
+  dash(){ tone(300, .2, 'triangle', .07, 900); },
+  grow(){ [523,659,784,1047,1319].forEach((f,i)=>tone(f, .18, 'square', .06, 0, i*.1)); },
+};
+
+// ---------- helpers ----------
+const rand = (a,b) => a + Math.random()*(b-a);
+const clamp = (v,a,b) => v < a ? a : v > b ? b : v;
+const dist2 = (a,b) => (a.x-b.x)**2 + (a.y-b.y)**2;
+
+// ---------- drawing ----------
+function drawBanana(c, x, y, s, kind, t){
+  c.save(); c.translate(x, y);
+  if (kind === 'gold'){
+    c.globalAlpha = .35 + .2*Math.sin(t*5);
+    c.fillStyle = '#fff6a0'; c.beginPath(); c.arc(0, 0, 16*s, 0, Math.PI*2); c.fill();
+    c.globalAlpha = 1;
+  }
+  const one = (rot, dx, dy) => {
+    c.save(); c.translate(dx*s, dy*s); c.rotate(rot);
+    c.fillStyle = kind === 'gold' ? '#ffc400' : '#ffe14d';
+    c.strokeStyle = kind === 'gold' ? '#b07800' : '#9a7a10'; c.lineWidth = 1.6*s;
+    c.beginPath();
+    c.moveTo(-9*s, -3*s);
+    c.quadraticCurveTo(0, 9*s, 9*s, -3*s);
+    c.quadraticCurveTo(0, 3*s, -9*s, -3*s);
+    c.fill(); c.stroke();
+    c.fillStyle = '#5a3d12';
+    c.beginPath(); c.arc(-9*s, -3*s, 1.6*s, 0, Math.PI*2); c.fill();
+    c.beginPath(); c.arc(9*s, -3*s, 1.3*s, 0, Math.PI*2); c.fill();
+    c.restore();
+  };
+  if (kind === 'bunch'){ one(-.5, -3, 0); one(0, 0, 2); one(.5, 3, 0); }
+  else one(-.3, 0, 0);
+  if (kind === 'gold'){ c.fillStyle = '#fff'; c.globalAlpha = .7 + .3*Math.sin(t*7); star(c, 7*s, -8*s, 3*s); c.globalAlpha = 1; }
+  c.restore();
+}
+function star(c, x, y, r){
+  c.beginPath();
+  for (let i = 0; i < 10; i++){ const a = -Math.PI/2 + i*Math.PI/5, rr = i % 2 ? r*.45 : r; c.lineTo(x + Math.cos(a)*rr, y + Math.sin(a)*rr); }
+  c.closePath(); c.fill();
+}
+// A cute monkey seen from the front. r = size, fx = which way it looks (-1..1), anim = walk cycle.
+function drawMonkey(c, x, y, r, st, fx, anim, opts){
+  const S = STAGES[st], s = r/20; opts = opts || {};
+  c.save(); c.translate(x, y);
+  if (opts.blink) c.globalAlpha = .45;
+  const swing = Math.sin(anim) * 4 * s;
+  // shadow
+  c.fillStyle = 'rgba(0,0,0,.18)'; c.beginPath(); c.ellipse(0, 22*s, 17*s, 5*s, 0, 0, Math.PI*2); c.fill();
+  // tail (monkeys have tails, apes don't!)
+  if (S.tail){
+    c.strokeStyle = S.fur; c.lineWidth = 3.4*s; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(-8*s*(fx>=0?1:-1), 14*s);
+    const side = fx >= 0 ? -1 : 1;
+    c.bezierCurveTo(side*24*s, 22*s, side*30*s, 0, side*22*s, -6*s + swing*.3);
+    c.bezierCurveTo(side*17*s, -12*s, side*12*s, -4*s, side*17*s, -2*s);
+    c.stroke();
+  }
+  // legs
+  c.fillStyle = S.fur;
+  c.beginPath(); c.ellipse(-9*s, 17*s - swing*.5, 6*s, 5*s, 0, 0, Math.PI*2); c.fill();
+  c.beginPath(); c.ellipse(9*s, 17*s + swing*.5, 6*s, 5*s, 0, 0, Math.PI*2); c.fill();
+  // arms (apes have long strong arms)
+  const ar = S.brow ? 7.5*s : 5.5*s, ax = S.brow ? 18*s : 16*s;
+  c.beginPath(); c.ellipse(-ax, 6*s + swing, ar, ar*1.6, .3, 0, Math.PI*2); c.fill();
+  c.beginPath(); c.ellipse(ax, 6*s - swing, ar, ar*1.6, -.3, 0, Math.PI*2); c.fill();
+  c.fillStyle = S.face;
+  c.beginPath(); c.arc(-ax - 1*s, 13*s + swing, ar*.7, 0, Math.PI*2); c.fill();
+  c.beginPath(); c.arc(ax + 1*s, 13*s - swing, ar*.7, 0, Math.PI*2); c.fill();
+  // body
+  c.fillStyle = S.fur; c.beginPath(); c.ellipse(0, 6*s, S.brow ? 17*s : 14*s, 14*s, 0, 0, Math.PI*2); c.fill();
+  c.fillStyle = S.belly; c.beginPath(); c.ellipse(0, 9*s, 9*s, 9*s, 0, 0, Math.PI*2); c.fill();
+  if (S.silver){ c.fillStyle = '#b9bcc6'; c.beginPath(); c.ellipse(0, -2*s, 14*s, 5*s, 0, Math.PI, Math.PI*2); c.fill(); }
+  // mane / hair
+  if (S.mane){ c.fillStyle = S.mane; c.beginPath(); c.arc(0, -8*s, 16*s, 0, Math.PI*2); c.fill(); }
+  if (S.cheeks){ c.fillStyle = S.fur; c.beginPath(); c.arc(0, -11*s, 15*s, 0, Math.PI*2); c.fill(); }
+  // head
+  const hx = fx*1.5*s;
+  c.fillStyle = S.fur; c.beginPath(); c.arc(hx, -10*s, 13*s, 0, Math.PI*2); c.fill();
+  if (S.brow){ c.beginPath(); c.ellipse(hx, -19*s, 9*s, 6*s, 0, 0, Math.PI*2); c.fill(); }
+  // ears
+  const er = S.bigEars ? 6.5*s : S.brow || S.cheeks ? 3.5*s : 5*s;
+  for (const sx of [-1, 1]){
+    c.fillStyle = S.fur; c.beginPath(); c.arc(hx + sx*13*s, -11*s, er, 0, Math.PI*2); c.fill();
+    c.fillStyle = S.face; c.beginPath(); c.arc(hx + sx*13*s, -11*s, er*.6, 0, Math.PI*2); c.fill();
+  }
+  // cheek pads (orangutan)
+  if (S.cheeks){ c.fillStyle = '#9a6a48'; c.beginPath(); c.ellipse(hx - 11*s, -7*s, 5*s, 8*s, 0, 0, Math.PI*2); c.ellipse(hx + 11*s, -7*s, 5*s, 8*s, 0, 0, Math.PI*2); c.fill(); }
+  // face
+  const fxo = hx + fx*1.5*s;
+  c.fillStyle = S.face;
+  c.beginPath(); c.arc(fxo - 4.5*s, -11*s, 5.8*s, 0, Math.PI*2); c.arc(fxo + 4.5*s, -11*s, 5.8*s, 0, Math.PI*2); c.fill();
+  c.beginPath(); c.ellipse(fxo, -5*s, 8*s, 6*s, 0, 0, Math.PI*2); c.fill();
+  if (S.brow){ c.fillStyle = '#26262c'; c.beginPath(); c.ellipse(fxo, -15.5*s, 9.5*s, 2.6*s, 0, 0, Math.PI*2); c.fill(); }
+  // eyes
+  const ex = fx*1.2*s;
+  for (const sx of [-1, 1]){
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(fxo + sx*4.5*s, -11*s, 2.8*s, 0, Math.PI*2); c.fill();
+    c.fillStyle = '#1d140c'; c.beginPath(); c.arc(fxo + sx*4.5*s + ex, -11*s, 1.9*s, 0, Math.PI*2); c.fill();
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(fxo + sx*4.5*s + ex + .7*s, -11.8*s, .7*s, 0, Math.PI*2); c.fill();
+  }
+  // nose + smile
+  c.fillStyle = '#3a2516';
+  c.beginPath(); c.arc(fxo - 1.6*s, -6.5*s, .9*s, 0, Math.PI*2); c.arc(fxo + 1.6*s, -6.5*s, .9*s, 0, Math.PI*2); c.fill();
+  c.strokeStyle = '#3a2516'; c.lineWidth = 1.3*s; c.lineCap = 'round';
+  c.beginPath();
+  if (opts.dizzy) { c.arc(fxo, -2*s, 2*s, 0, Math.PI*2); }
+  else c.arc(fxo, -4.5*s, 3.5*s, .25*Math.PI, .75*Math.PI);
+  c.stroke();
+  // crown
+  if (S.crown){
+    c.fillStyle = '#ffcc1a'; c.strokeStyle = '#a87900'; c.lineWidth = 1.2*s;
+    c.beginPath();
+    c.moveTo(hx - 9*s, -22*s); c.lineTo(hx - 9*s, -31*s); c.lineTo(hx - 4.5*s, -26*s); c.lineTo(hx, -33*s);
+    c.lineTo(hx + 4.5*s, -26*s); c.lineTo(hx + 9*s, -31*s); c.lineTo(hx + 9*s, -22*s); c.closePath();
+    c.fill(); c.stroke();
+    c.fillStyle = '#ff4b8b'; c.beginPath(); c.arc(hx, -25.5*s, 1.6*s, 0, Math.PI*2); c.fill();
+  }
+  // dizzy stars
+  if (opts.dizzy){
+    c.fillStyle = '#ffe14d';
+    for (let i = 0; i < 3; i++){ const a = anim*1.5 + i*2.1; star(c, hx + Math.cos(a)*12*s, -26*s + Math.sin(a)*3*s, 3.5*s); }
+  }
+  c.restore();
+}
+
+// ---------- the jungle ----------
+let trees = [], decor = [];
+function makeJungle(){
+  trees = []; decor = [];
+  let tries = 0;
+  while (trees.length < 46 && tries++ < 2000){
+    const t = { x: rand(120, WORLD-120), y: rand(120, WORLD-120), r: rand(55, 95), hue: Math.random() };
+    if (trees.every(o => Math.hypot(o.x-t.x, o.y-t.y) > o.r + t.r + 60)) trees.push(t);
+  }
+  for (let i = 0; i < 900; i++){
+    const k = Math.random();
+    decor.push({ x: rand(0, WORLD), y: rand(0, WORLD), k: k < .55 ? 'grass' : k < .8 ? 'flower' : k < .93 ? 'bush' : 'rock',
+      c: ['#ff7eb6','#fff36b','#ffffff','#b48cff','#ff9f43'][i % 5], s: rand(.7, 1.3) });
+  }
+}
+function drawTree(c, t, time){
+  c.save(); c.translate(t.x, t.y);
+  c.fillStyle = 'rgba(0,0,0,.18)'; c.beginPath(); c.ellipse(10, 14, t.r*1.02, t.r*.9, 0, 0, Math.PI*2); c.fill();
+  const g1 = t.hue < .5 ? '#2f8f3a' : '#3a9c34', g2 = t.hue < .5 ? '#46b04e' : '#55bb45';
+  // big palm-ish leaves
+  c.fillStyle = g1;
+  for (let i = 0; i < 7; i++){
+    const a = i/7*Math.PI*2 + t.hue*6 + Math.sin(time*.8 + i)*.03;
+    c.save(); c.rotate(a); c.beginPath(); c.ellipse(t.r*.55, 0, t.r*.6, t.r*.28, 0, 0, Math.PI*2); c.fill(); c.restore();
+  }
+  c.fillStyle = g2; c.beginPath(); c.arc(0, 0, t.r*.55, 0, Math.PI*2); c.fill();
+  c.fillStyle = 'rgba(255,255,255,.12)'; c.beginPath(); c.arc(-t.r*.18, -t.r*.18, t.r*.28, 0, Math.PI*2); c.fill();
+  c.fillStyle = '#7a4f24'; c.beginPath(); c.arc(0, 0, t.r*.12, 0, Math.PI*2); c.fill();
+  c.restore();
+}
+function drawDecor(c, d){
+  c.save(); c.translate(d.x, d.y); c.scale(d.s, d.s);
+  if (d.k === 'grass'){ c.strokeStyle = '#4c9a3a'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(-5,4); c.lineTo(-7,-6); c.moveTo(0,4); c.lineTo(0,-9); c.moveTo(5,4); c.lineTo(7,-6); c.stroke(); }
+  else if (d.k === 'flower'){ c.fillStyle = d.c; for (let i = 0; i < 5; i++){ const a = i*1.2566; c.beginPath(); c.arc(Math.cos(a)*4, Math.sin(a)*4, 3.2, 0, Math.PI*2); c.fill(); } c.fillStyle = '#ffd23f'; c.beginPath(); c.arc(0,0,2.6,0,Math.PI*2); c.fill(); }
+  else if (d.k === 'bush'){ c.fillStyle = '#3f9440'; c.beginPath(); c.arc(-9,2,11,0,Math.PI*2); c.arc(8,3,12,0,Math.PI*2); c.arc(0,-6,12,0,Math.PI*2); c.fill(); c.fillStyle='#e0394a'; c.beginPath(); c.arc(-4,-4,2.2,0,Math.PI*2); c.arc(6,0,2.2,0,Math.PI*2); c.fill(); }
+  else { c.fillStyle = '#9aa0a3'; c.beginPath(); c.ellipse(0,0,13,9,0,0,Math.PI*2); c.fill(); c.fillStyle='#b8bec1'; c.beginPath(); c.ellipse(-3,-3,7,4,0,0,Math.PI*2); c.fill(); }
+  c.restore();
+}
+
+// ---------- game state ----------
+let P, monkeys, bananas, parts, floaters, time, running = false, paused = false, wonShown = false, startTime = 0, balanceT = 0, cam = { x: 0, y: 0, z: 1 };
+const AI_COUNT = 24, BANANA_COUNT = 150;
+let bestStage = 0;
+try { bestStage = +localStorage.getItem('gobananasBest') || 0; } catch(e){}
+
+function makeMonkey(st, x, y){
+  return { x, y, vx: 0, vy: 0, st, bananas: Math.floor(rand(3, 9)) + st*3, fx: 0, anim: Math.random()*6, inv: 0, tagCool: 0,
+    mode: 'wander', modeT: 0, tired: 0, wx: rand(0, WORLD), wy: rand(0, WORLD), knock: 0, maxSt: Math.min(KING - 1, st + 2) };
+}
+function spawnBanana(x, y, kind){
+  if (x === undefined){
+    // most bananas grow near trees
+    if (Math.random() < .7 && trees.length){ const t = trees[Math.floor(Math.random()*trees.length)], a = rand(0, Math.PI*2), d = rand(t.r*.7, t.r*1.6); x = t.x + Math.cos(a)*d; y = t.y + Math.sin(a)*d; }
+    else { x = rand(40, WORLD-40); y = rand(40, WORLD-40); }
+    const k = Math.random(); kind = k < .05 ? 'gold' : k < .25 ? 'bunch' : 'one';
+  }
+  bananas.push({ x: clamp(x, 20, WORLD-20), y: clamp(y, 20, WORLD-20), kind, v: kind === 'gold' ? 5 : kind === 'bunch' ? 3 : 1, pop: 0, vx: 0, vy: 0, t: Math.random()*6 });
+}
+function newGame(){
+  makeJungle();
+  monkeys = []; bananas = []; parts = []; floaters = [];
+  P = makeMonkey(0, WORLD/2, WORLD/2); P.bananas = 0; P.isPlayer = true; P.inv = 3; P.dashT = 0; P.dashCool = 0;
+  const mix = [0,0,0,0,0,0,1,1,1,1,1,1,2,2,2,2,3,3,3,4,4,5,5,1];
+  for (let i = 0; i < AI_COUNT; i++){
+    let x, y; do { x = rand(80, WORLD-80); y = rand(80, WORLD-80); } while (Math.hypot(x-P.x, y-P.y) < 600);
+    monkeys.push(makeMonkey(mix[i % mix.length], x, y));
+  }
+  for (let i = 0; i < BANANA_COUNT; i++) spawnBanana();
+  time = 0; startTime = 0; wonShown = false; balanceT = 0;
+  cam.x = P.x; cam.y = P.y;
+  updateHUD(true);
+}
+
+// ---------- input ----------
+const keys = {};
+let pointer = null;
+addEventListener('keydown', e => {
+  keys[e.key.toLowerCase()] = true;
+  if (e.key === ' '){ e.preventDefault(); tryDash(); }
+  if ((e.key === 'p' || e.key === 'Escape') && running) togglePause();
+});
+addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+cv.addEventListener('pointerdown', e => { unlockAudio(); pointer = { x: e.clientX, y: e.clientY, id: e.pointerId }; });
+addEventListener('pointermove', e => { if (pointer && pointer.id === e.pointerId){ pointer.x = e.clientX; pointer.y = e.clientY; } });
+addEventListener('pointerup', e => { if (pointer && pointer.id === e.pointerId) pointer = null; });
+addEventListener('pointercancel', () => { pointer = null; });
+$('dashBtn').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); unlockAudio(); tryDash(); });
+function tryDash(){
+  if (!running || paused || P.dashCool > 0) return;
+  P.dashT = .7; P.dashCool = 3; sfx.dash();
+  for (let i = 0; i < 10; i++) parts.push({ x: P.x, y: P.y + STAGES[P.st].r*.8, vx: rand(-80,80), vy: rand(-40,40), life: .5, max: .5, col: '#e9d7a8', r: rand(3,7) });
+}
+
+// ---------- messages ----------
+let toastT = 0, bannerT = 0;
+function toast(msg, secs){ const t = $('toast'); t.textContent = msg; t.style.opacity = 1; toastT = secs || 2.6; }
+function banner(html, secs){ const b = $('banner'); b.innerHTML = html; b.style.opacity = 1; bannerT = secs || 2.5; }
+let lastHud = '';
+function updateHUD(force){
+  const st = P.st, S = STAGES[st];
+  const next = STAGES[st+1];
+  const key = st + '|' + P.bananas;
+  if (!force && key === lastHud) return; lastHud = key;
+  $('meName').textContent = S.name;
+  $('meCount').textContent = P.bananas;
+  if (next){
+    const pct = clamp((P.bananas - S.need) / (next.need - S.need), 0, 1);
+    $('meBar').style.width = (pct*100) + '%';
+    $('meNext').textContent = (next.need - P.bananas) + ' more 🍌 to become a ' + next.name + '!';
+  } else { $('meBar').style.width = '100%'; $('meNext').textContent = 'You are the King of the Jungle! 👑'; }
+}
+
+// ---------- tagging ----------
+function dropBananas(m, n){
+  n = Math.min(n, m.bananas); m.bananas -= n;
+  let left = n;
+  while (left > 0){
+    const kind = left >= 3 && Math.random() < .5 ? 'bunch' : 'one';
+    const v = kind === 'bunch' ? 3 : 1; left -= v;
+    const a = rand(0, Math.PI*2), sp = rand(120, 260);
+    spawnBanana(m.x, m.y, kind);
+    const b = bananas[bananas.length-1]; b.vx = Math.cos(a)*sp; b.vy = Math.sin(a)*sp; b.pop = .5;
+  }
+  return n;
+}
+function tag(big, small){
+  const n = Math.max(small.isPlayer ? 3 : 4, Math.floor(small.bananas * (small.isPlayer ? .2 : .35)));
+  const lost = dropBananas(small, n);
+  small.inv = small.isPlayer ? 2.5 : 3;
+  const a = Math.atan2(small.y - big.y, small.x - big.x);
+  small.vx = Math.cos(a)*520; small.vy = Math.sin(a)*520; small.knock = .35;
+  big.tagCool = .8;
+  for (let i = 0; i < 12; i++){ const aa = rand(0, Math.PI*2); parts.push({ x: small.x, y: small.y - 10, vx: Math.cos(aa)*rand(80,200), vy: Math.sin(aa)*rand(80,200), life: .7, max: .7, col: '#ffe14d', r: rand(4,8), star: true }); }
+  if (big.isPlayer){
+    sfx.tag(); floaters.push({ x: small.x, y: small.y - STAGES[small.st].r*1.6, text: 'TAG!', life: 1.1, col: '#3ddc5a' });
+    small.mode = 'flee'; small.modeT = 2;
+  } else if (small.isPlayer){
+    sfx.ouch(); floaters.push({ x: P.x, y: P.y - STAGES[P.st].r*1.6, text: lost ? '-' + lost + ' 🍌' : 'Oof!', life: 1.2, col: '#ff4b4b' });
+    toast('A ' + STAGES[big.st].name + ' tagged you! Grab your bananas back! 🏃');
+    big.mode = 'wander'; big.tired = 4;
+  }
+}
+
+// ---------- AI ----------
+function think(m, dt){
+  const S = STAGES[m.st];
+  m.modeT -= dt; m.tired = Math.max(0, m.tired - dt);
+  let tx = null, ty = null, sp = speedOf(m.st) * .75;
+  const all = monkeys.concat([P]);
+  // 1) run from anything bigger that's close
+  let threat = null, td = 260*260;
+  for (const o of all){ if (o === m || o.st <= m.st || o.inv > 0) continue; const d = dist2(o, m); if (d < td){ td = d; threat = o; } }
+  if (threat){
+    tx = m.x + (m.x - threat.x); ty = m.y + (m.y - threat.y);
+    // don't get stuck in corners: slide along the wall
+    if (tx < 60 || tx > WORLD-60) tx = m.x + (m.y < WORLD/2 ? 0 : 0), ty = m.y + (m.y - threat.y >= 0 ? 200 : -200);
+    if (ty < 60 || ty > WORLD-60) ty = m.y, tx = m.x + (m.x - threat.x >= 0 ? 200 : -200);
+    sp = speedOf(m.st) * .86; m.mode = 'flee';
+  } else {
+    // 2) chase something smaller (but they get tired, so you can get away)
+    let prey = null, pd = 300*300;
+    if (m.tired <= 0){
+      for (const o of all){ if (o === m || o.st >= m.st || o.inv > 0) continue; if (o.isPlayer && time < 6) continue; const d = dist2(o, m); if (d < pd){ pd = d; prey = o; } }
+    }
+    if (prey){
+      if (m.mode !== 'chase'){ m.mode = 'chase'; m.modeT = 3.5; }
+      if (m.modeT <= 0){ m.tired = 4; m.mode = 'wander'; }
+      tx = prey.x; ty = prey.y; sp = speedOf(m.st) * .84;
+    } else {
+      // 3) look for bananas
+      let best = null, bd = 450*450;
+      for (const b of bananas){ if (b.pop > 0) continue; const d = dist2(b, m) / b.v; if (d < bd){ bd = d; best = b; } }
+      if (best){ tx = best.x; ty = best.y; m.mode = 'eat'; }
+      else {
+        if (m.mode !== 'wander' || Math.hypot(m.wx - m.x, m.wy - m.y) < 40){ m.wx = rand(100, WORLD-100); m.wy = rand(100, WORLD-100); m.mode = 'wander'; }
+        tx = m.wx; ty = m.wy; sp *= .8;
+      }
+    }
+  }
+  const dx = tx - m.x, dy = ty - m.y, d = Math.hypot(dx, dy) || 1;
+  return { dx: dx/d, dy: dy/d, sp };
+}
+
+// ---------- update ----------
+function moveMonkey(m, ix, iy, sp, dt){
+  if (m.knock > 0){ m.knock -= dt; m.vx *= .9; m.vy *= .9; }
+  else {
+    const k = Math.min(1, dt*10);
+    m.vx += (ix*sp - m.vx)*k; m.vy += (iy*sp - m.vy)*k;
+  }
+  m.x = clamp(m.x + m.vx*dt, 20, WORLD-20); m.y = clamp(m.y + m.vy*dt, 20, WORLD-20);
+  const v = Math.hypot(m.vx, m.vy);
+  if (Math.abs(m.vx) > 10) m.fx += (clamp(m.vx/200, -1, 1) - m.fx) * Math.min(1, dt*8);
+  m.anim += dt * (v/14);
+  m.inv = Math.max(0, m.inv - dt); m.tagCool = Math.max(0, m.tagCool - dt);
+}
+function eat(m){
+  const R = STAGES[m.st].r + 10;
+  for (let i = bananas.length - 1; i >= 0; i--){
+    const b = bananas[i]; if (b.pop > .2) continue;
+    if (dist2(b, m) < R*R){
+      bananas.splice(i, 1); m.bananas += b.v; if (!m.isPlayer) m.ate = (m.ate||0) + b.v;
+      if (m.isPlayer){
+        b.kind === 'gold' ? sfx.gold() : sfx.pick();
+        floaters.push({ x: b.x, y: b.y - 10, text: '+' + b.v, life: .8, col: b.kind === 'gold' ? '#ffb300' : '#fff' });
+        for (let k = 0; k < (b.kind === 'gold' ? 14 : 5); k++){ const a = rand(0, Math.PI*2); parts.push({ x: b.x, y: b.y, vx: Math.cos(a)*rand(40,120), vy: Math.sin(a)*rand(40,120), life: .45, max: .45, col: b.kind === 'gold' ? '#ffd23f' : '#fff7b0', r: rand(2,4) }); }
+      }
+    }
+  }
+  // grow!
+  const target = m.isPlayer ? stageFor(m.bananas) : Math.min(Math.max(m.st, stageFor(STAGES[m.st].need + (m.ate||0)/1.5)), m.maxSt);
+  if (target > m.st){
+    m.st = target;
+    if (m.isPlayer){
+      sfx.grow();
+      banner('You grew!<small>Now you\'re a ' + STAGES[m.st].name + '!</small>', 3);
+      for (let k = 0; k < 30; k++){ const a = rand(0, Math.PI*2); parts.push({ x: m.x, y: m.y, vx: Math.cos(a)*rand(100,300), vy: Math.sin(a)*rand(100,300), life: 1, max: 1, col: ['#ffe14d','#ff7eb6','#4fa9ff','#3ddc5a'][k%4], r: rand(4,8), star: true }); }
+      if (m.st > bestStage){ bestStage = m.st; try { localStorage.setItem('gobananasBest', bestStage); } catch(e){} }
+      if (m.st === KING && !wonShown){ wonShown = true; setTimeout(showWin, 1600); }
+      else if (m.st === 3) setTimeout(() => toast('Apes like chimps have no tails! 🐒➡️🦍'), 3200);
+    }
+  }
+}
+// Keep the jungle fun: always some smaller monkeys to chase, and (until you're huge) some bigger ones to dodge.
+function balance(){
+  const offscreen = m => Math.abs(m.x - P.x) > 900 || Math.abs(m.y - P.y) > 700;
+  const smaller = monkeys.filter(m => m.st < P.st).length;
+  const bigger = monkeys.filter(m => m.st > P.st).length;
+  if (P.st > 0 && smaller < 9){
+    const pool = monkeys.filter(m => m.st >= P.st && offscreen(m));
+    if (pool.length){ const m = pool[Math.floor(Math.random()*pool.length)]; Object.assign(m, makeMonkey(Math.floor(rand(0, P.st)), m.x, m.y)); }
+  }
+  if (P.st < KING - 1 && bigger < 4){
+    const pool = monkeys.filter(m => m.st <= P.st && offscreen(m));
+    if (pool.length){ const m = pool[Math.floor(Math.random()*pool.length)]; Object.assign(m, makeMonkey(Math.min(KING - 1, P.st + 1 + Math.floor(rand(0, 2))), m.x, m.y)); }
+  }
+}
+
+function update(dt){
+  time += dt;
+  // player input
+  let ix = 0, iy = 0;
+  if (keys['arrowleft'] || keys['a']) ix -= 1;
+  if (keys['arrowright'] || keys['d']) ix += 1;
+  if (keys['arrowup'] || keys['w']) iy -= 1;
+  if (keys['arrowdown'] || keys['s']) iy += 1;
+  if (pointer){
+    const wx = (pointer.x - innerWidth/2)/cam.z + cam.x, wy = (pointer.y - innerHeight/2)/cam.z + cam.y;
+    const dx = wx - P.x, dy = wy - P.y, d = Math.hypot(dx, dy);
+    if (d > 8){ const f = Math.min(1, d/60); ix = dx/d*f; iy = dy/d*f; }
+  }
+  const il = Math.hypot(ix, iy); if (il > 1){ ix /= il; iy /= il; }
+  P.dashT = Math.max(0, P.dashT - dt); P.dashCool = Math.max(0, P.dashCool - dt);
+  let psp = speedOf(P.st) * (P.dashT > 0 ? 1.75 : 1);
+  if (P.dashT > 0 && Math.random() < .5) parts.push({ x: P.x + rand(-8,8), y: P.y + STAGES[P.st].r*.8, vx: -P.vx*.2, vy: -P.vy*.2, life: .35, max: .35, col: '#e9d7a8', r: rand(3,6) });
+  moveMonkey(P, ix, iy, psp, dt);
+  $('dashBtn').classList.toggle('cool', P.dashCool > 0);
+
+  for (const m of monkeys){ const g = think(m, dt); moveMonkey(m, g.dx, g.dy, g.sp, dt); }
+  // tags and bumps
+  const all = monkeys.concat([P]);
+  for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++){
+    const a = all[i], b = all[j];
+    const ra = STAGES[a.st].r, rb = STAGES[b.st].r, rr = (ra + rb) * .8;
+    const d2 = dist2(a, b); if (d2 > rr*rr) continue;
+    const d = Math.sqrt(d2) || 1;
+    if (a.st !== b.st){
+      const big = a.st > b.st ? a : b, small = big === a ? b : a;
+      if (small.inv <= 0 && big.tagCool <= 0){ tag(big, small); continue; }
+    }
+    // gentle push apart
+    const push = (rr - d) / 2, nx = (b.x - a.x)/d, ny = (b.y - a.y)/d;
+    a.x -= nx*push; a.y -= ny*push; b.x += nx*push; b.y += ny*push;
+  }
+  for (const m of all) eat(m);
+
+  // bananas
+  for (const b of bananas){
+    b.t += dt;
+    if (b.pop > 0){ b.pop -= dt; b.x = clamp(b.x + b.vx*dt, 20, WORLD-20); b.y = clamp(b.y + b.vy*dt, 20, WORLD-20); b.vx *= .9; b.vy *= .9; }
+  }
+  while (bananas.length < BANANA_COUNT) spawnBanana();
+
+  balanceT -= dt; if (balanceT <= 0){ balanceT = 2; balance(); }
+
+  for (const p of parts){ p.life -= dt; p.x += p.vx*dt; p.y += p.vy*dt; p.vx *= .94; p.vy *= .94; }
+  parts = parts.filter(p => p.life > 0);
+  for (const f of floaters){ f.life -= dt; f.y -= 40*dt; }
+  floaters = floaters.filter(f => f.life > 0);
+
+  // camera zooms out as you get bigger
+  const wantZ = Math.sqrt(innerWidth*innerHeight) / (680 + P.st*75);
+  cam.z += (clamp(wantZ, .45, 1.4) - cam.z) * Math.min(1, dt*2);
+  cam.x += (P.x - cam.x) * Math.min(1, dt*6); cam.y += (P.y - cam.y) * Math.min(1, dt*6);
+
+  if (toastT > 0){ toastT -= dt; if (toastT <= 0) $('toast').style.opacity = 0; }
+  if (bannerT > 0){ bannerT -= dt; if (bannerT <= 0) $('banner').style.opacity = 0; }
+  updateHUD();
+}
+
+// ---------- render ----------
+let DPR = 1;
+function resize(){ DPR = Math.min(2, devicePixelRatio || 1); cv.width = innerWidth*DPR; cv.height = innerHeight*DPR; }
+addEventListener('resize', resize); resize();
+
+function render(){
+  const W = innerWidth, H = innerHeight;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.fillStyle = '#3d7a31'; ctx.fillRect(0, 0, W, H);
+  ctx.save();
+  ctx.translate(W/2, H/2); ctx.scale(cam.z, cam.z); ctx.translate(-cam.x, -cam.y);
+  const vx0 = cam.x - W/2/cam.z - 120, vx1 = cam.x + W/2/cam.z + 120, vy0 = cam.y - H/2/cam.z - 120, vy1 = cam.y + H/2/cam.z + 120;
+  const vis = o => o.x > vx0 && o.x < vx1 && o.y > vy0 && o.y < vy1;
+  // ground
+  ctx.fillStyle = '#6cbb4f'; ctx.fillRect(0, 0, WORLD, WORLD);
+  ctx.fillStyle = '#76c457';
+  const step = 200;
+  for (let gx = Math.floor(vx0/step)*step; gx < vx1; gx += step) for (let gy = Math.floor(vy0/step)*step; gy < vy1; gy += step){
+    if (gx < 0 || gy < 0 || gx >= WORLD || gy >= WORLD) continue;
+    if (((gx + gy)/step) % 2 === 0) ctx.fillRect(gx, gy, step, step);
+  }
+  ctx.strokeStyle = '#2f6b25'; ctx.lineWidth = 14; ctx.strokeRect(-7, -7, WORLD+14, WORLD+14);
+  for (const d of decor) if (vis(d)) drawDecor(ctx, d);
+  for (const t of trees) if (t.x + t.r > vx0 && t.x - t.r < vx1 && t.y + t.r > vy0 && t.y - t.r < vy1) drawTree(ctx, t, time);
+  for (const b of bananas) if (vis(b)) drawBanana(ctx, b.x, b.y + Math.sin(b.t*3)*2, 1.5, b.kind, b.t);
+  // monkeys, back to front
+  const all = monkeys.concat([P]).filter(vis).sort((a, b) => a.y - b.y);
+  for (const m of all){
+    const r = STAGES[m.st].r;
+    if (!m.isPlayer && m.st !== P.st){
+      ctx.strokeStyle = m.st < P.st ? '#3ddc5a' : '#ff4b4b'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.ellipse(m.x, m.y + r*1.05, r*.95, r*.32, 0, 0, Math.PI*2); ctx.stroke();
+    }
+    if (m.isPlayer){
+      ctx.fillStyle = 'rgba(255,230,80,.55)'; ctx.beginPath(); ctx.ellipse(m.x, m.y + r*1.05, r*1.05, r*.36, 0, 0, Math.PI*2); ctx.fill();
+    }
+    const blink = m.inv > 0 && Math.floor(time*10) % 2 === 0;
+    drawMonkey(ctx, m.x, m.y, r, m.st, m.fx, m.anim, { blink, dizzy: m.knock > 0 || (!m.isPlayer && m.inv > 1.8) });
+    if (m.isPlayer){
+      const by = m.y - r*(STAGES[m.st].crown ? 2.0 : 1.55) + Math.sin(time*5)*3;
+      ctx.fillStyle = '#ffe14d'; ctx.strokeStyle = '#3a2a1a'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(m.x - 9, by - 12); ctx.lineTo(m.x + 9, by - 12); ctx.lineTo(m.x, by); ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+  }
+  for (const p of parts){
+    ctx.globalAlpha = clamp(p.life/p.max, 0, 1); ctx.fillStyle = p.col;
+    if (p.star) star(ctx, p.x, p.y, p.r); else { ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI*2); ctx.fill(); }
+  }
+  ctx.globalAlpha = 1;
+  ctx.textAlign = 'center'; ctx.font = '800 26px Sniglet, sans-serif'; ctx.lineWidth = 5; ctx.strokeStyle = '#3a2a1a';
+  for (const f of floaters){ ctx.globalAlpha = clamp(f.life*2, 0, 1); ctx.fillStyle = f.col; ctx.strokeText(f.text, f.x, f.y); ctx.fillText(f.text, f.x, f.y); }
+  ctx.globalAlpha = 1;
+  ctx.restore();
+  drawMinimap(W, H);
+}
+function drawMinimap(W, H){
+  const sz = Math.min(150, W*.28, H*.3), x0 = 12, y0 = H - sz - 14, k = sz/WORLD;
+  ctx.fillStyle = 'rgba(255,250,240,.85)'; ctx.strokeStyle = '#3a2a1a'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x0, y0, sz, sz, 14) : ctx.rect(x0, y0, sz, sz); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = 'rgba(60,150,60,.35)';
+  for (const t of trees){ ctx.beginPath(); ctx.arc(x0 + t.x*k, y0 + t.y*k, Math.max(2, t.r*k), 0, Math.PI*2); ctx.fill(); }
+  ctx.fillStyle = '#ffb300';
+  for (const b of bananas) if (b.kind === 'gold'){ ctx.beginPath(); ctx.arc(x0 + b.x*k, y0 + b.y*k, 2.5, 0, Math.PI*2); ctx.fill(); }
+  for (const m of monkeys){
+    if (m.st === P.st) ctx.fillStyle = '#8a7a6a'; else ctx.fillStyle = m.st < P.st ? '#22b33f' : '#ff3b3b';
+    ctx.beginPath(); ctx.arc(x0 + m.x*k, y0 + m.y*k, 2 + m.st*.5, 0, Math.PI*2); ctx.fill();
+  }
+  ctx.fillStyle = '#ffe14d'; ctx.strokeStyle = '#3a2a1a'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(x0 + P.x*k, y0 + P.y*k, 5, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+}
+
+// ---------- screens ----------
+function drawLineup(){
+  const c = $('lineup').getContext('2d'); c.clearRect(0, 0, 1280, 380);
+  let x = 92;
+  STAGES.forEach((S, i) => {
+    const r = S.r * 2.15;
+    drawMonkey(c, x, 300 - r*1.1, r, i, 0, 0);
+    c.fillStyle = '#3a2a1a'; c.font = '800 23px Nunito, sans-serif'; c.textAlign = 'center';
+    c.fillText(S.name.replace(' King', ''), x, 365);
+    if (i < STAGES.length - 1){ c.fillStyle = '#f2a516'; c.font = '800 34px Sniglet, sans-serif'; c.fillText('›', x + r*.6 + 52, 260); }
+    x += STAGES[i].r*2.15*.6 + (STAGES[i+1] ? STAGES[i+1].r*2.15*.6 : 0) + 58;
+  });
+}
+function showStart(){
+  drawLineup();
+  $('best').textContent = bestStage > 0 ? 'Your biggest so far: ' + STAGES[bestStage].name + (bestStage === KING ? ' 👑' : '') : '';
+}
+function startGame(){
+  unlockAudio(); newGame();
+  $('start').classList.remove('show'); $('win').classList.remove('show'); $('paused').classList.remove('show');
+  $('hud').style.display = 'flex'; $('dashBtn').style.display = 'block';
+  running = true; paused = false; startTime = performance.now();
+  banner('Go Bananas!<small>Grab 15 bananas to grow</small>', 2.6);
+}
+function togglePause(){
+  if (!running) return;
+  paused = !paused; $('paused').classList.toggle('show', paused);
+}
+function showWin(){
+  paused = true;
+  const s = Math.round((performance.now() - startTime)/1000);
+  $('winTime').textContent = Math.floor(s/60) + ' min ' + (s % 60) + ' sec';
+  const c = $('winPic').getContext('2d'); c.clearRect(0, 0, 440, 360);
+  for (let i = 0; i < 9; i++) drawBanana(c, 40 + i*45, 330 - (i%2)*20, 2, i === 4 ? 'gold' : 'bunch', 0);
+  drawMonkey(c, 220, 190, 110, KING, 0, 0);
+  $('win').classList.add('show'); sfx.grow();
+}
+$('playBtn').onclick = startGame;
+$('againBtn').onclick = startGame;
+$('restartBtn').onclick = startGame;
+$('keepBtn').onclick = () => { $('win').classList.remove('show'); paused = false; };
+$('resumeBtn').onclick = togglePause;
+$('pauseBtn').onclick = togglePause;
+$('soundBtn').onclick = () => { muted = !muted; try { localStorage.setItem('gobananasMute', muted ? '1' : '0'); } catch(e){} unlockAudio(); $('soundBtn').textContent = muted ? '🔇' : '🔊'; };
+$('soundBtn').textContent = muted ? '🔇' : '🔊';
+addEventListener('blur', () => { if (running && !paused && !$('win').classList.contains('show')) togglePause(); });
+
+// ---------- main loop ----------
+let last = performance.now();
+function frame(now){
+  const dt = Math.min(.05, (now - last)/1000); last = now;
+  if (running && !paused) update(dt);
+  if (running) render();
+  else { // pretty jungle behind the title screen
+    if (!P) newGame();
+    time += dt; cam.x = WORLD/2 + Math.sin(time*.1)*300; cam.y = WORLD/2 + Math.cos(time*.1)*200; cam.z = .8;
+    for (const m of monkeys){ const g = think(m, dt); moveMonkey(m, g.dx, g.dy, g.sp*.6, dt); eat(m); }
+    render();
+  }
+  requestAnimationFrame(frame);
+}
+document.fonts && document.fonts.ready.then(showStart);
+showStart();
+requestAnimationFrame(frame);
+// for testing
+window.__game = { get P(){ return P; }, get monkeys(){ return monkeys; }, get bananas(){ return bananas; }, keys, update, think, startGame, drawMonkey, drawBanana, STAGES };
+</script>
+</body>
+</html>
