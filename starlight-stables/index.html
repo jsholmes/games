@@ -535,9 +535,9 @@ const lakeDucks=[];
   d.position.y=.15;g.add(d);lakeDucks.push({g:d,a:rnd()*TAU,r:3+rnd()*6,s:.15+rnd()*.1,tx:0,tz:0,feed:0})}
  g.userData.lakeG=true;window.lakeG=g}
 const PLACE={town:{c:TOWN,n:'Town',stand:[TOWN.x,TOWN.z+15],btns:[['tackshop','🛍️','Tack & Feed'],['icecream','🍦','Ice cream (2🪙)'],['bakery','🧁','Horse treats (3🪙)']]},
- lake:{c:LAKE,n:'the Lake',stand:[LAKE.x,LAKE.z-15],btns:[['fish','🎣','Go fishing'],['ducks','🦆','Feed the ducks'],['picnic','🧺','Picnic'],['boat','🛶','Row the boat']]}};
-let placeNow=null,placeAct=null;
-function enterPlace(k){const P=PLACE[k];placeNow=k;W.at=k;clearInside();const park=DEST[k].path[DEST[k].path.length-1];const pr=DEST[k].path[DEST[k].path.length-2];
+ lake:{c:LAKE,n:'the Lake',stand:[LAKE.x,LAKE.z-15],btns:[['swim','🏊','Go swimming'],['fish','🎣','Go fishing'],['ducks','🦆','Feed the ducks'],['picnic','🧺','Picnic'],['boat','🛶','Row the boat']]}};
+let placeNow=null,placeAct=null,swim=null;
+function enterPlace(k){const P=PLACE[k];placeNow=k;swim=null;W.at=k;clearInside();const park=DEST[k].path[DEST[k].path.length-1];const pr=DEST[k].path[DEST[k].path.length-2];
  parkCar({x:park[0],z:park[1],h:Math.atan2(park[0]-pr[0],park[1]-pr[1])});carCircle.x=park[0];carCircle.z=park[1];
  if(rider.g.parent)rider.g.parent.remove(rider.g);poseRider(rider,false);scene.add(rider.g);rider.g.visible=true;rider.g.rotation.set(0,0,0);
  const sx=P.stand[0]+2.5,sz=P.stand[1];rider.g.position.set(sx,hgt(sx,sz)+.78,sz);rider.g.rotation.y=Math.atan2(P.c.x-sx,P.c.z-sz);
@@ -545,7 +545,23 @@ function enterPlace(k){const P=PLACE[k];placeNow=k;W.at=k;clearInside();const pa
  $('placebar').innerHTML=P.btns.map(b=>`<button class="cb" data-pl="${b[0]}"><b>${b[1]}</b>${b[2]}</button>`).join('')+`<button class="cb go" id="plDrive"><b>🚗</b>Drive somewhere</button>`;
  document.querySelectorAll('[data-pl]').forEach(b=>b.onclick=()=>{audioInit();placeDo(b.dataset.pl)});$('plDrive').onclick=()=>{audioInit();openDrive()};
  mode='place';setMode('place');toast(k==='town'?'🏘️ Welcome to Town! Tap a shop to go in.':'🏞️ Welcome to the Lake! So pretty!',2400);save()}
+function setSwimUI(on){document.querySelectorAll('[data-pl]').forEach(b=>{if(b.dataset.pl==='swim')b.innerHTML=on?'<b>🏖️</b>Get out':'<b>🏊</b>Go swimming';else b.style.display=on?'none':''});$('plDrive').style.display=on?'none':''}
+function startSwim(){placeAct=null;camA=Math.PI;swim={x:2.6,z:-10,h:0,spd:0,ph:0,splT:0};setSwimUI(true);sfx.splash();toast('🏊 Splash! Swim around with your finger. Tap Get out when you\'re done.',2800);
+ const p=new THREE.Vector3(LAKE.x+2.6,.3,LAKE.z-10);for(let i=0;i<10;i++)puff(dotTex('#e8f6ff'),p,{size:.4,vx:(Math.random()-.5)*3,vy:1.5+Math.random()*2,vz:(Math.random()-.5)*3,g:6,life:1})}
+function endSwim(){swim=null;joy=null;$('joyBase').style.display='none';rider.g.rotation.order='XYZ';rider.g.rotation.set(0,0,0);poseRider(rider,false);const sx=PLACE.lake.stand[0]+2.5,sz=PLACE.lake.stand[1];rider.g.position.set(sx,hgt(sx,sz)+.78,sz);rider.g.rotation.y=Math.atan2(LAKE.x-sx,LAKE.z-sz);setSwimUI(false);toast('That was fun! You\'re all wet 💦',2000)}
+function updSwim(dt){const w=swim;let ix=0,iy=0;if(joy){let dx=joy.x-joy.sx,dy=joy.y-joy.sy;const l=Math.hypot(dx,dy);if(l>8){const m=Math.min(1,(l-8)/52);ix=dx/l*m;iy=dy/l*m}}
+ if(keys.arrowleft||keys.a)ix-=1;if(keys.arrowright||keys.d)ix+=1;if(keys.arrowup||keys.w)iy-=1;if(keys.arrowdown||keys.s)iy+=1;
+ const mag=Math.min(1,Math.hypot(ix,iy));let target=0;if(mag>.05){const want=Math.PI+camA+Math.atan2(-ix,-iy);w.h+=angDiff(w.h,want)*clamp(dt*6,0,1);target=2.4*mag}
+ w.spd=lerp(w.spd,target,clamp(dt*3,0,1));let nx=w.x+Math.sin(w.h)*w.spd*dt,nz=w.z+Math.cos(w.h)*w.spd*dt;const d=Math.hypot(nx,nz),R=11.8;if(d>R){nx*=R/d;nz*=R/d}
+ if(Math.abs(nx)<1.4&&nz>-14.2&&nz<-5.8){if(Math.abs(w.x)>=1.4)nx=w.x;else nz=w.z}// dock posts
+ w.x=nx;w.z=nz;w.ph+=dt*(1.5+w.spd*2);
+ rider.g.position.set(LAKE.x+w.x,lerp(-.4,-.08,clamp((w.tilt||0)-.25,0,.9)/.9)+Math.sin(w.ph*.8)*.04,LAKE.z+w.z);const sw=w.spd>.3;w.tilt=lerp(w.tilt||0,sw?1.15:.25,clamp(dt*3,0,1));rider.g.rotation.order='YXZ';rider.g.rotation.set(w.tilt,w.h,0);rider.torso.rotation.x=0;
+ rider.arms.forEach((a,i)=>{const ph=w.ph+(i?Math.PI:0);a.sh.rotation.x=sw?-1.6+Math.sin(ph)*1.6:-.4+Math.sin(ph*1.5)*.5;a.sh.rotation.z=(i?1:-1)*(sw?.2:.6+Math.sin(ph)*.2);a.el.rotation.x=-.3});
+ rider.legs.forEach((l,i)=>{l.hp.rotation.x=(sw?-.9:0)+Math.sin(w.ph*2+(i?Math.PI:0))*.35;l.kn.rotation.x=.2});
+ w.splT-=dt;if(w.splT<0){w.splT=sw?.18:.6;const p=new THREE.Vector3(rider.g.position.x,.15,rider.g.position.z);puff(dotTex('#e8f6ff'),p,{size:sw?.35:.25,vx:(Math.random()-.5)*1.2,vy:.6+Math.random()*.6,vz:(Math.random()-.5)*1.2,g:4,life:.8});if(sw&&Math.random()<.3)noise(.12,1800,.05,.6)}
+ for(const dk of lakeDucks){const dx=dk.g.position.x-w.x,dz=dk.g.position.z-w.z;if(Math.hypot(dx,dz)<1.6&&!dk.q){dk.q=2;tone(700,.08,'square',.04);tone(560,.1,'square',.04,null,.1);toast('Quack! 🦆',900)}if(dk.q)dk.q=Math.max(0,dk.q-dt)}}
 function placeDo(a){
+ if(a==='swim'){if(swim)endSwim();else startSwim();return}
  if(a==='tackshop'){openShop();return}
  if(a==='icecream'){if(W.coins<2){toast('You need 2 coins for ice cream 🪙',2000);return}W.coins-=2;updHud();sfx.munch();toast(['Yum! Strawberry ice cream 🍓🍦','Mmm, chocolate ice cream 🍫🍦','Mint chip! So cold 🍦','Rainbow sprinkles cone! 🌈🍦'][Math.random()*4|0],2200);puffAt('🍦');save();return}
  if(a==='bakery'){if(W.coins<3){toast('You need 3 coins for horse treats 🪙',2000);return}W.coins-=3;for(const h of W.horses){h.happy=clamp(h.happy+15,0,100);h.food=clamp(h.food+5,0,100)}updHud();sfx.coin();toast('🧁 You bought apple-oat horse cookies! All your horses are happier ❤️',2600);puffAt('🧁');save();return}
@@ -555,8 +571,10 @@ function placeDo(a){
  if(a==='boat'){if(placeAct)return;placeAct={t:0,dur:9,type:'boat'};toast('🛶 Row, row, row your boat…',2200);return}}
 function puffAt(e){const p=rider.g.position.clone();p.y+=1.4;for(let i=0;i<5;i++)puff(emojiTex(e),p,{size:.5,vx:(Math.random()-.5)*1.5,vy:1+Math.random(),vz:(Math.random()-.5)*1.5,life:1.6})}
 function placeTap(e){ndc.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(ndc,camera);const h=ray.intersectObjects(placeHits,false)[0];if(h&&placeNow==='town')placeDo(h.object.userData.place)}
-function updPlace(dt){const P=PLACE[placeNow];const c=new THREE.Vector3(P.c.x,2,P.c.z+3);const d=30;camera.position.set(c.x+Math.sin(camA)*d,2+camH*3.5,c.z+Math.cos(camA)*d);camera.lookAt(c);sunFollow(c);
- rider.head.rotation.y=Math.sin(T*.5)*.2;
+function updPlace(dt){const P=PLACE[placeNow];
+ if(swim){updSwim(dt);const c=rider.g.position.clone();c.y=0;const cp=new THREE.Vector3(c.x+Math.sin(camA)*7.5,3.8,c.z+Math.cos(camA)*7.5);camera.position.lerp(cp,clamp(dt*3,0,1));camera.lookAt(c);sunFollow(c)}
+ else{const c=new THREE.Vector3(P.c.x,2,P.c.z+3);const d=30;camera.position.set(c.x+Math.sin(camA)*d,2+camH*3.5,c.z+Math.cos(camA)*d);camera.lookAt(c);sunFollow(c);
+ rider.head.rotation.y=Math.sin(T*.5)*.2}
  for(const d of lakeDucks){d.a+=dt*d.s*(d.feed>0?0:1);let x=Math.cos(d.a)*d.r,z=Math.sin(d.a)*d.r;if(d.feed>0){d.feed-=dt;x=lerp(d.g.position.x,(Math.random()-.5)*2,dt*.8);z=lerp(d.g.position.z,-10.5,dt*.8)}
   const ox=d.g.position.x,oz=d.g.position.z;d.g.position.x=x;d.g.position.z=z;if(Math.hypot(x-ox,z-oz)>.001)d.g.rotation.y=Math.atan2(x-ox,z-oz);d.g.position.y=.15+Math.sin(T*3+d.r)*.02}
  const boat=window.lakeG.userData.boat;
@@ -1312,7 +1330,7 @@ let joy=null,drag=null;const keys={};
 const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
 function hitHorse(e){ndc.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(ndc,camera);const meshes=[];horse.g.traverse(o=>{if(o.isMesh&&o.material!==dirtM&&o.material!==foamM)meshes.push(o)});const h=ray.intersectObjects(meshes,false);return h[0]||null}
 cv.addEventListener('pointerdown',e=>{audioInit();if(paused)return;
- if(mode==='ride'||mode==='inside'){if(e.clientX<innerWidth*.5&&!joy){joy={id:e.pointerId,sx:e.clientX,sy:e.clientY,x:e.clientX,y:e.clientY};const jb=$('joyBase');jb.style.left=e.clientX+'px';jb.style.top=e.clientY+'px';jb.style.display='block';$('joyKnob').style.transform='translate(0,0)'}
+ if(mode==='ride'||mode==='inside'||(mode==='place'&&swim)){if(e.clientX<innerWidth*.5&&!joy){joy={id:e.pointerId,sx:e.clientX,sy:e.clientY,x:e.clientX,y:e.clientY};const jb=$('joyBase');jb.style.left=e.clientX+'px';jb.style.top=e.clientY+'px';jb.style.display='block';$('joyKnob').style.transform='translate(0,0)'}
   else if(!drag)drag={id:e.pointerId,x:e.clientX,y:e.clientY,moved:0};return}
  if(mode==='stable'||mode==='setup'||mode==='house'||mode==='barn'||mode==='place'){drag={id:e.pointerId,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,moved:0,onHorse:false};
   if(tool&&mode==='stable'){const hit=hitHorse(e);if(hit){drag.onHorse=true;scrub(hit)}}}});
@@ -1510,7 +1528,7 @@ function animHorse(dt){const A=horse;const sp=mode==='ride'?hp.spd:(act&&act.typ
  A.blink-=dt;const closed=a==='nap'||(A.blink<.12);if(A.blink<0)A.blink=2+Math.random()*4;A.eyes.forEach(e=>e.scale.y=closed?.006:.042);
  // rider
  if(rider&&mode==='ride'&&!onFoot){rider.torso.rotation.x=.08+(sp>8?.18:0)-(hp.air?.2:0);rider.g.position.y=1.82+(offs===GAITS.trot&&sp>.3?Math.abs(Math.sin(A.phase*TAU*2))*.04:0)}
- if(rider&&mode!=='ride'){rider.head.rotation.y=Math.sin(T*.5)*.15;rider.arms[1].sh.rotation.x=act&&act.type==='treat'&&act.t<1.2?-1.3:Math.sin(T*.9)*.04}
+ if(rider&&mode!=='ride'&&!swim){rider.head.rotation.y=Math.sin(T*.5)*.15;rider.arms[1].sh.rotation.x=act&&act.type==='treat'&&act.t<1.2?-1.3:Math.sin(T*.9)*.04}
 }
 
 /* ================= BOOT ================= */
