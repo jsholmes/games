@@ -371,7 +371,7 @@ for(let i=0;i<3;i++){const d=new THREE.Group();const b=new THREE.Mesh(new THREE.
 /* ================= TREES (instanced) ================= */
 {
  const pts=[];seed=42;
- function okSpot(x,z,m){if(Math.hypot(x-STABLE.x,z+20)<22)return false;if(((x-ARENA.x)/(ARENA.rx+12))**2+((z-ARENA.z)/(ARENA.rz+12))**2<1)return false;if(Math.hypot(x-POND.x,z-POND.z)<POND.r+4)return false;if(Math.abs(x)<5&&z>-5&&z<40)return false;if(x>34&&x<54&&z>48&&z<76)return false;if(offLimits(x,z,3))return false;if(Math.abs(((x-FENCE.cx)/FENCE.rx)**2+((z-FENCE.cz)/FENCE.rz)**2-1)<.08)return false;for(const p of pts)if(Math.hypot(p[0]-x,p[1]-z)<m)return false;return true}
+ function okSpot(x,z,m){if(x>15&&x<41&&z>-26&&z<-2)return false;if(Math.hypot(x-STABLE.x,z+20)<22)return false;if(((x-ARENA.x)/(ARENA.rx+12))**2+((z-ARENA.z)/(ARENA.rz+12))**2<1)return false;if(Math.hypot(x-POND.x,z-POND.z)<POND.r+4)return false;if(Math.abs(x)<5&&z>-5&&z<40)return false;if(x>34&&x<54&&z>48&&z<76)return false;if(offLimits(x,z,3))return false;if(Math.abs(((x-FENCE.cx)/FENCE.rx)**2+((z-FENCE.cz)/FENCE.rz)**2-1)<.08)return false;for(const p of pts)if(Math.hypot(p[0]-x,p[1]-z)<m)return false;return true}
  for(let i=0;i<900&&pts.length<150;i++){const a=rnd()*TAU,d=30+rnd()*200;const x=Math.cos(a)*d,z=22+Math.sin(a)*d;if(okSpot(x,z,7))pts.push([x,z,.8+rnd()*.7])}
  for(let i=0;i<120;i++){const a=i/120*TAU+rnd()*.03,d=255+rnd()*25;pts.push([Math.cos(a)*d,22+Math.sin(a)*d,1+rnd()*.6])}
  const trunkG=new THREE.CylinderGeometry(.22,.35,4,8);trunkG.translate(0,2,0);
@@ -480,6 +480,64 @@ const houseLight=new THREE.PointLight(0xffc977,0,22,1.6);houseLight.position.set
  for(let i=0;i<12;i++){const f=new THREE.Mesh(new THREE.SphereGeometry(.22,8,6),M([0xff6fae,0xf2c33c,0xa46cf0,0xff7b54][i%4]));f.position.set((i<6?-6.6:4.6)+(i%6)*.38,.3,5.5);g.add(f)}
  g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
  boxes.push({x0:HOUSE.x-7.2,z0:HOUSE.z-5.2,x1:HOUSE.x+7.2,z1:HOUSE.z+5.2})}
+/* ================= FARM ANIMALS ================= */
+const FARM={x:28,z:-14,hw:9,hd:7};const farm=[];
+{const fm=M(0xf3efe6);const x0=FARM.x-FARM.hw,x1=FARM.x+FARM.hw,z0=FARM.z-FARM.hd,z1=FARM.z+FARM.hd;
+ fenceLine(x0,z0,x1,z0,fm);fenceLine(x1,z0,x1,z1,fm);fenceLine(x1,z1,x0+5,z1,fm);fenceLine(x0+2,z1,x0,z1,fm);fenceLine(x0,z1,x0,z0,fm);
+ // shed + coop
+ const g=new THREE.Group();g.position.set(FARM.x+4,0,FARM.z-5.2);scene.add(g);
+ const sb=new THREE.Mesh(new THREE.BoxGeometry(6,2.6,2.6),M(0xb23a32));sb.position.y=1.3;g.add(sb);const sr=new THREE.Mesh(new THREE.BoxGeometry(6.6,.3,3.2),M(0x5c3a22));sr.position.y=2.75;sr.rotation.x=-.12;g.add(sr);
+ const so=new THREE.Mesh(new THREE.BoxGeometry(5.4,2,.1),M(0x2a1a12));so.position.set(0,1,1.31);g.add(so);
+ const coop=new THREE.Group();coop.position.set(FARM.x-6,0,FARM.z-4.6);scene.add(coop);
+ const cb=new THREE.Mesh(new THREE.BoxGeometry(2.4,1.4,1.8),M(0xf2d13c));cb.position.y=1.1;coop.add(cb);for(const [x,z] of[[-1,-.7],[1,-.7],[-1,.7],[1,.7]]){const l=new THREE.Mesh(new THREE.BoxGeometry(.15,.5,.15),M(0x6b4a30));l.position.set(x,.25,z);coop.add(l)}
+ const cr=new THREE.Mesh(new THREE.ConeGeometry(1.9,1,4),M(0xd6336c));cr.position.y=2.3;cr.rotation.y=Math.PI/4;coop.add(cr);const ch=new THREE.Mesh(new THREE.CircleGeometry(.3,12),M(0x2a1a12));ch.position.set(0,1.1,.91);coop.add(ch);
+ const ramp=new THREE.Mesh(new THREE.BoxGeometry(.5,.05,1.2),M(0x8a6040));ramp.position.set(0,.45,1.4);ramp.rotation.x=.6;coop.add(ramp);
+ const tr=new THREE.Mesh(new THREE.BoxGeometry(2.4,.5,.7),M(0x8a6040));tr.position.set(FARM.x-3,.25,FARM.z+4.5);scene.add(tr);const hy=new THREE.Mesh(new THREE.BoxGeometry(2.2,.2,.55),M(0xd9b95e));hy.position.set(FARM.x-3,.5,FARM.z+4.5);scene.add(hy);
+ const mud=new THREE.Mesh(new THREE.CircleGeometry(2.2,20),M(0x6b4a2e,{roughness:.4}));mud.rotation.x=-Math.PI/2;mud.position.set(FARM.x+5,.04,FARM.z+3);scene.add(mud);
+ [g,coop].forEach(o=>o.traverse(m=>{if(m.isMesh){m.castShadow=m.receiveShadow=true}}));coop.userData.coop=true;window.coopG=coop}
+function cowTex(){const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.fillStyle='#f6f3ec';x.fillRect(0,0,128,128);x.fillStyle='#1d1a18';for(let i=0;i<7;i++){x.beginPath();const cx=Math.random()*128,cy=Math.random()*128;for(let a=0;a<TAU;a+=.5){const r=10+Math.random()*12;x.lineTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r)}x.fill()}return new THREE.CanvasTexture(c)}
+const ANIMALS=[['cow','Daisy','🐄','Moo!'],['sheep','Fluffy','🐑','Baa!'],['sheep','Cotton','🐑','Baa!'],['goat','Pepper','🐐','Mehhh!'],['goat','Nibbles','🐐','Mehhh!'],['pig','Rosie','🐖','Oink oink!'],['chicken','Henny','🐔','Cluck cluck!'],['chicken','Penny','🐔','Cluck cluck!'],['chicken','Goldie','🐔','Bawk!'],['chicken','Lucy','🐔','Cluck!']];
+function buildAnimal(type){const g=new THREE.Group(),body=new THREE.Group();g.add(body);const legs=[];
+ const add=(geo,m,x,y,z,p)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;(p||body).add(o);return o};
+ const S=new THREE.SphereGeometry(1,14,10);let head;
+ const mkLegs=(m,w,h,fz,bz,r)=>{for(const [x,z] of[[-w,fz],[w,fz],[-w,bz],[w,bz]]){const hip=new THREE.Group();hip.position.set(x,h,z);body.add(hip);const l=new THREE.Mesh(new THREE.CylinderGeometry(r,r*.85,h,8),m);l.position.y=-h/2;l.castShadow=true;hip.add(l);legs.push(hip)}};
+ if(type==='cow'){const ct=new THREE.MeshStandardMaterial({map:cowTex(),roughness:.9});const b=add(S,ct,0,1.25,0);b.scale.set(.6,.55,1.05);mkLegs(M(0xf6f3ec),.3,.95,.6,-.65,.09);
+  head=new THREE.Group();head.position.set(0,1.5,1.05);body.add(head);const hh=add(new THREE.BoxGeometry(.42,.45,.6),ct,0,0,.15,head);const mz=add(new THREE.BoxGeometry(.44,.3,.25),M(0xf2b8b0),0,-.12,.5,head);
+  for(const s of[-1,1]){add(new THREE.ConeGeometry(.05,.25,6),M(0xeee6c8),s*.2,.3,0,head).rotation.z=-s*.6;add(new THREE.BoxGeometry(.22,.08,.12),M(0x1d1a18),s*.3,.12,0,head);add(S,M(0x111111),s*.16,.08,.38,head).scale.setScalar(.05)}
+  add(S,M(0xf2b8b0),0,.75,-.3).scale.set(.18,.12,.2);const tl=add(new THREE.CylinderGeometry(.03,.03,.8,5),M(0x1d1a18),0,1.05,-1.05);tl.rotation.x=.2}
+ else if(type==='sheep'){const wool=M(0xf8f6ef,{roughness:1});for(let i=0;i<9;i++){const p=add(new THREE.IcosahedronGeometry(1,1),wool,(Math.random()-.5)*.35,.8+(Math.random()-.5)*.2,(i/8-.5)*.8);p.scale.setScalar(.32+Math.random()*.06)}
+  mkLegs(M(0x2a2622),.17,.55,.3,-.3,.05);head=new THREE.Group();head.position.set(0,.95,.6);body.add(head);add(S,M(0x2a2622),0,0,.1,head).scale.set(.15,.17,.24);add(S,wool,0,.13,0,head).scale.setScalar(.16);
+  for(const s of[-1,1]){add(S,M(0x2a2622),s*.17,.03,0,head).scale.set(.1,.04,.06);add(S,M(0xffffff),s*.08,.06,.24,head).scale.setScalar(.035)}}
+ else if(type==='goat'){const gm=M(Math.random()<.5?0xffffff:0xb48a5e);const b=add(S,gm,0,.85,0);b.scale.set(.3,.32,.6);mkLegs(gm,.15,.65,.38,-.38,.05);
+  head=new THREE.Group();head.position.set(0,1.15,.62);body.add(head);add(new THREE.BoxGeometry(.22,.26,.42),gm,0,0,.1,head);add(new THREE.ConeGeometry(.04,.18,6),gm,0,-.2,.2,head).rotation.x=Math.PI;
+  for(const s of[-1,1]){const h=add(new THREE.ConeGeometry(.035,.25,6),M(0x8a7a60),s*.07,.2,-.05,head);h.rotation.x=-.6;add(S,gm,s*.15,.05,-.05,head).scale.set(.12,.04,.06);add(S,M(0x222222),s*.1,.06,.2,head).scale.setScalar(.03)}
+  add(new THREE.ConeGeometry(.05,.15,6),gm,0,1.05,-.6).rotation.x=-.8}
+ else if(type==='pig'){const pm=M(0xf6a5b4);const b=add(S,pm,0,.6,0);b.scale.set(.42,.4,.65);mkLegs(pm,.22,.32,.38,-.38,.07);
+  head=new THREE.Group();head.position.set(0,.68,.62);body.add(head);add(S,pm,0,0,0,head).scale.setScalar(.28);const sn=add(new THREE.CylinderGeometry(.11,.11,.1,12),M(0xf08a9c),0,-.03,.28,head);sn.rotation.x=Math.PI/2;
+  for(const s of[-1,1]){add(S,M(0x8a3a4a),s*.04,-.03,.34,head).scale.setScalar(.022);add(new THREE.ConeGeometry(.08,.14,6),pm,s*.15,.22,.02,head).rotation.z=-s*.3;add(S,M(0x222222),s*.1,.07,.22,head).scale.setScalar(.03)}
+  const tl=add(new THREE.TorusGeometry(.06,.018,6,12,4.5),pm,0,.7,-.66);tl.rotation.y=Math.PI/2}
+ else{const cc=Math.random()<.5?0xffffff:0xc2702e;const cm=M(cc);const b=add(S,cm,0,.32,0);b.scale.set(.15,.15,.2);add(S,cm,0,.4,-.16).scale.set(.1,.14,.08);
+  for(const s of[-1,1]){const hip=new THREE.Group();hip.position.set(s*.06,.2,0);body.add(hip);const l=new THREE.Mesh(new THREE.CylinderGeometry(.015,.015,.2,5),M(0xf0a030));l.position.y=-.1;hip.add(l);legs.push(hip)}
+  head=new THREE.Group();head.position.set(0,.48,.16);body.add(head);add(S,cm,0,0,0,head).scale.setScalar(.085);add(new THREE.ConeGeometry(.025,.07,6),M(0xf0a030),0,-.01,.1,head).rotation.x=Math.PI/2;
+  add(new THREE.BoxGeometry(.02,.07,.09),M(0xe0303a),0,.09,0,head);add(S,M(0xe0303a),0,-.06,.05,head).scale.set(.02,.035,.02);for(const s of[-1,1])add(S,M(0x111111),s*.05,.02,.05,head).scale.setScalar(.015)}
+ return{g,body,legs,head,type}}
+ANIMALS.forEach(([type,name,emo,say],i)=>{const A=buildAnimal(type);A.name=name;A.emo=emo;A.say=say;A.x=FARM.x+(Math.random()-.5)*FARM.hw*1.4;A.z=FARM.z+(Math.random()-.5)*FARM.hd*1.2;A.h=Math.random()*TAU;
+ A.tx=A.x;A.tz=A.z;A.wait=Math.random()*4;A.ph=0;A.cd=0;A.pet=-1e9;A.g.position.set(A.x,0,A.z);scene.add(A.g);A.g.traverse(o=>{if(o.isMesh)o.userData.animal=A});farm.push(A)});
+const farmSay={cow:()=>{tone(130,.9,'sawtooth',.06,95)},sheep:()=>{for(let i=0;i<5;i++)tone(i%2?470:430,.09,'square',.04,null,i*.08)},goat:()=>{for(let i=0;i<6;i++)tone(i%2?560:520,.08,'square',.035,null,i*.07)},
+ pig:()=>{noise(.12,300,.18,2);noise(.12,280,.18,2,.2)},chicken:()=>{tone(900,.06,'square',.04);tone(1100,.08,'square',.04,null,.1);tone(950,.06,'square',.03,null,.22)}};
+function farmGreet(A,petted){if(A.cd>0)return;A.cd=petted?1.2:8;try{farmSay[A.type]()}catch(e){}A.look=1.5;const p=A.g.position.clone();p.y+=A.type==='chicken'?.7:A.type==='cow'?2.2:1.4;
+ if(petted){puff(emojiTex('❤️'),p,{size:.4});if(performance.now()-A.pet>30000){A.pet=performance.now();coin(1,p)}toast(A.emo+' '+A.say+' '+A.name+' the '+A.type+' loves pets!',1800)}else toast(A.emo+' '+A.say+' Hi from '+A.name+' the '+A.type+'!',1600)}
+function farmTap(e){ndc.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(ndc,camera);const ms=[];farm.forEach(A=>A.g.traverse(o=>{if(o.isMesh)ms.push(o)}));ms.push(...window.coopG.children);
+ const h=ray.intersectObjects(ms,false)[0];if(!h)return false;if(h.distance>40)return false;const A=h.object.userData.animal;if(A){farmGreet(A,true);return true}
+ if(W.eggDay!==W.day){W.eggDay=W.day;const n=2+(Math.random()*3|0);coin(n,window.coopG.position.clone().setY(2));toast('🥚 You collected '+n+' eggs from the chicken coop! +'+n+' 🪙',2400);save()}else toast('🥚 No more eggs today. Come back tomorrow!',1800);return true}
+function updFarm(dt){const px=mode==='ride'?(onFoot?fp.x:hp.x):null,pz=mode==='ride'?(onFoot?fp.z:hp.z):null;
+ for(const A of farm){A.cd=Math.max(0,A.cd-dt);A.look=Math.max(0,(A.look||0)-dt);const sp=A.type==='chicken'?.9:A.type==='cow'?.6:.8;
+  if(A.wait>0){A.wait-=dt;A.legs.forEach(l=>l.rotation.x=0);const graze=A.type!=='chicken'&&!A.look;A.head.rotation.x=lerp(A.head.rotation.x,graze?.7:0,dt*2);if(A.type==='chicken'){A.head.rotation.x=Math.sin(T*8+A.x)>.7?.9:0}
+   if(A.wait<=0){A.tx=FARM.x+(Math.random()-.5)*FARM.hw*1.6;A.tz=FARM.z+(Math.random()-.5)*FARM.hd*1.5}}
+  else{const dx=A.tx-A.x,dz=A.tz-A.z,d=Math.hypot(dx,dz);if(d<.2){A.wait=2+Math.random()*6}else{const want=Math.atan2(dx,dz);A.h+=angDiff(A.h,want)*clamp(dt*3,0,1);A.x+=Math.sin(A.h)*sp*dt;A.z+=Math.cos(A.h)*sp*dt;A.ph+=dt*sp*7;
+   A.legs.forEach((l,i)=>l.rotation.x=Math.sin(A.ph+(i%2?Math.PI:0)+(i>1?Math.PI:0))*.4);A.head.rotation.x=lerp(A.head.rotation.x,0,dt*3)}}
+  A.g.position.set(A.x,hgt(A.x,A.z),A.z);A.g.rotation.y=A.h;A.body.position.y=A.type==='chicken'&&A.wait<=0?Math.abs(Math.sin(A.ph))*.04:0;
+  if(px!=null&&Math.hypot(px-A.x,pz-A.z)<4)farmGreet(A,false)}}
 /* ================= LOGS outside the fence ================= */
 {const barkC=document.createElement('canvas');barkC.width=64;barkC.height=128;const bx=barkC.getContext('2d');bx.fillStyle='#6b4a30';bx.fillRect(0,0,64,128);for(let i=0;i<40;i++){bx.fillStyle=`rgba(${Math.random()<.5?'30,20,10':'140,100,60'},.5)`;bx.fillRect(Math.random()*64,Math.random()*128,2+Math.random()*3,10+Math.random()*30)}
  const barkT=new THREE.CanvasTexture(barkC);const barkM=new THREE.MeshStandardMaterial({map:barkT,roughness:1}),endM=M(0xd9b27a);
@@ -1343,7 +1401,7 @@ cv.addEventListener('pointermove',e=>{
   if(mode==='barn'){barnPan-=dx*.03;return}
   camA-=dx*.008;camH=clamp(camH+dy*.01,.6,4.5)}});
 function endPtr(e){if(joy&&e.pointerId===joy.id){joy=null;$('joyBase').style.display='none'}
- if(drag&&e.pointerId===drag.id){if(mode==='stable'&&!tool&&drag.moved<12){const hit=hitHorse(e);if(hit)pet()}
+ if(drag&&e.pointerId===drag.id){if((mode==='ride'||(mode==='stable'&&!tool))&&drag.moved<12&&farmTap(e)){drag=null;return}if(mode==='stable'&&!tool&&drag.moved<12){const hit=hitHorse(e);if(hit)pet()}
   if(mode==='barn'&&drag.moved<12)barnTap(e);if(mode==='place'&&drag.moved<12)placeTap(e);drag=null}
  if(mode==='inside'&&e.pointerId!==(joy&&joy.id))insideTap(e)}
 cv.addEventListener('pointerup',endPtr);cv.addEventListener('pointercancel',endPtr);
@@ -1405,7 +1463,7 @@ function loop(now){requestAnimationFrame(loop);let dt=Math.min(.05,(now-last)/10
  for(const d of ducks){d.a+=d.s*dt;d.g.position.x=POND.x+Math.cos(d.a)*d.r;d.g.position.z=POND.z+Math.sin(d.a)*d.r;d.g.rotation.y=-d.a;d.g.position.y=.1+Math.sin(T*3+d.r)*.02}
  if(!comp&&cheerT>0){cheerT-=dt;for(const c of crowd)c.p.position.y=c.y+Math.abs(Math.sin(T*9+c.ph))*.25}
  for(const c of clouds){c.position.x+=dt*1.2;if(c.position.x>420)c.position.x=-420}
- updParts(dt);
+ updParts(dt);if(W)updFarm(dt);
  if(gate){gateOpen=lerp(gateOpen,(mode==='drive'&&drive&&Math.hypot(car.position.x-gate.seg.ax,car.position.z-gate.seg.az)<16)?1:0,clamp(dt*3,0,1));gate.g.rotation.y=gate.base+gateOpen*1.6}
  if(W&&['stable','ride','house','drive','barn','inside','place'].includes(mode)){W.tod+=dt;applyTime()}
  if(W&&['stable','ride','house','drive','barn','inside','place'].includes(mode)){needT+=dt;if(needT>1){tickNeeds(needT);needT=0}saveT+=dt;if(saveT>6){save();saveT=0}}
