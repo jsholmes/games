@@ -2018,7 +2018,7 @@ const GUIDE_LINE=[
  ['g6','Early tetrapod','about 365 million years ago','','The first animals with limbs and digits, often more than five per limb, still lived mostly in water. They breathed air, but their skin and their jelly-coated eggs tied them to it.'],
  ['g7','Amphibian-grade walker','about 350 to 320 million years ago','','By the Carboniferous many four-legged animals walked well on land, with stout limbs, a strong backbone and ears tuned to air. They still laid their eggs in water.'],
  ['g8','First amniote','about 312 million years ago','','Amniotes wrap the embryo in membranes inside a shelled egg: a private pond that can be laid on dry land. With waterproof scaly skin as well, they could live far from water. Reptiles, birds and mammals all descend from them.']];
-let GUIDE_LIST=null;const GD={sel:0,top:0,ret:'map'};
+let GUIDE_LIST=null;const GD={sel:0,top:0,ret:'map',page:0,pk:''};
 function guideList(){if(GUIDE_LIST)return GUIDE_LIST;const L=[];GUIDE_LINE.forEach((g,i)=>L.push({id:g[0],n:g[1],when:g[2],size:g[3],g:g[4],line:i}));
   const seen={};for(const st of STAGES){for(const s of st.spawns)if(!seen[s[0]]){seen[s[0]]=1;L.push(Object.assign({id:s[0]},SPECIES[s[0]]));}
     if(st.boss&&!seen[st.boss.sp]){seen[st.boss.sp]=1;L.push(Object.assign({id:st.boss.sp},SPECIES[st.boss.sp]));}}
@@ -2052,9 +2052,16 @@ function drawGuide(dt){uiBegin(dt);const L=guideList(),sv=G.save;ctx.fillStyle='
   const mx=floor((H-4-y)/9),T2=[];const add=(t,c)=>wrapTxt(t,dw-8).forEach(l=>T2.push([l,c]));
   if(e.line!==undefined)add(e.g,'#d8e0f0');
   else{const st=studyOf(e.id),f=factsOf(e);add(f[0],'#d8e0f0');
+    // what you have learned comes first, the tip above all; prompts for what is still unknown come last
+    if(st&2)add('TIP: '+(TIPS[e.id]||'No tricks: just bite.'),'#b8f070');
     if(st&1)add((f[1]?f[1]+' ':'')+habitOf(e),'#b8d8f0');else add('? Stay near it for a few seconds to learn its habits.','#6c7ca0');
-    if(st&2)add('TIP: '+(TIPS[e.id]||'No tricks: just bite.'),'#b8f070');else add('? Bite it, or get bitten, to learn how to handle it.','#6c7ca0');}
-  T2.slice(0,mx).forEach((l,i)=>txt(l[0],dx+4,y+i*9,l[1]));
+    if(!(st&2))add('? Bite it, or get bitten, to learn how to handle it.','#6c7ca0');}
+  // long entries turn over in pages, so nothing learned is ever cut off on a small screen
+  const per=T2.length>mx?max(1,mx-1):mx,pages=max(1,ceil(T2.length/per));if(GD.pk!==e.id){GD.pk=e.id;GD.page=0;}
+  if(pages>1&&(UI.ok||hit(dx,ly,dw,H-ly-2))){GD.page=(GD.page+1)%pages;sfx('sel');}
+  GD.page=min(GD.page,pages-1);
+  T2.slice(GD.page*per,GD.page*per+per).forEach((l,i)=>txt(l[0],dx+4,y+i*9,l[1]));
+  if(pages>1)txt((GD.page+1)+'/'+pages+'  '+(Input.mode==='touch'?'tap for more':'Z: more'),dx+dw-4,H-12,'#9fc8f0',2);
   if(sv.beaten[e.id])txt('defeated',dx+dw-4,ly+4,'#ffd860',2);else if(sv.kills[e.id])txt('eaten x'+sv.kills[e.id],dx+dw-4,ly+4,'#90e8a0',2);}
 // ---------------- pause / dead / clear ----------------
 const PA={sel:0,msg:'',msgT:0};
