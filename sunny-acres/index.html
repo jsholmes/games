@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Sunny Acres Farm</title>
+<meta name="claude:search" content="A cozy farm game for kids, made for touch screens. You make a farmer, feed, pet and brush farm animals, grow veggies, sell eggs, milk and crops at a country store, and unlock fancier animals, barns and decorations as your farm levels up. Bright cartoon farm with chickens, cows, sheep, alpacas and a unicorn.">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#8fd16a;font-family:"Trebuchet MS","Chalkboard SE","Comic Sans MS",sans-serif;color:#3b2a1d;touch-action:none}
+canvas{display:block}
+button{font-family:inherit;cursor:pointer;border:none;color:#3b2a1d}
+.ov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:20;background:rgba(40,30,20,.35)}
+.ov.on{display:flex}
+#start{background:linear-gradient(#9fd8f5,#cdeefc 55%,#8fd16a 55%,#7cc257)}
+.card{background:#fff8ec;border-radius:26px;padding:20px 22px;box-shadow:0 10px 40px rgba(0,0,0,.3);max-width:94vw;max-height:92vh;overflow:auto;text-align:center;border:5px solid #e9c99a;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+h1{margin:0 0 6px;font-size:42px;color:#c0521a;text-shadow:0 3px 0 #ffd88a}
+h2{margin:4px 0 10px;font-size:26px;color:#8a4b22}
+p{font-size:18px;margin:8px 0}
+.big{font-size:22px;padding:12px 22px;border-radius:18px;background:#ffb347;box-shadow:0 5px 0 #c97b1c;margin:6px}
+.big:active,.cb:active,.buy:active{transform:translateY(3px)}
+.big.green{background:#8fd16a;box-shadow:0 5px 0 #4f9a2b}
+.big.blue{background:#7cc4f2;box-shadow:0 5px 0 #3f86b9}
+.big.pink{background:#f7a8c8;box-shadow:0 5px 0 #c9658f}
+.big.gray{background:#e4ddd2;box-shadow:0 5px 0 #b3a896}
+.slot{display:flex;align-items:center;gap:8px;margin:8px auto;width:min(470px,86vw)}
+.slot .big{flex:1;text-align:left;margin:0}
+.slot .del{font-size:20px;padding:10px 12px;border-radius:14px;background:#f3d9c4}
+.row{margin:10px 0;text-align:left}
+.lab{font-weight:bold;font-size:18px;margin-bottom:6px}
+.sw{display:inline-block;width:40px;height:40px;border-radius:50%;margin:3px;border:3px solid #fff;box-shadow:0 2px 5px rgba(0,0,0,.3);vertical-align:middle}
+.sw.sel{border-color:#ff7b00;transform:scale(1.15)}
+.chip{display:inline-block;padding:8px 12px;border-radius:14px;background:#f3e2c6;margin:3px;font-size:17px}
+.chip.sel{background:#ffb347;box-shadow:0 0 0 3px #ff7b00 inset}
+input[type=text]{font-size:22px;padding:8px 12px;border-radius:14px;border:3px solid #e9c99a;width:100%;font-family:inherit;-webkit-user-select:text;user-select:text}
+#setupIn{width:min(860px,96vw)}
+#setupWrap{display:flex;gap:16px;align-items:center;flex-wrap:wrap;justify-content:center}
+#prev{background:linear-gradient(#cdeefc,#a8e08a);border-radius:20px}
+#hud{position:fixed;left:0;right:0;top:0;padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top));display:none;align-items:flex-start;gap:8px;z-index:5;pointer-events:none;flex-wrap:wrap}
+#hud.on{display:flex}
+.pill{background:rgba(255,248,236,.94);border-radius:18px;padding:6px 12px;font-size:20px;font-weight:bold;box-shadow:0 3px 8px rgba(0,0,0,.2);pointer-events:auto;white-space:nowrap}
+.pill.pop{animation:pop .35s}
+@keyframes pop{50%{transform:scale(1.25)}}
+.lbar{width:120px;height:10px;background:#e8d9c2;border-radius:6px;overflow:hidden;margin-top:3px}
+.lbar i{display:block;height:100%;background:#ffc93c;border-radius:6px;transition:width .4s}
+#hudR{margin-left:auto;display:flex;gap:8px;pointer-events:auto}
+.rb{font-size:20px;height:54px;min-width:54px;padding:0 14px;border-radius:27px;background:rgba(255,248,236,.96);box-shadow:0 3px 8px rgba(0,0,0,.25);font-weight:bold;white-space:nowrap}
+.rb.on{background:#ffb347}
+#act{position:fixed;left:0;right:0;bottom:0;padding:10px;padding-bottom:max(12px,env(safe-area-inset-bottom));display:none;justify-content:center;z-index:6;pointer-events:none}
+#act.on{display:flex}
+#actIn{pointer-events:auto;background:rgba(255,248,236,.96);border-radius:24px;padding:10px 12px;box-shadow:0 6px 20px rgba(0,0,0,.25);max-width:98vw;text-align:center;border:4px solid #e9c99a}
+.atitle{font-size:20px;font-weight:bold;margin-bottom:6px}
+.needs{display:flex;gap:10px;justify-content:center;margin-bottom:8px;flex-wrap:wrap}
+.need{display:flex;align-items:center;gap:4px;font-size:18px}
+.nbar{width:70px;height:12px;background:#e8d9c2;border-radius:7px;overflow:hidden}
+.nbar i{display:block;height:100%;border-radius:7px;background:#7ccf5a;transition:width .3s}
+.btns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.cb{font-size:16px;padding:8px 10px;border-radius:18px;background:#fff;box-shadow:0 5px 0 #d6b98d;min-width:76px;font-weight:bold}
+.cb b{display:block;font-size:30px;line-height:1.15}
+.cb.go{background:#ffe27a;box-shadow:0 5px 0 #d4a72c}
+.cb.sel{background:#ffb347;box-shadow:0 5px 0 #c97b1c}
+.cb[disabled]{opacity:.4}
+#toast{position:fixed;left:50%;top:20%;transform:translateX(-50%);font-size:28px;font-weight:bold;color:#fff;text-shadow:0 3px 0 #a0521a,0 0 12px rgba(0,0,0,.4);pointer-events:none;z-index:30;opacity:0;transition:opacity .3s;text-align:center;width:92vw}
+#store .card{width:min(760px,96vw);height:min(680px,90vh);display:flex;flex-direction:column;padding:14px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-bottom:8px}
+.tab{font-size:18px;padding:8px 12px;border-radius:16px;background:#f3e2c6;font-weight:bold}
+.tab.sel{background:#ffb347;box-shadow:0 0 0 3px #ff7b00 inset}
+#sc{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:4px}
+.it{display:inline-flex;flex-direction:column;align-items:center;width:150px;padding:8px 6px;margin:5px;border-radius:18px;background:#f6e7cf;font-size:15px;vertical-align:top}
+.it.lock{opacity:.6}
+.it .em{font-size:44px;height:70px;line-height:70px}
+.it .nm{font-weight:bold;font-size:17px}
+.it .ds{font-size:13px;min-height:32px;margin:2px 0}
+.buy{font-size:17px;font-weight:bold;padding:8px 12px;border-radius:14px;background:#8fd16a;box-shadow:0 4px 0 #4f9a2b;margin:2px}
+.buy.no{background:#e4ddd2;box-shadow:0 4px 0 #b3a896}
+.srow{display:flex;align-items:center;gap:10px;background:#f6e7cf;border-radius:16px;padding:6px 12px;margin:6px auto;max-width:520px;font-size:18px;text-align:left}
+.srow .em{font-size:34px}
+.srow .grow{flex:1}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<div id="hud">
+  <div class="pill" id="coinP">🪙 0</div>
+  <div class="pill" id="lvlP" onclick="showLevels()"><span id="lvlT">⭐ 1</span><div class="lbar"><i id="lvlB"></i></div></div>
+  <div class="pill" id="basketP" onclick="showBasket()">🧺 0</div>
+  <div class="pill" id="timeP">☀️ Day 1</div>
+  <div id="hudR">
+    <button class="rb" id="tractB" onclick="toggleTractor()" style="display:none">🚜</button>
+    <button class="rb" onclick="goStore()">🏪 Store</button>
+    <button class="rb" onclick="goHome()">🏡 Home</button>
+    <button class="rb" onclick="pauseGame()">⏸</button>
+  </div>
+</div>
+<div id="act"><div id="actIn"></div></div>
+<div id="toast"></div>
+
+<div class="ov on" id="start"><div class="card" id="startIn"></div></div>
+<div class="ov" id="setup"><div class="card" id="setupIn"></div></div>
+<div class="ov" id="store"><div class="card">
+  <div style="display:flex;align-items:center;gap:8px"><h2 style="flex:1;margin:0">🏪 Country Store</h2><div class="pill" id="sCoins">🪙 0</div><button class="big gray" style="margin:0 0 0 6px;padding:8px 14px" onclick="closeStore()">✖</button></div>
+  <div class="tabs" id="tabs"></div>
+  <div id="sc"></div>
+</div></div>
+<div class="ov" id="pop"><div class="card" id="popIn"></div></div>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const cv=$('cv'),cx=cv.getContext('2d');
+let VW,VH,DPR,SC;
+function resize(){DPR=Math.min(2,window.devicePixelRatio||1);VW=innerWidth;VH=innerHeight;cv.width=VW*DPR;cv.height=VH*DPR;cv.style.width=VW+'px';cv.style.height=VH+'px';SC=Math.max(.5,Math.min(1.25,Math.min(VW,VH*1.45)/1150));}
+addEventListener('resize',resize);resize();
+
+/* ---------- game data ---------- */
+const ANIM={
+ chicken:{n:'Chicken',lvl:1,cost:10,prod:'egg',time:26,sp:45,k:.9,names:['Clucky','Pip','Nugget','Henny','Peep','Sunny']},
+ duck:{n:'Duck',lvl:1,cost:14,prod:'duckegg',time:32,sp:40,k:.9,names:['Puddles','Waddles','Quackers','Ducky','Splash']},
+ bunny:{n:'Bunny',lvl:2,cost:20,prod:'fluff',time:34,sp:60,k:1,names:['Clover','Thumper','Cotton','Hops','Snowball']},
+ pig:{n:'Pig',lvl:2,cost:26,prod:'truffle',time:38,sp:34,k:1,names:['Rosie','Oinky','Peanut','Bubbles','Muddy']},
+ sheep:{n:'Sheep',lvl:2,cost:34,prod:'wool',time:42,sp:34,k:1,names:['Fluffy','Cloud','Woolly','Lamby','Cotton Ball']},
+ goat:{n:'Goat',lvl:3,cost:45,prod:'cheese',time:44,sp:46,k:1,names:['Billy','Nibbles','Pepper','Gizmo','Hazel']},
+ cow:{n:'Cow',lvl:3,cost:60,prod:'milk',time:48,sp:30,k:1.3,names:['Bessie','Moo-Moo','Buttercup','Daisy','Oreo']},
+ alpaca:{n:'Alpaca',lvl:4,cost:90,prod:'softwool',time:52,sp:38,k:1.1,names:['Fuzzy','Marshmallow','Coco','Paco','Snuggles']},
+ horse:{n:'Horse',lvl:5,cost:130,prod:'ribbon',time:56,sp:55,k:1.35,names:['Star','Honey','Thunder','Maple','Biscuit']},
+ peacock:{n:'Peacock',lvl:5,cost:150,prod:'feather',time:58,sp:40,k:1,names:['Sapphire','Jewel','Fancy','Blue']},
+ unicorn:{n:'Unicorn',lvl:6,cost:250,prod:'rainbow',time:64,sp:50,k:1.35,names:['Sparkle','Twinkle','Glitter','Moonbeam','Rainbow']}
+};
+const BB={chicken:[-26,28,-50],duck:[-26,31,-42],bunny:[-22,24,-57],pig:[-38,51,-60],sheep:[-37,44,-58],goat:[-34,48,-69],cow:[-50,66,-72],alpaca:[-36,38,-103],horse:[-50,63,-124],peacock:[-70,24,-98],unicorn:[-50,63,-126]};
+const ICK={chicken:1.5,duck:1.5,bunny:1.9,pig:1.15,sheep:1.15,goat:1,cow:.75,alpaca:.8,horse:.62,peacock:1.05,unicorn:.62};
+const ITEMS={egg:{n:'Egg',e:'🥚',p:2},duckegg:{n:'Duck egg',e:'🪺',p:3},fluff:{n:'Bunny fluff',e:'☁️',p:4},truffle:{n:'Mushroom',e:'🍄',p:5},wool:{n:'Wool',e:'🧶',p:6},cheese:{n:'Goat cheese',e:'🧀',p:8},milk:{n:'Milk',e:'🥛',p:9},softwool:{n:'Cozy scarf',e:'🧣',p:12},ribbon:{n:'Prize ribbon',e:'🎀',p:15},feather:{n:'Fancy feather',e:'🪶',p:16},rainbow:{n:'Rainbow sparkle',e:'🌈',p:30}};
+const CROPS={
+ carrot:{n:'Carrot',e:'🥕',lvl:1,seed:1,grow:20,p:3},
+ lettuce:{n:'Lettuce',e:'🥬',lvl:1,seed:1,grow:24,p:3},
+ strawberry:{n:'Strawberry',e:'🍓',lvl:2,seed:2,grow:30,p:6},
+ corn:{n:'Corn',e:'🌽',lvl:2,seed:3,grow:38,p:8},
+ tomato:{n:'Tomato',e:'🍅',lvl:3,seed:3,grow:34,p:8},
+ sunflower:{n:'Sunflower',e:'🌻',lvl:3,seed:4,grow:44,p:11},
+ pumpkin:{n:'Pumpkin',e:'🎃',lvl:4,seed:5,grow:56,p:15},
+ watermelon:{n:'Watermelon',e:'🍉',lvl:5,seed:8,grow:66,p:22},
+ starflower:{n:'Star flower',e:'🌟',lvl:6,seed:15,grow:85,p:45}
+};
+for(const k in CROPS)ITEMS[k]={n:CROPS[k].n,e:CROPS[k].e,p:CROPS[k].p};
+const STUFF=[
+ {id:'plots',n:'2 more garden spots',e:'🟫',lvl:1,cost:15,d:'Grow more veggies!',own:()=>W.plots>=12,go:()=>{W.plots+=2}},
+ {id:'treats',n:'Yummy treats ×5',e:'🍎',lvl:2,cost:10,d:'Give one to an animal and its goodie is ready right away!',own:()=>false,go:()=>{W.treats+=5}},
+ {id:'trough',n:'Magic water trough',e:'💧',lvl:2,cost:40,d:'Your animals never get thirsty.',own:()=>W.trough,go:()=>{W.trough=true}},
+ {id:'barn1',n:'Red Barn',e:'🛖',lvl:2,cost:60,d:'Room for 8 animals.',own:()=>W.barn>=1,go:()=>{W.barn=Math.max(W.barn,1)}},
+ {id:'sprinkler',n:'Sprinklers',e:'🚿',lvl:3,cost:80,d:'Waters your veggies for you.',own:()=>W.sprinkler,go:()=>{W.sprinkler=true}},
+ {id:'brush',n:'Golden brush',e:'🪮',lvl:3,cost:50,d:'Brushing makes animals extra happy and gives a bonus coin.',own:()=>W.gbrush,go:()=>{W.gbrush=true}},
+ {id:'tractor',n:'Tractor',e:'🚜',lvl:4,cost:120,d:'Zoom around your farm super fast!',own:()=>W.tractor,go:()=>{W.tractor=true;W.onTractor=true}},
+ {id:'barn2',n:'Big Barn',e:'🏠',lvl:4,cost:150,d:'Room for 14 animals.',own:()=>W.barn>=2,go:()=>{W.barn=Math.max(W.barn,2)}},
+ {id:'barn3',n:'Golden Barn',e:'🏰',lvl:6,cost:300,d:'Room for 24 animals! So fancy!',own:()=>W.barn>=3,go:()=>{W.barn=3}}
+];
+const BARNCAP=[4,8,14,24],BARNNAME=['Little Coop','Red Barn','Big Barn','Golden Barn'];
+const DECOR={
+ flowers:{n:'Flower bed',lvl:1,cost:6,w:70,h:40},
+ scarecrow:{n:'Scarecrow',lvl:1,cost:10,w:60,h:110},
+ bench:{n:'Bench',lvl:2,cost:15,w:80,h:50},
+ appletree:{n:'Apple tree',lvl:2,cost:20,w:110,h:150},
+ birdhouse:{n:'Birdhouse',lvl:3,cost:18,w:40,h:110},
+ windmill:{n:'Windmill',lvl:3,cost:60,w:120,h:200},
+ fountain:{n:'Fountain',lvl:4,cost:90,w:110,h:90},
+ arch:{n:'Flower arch',lvl:4,cost:110,w:110,h:130},
+ gazebo:{n:'Gazebo',lvl:5,cost:140,w:150,h:150},
+ balloon:{n:'Hot air balloon',lvl:6,cost:220,w:110,h:230},
+ rainbow:{n:'Rainbow',lvl:6,cost:260,w:220,h:130}
+};
+const LV=[0,40,120,250,450,750];
+const LVNAME=['Little Farm','Happy Farm','Busy Farm','Big Farm','Fancy Farm','Dream Farm'];
+const SKIN=['#ffe0c4','#f5c9a0','#e0a878','#c68a5a','#8d5a3a','#5e3a22'];
+const HAIR=['#2b1b10','#5a3420','#a0522d','#d9a441','#f2d27a','#e86a2b','#c0c0c0','#ff8fc8','#8a6cff','#3aa7e0'];
+const STYLES=['short','ponytail','pigtails','long','bun','curly'];
+const HATS=['straw','cap','flowers','none'];
+const OUTFIT=['#3f7fd0','#e8679a','#8a5cd6','#3fae5a','#e0503f','#f0b531'];
+const SHIRT=['#ffffff','#ffd6e6','#fff1a8','#c8ecff','#e45b5b','#c9f0b8'];
+
+/* ---------- world layout ---------- */
+const WW=2300,WH=1560;
+const HOUSE={x:330,y:330,r:{x0:175,y0:150,x1:485,y1:330},door:{x:330,y:380}};
+const STORE={x:1950,y:330,r:{x0:1795,y0:160,x1:2105,y1:330},door:{x:1950,y:380}};
+const PEN={x0:140,y0:640,x1:990,y1:1260};
+const BARNW=[170,230,290,310],BARNH=[130,170,200,215];
+const HAY={x:230,y:730},TROUGH={x:890,y:730};
+const POND={x:1650,y:1370,rx:300,ry:120};
+function plotRect(i){const c=i%4,r=Math.floor(i/4);return{x:1225+c*164,y:650+r*134,w:140,h:110};}
+const TREES=[[70,110],[700,150],[880,230],[1080,140],[1310,190],[1560,130],[2240,140],[2245,600],[2235,1000],[80,1420],[420,1450],[820,1460],[1120,1440],[2230,1440],[1030,440],[60,640],[55,960],[1500,470],[2250,800]];
+const TUFTS=[];(function(){let s=7;const r=()=>(s=(s*9301+49297)%233280)/233280;for(let i=0;i<420;i++)TUFTS.push([r()*WW,r()*WH,r()<.12?Math.floor(r()*4):-1]);})();
+function barnRect(){const w=BARNW[W.barn],h=BARNH[W.barn];return{x0:565-w/2,y0:660-h,x1:565+w/2,y1:660};}
+
+/* ---------- state ---------- */
+let worlds=[];try{worlds=JSON.parse(localStorage.getItem('sunny-acres-worlds')||'[]')}catch(e){worlds=[]}
+let cur=-1,W=null,running=false,paused=false,T=0,sleeping=false;
+const P={x:760,y:560,tx:null,ty:null,mv:false,dir:1,onArrive:null,fast:false};
+let SEL=null,plantSeed=null,parts=[],flies=[],cam={x:0,y:0};
+const DAYLEN=240,SUNSET=60,NIGHT=120,CYCLE=DAYLEN+SUNSET+NIGHT;
+
+function newWorld(){const plots=[];for(let i=0;i<12;i++)plots.push({c:null,g:0,w:false,r:false});
+ return{farm:'Sunny Acres',f:{name:'',skin:SKIN[1],hair:HAIR[1],style:'ponytail',hat:'straw',outfit:OUTFIT[0],shirt:SHIRT[0]},coins:15,earned:0,lvl:1,animals:[],plots:4,P:plots,seeds:{carrot:4},basket:{},treats:0,barn:0,trough:false,sprinkler:false,tractor:false,onTractor:false,gbrush:false,decor:[],day:1,tod:0,px:760,py:560,nid:1};}
+function save(){if(!W||cur<0)return;W.px=P.x;W.py=P.y;worlds[cur]=W;try{localStorage.setItem('sunny-acres-worlds',JSON.stringify(worlds))}catch(e){}}
+function addAnimal(t,name,x,y){const a={id:W.nid++,t,n:name,x:x||565,y:y||720,tx:null,ty:null,wait:Math.random()*2,dir:1,food:90,water:90,love:80,clean:90,prod:Math.random()*.3,ready:false,mv:false,joy:0,sleep:false,ph:Math.random()*6};W.animals.push(a);return a;}
+
+/* ---------- sound ---------- */
+let AC=null;function snd(f,d,type,v){try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=type||'sine';o.frequency.value=f;g.gain.value=v||.08;g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+(d||.15));o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+(d||.15));}catch(e){}}
+function ding(){snd(880,.12);setTimeout(()=>snd(1320,.18),80);}
+function pop(){snd(520,.1,'triangle');}
+
+/* ---------- helpers ---------- */
+function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();}
+function fr(c,x,y,w,h,r,col){rr(c,x,y,w,h,r);c.fillStyle=col;c.fill();}
+function circ(c,x,y,r,col){c.beginPath();c.arc(x,y,r,0,7);c.fillStyle=col;c.fill();}
+function ell(c,x,y,rx,ry,col,rot){c.beginPath();c.ellipse(x,y,rx,ry,rot||0,0,7);c.fillStyle=col;c.fill();}
+function poly(c,pts,col){c.beginPath();c.moveTo(pts[0],pts[1]);for(let i=2;i<pts.length;i+=2)c.lineTo(pts[i],pts[i+1]);c.closePath();c.fillStyle=col;c.fill();}
+function line(c,x1,y1,x2,y2,col,w){c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.strokeStyle=col;c.lineWidth=w;c.lineCap='round';c.stroke();}
+function eye(c,x,y,r,closed){if(closed){c.strokeStyle='#3b2a1d';c.lineWidth=r*.5;c.lineCap='round';c.beginPath();c.arc(x,y-r*.3,r*.8,.2*Math.PI,.8*Math.PI);c.stroke();return;}circ(c,x,y,r,'#2a1d14');circ(c,x-r*.32,y-r*.35,r*.4,'#fff');circ(c,x+r*.35,y+r*.32,r*.2,'#fff');}
+function smile(c,x,y,w){c.strokeStyle='#3b2a1d';c.lineWidth=Math.max(1.2,w*.4);c.lineCap='round';c.beginPath();c.arc(x,y-w*.7,w,.25*Math.PI,.75*Math.PI);c.stroke();}
+function blush(c,x,y,r){ell(c,x,y,r,r*.6,'rgba(255,120,140,.35)');}
+function emo(c,e,x,y,s){c.font=s+'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(e,x,y);}
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+
+/* ---------- drawing: farmer ---------- */
+function drawFarmer(c,x,y,f,t,mv,k,seated){
+ c.save();c.translate(x,y);c.scale(k,k);
+ const sw=mv?Math.sin(t*12):0;
+ if(!seated){ell(c,0,0,20,5,'rgba(0,0,0,.18)');
+  fr(c,-11,-26-(sw>0?sw*4:0),10,22,3,f.outfit);fr(c,1,-26+(sw<0?sw*4:0),10,22,3,f.outfit);
+  fr(c,-13,-7-(sw>0?sw*4:0),13,7,3,'#6b4423');fr(c,0,-7+(sw<0?sw*4:0),13,7,3,'#6b4423');}
+ const hy=-76;
+ // back hair
+ const hc=f.hair;
+ if(f.style==='long')fr(c,-22,hy-14,44,50,16,hc);
+ if(f.style==='ponytail'){c.save();c.translate(18,hy-8);c.rotate(Math.sin(t*4)*.15+.3);ell(c,6,14,8,17,hc);c.restore();}
+ if(f.style==='pigtails'){circ(c,-24,hy+6,9,hc);circ(c,24,hy+6,9,hc);circ(c,-19,hy-1,3,'#ff6b9a');circ(c,19,hy-1,3,'#ff6b9a');}
+ if(f.style==='curly')for(let i=0;i<9;i++){const a=Math.PI*(.9+i*.15);circ(c,Math.cos(a)*21,hy+Math.sin(a)*19+2,8,hc);}
+ if(f.style==='bun')circ(c,0,hy-22,10,hc);
+ // arms
+ const as=mv?Math.sin(t*12)*4:0;
+ fr(c,-23,-56+as,9,22,4,f.shirt);fr(c,14,-56-as,9,22,4,f.shirt);
+ circ(c,-18.5,-33+as,5,f.skin);circ(c,18.5,-33-as,5,f.skin);
+ // body
+ fr(c,-16,-58,32,34,11,f.shirt);
+ fr(c,-12,-46,24,24,5,f.outfit);if(seated)fr(c,-14,-30,28,8,3,f.outfit);
+ line(c,-9,-58,-9,-46,f.outfit,4);line(c,9,-58,9,-46,f.outfit,4);
+ circ(c,-7,-44,2,'#ffd34d');circ(c,7,-44,2,'#ffd34d');
+ fr(c,-5,-40,10,8,2,'rgba(0,0,0,.12)');
+ // head
+ circ(c,0,hy,20,f.skin);
+ c.save();c.beginPath();c.arc(0,hy,20.5,0,7);c.clip();
+ c.fillStyle=hc;c.fillRect(-22,hy-24,44,15);ell(c,-9,hy-9,11,5,hc);ell(c,9,hy-9,11,5,hc);
+ if(f.style!=='short'&&f.style!=='bun'){c.fillRect(-22,hy-12,5,22);c.fillRect(17,hy-12,5,22);}
+ c.restore();
+ if(f.style==='long'){fr(c,-22,hy-6,7,40,4,hc);fr(c,15,hy-6,7,40,4,hc);}
+ eye(c,-7,hy+3,3.3);eye(c,7,hy+3,3.3);smile(c,0,hy+11,4);blush(c,-12,hy+9,4);blush(c,12,hy+9,4);
+ // hat
+ if(f.hat==='straw'){ell(c,0,hy-14,31,7,'#e2b85a');ell(c,0,hy-20,17,11,'#f0cf7c');c.fillStyle='#e05a47';c.fillRect(-16,hy-18,32,5);}
+ else if(f.hat==='cap'){c.beginPath();c.ellipse(0,hy-12,20,14,0,Math.PI,0);c.fillStyle=f.outfit;c.fill();ell(c,12,hy-12,16,4,f.outfit);circ(c,0,hy-26,3,'#fff');}
+ else if(f.hat==='flowers'){const cs=['#ff6b9a','#ffd34d','#fff','#a98bff','#ff9a3c'];for(let i=0;i<7;i++){const a=Math.PI*(1.1+i*.13);circ(c,Math.cos(a)*19,hy+Math.sin(a)*17-2,5,cs[i%5]);circ(c,Math.cos(a)*19,hy+Math.sin(a)*17-2,2,'#ffb300');}}
+ c.restore();
+}
+function drawTractor(c,x,y,dir,t,mv){
+ c.save();c.translate(x,y);c.scale(dir,1);
+ ell(c,0,0,52,8,'rgba(0,0,0,.18)');
+ const b=mv?Math.sin(t*20)*1.2:0;
+ fr(c,-30,-52+b,52,28,8,'#e0453a');fr(c,8,-44+b,40,22,6,'#e0453a');fr(c,12,-40+b,30,4,2,'#b22f27');
+ fr(c,34,-66+b,5,22,2,'#555');fr(c,-26,-74+b,6,26,2,'#555');
+ circ(c,-18,-22,24,'#333');circ(c,-18,-22,13,'#ffcf33');circ(c,-18,-22,4,'#333');
+ circ(c,34,-14,14,'#333');circ(c,34,-14,7,'#ffcf33');
+ c.restore();
+ drawFarmer(c,x-dir*6,y-44+b,W.f,t,false,.85,true);
+ c.save();c.translate(x,y);c.scale(dir,1);fr(c,-8,-60+b,8,22,3,'#e0453a');c.restore();
+}
+
+/* ---------- drawing: animals (face right, flipped by dir) ---------- */
+function legs(c,xs,top,len,w,col,hoof,sw){xs.forEach((lx,i)=>{const o=(i%2?1:-1)*sw;fr(c,lx-w/2+o*.3,top,w,len,w/2,col);if(hoof)fr(c,lx-w/2+o*.3,top+len-4,w,5,2,hoof);});}
+function drawAnimal(c,t,x,y,dir,tm,mv,sl,k,a){
+ c.save();c.translate(x,y);c.scale(dir*k,k);
+ const sw=mv?Math.sin(tm*10)*3:0,bob=mv?-Math.abs(Math.sin(tm*10))*2:0;
+ const hop=a&&a.joy>0?-Math.abs(Math.sin(a.joy*Math.PI*3))*14:0;
+ c.translate(0,bob+hop);
+ const sh=t==='cow'||t==='horse'||t==='unicorn'?40:t==='bunny'||t==='chicken'||t==='duck'?18:30;
+ ell(c,0,-bob-hop,sh,sh*.2,'rgba(0,0,0,.16)');
+ if(sl)c.translate(0,t==='horse'||t==='unicorn'||t==='cow'?6:3);
+ const E=(ex,ey,r)=>eye(c,ex,ey,r,sl);
+ switch(t){
+ case'chicken':{
+  ell(c,-15,-32,8,11,'#f2ece0',-.5);ell(c,-12,-34,6,9,'#fff',-.3);
+  line(c,-3,-10,-3,0,'#f0a030',2.5);line(c,5,-10,5,0,'#f0a030',2.5);
+  ell(c,0,-21,16,13,'#fff');ell(c,-2,-21,9,6,'#f0ebe0',.2);
+  circ(c,12,-35,10,'#fff');circ(c,9,-45,4,'#e8453c');circ(c,13,-46,4,'#e8453c');circ(c,17,-44,3.5,'#e8453c');
+  poly(c,[21,-37,28,-34,21,-31],'#f5a623');ell(c,20,-28,3,4,'#e8453c');
+  E(9,-37,2.6);E(16,-37,2.6);blush(c,9,-32,2.5);break;}
+ case'duck':{
+  poly(c,[-16,-22,-26,-30,-14,-28],'#fff');
+  line(c,-2,-10,-2,0,'#f5a623',2.5);line(c,5,-10,5,0,'#f5a623',2.5);ell(c,-2,0,4,2,'#f5a623');ell(c,5,0,4,2,'#f5a623');
+  ell(c,0,-19,18,12,'#fff');ell(c,-3,-20,10,6,'#eeeae4',.15);
+  circ(c,13,-33,9,'#fff');ell(c,24,-31,7,3.4,'#f5a623');
+  E(10,-35,2.4);E(16,-35,2.4);smile(c,20,-28,2);break;}
+ case'bunny':{
+  circ(c,-15,-14,6,'#fff');
+  ell(c,0,-13,16,12,'#f3e7da');ell(c,8,-3,6,3,'#e8d9c8');ell(c,-8,-3,6,3,'#e8d9c8');
+  ell(c,10,-44,4,13,'#f3e7da',.15);ell(c,10,-44,2,9,'#ffc2cf',.15);ell(c,18,-43,4,13,'#f3e7da',.35);ell(c,18,-43,2,9,'#ffc2cf',.35);
+  circ(c,14,-25,10,'#f3e7da');E(10,-27,2.3);E(17,-27,2.3);circ(c,20,-22,1.8,'#ff8aa5');smile(c,17,-19,2);blush(c,9,-22,2.2);break;}
+ case'pig':{
+  c.strokeStyle='#f48fb1';c.lineWidth=2.5;c.beginPath();c.arc(-34,-32,4,0,Math.PI*1.6);c.stroke();
+  legs(c,[-20,-8,10,20],-14,14,8,'#f9b9c6','#e690a8',sw);
+  ell(c,0,-27,32,19,'#f9b9c6');
+  circ(c,31,-35,16,'#f9b9c6');poly(c,[20,-48,24,-60,30,-48],'#f48fb1');poly(c,[34,-49,40,-60,42,-46],'#f48fb1');
+  ell(c,44,-31,7,6,'#f48fb1');circ(c,42,-31,1.5,'#b0506d');circ(c,46,-31,1.5,'#b0506d');
+  E(28,-40,3);E(37,-40,3);smile(c,35,-23,3);blush(c,26,-32,3);break;}
+ case'sheep':{
+  legs(c,[-18,-7,9,19],-16,16,6,'#5a4636',null,sw);
+  ell(c,0,-31,30,18,'#fff');
+  for(let i=0;i<10;i++){const an=i/10*Math.PI*2;circ(c,Math.cos(an)*26,-31+Math.sin(an)*15,10,i%2?'#fff':'#f6f2ea');}
+  ell(c,32,-40,12,14,'#f3dfc8');ell(c,22,-42,7,3.5,'#e9cdb0',-.4);ell(c,42,-42,7,3.5,'#e9cdb0',.4);
+  circ(c,28,-52,6,'#fff');circ(c,34,-54,6,'#fff');circ(c,38,-50,5,'#fff');
+  E(28,-41,2.7);E(36,-41,2.7);smile(c,32,-33,2.6);blush(c,25,-36,2.5);break;}
+ case'goat':{
+  ell(c,-30,-38,4,7,'#f2ece2',-.6);
+  legs(c,[-18,-8,10,20],-20,20,6,'#f2ece2','#7a6a55',sw);
+  ell(c,0,-33,30,17,'#f2ece2');ell(c,-8,-36,10,7,'#d8b98e');
+  c.strokeStyle='#9a8e80';c.lineWidth=4;c.lineCap='round';c.beginPath();c.arc(26,-62,7,Math.PI*.9,Math.PI*1.8);c.stroke();c.beginPath();c.arc(36,-62,7,Math.PI*1.1,Math.PI*2);c.stroke();
+  ell(c,32,-47,13,15,'#f2ece2');ell(c,18,-49,8,3.5,'#e6dccd',.4);ell(c,46,-49,8,3.5,'#e6dccd',-.4);
+  poly(c,[28,-34,36,-34,32,-24],'#d8cfc2');
+  E(27,-49,2.8);E(36,-49,2.8);smile(c,32,-39,2.6);blush(c,24,-44,2.5);break;}
+ case'cow':{
+  line(c,-38,-42,-46,-22,'#fff',3);circ(c,-46,-20,4,'#3a3a3a');
+  legs(c,[-24,-12,14,26],-20,20,8,'#fff','#5a5a5a',sw);
+  ell(c,0,-35,40,22,'#fff');ell(c,-14,-40,11,8,'#3a3a3a');ell(c,14,-28,8,6,'#3a3a3a');ell(c,-28,-26,6,5,'#3a3a3a');ell(c,6,-50,6,4,'#3a3a3a');
+  ell(c,6,-14,8,5,'#ffc2cf');
+  poly(c,[32,-62,30,-72,36,-64],'#f3e6c8');poly(c,[48,-62,52,-72,46,-64],'#f3e6c8');
+  ell(c,26,-58,8,4,'#fff',-.3);ell(c,54,-58,8,4,'#fff',.3);
+  circ(c,40,-50,16,'#fff');ell(c,35,-58,6,5,'#3a3a3a');
+  ell(c,42,-40,13,8,'#ffc2cf');circ(c,38,-40,1.6,'#b0506d');circ(c,46,-40,1.6,'#b0506d');
+  E(35,-52,3.2);E(45,-52,3.2);smile(c,42,-35,2.5);break;}
+ case'alpaca':{
+  ell(c,-28,-38,6,7,'#f5e6c8');
+  legs(c,[-16,-6,10,18],-22,22,7,'#f0dcb6','#8a6a45',sw);
+  ell(c,0,-36,28,18,'#f5e6c8');for(let i=0;i<8;i++){const an=i/8*Math.PI*2;circ(c,Math.cos(an)*22,-36+Math.sin(an)*13,9,'#f5e6c8');}
+  fr(c,14,-76,16,40,8,'#f5e6c8');
+  ell(c,24,-80,12,12,'#f5e6c8');ell(c,17,-95,3.5,8,'#f0dcb6',-.2);ell(c,30,-95,3.5,8,'#f0dcb6',.2);
+  circ(c,20,-90,5,'#fff');circ(c,26,-91,5,'#fff');ell(c,31,-74,7,5,'#efd9b2');
+  E(20,-81,2.7);E(28,-81,2.7);smile(c,31,-72,2.2);blush(c,17,-76,2.5);break;}
+ case'horse':case'unicorn':{
+  const uni=t==='unicorn',body=uni?'#fffafc':'#a0673f',mane=uni?null:'#4a2c18';
+  const RB=['#ff6b9a','#ffb347','#ffe066','#7ed957','#6fc3ff','#b38bff'];
+  if(uni)RB.forEach((cc,i)=>{c.strokeStyle=cc;c.lineWidth=3.5;c.beginPath();c.moveTo(-34,-46+i*1.5);c.quadraticCurveTo(-50,-36+i*2,-44,-16+i*2);c.stroke();});
+  else{c.strokeStyle=mane;c.lineWidth=7;c.lineCap='round';c.beginPath();c.moveTo(-34,-46);c.quadraticCurveTo(-50,-36,-44,-16);c.stroke();}
+  legs(c,[-24,-13,14,25],-32,32,8,body,uni?'#e6c45a':'#3a2414',sw);
+  ell(c,0,-46,36,18,body);
+  poly(c,[18,-56,30,-88,46,-82,34,-48],body);
+  fr(c,34,-94,26,18,9,body);ell(c,54,-80,9,8,uni?'#ffd6e6':'#8a5530');
+  ell(c,32,-97,4,8,body,-.3);
+  if(uni){poly(c,[40,-100,46,-124,48,-100],'#ffd34d');line(c,41,-105,47,-107,'#f0b531',1.5);line(c,42,-111,47,-113,'#f0b531',1.5);
+   RB.forEach((cc,i)=>circ(c,22+i*3.2,-88+i*6.5,5,cc));}
+  else{for(let i=0;i<6;i++)circ(c,23+i*3,-86+i*6,5,mane);}
+  E(42,-88,3);E(50,-88,3);circ(c,56,-79,1.5,'#3b2a1d');smile(c,51,-76,2.2);blush(c,40,-82,3);
+  if(uni&&!sl){const s=(Math.sin(tm*3)+1)/2;emo(c,'✨',-10,-70+s*6,12);}
+  break;}
+ case'peacock':{
+  const fan=!sl;
+  if(fan){for(let i=-6;i<=6;i++){const an=-Math.PI/2+i*.2-.5;c.save();c.translate(-6,-26);c.rotate(an);ell(c,0,-34,8,34,'#2e9e6f');circ(c,0,-58,6.5,'#1b6fd1');circ(c,0,-58,3,'#7a3fbf');c.restore();}}
+  else ell(c,-24,-16,24,6,'#2e9e6f',.1);
+  line(c,-2,-10,-2,0,'#8a7a55',2.5);line(c,5,-10,5,0,'#8a7a55',2.5);
+  ell(c,0,-22,13,15,'#1f5fd6');ell(c,-3,-20,7,10,'#2e9e6f');
+  fr(c,3,-46,8,20,4,'#1f6fe0');circ(c,8,-47,8,'#1f6fe0');
+  for(let i=0;i<3;i++){line(c,6+i*3,-55,4+i*4,-64,'#1f6fe0',1.2);circ(c,4+i*4,-64,2,'#2e9e6f');}
+  poly(c,[15,-48,21,-46,15,-44],'#d9c27a');E(6,-49,2.2);E(11,-49,2.2);break;}
+ }
+ c.restore();
+}
+
+/* ---------- drawing: buildings, decor ---------- */
+function drawHouse(c,night){
+ const x=HOUSE.x,y=HOUSE.y;
+ ell(c,x,y,170,14,'rgba(0,0,0,.12)');
+ fr(c,x+70,y-245,28,60,3,'#b35a3a');
+ fr(c,x-140,y-150,280,150,6,'#fff3d6');
+ for(let i=0;i<6;i++){c.fillStyle='rgba(200,170,120,.18)';c.fillRect(x-140,y-140+i*24,280,2);}
+ poly(c,[x-165,y-145,x,y-250,x+165,y-145],'#e0533f');poly(c,[x-165,y-145,x,y-250,x,y-236,x-146,y-145],'#c8432f');
+ fr(c,x-26,y-80,52,80,8,'#9a5a32');circ(c,x+16,y-38,4,'#ffd34d');
+ const wc=night?'#ffe58a':'#bfe8ff';
+ [[-95],[55]].forEach(([dx])=>{fr(c,x+dx,y-115,48,44,6,'#fff');fr(c,x+dx+4,y-111,40,36,4,wc);line(c,x+dx+24,y-111,x+dx+24,y-75,'#fff',3);line(c,x+dx+4,y-93,x+dx+44,y-93,'#fff',3);fr(c,x+dx-4,y-70,56,10,4,'#e86a8a');circ(c,x+dx+8,y-72,5,'#ffd34d');circ(c,x+dx+24,y-73,5,'#ff8fc8');circ(c,x+dx+40,y-72,5,'#fff');});
+ fr(c,x-36,y-8,72,10,3,'#c9a27a');
+
+}
+function drawStore(c,night){
+ const x=STORE.x,y=STORE.y;
+ ell(c,x,y,170,14,'rgba(0,0,0,.12)');
+ fr(c,x-150,y-170,300,170,6,'#f7d9a3');
+ fr(c,x-160,y-200,320,40,10,'#8a5530');
+ c.fillStyle='#fff8ec';c.font='bold 26px "Trebuchet MS",sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('COUNTRY STORE',x,y-180);
+ for(let i=0;i<8;i++){fr(c,x-150+i*37.5,y-160,37.5,34,0,i%2?'#fff':'#e8453c');}
+ for(let i=0;i<8;i++){c.beginPath();c.arc(x-131+i*37.5,y-126,18.75,0,Math.PI);c.fillStyle=i%2?'#fff':'#e8453c';c.fill();}
+ fr(c,x-28,y-92,56,92,8,'#6b8f3a');fr(c,x-20,y-84,40,40,6,night?'#ffe58a':'#cdeefc');circ(c,x+18,y-40,4,'#ffd34d');
+ fr(c,x-130,y-92,70,52,6,night?'#ffe58a':'#cdeefc');fr(c,x+60,y-92,70,52,6,night?'#ffe58a':'#cdeefc');
+ // crates
+ [[-120,'🍎'],[-72,'🥕'],[78,'🎃'],[124,'🌽']].forEach(([dx,e])=>{fr(c,x+dx-20,y-30,40,30,4,'#c48a4f');line(c,x+dx-20,y-15,x+dx+20,y-15,'#a06a35',2);emo(c,e,x+dx,y-36,20);});
+}
+function drawBarn(c,night){
+ const L=W.barn,w=BARNW[L],h=BARNH[L],x=565,y=660;
+ ell(c,x,y,w/2+14,12,'rgba(0,0,0,.14)');
+ const wall=L===0?'#c8945a':L===3?'#f4f0ff':'#d9443a',trim=L===3?'#e8b62c':'#fff',roof=L===0?'#8a5530':L===3?'#e8b62c':'#7a3a2a';
+ if(L===2){fr(c,x+w/2-10,y-h-40,54,h+40,10,'#d0d4da');ell(c,x+w/2+17,y-h-40,27,18,'#9aa4b0');}
+ fr(c,x-w/2,y-h*.72,w,h*.72,4,wall);
+ poly(c,[x-w/2-14,y-h*.7,x-w*.32,y-h,x+w*.32,y-h,x+w/2+14,y-h*.7],roof);
+ if(L>0)for(let i=0;i<Math.floor(w/18);i++)line(c,x-w/2+9+i*18,y-h*.7+6,x-w/2+9+i*18,y-4,'rgba(0,0,0,.08)',2);
+ const dw=L===0?50:w*.36,dh=L===0?52:h*.48;
+ fr(c,x-dw/2,y-dh,dw,dh,4,L===3?'#c9a0ff':'#7a2e24');
+ c.strokeStyle=trim;c.lineWidth=5;c.strokeRect(x-dw/2,y-dh,dw,dh);
+ line(c,x-dw/2,y-dh,x+dw/2,y,trim,4);line(c,x+dw/2,y-dh,x-dw/2,y,trim,4);
+ fr(c,x-18,y-h*.7+4,36,26,5,night?'#ffe58a':'#fff8ec');
+ if(L===3){emo(c,'⭐',x,y-h-10,30);}
+ if(L===0){emo(c,'🐣',x,y-h*.7+17,16);}
+ c.fillStyle='#fff8ec';c.font='bold 16px "Trebuchet MS",sans-serif';c.textAlign='center';
+ c.fillStyle='rgba(255,255,255,.9)';fr(c,x-60,y+8,120,24,10,'rgba(255,248,236,.85)');c.fillStyle='#8a4b22';c.textBaseline='middle';c.fillText(BARNNAME[L]+'  '+W.animals.length+'/'+BARNCAP[L],x,y+20);
+}
+function drawTree(c,x,y){ell(c,x,y,40,9,'rgba(0,0,0,.14)');fr(c,x-10,y-60,20,60,6,'#8a5a32');circ(c,x,y-90,42,'#4fa83b');circ(c,x-30,y-70,30,'#5cb847');circ(c,x+30,y-70,30,'#5cb847');circ(c,x-8,y-110,26,'#6cc556');}
+function drawDecor(c,d,tm){
+ const x=d.x,y=d.y;c.save();
+ if(d.wig>0){c.translate(x,y);c.rotate(Math.sin(d.wig*25)*.06);c.translate(-x,-y);}
+ switch(d.t){
+ case'flowers':{fr(c,x-34,y-14,68,16,8,'#8a5a32');const cs=['#ff6b9a','#ffd34d','#a98bff','#ff9a3c','#fff'];for(let i=0;i<6;i++){const fx=x-28+i*11,fy=y-22-(i%2)*8;line(c,fx,y-8,fx,fy,'#3f9a3a',2.5);for(let p=0;p<5;p++){const an=p/5*Math.PI*2;circ(c,fx+Math.cos(an)*4,fy+Math.sin(an)*4,3.5,cs[i%5]);}circ(c,fx,fy,2.5,'#ffb300');}break;}
+ case'scarecrow':{ell(c,x,y,20,5,'rgba(0,0,0,.14)');fr(c,x-3,y-100,6,100,3,'#8a5a32');fr(c,x-36,y-76,72,6,3,'#8a5a32');fr(c,x-20,y-80,40,40,8,'#5b8fd6');fr(c,x-6,y-80,12,40,2,'#e0453a');poly(c,[x-36,y-76,x-44,y-66,x-32,y-70],'#f0cf7c');poly(c,[x+36,y-76,x+44,y-66,x+32,y-70],'#f0cf7c');circ(c,x,y-96,16,'#f3d9a3');eye(c,x-5,y-98,2.4);eye(c,x+5,y-98,2.4);smile(c,x,y-91,3);ell(c,x,y-108,26,5,'#e2b85a');ell(c,x,y-114,13,9,'#f0cf7c');break;}
+ case'bench':{ell(c,x,y,40,6,'rgba(0,0,0,.12)');fr(c,x-36,y-22,6,22,2,'#6b4423');fr(c,x+30,y-22,6,22,2,'#6b4423');fr(c,x-40,y-26,80,8,3,'#b07440');fr(c,x-40,y-48,80,7,3,'#b07440');fr(c,x-40,y-38,80,7,3,'#b07440');break;}
+ case'appletree':{drawTree(c,x,y);[[-24,-80],[18,-100],[30,-66],[-6,-58],[-30,-112],[8,-128]].forEach(([dx,dy])=>{circ(c,x+dx,y+dy,6,'#e8453c');circ(c,x+dx-2,y+dy-2,2,'#ff9a8a');});break;}
+ case'birdhouse':{fr(c,x-3,y-70,6,70,3,'#8a5a32');fr(c,x-18,y-104,36,36,4,'#7cc4f2');poly(c,[x-24,y-100,x,y-120,x+24,y-100],'#e0453a');circ(c,x,y-88,6,'#3b2a1d');fr(c,x-2,y-78,4,8,1,'#8a5a32');const b=Math.sin(tm*2)>.3;if(b){circ(c,x+18,y-126,7,'#ffd34d');circ(c,x+23,y-131,5,'#ffd34d');poly(c,[x+27,y-131,x+32,y-129,x+27,y-127],'#f5a623');circ(c,x+24,y-132,1.2,'#3b2a1d');}break;}
+ case'windmill':{ell(c,x,y,46,9,'rgba(0,0,0,.14)');poly(c,[x-34,y,x-18,y-140,x+18,y-140,x+34,y],'#f3e6c8');poly(c,[x-24,y-140,x,y-170,x+24,y-140],'#e0453a');fr(c,x-12,y-36,24,36,10,'#8a5a32');fr(c,x-10,y-100,20,18,8,'#cdeefc');c.save();c.translate(x,y-150);c.rotate(tm*1.2);for(let i=0;i<4;i++){c.rotate(Math.PI/2);fr(c,-6,-70,12,62,3,'#fff');c.strokeStyle='#c9a27a';c.lineWidth=2;c.strokeRect(-6,-70,12,62);}c.restore();circ(c,x,y-150,7,'#8a5a32');break;}
+ case'fountain':{ell(c,x,y-6,54,18,'#b8b8c4');ell(c,x,y-12,48,14,'#7cc4f2');fr(c,x-8,y-56,16,46,4,'#c9c9d4');ell(c,x,y-56,22,7,'#b8b8c4');ell(c,x,y-58,18,5,'#9ad6fa');for(let i=0;i<6;i++){const ph=(tm*1.5+i/6)%1;const an=i/6*Math.PI*2;circ(c,x+Math.cos(an)*ph*36,y-62+ph*ph*46-ph*30,2.5,'rgba(160,215,255,.9)');}circ(c,x,y-66,5,'rgba(190,230,255,.9)');break;}
+ case'arch':{const cs=['#ff6b9a','#ffd34d','#fff','#a98bff'];fr(c,x-52,y-100,10,100,4,'#fff');fr(c,x+42,y-100,10,100,4,'#fff');c.strokeStyle='#fff';c.lineWidth=10;c.beginPath();c.arc(x,y-100,47,Math.PI,0);c.stroke();for(let i=0;i<=12;i++){const an=Math.PI+i/12*Math.PI;circ(c,x+Math.cos(an)*47,y-100+Math.sin(an)*47,7,'#4fa83b');circ(c,x+Math.cos(an)*47,y-100+Math.sin(an)*47,4,cs[i%4]);}for(let i=0;i<6;i++){circ(c,x-47,y-90+i*15,5,'#4fa83b');circ(c,x+47,y-90+i*15,5,'#4fa83b');circ(c,x-47,y-88+i*15,3,cs[i%4]);circ(c,x+47,y-88+i*15,3,cs[(i+2)%4]);}break;}
+ case'gazebo':{ell(c,x,y-6,74,18,'#e8dccb');ell(c,x,y-10,70,14,'#f6efe4');[-60,-22,22,60].forEach(dx=>fr(c,x+dx-4,y-100,8,92,3,'#fff'));fr(c,x-64,y-44,128,5,2,'#fff');poly(c,[x-80,y-96,x,y-150,x+80,y-96],'#7cc4f2');ell(c,x,y-96,80,8,'#5aaee6');circ(c,x,y-152,7,'#ffd34d');for(let i=0;i<6;i++){circ(c,x-60+i*24,y-90,5,'#ff8fc8');}break;}
+ case'balloon':{const b=Math.sin(tm*1.3)*6;ell(c,x,y,22,5,'rgba(0,0,0,.14)');line(c,x,y,x,y-60+b,'#8a5a32',1.5);const by=y-70+b;fr(c,x-16,by-18,32,24,5,'#b07440');line(c,x-14,by-18,x-28,by-70,'#8a5a32',1.5);line(c,x+14,by-18,x+28,by-70,'#8a5a32',1.5);const cs=['#e8453c','#ffd34d','#3fae5a','#3f7fd0','#a98bff'];for(let i=0;i<5;i++){c.save();c.beginPath();c.ellipse(x,by-118,52,62,0,0,7);c.clip();c.fillStyle=cs[i];c.fillRect(x-52+i*21,by-180,21,124);c.restore();}poly(c,[x-30,by-72,x+30,by-72,x+16,by-58,x-16,by-58],'#e8453c');break;}
+ case'rainbow':{const cs=['#ff6b6b','#ffb347','#ffe066','#7ed957','#6fc3ff','#b38bff'];cs.forEach((cc,i)=>{c.strokeStyle=cc;c.lineWidth=9;c.beginPath();c.arc(x,y-4,96-i*9,Math.PI,0);c.stroke();});[[-90],[90]].forEach(([dx])=>{circ(c,x+dx,y-10,18,'#fff');circ(c,x+dx-16,y-4,14,'#fff');circ(c,x+dx+16,y-4,14,'#fff');});break;}
+ }
+ c.restore();
+}
+
+/* ---------- drawing: plots, pen, pond ---------- */
+function drawPlot(c,i,tm){
+ const r=plotRect(i),p=W.P[i];
+ if(i>=W.plots){c.setLineDash([8,8]);c.strokeStyle='rgba(120,90,50,.35)';c.lineWidth=3;rr(c,r.x,r.y,r.w,r.h,14);c.stroke();c.setLineDash([]);emo(c,'🔒',r.x+r.w/2,r.y+r.h/2,22);return;}
+ const wet=p.c&&(p.w||W.sprinkler);
+ fr(c,r.x,r.y,r.w,r.h,14,wet?'#7a4f2c':'#a8703f');
+ for(let j=0;j<3;j++)fr(c,r.x+10,r.y+16+j*32,r.w-20,8,4,wet?'#6a4224':'#94602f');
+ if(!p.c)return;
+ const cr=CROPS[p.c],g=p.r?1:p.g/cr.grow;
+ for(let j=0;j<3;j++)for(let q=0;q<3;q++){const px=r.x+28+q*42,py=r.y+26+j*32;
+  if(p.r){const b=Math.sin(tm*4+j+q)*2;emo(c,cr.e,px,py-8+b,26);}
+  else if(g<.33){circ(c,px,py,3,'#5a3a1a');if(g>.12){line(c,px,py,px,py-7,'#4fa83b',2.5);}}
+  else if(g<.66){line(c,px,py,px,py-12,'#4fa83b',3);ell(c,px-5,py-12,6,3,'#5cb847',-.5);ell(c,px+5,py-12,6,3,'#5cb847',.5);}
+  else{line(c,px,py,px,py-18,'#3f9a3a',3);ell(c,px-7,py-14,8,4,'#5cb847',-.5);ell(c,px+7,py-16,8,4,'#5cb847',.5);ell(c,px,py-22,5,7,'#6cc556');}
+ }
+ if(!p.r&&!wet){const b=Math.sin(tm*4)*3;circ(c,r.x+r.w-12,r.y+6+b,14,'#fff');emo(c,'💧',r.x+r.w-12,r.y+6+b,17);}
+ if(p.r&&Math.sin(tm*3+i)>.6)emo(c,'✨',r.x+r.w-10,r.y+10,18);
+ if(W.sprinkler&&!p.r&&Math.sin(tm*6+i)>0){for(let s=0;s<4;s++)circ(c,r.x+20+((tm*60+s*33+i*17)%100),r.y+10+((tm*40+s*27)%80),2,'rgba(160,215,255,.8)');}
+}
+function drawPenFence(c){
+ const post=(x,y)=>{fr(c,x-4,y-30,8,32,3,'#b07440');};
+ c.strokeStyle='#d9a066';c.lineWidth=6;c.lineCap='round';
+ const seg=(x1,y1,x2,y2)=>{c.beginPath();c.moveTo(x1,y1-20);c.lineTo(x2,y2-20);c.moveTo(x1,y1-8);c.lineTo(x2,y2-8);c.stroke();};
+ const {x0,y0,x1,y1}=PEN;
+ seg(x0,y0,440,y0);seg(690,y0,x1,y0);seg(x0,y0,x0,y1);seg(x1,y0,x1,y1);seg(x0,y1,520,y1);seg(610,y1,x1,y1);
+ for(let x=x0;x<=440;x+=50)post(x,y0);for(let x=690;x<=x1;x+=50)post(x,y0);
+ for(let y=y0;y<=y1;y+=50){post(x0,y);post(x1,y);}for(let x=x0;x<=520;x+=50)post(x,y1);for(let x=610;x<=x1;x+=50)post(x,y1);post(520,y1);post(610,y1);
+}
+function drawGround(c,tm,night){
+ c.fillStyle='#8fd16a';c.fillRect(-50,-50,WW+100,WH+100);
+ const vx0=cam.x-60,vx1=cam.x+VW/SC+60,vy0=cam.y-60,vy1=cam.y+VH/SC+60;
+ for(const t of TUFTS){if(t[0]<vx0||t[0]>vx1||t[1]<vy0||t[1]>vy1)continue;
+  if(t[2]>=0){const cs=['#fff','#ffd34d','#ff8fc8','#a98bff'];circ(c,t[0],t[1],4,cs[t[2]]);circ(c,t[0],t[1],1.8,'#ffb300');}
+  else{line(c,t[0],t[1],t[0]-3,t[1]-9,'#74b956',2.5);line(c,t[0]+4,t[1],t[0]+5,t[1]-10,'#74b956',2.5);}}
+ // paths
+ c.strokeStyle='#e8cf9a';c.lineWidth=70;c.lineCap='round';c.lineJoin='round';
+ c.beginPath();c.moveTo(330,360);c.lineTo(330,540);c.lineTo(1950,540);c.lineTo(1950,360);c.moveTo(1140,540);c.lineTo(1140,1250);c.lineTo(1340,1330);c.moveTo(565,540);c.lineTo(565,620);c.stroke();
+ // pen ground
+ fr(c,PEN.x0,PEN.y0,PEN.x1-PEN.x0,PEN.y1-PEN.y0,10,'#a5d77c');
+ ell(c,760,1140,90,34,'#9a6b3f');ell(c,760,1140,76,26,'#8a5a32');
+ // hay
+ ell(c,HAY.x,HAY.y,56,14,'rgba(0,0,0,.12)');ell(c,HAY.x,HAY.y-18,54,26,'#f0cf6c');for(let i=0;i<9;i++)line(c,HAY.x-40+i*10,HAY.y-30+(i%3)*6,HAY.x-34+i*10,HAY.y-12,'#d9b04a',2);
+ // trough
+ fr(c,TROUGH.x-46,TROUGH.y-26,92,28,8,'#9a6b3f');fr(c,TROUGH.x-40,TROUGH.y-22,80,12,5,W.trough?'#6fd0ff':'#7cc4f2');if(W.trough&&Math.sin(tm*3)>.5)emo(c,'✨',TROUGH.x+36,TROUGH.y-30,16);
+ // pond
+ ell(c,POND.x,POND.y,POND.rx+14,POND.ry+10,'#d9c38f');ell(c,POND.x,POND.y,POND.rx,POND.ry,'#5fb8e8');
+ for(let i=0;i<5;i++){const a=tm*.3+i*1.3;ell(c,POND.x+Math.cos(a)*150,POND.y+Math.sin(a*1.4)*50,30,5,'rgba(255,255,255,.25)');}
+ [[-180,20],[120,-40],[200,40]].forEach(([dx,dy])=>{ell(c,POND.x+dx,POND.y+dy,20,9,'#4fa83b');circ(c,POND.x+dx+6,POND.y+dy-4,4,'#ff8fc8');});
+ for(let i=0;i<12;i++)plotRect&&drawPlot(c,i,tm);
+}
+
+/* ---------- particles ---------- */
+function fx(x,y,txt,opt){opt=opt||{};parts.push({x,y,vx:opt.vx||rnd(-15,15),vy:opt.vy||-50,life:opt.life||1.3,max:opt.life||1.3,txt,s:opt.s||26});}
+function burst(x,y,e,n){for(let i=0;i<(n||5);i++)fx(x+rnd(-20,20),y+rnd(-10,10),e,{vx:rnd(-50,50),vy:rnd(-90,-40),s:22});}
+
+/* ---------- game logic ---------- */
+function lvlOf(e){let l=1;for(let i=0;i<LV.length;i++)if(e>=LV[i])l=i+1;return l;}
+function giveCoins(n,x,y){W.coins+=n;W.earned+=n;if(x!=null)fx(x,y,'+'+n+' 🪙',{s:24});hud(true);checkLevel();}
+function checkLevel(){const l=lvlOf(W.earned);if(l>W.lvl){W.lvl=l;ding();setTimeout(()=>snd(1760,.3),200);
+ const nw=[];for(const k in ANIM)if(ANIM[k].lvl===l)nw.push(ANIM[k].n);for(const k in CROPS)if(CROPS[k].lvl===l)nw.push(CROPS[k].e+' '+CROPS[k].n);STUFF.forEach(s=>{if(s.lvl===l)nw.push(s.e+' '+s.n)});for(const k in DECOR)if(DECOR[k].lvl===l)nw.push(DECOR[k].n);
+ for(let i=0;i<30;i++)fx(P.x+rnd(-200,200),P.y-rnd(0,200),pick(['🎉','⭐','✨','🎊']),{vy:rnd(-120,-40),life:2});
+ showPop(`<h1>🎉 Your farm grew!</h1><h2>⭐ Level ${l}: ${LVNAME[l-1]}</h2><p>New things at the store:</p><p style="font-size:20px"><b>${nw.join(' · ')}</b></p><button class="big green" onclick="closePop()">Yay!</button>`);}}
+function addItem(k,n){W.basket[k]=(W.basket[k]||0)+n;hud();}
+function basketCount(){let n=0;for(const k in W.basket)n+=W.basket[k];return n;}
+function isNight(){return W.tod>=DAYLEN+SUNSET;}
+function isEvening(){return W.tod>=DAYLEN;}
+
+function blocked(x,y){
+ if(x<30||y<70||x>WW-30||y>WH-20)return true;
+ for(const r of [HOUSE.r,STORE.r,barnRect()])if(x>r.x0&&x<r.x1&&y>r.y0&&y<r.y1+10)return true;
+ const dx=(x-POND.x)/(POND.rx+5),dy=(y-POND.y)/(POND.ry+5);if(dx*dx+dy*dy<1)return true;
+ return false;}
+
+function walkTo(x,y,cb,fast){P.tx=x;P.ty=y;P.onArrive=cb||null;P.fast=!!fast;}
+
+function update(dt){
+ T+=dt;
+ W.tod+=dt*(sleeping?28:1);
+ if(W.tod>=CYCLE){W.tod-=CYCLE;W.day++;if(sleeping){sleeping=false;$('hud').style.opacity=1;}toast('☀️ Good morning! Day '+W.day);hud();}
+ const night=isNight();
+ // player
+ if(P.tx!=null&&!sleeping){const dx=P.tx-P.x,dy=P.ty-P.y,d=Math.hypot(dx,dy);
+  const sp=(W.onTractor?480:230)*(P.fast?1.6:1);
+  if(d<5){P.tx=null;P.mv=false;const cb=P.onArrive;P.onArrive=null;if(cb)cb();}
+  else{const st=Math.min(d,sp*dt),nx=P.x+dx/d*st,ny=P.y+dy/d*st;if(Math.abs(dx)>2)P.dir=dx>0?1:-1;
+   if(!blocked(nx,ny)){P.x=nx;P.y=ny;P.mv=true;}
+   else if(!blocked(nx,P.y)&&Math.abs(dx)>1){P.x=nx;P.mv=true;}
+   else if(!blocked(P.x,ny)&&Math.abs(dy)>1){P.y=ny;P.mv=true;}
+   else{P.tx=null;P.mv=false;const cb=P.onArrive;P.onArrive=null;if(cb)cb();}}}
+ else P.mv=false;
+ // animals
+ const ks=night?.35:1;
+ for(const a of W.animals){
+  a.food=Math.max(0,a.food-dt*.32*ks);a.water=W.trough?100:Math.max(0,a.water-dt*.42*ks);a.love=Math.max(0,a.love-dt*.28*ks);a.clean=Math.max(0,a.clean-dt*.18*ks);
+  if(a.joy>0)a.joy=Math.max(0,a.joy-dt);
+  const happy=a.food>25&&a.water>25&&a.love>25&&a.clean>25;
+  if(!a.ready&&happy&&!night){a.prod+=dt/ANIM[a.t].time;if(a.prod>=1){a.ready=true;a.prod=0;pop();}}
+  const held=SEL&&SEL.a===a;
+  if(night&&!a.sleep&&a.tx==null){a.tx=rnd(400,730);a.ty=rnd(700,800);}
+  if(!night&&a.sleep){a.sleep=false;}
+  if(held){a.mv=false;a.dir=P.x>a.x?1:-1;continue;}
+  if(a.tx!=null){const dx=a.tx-a.x,dy=a.ty-a.y,d=Math.hypot(dx,dy);
+   if(d<4){a.tx=null;a.mv=false;a.wait=rnd(1.5,5);if(night)a.sleep=true;}
+   else{const st=Math.min(d,ANIM[a.t].sp*dt);a.x+=dx/d*st;a.y+=dy/d*st;a.dir=dx>0?1:-1;a.mv=true;a.ph+=dt;}}
+  else if(!night){a.wait-=dt;if(a.wait<=0){a.tx=rnd(PEN.x0+50,PEN.x1-50);a.ty=rnd(PEN.y0+60,PEN.y1-30);const br=barnRect();if(a.tx>br.x0-30&&a.tx<br.x1+30&&a.ty<br.y1+20)a.ty=br.y1+40;}}
+  if(night&&a.sleep&&Math.random()<dt*.5)fx(a.x+10,a.y-50,'💤',{vy:-25,vx:8,s:16,life:2});
+ }
+ // plots
+ for(let i=0;i<W.plots;i++){const p=W.P[i];if(p.c&&!p.r&&(p.w||W.sprinkler)){p.g+=dt;if(p.g>=CROPS[p.c].grow){p.r=true;const r=plotRect(i);burst(r.x+r.w/2,r.y+r.h/2,'✨',3);}}}
+ for(const d of W.decor)if(d.wig>0)d.wig=Math.max(0,d.wig-dt);
+ // particles
+ for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=20*dt;p.life-=dt;}parts=parts.filter(p=>p.life>0);
+ if(flies.length<8)flies.push({x:rnd(0,WW),y:rnd(100,WH),a:rnd(0,6),c:pick(['#ff8fc8','#ffd34d','#a98bff','#7cc4f2'])});
+ for(const f of flies){f.a+=dt*rnd(-2,2);f.x+=Math.cos(f.a)*40*dt;f.y+=Math.sin(f.a)*40*dt;}
+ flies=flies.filter(f=>f.x>-20&&f.x<WW+20&&f.y>0&&f.y<WH);
+ if(SEL)updAct();
+ saveT-=dt;if(saveT<=0){saveT=4;save();hud();}
+}
+let saveT=4;
+
+function draw(){
+ cx.setTransform(DPR,0,0,DPR,0,0);
+ if(!W){cx.fillStyle='#8fd16a';cx.fillRect(0,0,VW,VH);return;}
+ const vw=VW/SC,vh=VH/SC;
+ cam.x=vw>=WW?(WW-vw)/2:clamp(P.x-vw/2,0,WW-vw);cam.y=vh>=WH?(WH-vh)/2:clamp(P.y-60-vh/2,0,WH-vh);
+ cx.setTransform(DPR*SC,0,0,DPR*SC,-cam.x*DPR*SC,-cam.y*DPR*SC);
+ const night=isNight(),tm=T;
+ drawGround(cx,tm,night);
+ // selection ring
+ if(SEL&&SEL.a){ell(cx,SEL.a.x,SEL.a.y,44*ANIM[SEL.a.t].k,12*ANIM[SEL.a.t].k,'rgba(255,200,60,.55)');}
+ if(SEL&&SEL.plot!=null){const r=plotRect(SEL.plot);cx.strokeStyle='#ffc93c';cx.lineWidth=5;rr(cx,r.x-4,r.y-4,r.w+8,r.h+8,16);cx.stroke();}
+ // sorted things
+ const L=[];
+ L.push({y:HOUSE.y,f:()=>drawHouse(cx,isEvening())});
+ L.push({y:STORE.y,f:()=>drawStore(cx,isEvening())});
+ L.push({y:660,f:()=>drawBarn(cx,isEvening())});
+ L.push({y:PEN.y0-1,f:()=>{}});
+ for(const t of TREES)L.push({y:t[1],f:()=>drawTree(cx,t[0],t[1])});
+ for(const d of W.decor)L.push({y:d.y,f:()=>drawDecor(cx,d,tm)});
+ for(const a of W.animals)L.push({y:a.y,f:()=>{drawAnimal(cx,a.t,a.x,a.y,a.dir,a.ph+tm*(a.mv?1:0),a.mv,a.sleep,ANIM[a.t].k,a);drawAnimalBubble(cx,a,tm);}});
+ L.push({y:P.y,f:()=>{if(W.onTractor)drawTractor(cx,P.x,P.y,P.dir,tm,P.mv);else drawFarmer(cx,P.x,P.y,W.f,tm,P.mv,1);}});
+ drawPenFence(cx);
+ L.sort((a,b)=>a.y-b.y).forEach(o=>o.f());
+ // wild ducks in the pond
+ for(let i=0;i<2;i++){const a=tm*.25+i*3;drawAnimal(cx,'duck',POND.x+Math.cos(a)*170,POND.y+Math.sin(a)*55+8,Math.sin(a)>0?-1:1,0,false,false,.8);}
+ for(const f of flies){if(night)circ(cx,f.x,f.y,3,'rgba(255,240,120,'+(.5+.5*Math.sin(tm*5+f.a))+')');else{const w=Math.abs(Math.sin(tm*14+f.a))*6;ell(cx,f.x-3,f.y,w,4,f.c);ell(cx,f.x+3,f.y,w,4,f.c);}}
+ // name tags
+ for(const p of parts){cx.globalAlpha=Math.min(1,p.life/p.max*2);if(/^\+/.test(p.txt)){cx.font='bold '+p.s+'px "Trebuchet MS",sans-serif';cx.textAlign='center';cx.lineWidth=5;cx.strokeStyle='#fff';cx.strokeText(p.txt,p.x,p.y);cx.fillStyle='#c0761a';cx.fillText(p.txt,p.x,p.y);}else emo(cx,p.txt,p.x,p.y,p.s);}
+ cx.globalAlpha=1;
+ // sky tint
+ cx.setTransform(DPR,0,0,DPR,0,0);
+ let tint=null;
+ if(W.tod>=DAYLEN&&W.tod<DAYLEN+SUNSET){const f=(W.tod-DAYLEN)/SUNSET;tint='rgba(255,140,60,'+(.22*f)+')';}
+ else if(night){const f=Math.min(1,(W.tod-DAYLEN-SUNSET)/15),e=Math.min(1,(CYCLE-W.tod)/10);tint='rgba(25,35,90,'+(.45*Math.min(f,e)+.0)+')';}
+ if(tint){cx.fillStyle=tint;cx.fillRect(0,0,VW,VH);}
+ if(night){cx.setTransform(DPR*SC,0,0,DPR*SC,-cam.x*DPR*SC,-cam.y*DPR*SC);for(const f of flies)circ(cx,f.x,f.y,3.5,'rgba(255,240,120,'+(.5+.5*Math.sin(tm*5+f.a))+')');cx.setTransform(DPR,0,0,DPR,0,0);}
+ if(sleeping){cx.fillStyle='rgba(20,20,50,.6)';cx.fillRect(0,0,VW,VH);cx.font='bold 40px "Trebuchet MS",sans-serif';cx.textAlign='center';cx.fillStyle='#fff';cx.fillText('Z z z . . .',VW/2,VH/2);}
+}
+function drawAnimalBubble(c,a,tm){
+ const k=ANIM[a.t].k,top=a.y-({chicken:56,duck:50,bunny:56,pig:64,sheep:66,goat:76,cow:78,alpaca:104,horse:132,peacock:100,unicorn:160}[a.t])*k/ (a.t==='cow'?1:1);
+ let ic=null;
+ if(a.ready)ic=ITEMS[ANIM[a.t].prod].e;
+ else if(!a.sleep){const m=Math.min(a.food,a.water,a.love,a.clean);if(m<25)ic=a.food===m?'🌾':a.water===m?'💧':a.love===m?'💗':'🛁';}
+ if(!ic)return;const b=Math.sin(tm*4+a.id)*3;
+ c.beginPath();c.arc(a.x,top-18+b,19,0,7);c.fillStyle=a.ready?'#fff6c2':'#fff';c.fill();c.strokeStyle=a.ready?'#ffc93c':'#e9c99a';c.lineWidth=3;c.stroke();
+ poly(c,[a.x-6,top-2+b,a.x+6,top-2+b,a.x,top+6+b],'#fff');
+ emo(c,ic,a.x,top-17+b,22);
+}
+
+/* ---------- input ---------- */
+let ptr=null;
+function toWorld(sx,sy){return{x:sx/SC+cam.x,y:sy/SC+cam.y};}
+function hitAnimal(w){let best=null,bd=1e9;for(const a of W.animals){const k=ANIM[a.t].k,h=({chicken:40,duck:36,bunny:40,pig:50,sheep:55,goat:60,cow:62,alpaca:80,horse:100,peacock:60,unicorn:110}[a.t])*k;const dx=w.x-a.x,dy=w.y-(a.y-h/2);const d=Math.hypot(dx,dy);if(d<Math.max(40,h*.7)&&d<bd){bd=d;best=a;}}return best;}
+function hitDecor(w){for(let i=W.decor.length-1;i>=0;i--){const d=W.decor[i],D=DECOR[d.t];if(Math.abs(w.x-d.x)<D.w/2&&w.y<d.y+10&&w.y>d.y-D.h)return d;}return null;}
+function hitPlot(w){for(let i=0;i<12;i++){const r=plotRect(i);if(w.x>r.x&&w.x<r.x+r.w&&w.y>r.y&&w.y<r.y+r.h)return i;}return -1;}
+function inR(w,r,pad){pad=pad||0;return w.x>r.x0-pad&&w.x<r.x1+pad&&w.y>r.y0-pad&&w.y<r.y1+pad;}
+cv.addEventListener('pointerdown',e=>{if(!running||paused||sleeping)return;snd(1,.01,'sine',.0001);
+ const w=toWorld(e.clientX,e.clientY);ptr={id:e.pointerId,sx:e.clientX,sy:e.clientY,t:performance.now(),drag:null,moved:false,ground:false};
+ const d=hitDecor(w);if(d&&!hitAnimal(w)){ptr.dec=d;ptr.off={x:d.x-w.x,y:d.y-w.y};}
+});
+cv.addEventListener('pointermove',e=>{if(!ptr||e.pointerId!==ptr.id)return;const w=toWorld(e.clientX,e.clientY);
+ if(Math.hypot(e.clientX-ptr.sx,e.clientY-ptr.sy)>12)ptr.moved=true;
+ if(ptr.dec&&ptr.moved){ptr.drag=true;ptr.dec.x=clamp(w.x+ptr.off.x,40,WW-40);ptr.dec.y=clamp(w.y+ptr.off.y,120,WH-20);return;}
+ if(ptr.moved&&!ptr.dec){ptr.ground=true;walkTo(w.x,w.y);}
+});
+cv.addEventListener('pointerup',e=>{if(!ptr||e.pointerId!==ptr.id)return;const p=ptr;ptr=null;
+ if(p.drag){save();return;}
+ if(p.ground)return;
+ tap(toWorld(e.clientX,e.clientY));});
+cv.addEventListener('pointercancel',()=>{ptr=null;});
+
+function tap(w){
+ const a=hitAnimal(w);
+ if(a){selectAnimal(a);return;}
+ const d=hitDecor(w);if(d){d.wig=.6;burst(d.x,d.y-DECOR[d.t].h/2,'💖',3);pop();toast('Drag it to move it anywhere!');return;}
+ const pi=hitPlot(w);if(pi>=0){tapPlot(pi);return;}
+ if(inR(w,STORE.r,10)){goStore();return;}
+ if(inR(w,HOUSE.r,10)){goHome();return;}
+ if(inR(w,barnRect(),10)){clearSel();walkTo(565,700);toast(`🛖 ${BARNNAME[W.barn]}: room for ${BARNCAP[W.barn]} animals`);return;}
+ if(Math.hypot(w.x-HAY.x,w.y-HAY.y+15)<60){toast('🌾 Free hay for your animals! Tap an animal and press Feed.');walkTo(HAY.x+70,HAY.y);return;}
+ const dx=(w.x-POND.x)/POND.rx,dy=(w.y-POND.y)/POND.ry;if(dx*dx+dy*dy<1){burst(w.x,w.y,'💦',5);snd(300,.2,'sine');if(Math.random()<.3)fx(w.x,w.y-10,'🐟',{vy:-120,life:1});return;}
+ if(SEL&&SEL.type!=='plant')clearSel();
+ walkTo(w.x,w.y);
+}
+
+/* ---------- animals: care panel ---------- */
+function selectAnimal(a){
+ SEL={type:'animal',a};plantSeed=null;
+ if(a.sleep){a.sleep=false;}
+ const side=P.x<a.x?-1:1;walkTo(a.x+side*60*ANIM[a.t].k,a.y+4);
+ if(a.ready){collect();}
+ renderAct();pop();
+}
+function clearSel(){SEL=null;plantSeed=null;$('act').classList.remove('on');}
+function careBtn(k,ic,label){return `<button class="cb" onclick="care('${k}')"><b>${ic}</b>${label}</button>`;}
+function actKey(){if(!SEL)return'';if(SEL.type==='animal')return'a'+SEL.a.id+(SEL.a.ready?1:0)+W.treats;if(SEL.type==='plot')return'p'+SEL.plot+JSON.stringify(W.P[SEL.plot])+JSON.stringify(W.seeds);return'x'+plantSeed+JSON.stringify(W.seeds);}
+let lastKey='';
+function renderAct(){
+ if(!SEL){$('act').classList.remove('on');return;}
+ let h='';
+ if(SEL.type==='animal'){const a=SEL.a,A=ANIM[a.t];
+  h=`<div class="atitle">${a.n} the ${A.n} ${a.ready?'· has a '+ITEMS[A.prod].e+'!':''}</div>
+  <div class="needs">${[['food','🌾'],['water','💧'],['love','💗'],['clean','🛁']].map(([k,i])=>`<div class="need">${i}<div class="nbar"><i id="nb-${k}"></i></div></div>`).join('')}</div>
+  <div class="btns">${careBtn('food','🌾','Feed')}${careBtn('water','💧','Water')}${careBtn('love','💗','Pet')}${careBtn('clean',W.gbrush?'✨':'🪮','Brush')}
+  ${a.ready?`<button class="cb go" onclick="collect()"><b>${ITEMS[A.prod].e}</b>Collect</button>`:''}
+  ${W.treats>0&&!a.ready?`<button class="cb" onclick="giveTreat()"><b>🍎</b>Treat (${W.treats})</button>`:''}
+  <button class="cb" onclick="renameAnimal()"><b>✏️</b>Name</button><button class="cb" onclick="clearSel()"><b>✖</b>Close</button></div>`;}
+ else if(SEL.type==='plant'){
+  const have=Object.keys(CROPS).filter(k=>W.seeds[k]>0);
+  if(!have.length)h=`<div class="atitle">You need seeds! 🌱</div><div class="btns"><button class="cb go" onclick="goStore('seeds')"><b>🏪</b>Buy seeds</button><button class="cb" onclick="clearSel()"><b>✖</b>Close</button></div>`;
+  else h=`<div class="atitle">${plantSeed?'Planting '+CROPS[plantSeed].e+' '+CROPS[plantSeed].n+'. Tap empty spots!':'What do you want to plant?'}</div><div class="btns">${have.map(k=>`<button class="cb ${plantSeed===k?'sel':''}" onclick="chooseSeed('${k}')"><b>${CROPS[k].e}</b>${CROPS[k].n} ×${W.seeds[k]}</button>`).join('')}<button class="cb" onclick="clearSel()"><b>✖</b>Done</button></div>`;}
+ $('actIn').innerHTML=h;$('act').classList.add('on');lastKey=actKey();updAct(true);
+}
+function updAct(force){if(!SEL)return;if(!force&&actKey()!==lastKey){renderAct();return;}
+ if(SEL.type==='animal'){const a=SEL.a;for(const k of['food','water','love','clean']){const el=$('nb-'+k);if(el){el.style.width=a[k]+'%';el.style.background=a[k]<25?'#ff7b6b':a[k]<55?'#ffc93c':'#7ccf5a';}}}}
+function care(k){const a=SEL&&SEL.a;if(!a)return;const before=a[k];a[k]=100;
+ const top=a.y-50*ANIM[a.t].k;
+ if(k==='food'){burst(a.x,top,'🌾',4);snd(400,.12,'triangle');}
+ if(k==='water'){burst(a.x,top,'💧',4);snd(700,.15);}
+ if(k==='love'){a.joy=.8;burst(a.x,top,'💗',6);snd(660,.1);setTimeout(()=>snd(990,.15),90);}
+ if(k==='clean'){burst(a.x,top,'🫧',4);burst(a.x,top,'✨',3);snd(1200,.1);if(W.gbrush){a.love=100;a.joy=.5;}}
+ if(before<60)giveCoins(1+(k==='clean'&&W.gbrush?1:0),a.x,top-30);
+ updAct(true);}
+function collect(){const a=SEL&&SEL.a;if(!a||!a.ready)return;a.ready=false;a.prod=0;const it=ANIM[a.t].prod;addItem(it,1);fx(a.x,a.y-60*ANIM[a.t].k,ITEMS[it].e,{vy:-90,s:34});ding();toast(`You got ${ITEMS[it].e} ${ITEMS[it].n}! Sell it at the store 🏪`);renderAct();}
+function giveTreat(){const a=SEL&&SEL.a;if(!a||W.treats<1)return;W.treats--;a.food=a.water=a.love=a.clean=100;a.joy=1;a.ready=true;burst(a.x,a.y-50,'🍎',3);burst(a.x,a.y-50,'💗',4);ding();renderAct();}
+function renameAnimal(){const a=SEL&&SEL.a;if(!a)return;askName(`What's your ${ANIM[a.t].n.toLowerCase()}'s name?`,a.n,n=>{a.n=n;renderAct();save();});}
+
+/* ---------- plots ---------- */
+function tapPlot(i){
+ const r=plotRect(i);walkTo(r.x+r.w/2,r.y+r.h+30);
+ if(i>=W.plots){toast('🔒 Buy more garden spots at the store!');return;}
+ const p=W.P[i];
+ if(p.r){addItem(p.c,2);fx(r.x+r.w/2,r.y+20,CROPS[p.c].e,{vy:-100,s:36});fx(r.x+r.w/2+20,r.y+20,CROPS[p.c].e,{vy:-90,s:30});ding();toast(`You picked 2 ${CROPS[p.c].e}!`);W.P[i]={c:null,g:0,w:false,r:false};return;}
+ if(p.c&&!p.w&&!W.sprinkler){p.w=true;burst(r.x+r.w/2,r.y+20,'💧',6);snd(700,.2);return;}
+ if(p.c){toast(`${CROPS[p.c].e} Growing! ${Math.round(p.g/CROPS[p.c].grow*100)}%`);return;}
+ if(plantSeed&&W.seeds[plantSeed]>0){plant(i,plantSeed);return;}
+ SEL={type:'plant',plot:i};renderAct();
+}
+function chooseSeed(k){plantSeed=k;if(SEL&&SEL.plot!=null&&!W.P[SEL.plot].c&&W.seeds[k]>0){const i=SEL.plot;SEL.plot=null;plant(i,k);}if(!SEL)return;renderAct();toast(`Tap an empty garden spot to plant ${CROPS[k].e}`);}
+function plant(i,k){W.seeds[k]--;W.P[i]={c:k,g:0,w:false,r:false};const r=plotRect(i);burst(r.x+r.w/2,r.y+r.h/2,'🌱',4);snd(500,.1,'triangle');if(!W.sprinkler)toast('Now tap it again to water it 💧');
+ if(W.seeds[k]<=0){plantSeed=null;}if(SEL&&SEL.type==='plant')renderAct();}
+
+/* ---------- store ---------- */
+let tab='sell';
+function goStore(t){if(t)tab=t;clearSel();const d=Math.hypot(P.x-STORE.door.x,P.y-STORE.door.y);if(d<160)openStore();else{walkTo(STORE.door.x,STORE.door.y,openStore,true);toast('Walking to the store 🏪');}}
+function openStore(){if(!W)return;$('store').classList.add('on');renderStore();}
+function closeStore(){$('store').classList.remove('on');save();}
+function lockTxt(l){return `<button class="buy no">🔒 Level ${l}</button>`;}
+function renderStore(){
+ const tabs=[['sell','💰 Sell'],['animals','🐔 Animals'],['seeds','🌱 Seeds'],['stuff','🧰 Farm stuff'],['pretty','🌸 Pretty stuff']];
+ $('tabs').innerHTML=tabs.map(([k,n])=>`<button class="tab ${tab===k?'sel':''}" onclick="tab='${k}';renderStore();$('sc').scrollTop=0">${n}</button>`).join('');
+ $('sCoins').textContent='🪙 '+W.coins;
+ const sc=$('sc'),st=sc.scrollTop;let h='';
+ if(tab==='sell'){const ks=Object.keys(W.basket).filter(k=>W.basket[k]>0);
+  if(!ks.length)h=`<p style="font-size:22px">Your basket is empty! 🧺</p><p>Take care of your animals to get eggs, milk and more.<br>Grow veggies in your garden.<br>Then come here to sell them for coins!</p>`;
+  else{let tot=0;ks.forEach(k=>tot+=ITEMS[k].p*W.basket[k]);
+   h=`<button class="big green" onclick="sellAll()">Sell everything for 🪙 ${tot}</button>`+ks.map(k=>`<div class="srow"><span class="em">${ITEMS[k].e}</span><span class="grow"><b>${ITEMS[k].n}</b> ×${W.basket[k]}<br><small>🪙 ${ITEMS[k].p} each</small></span><button class="buy" onclick="sell('${k}',1)">Sell 1</button><button class="buy" onclick="sell('${k}',${W.basket[k]})">Sell all</button></div>`).join('');}}
+ if(tab==='animals'){h=`<p>Your barn: <b>${W.animals.length}/${BARNCAP[W.barn]}</b> animals</p>`+Object.keys(ANIM).map(k=>{const A=ANIM[k],lk=W.lvl<A.lvl;return `<div class="it ${lk?'lock':''}"><canvas data-ic="a:${k}" width="180" height="180" style="width:90px;height:90px"></canvas><div class="nm">${A.n}</div><div class="ds">Gives ${ITEMS[A.prod].e} ${ITEMS[A.prod].n}</div>${lk?lockTxt(A.lvl):`<button class="buy ${W.coins<A.cost?'no':''}" onclick="buyAnimal('${k}')">🪙 ${A.cost}</button>`}</div>`;}).join('');}
+ if(tab==='seeds'){h=Object.keys(CROPS).map(k=>{const C=CROPS[k],lk=W.lvl<C.lvl;return `<div class="it ${lk?'lock':''}"><div class="em">${C.e}</div><div class="nm">${C.n}</div><div class="ds">Grows in ${C.grow}s · sells for 🪙${C.p}<br>You have: ${W.seeds[k]||0}</div>${lk?lockTxt(C.lvl):`<div><button class="buy ${W.coins<C.seed?'no':''}" onclick="buySeed('${k}',1)">1 for 🪙${C.seed}</button><button class="buy ${W.coins<C.seed*5?'no':''}" onclick="buySeed('${k}',5)">5 for 🪙${C.seed*5}</button></div>`}</div>`;}).join('');}
+ if(tab==='stuff'){h=STUFF.map(s=>{const lk=W.lvl<s.lvl,own=s.own();return `<div class="it ${lk?'lock':''}"><div class="em">${s.e}</div><div class="nm">${s.n}</div><div class="ds">${s.d}${s.id==='treats'?'<br>You have: '+W.treats:''}</div>${lk?lockTxt(s.lvl):own?'<button class="buy no">✓ Got it!</button>':`<button class="buy ${W.coins<s.cost?'no':''}" onclick="buyStuff('${s.id}')">🪙 ${s.cost}</button>`}</div>`;}).join('');}
+ if(tab==='pretty'){h=`<p>Pretty things for your farm. Drag them anywhere you like!</p>`+Object.keys(DECOR).map(k=>{const D=DECOR[k],lk=W.lvl<D.lvl;return `<div class="it ${lk?'lock':''}"><canvas data-ic="d:${k}" width="180" height="180" style="width:90px;height:90px"></canvas><div class="nm">${D.n}</div>${lk?lockTxt(D.lvl):`<button class="buy ${W.coins<D.cost?'no':''}" onclick="buyDecor('${k}')">🪙 ${D.cost}</button>`}</div>`;}).join('');}
+ sc.innerHTML=h;sc.scrollTop=st;
+ sc.querySelectorAll('canvas[data-ic]').forEach(cn=>{const c=cn.getContext('2d'),[ty,k]=cn.dataset.ic.split(':');c.scale(2,2);
+  if(ty==='a'){const b=BB[k],s=Math.min(84/(b[1]-b[0]),80/-b[2]);drawAnimal(c,k,45-(b[0]+b[1])/2*s,86,1,0,false,false,s);}
+  else{const D=DECOR[k],s=Math.min(80/D.w,80/D.h);c.save();c.translate(45,86);c.scale(s,s);drawDecor(c,{t:k,x:0,y:0},.3);c.restore();}});
+}
+function noMoney(n){toast(`You need 🪙 ${n-W.coins} more coins!`);snd(200,.2,'square',.03);}
+function spend(n){if(W.coins<n){noMoney(n);return false;}W.coins-=n;snd(1046,.08);setTimeout(()=>snd(1318,.12),70);hud(true);return true;}
+function sell(k,n){n=Math.min(n,W.basket[k]||0);if(!n)return;W.basket[k]-=n;if(!W.basket[k])delete W.basket[k];giveCoins(ITEMS[k].p*n);ding();renderStore();}
+function sellAll(){let tot=0;for(const k in W.basket)tot+=ITEMS[k].p*W.basket[k];W.basket={};giveCoins(tot);ding();toast(`You earned 🪙 ${tot}!`);renderStore();}
+function buyAnimal(k){const A=ANIM[k];if(W.animals.length>=BARNCAP[W.barn]){toast('Your barn is full! Get a bigger barn in 🧰 Farm stuff.');return;}if(!spend(A.cost))return;
+ const used=W.animals.map(a=>a.n);const def=A.names.find(n=>!used.includes(n))||A.names[0];
+ askName(`Name your new ${A.n.toLowerCase()}!`,def,n=>{const a=addAnimal(k,n,565+rnd(-40,40),700);a.joy=1;burst(a.x,a.y-40,'💗',6);closeStore();toast(`Welcome to the farm, ${n}! 🎉`);save();});}
+function buySeed(k,n){if(!spend(CROPS[k].seed*n))return;W.seeds[k]=(W.seeds[k]||0)+n;renderStore();}
+function buyStuff(id){const s=STUFF.find(x=>x.id===id);if(s.own())return;if(!spend(s.cost))return;s.go();ding();if(id==='tractor'){$('tractB').style.display='';}renderStore();hud();save();
+ toast(s.e+' '+s.n+'! '+({barn1:'More room for animals!',barn2:'More room for animals!',barn3:'Wow, so fancy!',tractor:'Vroom vroom!',sprinkler:'No more watering!',trough:'',plots:'Look in your garden!',treats:'',brush:''}[id]||''));}
+function buyDecor(k){if(!spend(DECOR[k].cost))return;let x=clamp(P.x+P.dir*120,60,WW-60),y=clamp(P.y+40,140,WH-30);if(blocked(x,y)){x=1140;y=420;}W.decor.push({t:k,x,y,wig:1});closeStore();ding();toast(`Drag your ${DECOR[k].n.toLowerCase()} anywhere you like!`);save();}
+
+/* ---------- home, pause, popups ---------- */
+function goHome(){clearSel();const d=Math.hypot(P.x-HOUSE.door.x,P.y-HOUSE.door.y);const open=()=>{
+ const ev=isEvening();
+ showPop(`<h2>🏡 Home sweet home</h2>${ev?'<p>The sun is going down. Time for bed?</p>':'<p>It\'s daytime! You can sleep when the sun goes down 🌅</p>'}
+ ${ev?'<button class="big blue" onclick="goSleep()">😴 Go to sleep</button><br>':''}
+ <button class="big pink" onclick="closePop();openSetup(true)">👩‍🌾 Change how I look</button><br><button class="big gray" onclick="closePop()">Back outside</button>`);};
+ if(d<160)open();else{walkTo(HOUSE.door.x,HOUSE.door.y,open,true);}}
+function goSleep(){closePop();sleeping=true;clearSel();P.x=HOUSE.door.x;P.y=HOUSE.door.y;P.tx=null;}
+function pauseGame(){paused=true;showPop(`<h2>⏸ Paused</h2><button class="big green" onclick="closePop()">▶ Keep playing</button><br><button class="big blue" onclick="closePop();showLevels()">⭐ My farm level</button><br><button class="big gray" onclick="exitWorld()">🚪 Exit to start</button>`);}
+function showPop(h){$('popIn').innerHTML=h;$('pop').classList.add('on');}
+function closePop(){$('pop').classList.remove('on');paused=false;}
+function exitWorld(){save();closePop();running=false;W=null;cur=-1;clearSel();$('hud').classList.remove('on');showStart();}
+function showLevels(){let h='<h2>⭐ Farm levels</h2><p>Earn coins to make your farm grow!</p>';LV.forEach((v,i)=>{const l=i+1,got=W.lvl>=l;const nw=[];for(const k in ANIM)if(ANIM[k].lvl===l)nw.push(ANIM[k].n);
+ h+=`<div class="srow" style="${got?'background:#dff3cf':''}"><span class="em">${got?'⭐':'🔒'}</span><span class="grow"><b>Level ${l}: ${LVNAME[i]}</b><br><small>${v?'Earn 🪙'+v+' total':'Start'}${nw.length?' · '+nw.join(', '):''}</small></span></div>`;});
+ h+=`<p>You've earned 🪙 ${W.earned} so far!</p><button class="big green" onclick="closePop()">OK</button>`;showPop(h);}
+function showBasket(){const ks=Object.keys(W.basket).filter(k=>W.basket[k]>0);showPop(`<h2>🧺 My basket</h2>${ks.length?ks.map(k=>`<span class="chip">${ITEMS[k].e} ${ITEMS[k].n} ×${W.basket[k]}</span>`).join(''):'<p>Empty! Collect goodies from your animals and pick veggies.</p>'}<p>Sell them at the 🏪 store for coins.</p><button class="big green" onclick="closePop()">OK</button>`);}
+let nameCb=null;
+function askName(q,def,cb){nameCb=cb;showPop(`<h2>${q}</h2><input type="text" id="nameIn" maxlength="16" value="${def.replace(/"/g,'')}"><br><button class="big green" onclick="okName()">OK</button>`);setTimeout(()=>{const i=$('nameIn');if(i){i.focus();i.select();}},100);}
+function okName(){const v=($('nameIn').value||'').trim().slice(0,16)||'Buddy';closePop();if(nameCb)nameCb(v.replace(/[<>&"]/g,''));nameCb=null;}
+function toggleTractor(){W.onTractor=!W.onTractor;hud();toast(W.onTractor?'🚜 Vroom!':'👟 Walking');}
+let toastT=null;function toast(m){const t=$('toast');t.textContent=m;t.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>t.style.opacity=0,2400);}
+let lastCoins=-1;
+function hud(bump){if(!W)return;$('coinP').textContent='🪙 '+W.coins;if(bump&&W.coins!==lastCoins){const e=$('coinP');e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop');}lastCoins=W.coins;
+ const l=W.lvl,lo=LV[l-1],hi=LV[l]||null;$('lvlT').textContent=`⭐ ${l} ${LVNAME[l-1]}`;$('lvlB').style.width=(hi?Math.min(100,(W.earned-lo)/(hi-lo)*100):100)+'%';
+ $('basketP').textContent='🧺 '+basketCount();
+ const ic=isNight()?'🌙':isEvening()?'🌅':'☀️';$('timeP').textContent=ic+' Day '+W.day;
+ $('tractB').style.display=W.tractor?'':'none';$('tractB').classList.toggle('on',!!W.onTractor);}
+
+/* ---------- start & setup ---------- */
+function showStart(){
+ let h=`<h1>🌻 Sunny Acres Farm 🐄</h1><p>Take care of your animals, grow yummy food, and build the fanciest farm ever!</p>`;
+ for(let i=0;i<4;i++){const w=worlds[i];
+  if(w)h+=`<div class="slot"><button class="big green" onclick="playWorld(${i})">🌾 <b>${w.farm}</b><br><small>⭐ ${LVNAME[(w.lvl||1)-1]} · 🪙 ${w.coins} · ${w.animals.length} animals</small></button><button class="del" onclick="delWorld(${i})">🗑️</button></div>`;
+  else h+=`<div class="slot"><button class="big" onclick="newFarm(${i})">➕ New farm</button></div>`;}
+ $('startIn').innerHTML=h;$('start').classList.add('on');}
+function delWorld(i){showPop(`<h2>Delete ${worlds[i].farm}?</h2><p>This farm will be gone forever.</p><button class="big pink" onclick="worlds[${i}]=null;localStorage.setItem('sunny-acres-worlds',JSON.stringify(worlds));closePop();showStart()">Yes, delete</button><button class="big gray" onclick="closePop()">No, keep it</button>`);}
+let setupFromGame=false,pendingSlot=-1;
+function newFarm(i){pendingSlot=i;W=newWorld();openSetup(false);}
+function openSetup(fromGame){setupFromGame=fromGame;if(fromGame)paused=true;$('start').classList.remove('on');renderSetup();$('setup').classList.add('on');}
+function renderSetup(){const f=W.f;
+ const sws=(arr,key)=>arr.map(v=>`<span class="sw ${f[key]===v?'sel':''}" style="background:${v}" onclick="W.f.${key}='${v}';renderSetup()"></span>`).join('');
+ const chips=(arr,key,lab)=>arr.map((v,i)=>`<span class="chip ${f[key]===v?'sel':''}" onclick="W.f.${key}='${v}';renderSetup()">${lab[i]}</span>`).join('');
+ $('setupIn').innerHTML=`<h2>${setupFromGame?'Change how you look':'Make your farmer!'}</h2><div id="setupWrap"><canvas id="prev" width="320" height="380" style="width:160px;height:190px"></canvas><div style="max-width:440px">
+ ${setupFromGame?'':`<div class="row"><div class="lab">Farm name</div><input type="text" id="farmIn" maxlength="20" value="${W.farm}" oninput="W.farm=this.value"></div><div class="row"><div class="lab">Your name</div><input type="text" id="meIn" maxlength="14" value="${f.name}" oninput="W.f.name=this.value"></div>`}
+ <div class="row"><div class="lab">Skin</div>${sws(SKIN,'skin')}</div>
+ <div class="row"><div class="lab">Hair</div>${sws(HAIR,'hair')}<br>${chips(STYLES,'style',['Short','Ponytail','Pigtails','Long','Bun','Curly'])}</div>
+ <div class="row"><div class="lab">Hat</div>${chips(HATS,'hat',['👒 Straw','🧢 Cap','🌸 Flowers','None'])}</div>
+ <div class="row"><div class="lab">Overalls</div>${sws(OUTFIT,'outfit')}</div>
+ <div class="row"><div class="lab">Shirt</div>${sws(SHIRT,'shirt')}</div></div></div>
+ <button class="big green" onclick="doneSetup()">${setupFromGame?'Done!':'Start farming! 🚜'}</button>${setupFromGame?'':'<button class="big gray" onclick="cancelSetup()">Back</button>'}`;
+ const pc=$('prev').getContext('2d');pc.setTransform(2,0,0,2,0,0);pc.clearRect(0,0,160,190);drawFarmer(pc,80,178,f,0,false,1.6);}
+function cancelSetup(){$('setup').classList.remove('on');W=null;showStart();}
+function doneSetup(){$('setup').classList.remove('on');
+ if(setupFromGame){paused=false;save();return;}
+ W.farm=(W.farm||'').replace(/[<>&"]/g,'').trim()||'Sunny Acres';W.f.name=(W.f.name||'').replace(/[<>&"]/g,'').trim();
+ addAnimal('chicken','Clucky',520,760);addAnimal('chicken','Pip',600,780);
+ cur=pendingSlot;worlds[cur]=W;save();startGame(true);}
+function playWorld(i){cur=i;W=worlds[i];
+ W.animals.forEach(a=>{a.tx=null;a.mv=false;a.joy=0;a.sleep=false;});(W.decor||[]).forEach(d=>d.wig=0);
+ startGame(false);}
+function startGame(first){$('start').classList.remove('on');P.x=W.px||760;P.y=W.py||560;P.tx=null;running=true;paused=false;sleeping=false;SEL=null;parts=[];
+ $('hud').classList.add('on');hud();
+ if(first)showPop(`<h1>Welcome to ${W.farm}! 🌻</h1><p>Hi ${W.f.name||'farmer'}! Here are two chickens, <b>Clucky</b> and <b>Pip</b>, and some carrot seeds 🥕</p>
+ <p>👆 Tap the ground to walk.<br>🐔 Tap an animal to feed it, pet it and brush it.<br>🥚 Happy animals give you goodies!<br>🥕 Tap the brown garden to plant seeds.<br>🏪 Sell your goodies at the store for coins.<br>⭐ Earn coins to unlock fancier stuff!</p><button class="big green" onclick="closePop()">Let's go!</button>`);
+ else toast('Welcome back to '+W.farm+'! 🌻');}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)save();});
+
+let lastT=performance.now();
+function loop(now){const dt=Math.min(.05,(now-lastT)/1000);lastT=now;if(running&&!paused&&W)update(dt);draw();requestAnimationFrame(loop);}
+showStart();requestAnimationFrame(loop);
+</script>
+</body>
+</html>
