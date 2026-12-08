@@ -809,7 +809,7 @@ function habitOf(sp){const ai=sp.ai;
 function studyOf(id){const s=G.save.study;return s?(s[id]|0):0;}
 // bit 1 = watched, bit 2 = tasted. Returns true when this was new.
 function studyGain(e,bit){const sv=G.save,id=e.id;if(!SPECIES[id]||G.bot)return false;if(!sv.study)sv.study={};const cur=sv.study[id]|0;if(cur&bit)return false;
-  sv.study[id]=cur|bit;sv.seen[id]=1;const r=2+G.stageIdx;sv.ep+=r;sv.total+=r;G.newSeen=(G.newSeen||0)+1;G.lastStudy=id;sfx('guide');
+  sv.study[id]=cur|bit;sv.seen[id]=1;const r=2+G.stageIdx;sv.ep+=r;sv.total+=r;G.newSeen=(G.newSeen||0)+1;G.newT=G.time;G.lastStudy=id;sfx('guide');
   if(bit===1)pop(e.x,e.y-e.h/2-10,'Habits learned +'+r,'#c8f4ff');
   else{pop(e.x,e.y-e.h/2-10,'Tip learned +'+r,'#b8f070');if(TIPS[id])hintText(e.sp.n+': '+TIPS[id],7);}
   return true;}
@@ -1646,7 +1646,7 @@ function updateWorld(){const P=G.P,st=G.st,dt=DT,def=st.def;G.stageT+=dt;
   computeZone();updatePlayer();if(G.state!=='play')return;
   const cx=G.cam.x;
   for(const e of G.ents){if(e.dead)continue;if(e.x<cx-W*.8&&e.sp.ai!=='boss'||e.x>cx+W*1.8&&e.sp.ai!=='boss')continue;updateEnemy(e);
-    if(!G.save.seen[e.id]&&abs(e.x-P.x)<W*.45&&abs(e.y-P.y)<H*.5&&!e.hidden){G.save.seen[e.id]=1;G.newSeen=(G.newSeen||0)+1;G.lastStudy=e.id;pop(e.x,e.y-e.h/2-10,'New: '+e.sp.n,'#c8f4ff');sfx('guide');}
+    if(!G.save.seen[e.id]&&abs(e.x-P.x)<W*.45&&abs(e.y-P.y)<H*.5&&!e.hidden){G.save.seen[e.id]=1;G.newSeen=(G.newSeen||0)+1;G.newT=G.time;G.lastStudy=e.id;pop(e.x,e.y-e.h/2-10,'New: '+e.sp.n,'#c8f4ff');sfx('guide');}
     // watching: time spent near an animal fills in the habits part of its field-guide entry
     if(!e.dead&&!e.hidden&&!(studyOf(e.id)&1)&&abs(e.x-P.x)<84&&abs(e.y-P.y)<60){const w=G.watch;if(w['_'+e.id]!==G.tick){w['_'+e.id]=G.tick;w[e.id]=(w[e.id]||0)+dt;if(w[e.id]>=STUDY_WATCH)studyGain(e,1);}}}
   if(G.ents.length&&(G.tick%120)===0)G.ents=G.ents.filter(e=>!e.dead);
@@ -1792,7 +1792,7 @@ function drawHUD(){const P=G.P,S=G.S,sv=G.save,bw=min(64,round(W*.2));
   else if(S.land&&S.dry>0&&(P.moist<99.5||!P.inWater))hbar(4,22,bw,P.moist/100,'#5c9cf4','#102850','H2',P.moist<25);
   const ex=W-4-Lay.hudR;txt(IC.ep+' '+sv.ep,ex,4,'#ffe070',2,'#402800');
   if(G.canEvo&&((G.tick>>4)&1))txt(Input.mode==='touch'?'EVOLVE!':'E: EVOLVE!',ex,14,'#90f090',2,'#103010');
-  if(Input.mode!=='touch'&&G.newSeen>0&&((G.tick>>5)&1))txt('G: GUIDE +'+G.newSeen,ex,23,'#9fd8ff',2,'#102030');
+  if(Input.mode!=='touch'&&G.newSeen>0&&G.time-(G.newT||0)<15&&((G.tick>>5)&1))txt('G: GUIDE +'+G.newSeen,ex,23,'#9fd8ff',2,'#102030');
   if(G.savedT>0){ctx.globalAlpha=clamp(G.savedT*1.5,0,1);txt(G.saveOk?'saved':'NOT SAVED: this browser blocks storage',4,H-10,G.saveOk?'#90f090':'#ff8070',0,'#101420');ctx.globalAlpha=1;}
   if(G.boss&&G.bossSeen&&!G.boss.dead){const b=G.boss,w=min(140,W-80),x=round(W/2-w/2),y=H-12;txt(b.sp.n,W/2,y-10,'#ffd0c0',1,'#200808');
     ctx.fillStyle='#101420';ctx.fillRect(x-1,y-1,w+2,6);ctx.fillStyle='#401018';ctx.fillRect(x,y,w,4);ctx.fillStyle='#e8402c';ctx.fillRect(x,y,ceil(w*max(0,b.hp)/b.mhp),4);}
@@ -1994,9 +1994,10 @@ function drawQuiz(dt){const sv=G.save,Q=EV.quiz,q=QUIZ[Q.id],o=optById(Q.id),x=6
     for(const l of wrapTxt('Prize: '+q.bonus,w-12)){txt(l,W/2,y,'#ffd860',1);y+=9;}y+=3;
     for(const l of wrapTxt(q.q,w-12)){txt(l,W/2,y,'#ffffff',1);y+=9;}y+=4;
     if(UI.nav==='up'){Q.sel=(Q.sel+2)%3;sfx('sel');}if(UI.nav==='down'){Q.sel=(Q.sel+1)%3;sfx('sel');}
-    let act=-1;Q.order.forEach((ai,i)=>{const L=wrapTxt(q.a[ai],w-28),bh=L.length*9+6;
-      panel(x+6,y,w-12,bh,'#2c4474',Q.sel===i?'#fff6b0':'#0a0e1c');L.forEach((l,k)=>txt(l,W/2,y+3+k*9,'#ffffff',1));
-      if(hit(x+6,y,w-12,bh)){Q.sel=i;act=i;}y+=bh+3;});
+    const pad=Lay.touch?13:6;
+    let act=-1;Q.order.forEach((ai,i)=>{const L=wrapTxt(q.a[ai],w-28),bh=L.length*9+pad;
+      panel(x+6,y,w-12,bh,'#2c4474',Q.sel===i?'#fff6b0':'#0a0e1c');L.forEach((l,k)=>txt(l,W/2,y+floor(pad/2)+k*9,'#ffffff',1));
+      if(hit(x+6,y,w-12,bh)){Q.sel=i;act=i;}y+=bh+4;});
     if(UI.ok)act=Q.sel;
     if(act>=0){Q.picked=act;Q.right=Q.order[act]===0;if(!sv.quiz)sv.quiz={};if(!sv.quizAt)sv.quizAt={};sv.quiz[Q.id]=Q.right?1:2;sv.quizAt[Q.id]=sv.total;Q.t=0;EV.pk='';
       if(Q.right){const oh=G.S.hp;refreshPlayer();if(G.S.hp>oh)G.P.hp=min(G.S.hp,G.P.hp+(G.S.hp-oh));G.P.morph=1;sfx('grade');}else sfx('no');saveGame(true);}
@@ -2196,7 +2197,7 @@ function frame(t){requestAnimationFrame(frame);let dt=(t-lastT)/1000;lastT=t;if(
   Input.click=null;
   const cpu=performance.now()-t0,pf=G.perf;pf.n++;pf.sum+=dt*1000;pf.max=max(pf.max,dt*1000);pf.cpu+=cpu;pf.cpuMax=max(pf.cpuMax||0,cpu);
   if(Lay.touch&&(G.tick&31)===0){drawPadButtons();$('bE').style.filter=G.canEvo&&G.state==='play'&&((G.tick>>5)&1)?'brightness(1.5)':'';
-    $('bG').style.filter=G.newSeen>0&&G.state==='play'&&((G.tick>>5)&1)?'brightness(1.6)':'';}
+    $('bG').style.filter=G.newSeen>0&&G.time-(G.newT||0)<15&&G.state==='play'&&((G.tick>>5)&1)?'brightness(1.6)':'';}
   if(G.savedT>0)G.savedT-=dt;}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){Input.held={};if(G.state==='play')openPause();saveGame();}else{lastT=performance.now();acc=0;}});
 window.addEventListener('blur',()=>{if(G.state==='play'&&!G.bot)openPause();});
