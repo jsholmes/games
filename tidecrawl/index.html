@@ -21,6 +21,8 @@ body.touch:not(.split):not(.tapp) #stk,body.touch:not(.split):not(.tapp) .pb{opa
 body.touch.menu:not(.split):not(.tapp) #stk,body.touch.menu:not(.split):not(.tapp) .pb{display:none}
 body.touch.split:not(.menu) #bE{opacity:.8}
 body.touch.tap:not(.menu) #stk,body.touch.tap:not(.menu) #bA,body.touch.tap:not(.menu) #bB{display:none}
+body.touch.menu #bG{display:none}
+body.touch.split:not(.menu) #bG{opacity:.8}
 </style>
 </head>
 <body>
@@ -32,6 +34,7 @@ body.touch.tap:not(.menu) #stk,body.touch.tap:not(.menu) #bA,body.touch.tap:not(
 <canvas class="pb" id="bB"></canvas>
 <canvas class="pb" id="bE"></canvas>
 <canvas class="pb" id="bP"></canvas>
+<canvas class="pb" id="bG"></canvas>
 </div>
 </div>
 <script>(function(){
@@ -96,7 +99,8 @@ function placePad(){const vw=Lay.vw,vh=Lay.vh,top=Lay.cy,ch=Lay.ch,pad=$('pad'),
     place($('bB'),vw-134,Lay.padTop+ph*0.52,68,68);
     place($('bP'),vw*0.34,Lay.padTop+ph*0.85,80,56);
     if(play)place($('bE'),vw-54,top+26,100,42);else place($('bE'),vw*0.64,Lay.padTop+ph*0.85,108,56);
-    Lay.hudR=ceil(112/Lay.px);
+    place($('bG'),vw-54-50-6-34,top+26,68,42);
+    Lay.hudR=ceil(186/Lay.px);
   }else if(Lay.tapp){Lay.padTop=top+ch+8;const ph=vh-Lay.padTop;
     const sb=clamp(min(vw*0.34,ph*0.56),88,140);
     place($('stk'),vw*0.26,Lay.padTop+ph*0.4,sb,sb);
@@ -105,17 +109,18 @@ function placePad(){const vw=Lay.vw,vh=Lay.vh,top=Lay.cy,ch=Lay.ch,pad=$('pad'),
     const above=top>=60,by=above?top-28:top+26;
     if(play){place($('bP'),vw-34,by,56,44);place($('bE'),vw-34-28-8-50,by,100,44);}
     else{place($('bP'),vw*0.34,Lay.padTop+ph*0.88,80,44);place($('bE'),vw*0.64,Lay.padTop+ph*0.88,108,44);}
-    Lay.hudR=above?0:ceil(176/Lay.px);
+    place($('bG'),vw-212,by,68,44);
+    Lay.hudR=above?0:ceil(252/Lay.px);
   }else{Lay.padTop=0;
     place($('stk'),84,vh-84,112,112);
     place($('bA'),vw-58,vh-62,76,76);
     place($('bB'),vw-136,vh-46,64,64);
-    place($('bP'),vw-34,top+28,56,48);place($('bE'),vw-34-28-8-50,top+28,100,48);
-    Lay.hudR=Lay.touch?ceil(176/Lay.px):0;
+    place($('bP'),vw-34,top+28,56,48);place($('bE'),vw-34-28-8-50,top+28,100,48);place($('bG'),vw-212,top+28,68,48);
+    Lay.hudR=Lay.touch?ceil(252/Lay.px):0;
   }
   // in split mode #pad starts at padTop and its children are positioned relative to it
   pad.style.top=(Lay.split?Lay.padTop:0)+'px';
-  if(Lay.split)for(const id of['stk','bA','bB','bE','bP']){const el=$(id);el.style.top=round(el._r.y-Lay.padTop)+'px';}
+  if(Lay.split)for(const id of['stk','bA','bB','bE','bP','bG']){const el=$(id);el.style.top=round(el._r.y-Lay.padTop)+'px';}
   const k=$('knob'),sr=$('stk')._r;k.style.width=k.style.height=round(sr.w*0.46)+'px';
   PAD.stickHome={x:sr.x+sr.w/2,y:sr.y+sr.h/2,r:sr.w/2};
   moveKnob(0,0);
@@ -252,13 +257,13 @@ const Nav={t:0,last:''};
 function navDir(dt){const a=axis();let d='';if(a.y<-.55)d='up';else if(a.y>.55)d='down';else if(a.x<-.55)d='left';else if(a.x>.55)d='right';
   if(!d){Nav.last='';return'';}if(d!==Nav.last){Nav.last=d;Nav.t=.34;return d;}Nav.t-=dt;if(Nav.t<=0){Nav.t=.13;return d;}return'';}
 // ---- touch / pointer ----
-const PBTN={bA:'bite',bB:'dash',bE:'evo',bP:'pause'};
+const PBTN={bA:'bite',bB:'dash',bE:'evo',bP:'pause',bG:'guide'};
 function inR(r,x,y,m){return r&&x>=r.x-m&&x<=r.x+r.w+m&&y>=r.y-m&&y<=r.y+r.h+m;}
 function stickZone(x,y){if(Lay.split)return y>Lay.padTop&&x<Lay.vw*0.5;
   if(Lay.tap)return Lay.tapp&&!inPlay()&&y>Lay.padTop&&x<Lay.vw*0.5;
   return inPlay()&&x<Lay.vw*0.42&&y>Lay.vh*0.28;}
 // which pad buttons take touches right now (hidden ones must not swallow taps)
-function btnLive(id,play){if(Lay.split)return true;
+function btnLive(id,play){if(id==='bG')return play;if(Lay.split)return true;
   if(Lay.tap){if(id==='bA'||id==='bB')return Lay.tapp&&!play;return play||Lay.tapp;}
   return play;}
 // ---- tap scheme: touch where to go, double-tap to dash or jump, hold a finger on a creature to bite it ----
@@ -266,7 +271,7 @@ function btnLive(id,play){if(Lay.split)return true;
 Input.tap={id:null,down:false,sx:0,sy:0,lastT:-9999,lx:0,ly:0,tx:0,ty:0,has:false,lock:null,overE:null,overT:0,best:1e9,stall:0,bite:false,hop:false};
 function tapReset(){const tp=Input.tap;tp.id=null;tp.down=false;tp.has=false;tp.lock=null;tp.overE=null;tp.overT=0;tp.bite=false;tp.hop=false;tp.lastT=-9999;}
 function tapDown(e,x,y){const tp=Input.tap,now=performance.now();if(tp.id!==null)return;
-  tp.id=e.pointerId;tp.down=true;tp.sx=x;tp.sy=y;tp.has=true;tp.lock=null;tp.overE=null;tp.overT=0;tp.stall=0;tp.best=1e9;
+  tp.id=e.pointerId;tp.down=true;tp.sx=x;tp.sy=y;tp.x0=x;tp.y0=y;tp.fresh=true;tp.held=false;tp.has=true;tp.lock=null;tp.overE=null;tp.overT=0;tp.stall=0;tp.best=1e9;
   if(now-tp.lastT<340&&hypot(x-tp.lx,y-tp.ly)<60){Input.press.dash=1;tp.lastT=-9999;}else tp.lastT=now;
   tp.lx=x;tp.ly=y;}
 function stickSet(x,y){const s=Input.stick,h=PAD.stickHome;const r=h.r*0.62;let dx=(x-s.ox)/r,dy=(y-s.oy)/r;const m=hypot(dx,dy);
@@ -309,7 +314,7 @@ function drawPadButtons(force){if(typeof G!=='undefined')document.body.classList
   if(inPlay()!==Lay.playPad)placePad();
   if(typeof G!=='undefined'){if(G.state!=='play'){a='OK';b='BACK';}else if(G.P&&!G.P.inWater)b='JUMP';}
   const key=a+b+Lay.vw+'x'+Lay.vh+Lay.split+Lay.tap+Lay.playPad;if(key===padKey&&!force)return;padKey=key;
-  btnDraw($('bA'),a,'#c8453a');btnDraw($('bB'),b,'#3a78c8');btnDraw($('bE'),'EVOLVE','#2f9a5c');btnDraw($('bP'),'II','#59638a');}
+  btnDraw($('bA'),a,'#c8453a');btnDraw($('bB'),b,'#3a78c8');btnDraw($('bE'),'EVOLVE','#2f9a5c');btnDraw($('bP'),'II','#59638a');btnDraw($('bG'),'GUIDE','#7a5cc8');}
 
 // ---- 04-audio.js ----
 // Audio: chiptune-style effects and three small loops, all synthesised with WebAudio.
@@ -488,14 +493,17 @@ function nameOf(id){return id[0]==='g'&&id.length===2?GRADES[+id[1]].n:TR[id].n;
 function traitActive(b,t){return b.t[t.id]&&(t.gx===undefined||b.g<=t.gx);}
 function calcStats(b){const g=GRADES[b.g];
   const s={hp:g.hp,bite:g.bite,swim:g.swim,walk:g.walk,jump:g.jump,up:g.up,armor:0,acc:1,bcd:.38,emax:100,notice:1,dashCd:.9,dashMul:1,
-    regen:1,lung:0,dry:1,thorns:0,pierce:0,pen:.15,rhp:.8,size:0,speed:1,sight:0,sense:0,hear:0,reachLand:0,biteWater:1,landEgg:0,camo:0};
+    regen:1,lung:0,dry:1,thorns:0,pierce:0,pen:.15,rhp:.8,size:0,speed:1,sight:0,sense:0,hear:0,reachLand:0,biteWater:1,landEgg:0,camo:0,keen:0,reachB:0};
   for(const t of TRAITS){if(!traitActive(b,t))continue;for(const k in t.m){
     if(k[k.length-1]==='M')s[k.slice(0,-1)]*=t.m[k];else s[k]+=t.m[k];}}
+  // mastered innovations (bonus questions answered correctly, 05b-quiz.js)
+  let mm=[];try{mm=masteryMods(b);}catch(e){}
+  for(const m of mm)for(const k in m){if(k[k.length-1]==='M')s[k.slice(0,-1)]*=m[k];else s[k]+=m[k];}
   if(b.g>=1)s.sight=1;
   s.swim*=s.speed;s.walk*=s.speed;s.armor=min(.6,s.armor);s.hp=round(s.hp);s.lung=min(1,s.lung);
   s.bite=round(s.bite*10)/10;s.emax=round(s.emax);
   const sm=[1,1.25,1.5][s.size];s.w=round(g.w*sm);s.h=s.size===2?17:round(g.h*(s.size?1.3:1));
-  s.reach=6+s.w*.2;s.land=b.g>=5;s.grade=b.g;
+  s.reach=6+s.w*.2+s.reachB;s.pen=max(.02,s.pen);s.land=b.g>=5;s.grade=b.g;
   return s;}
 // What stops an option from being bought. Returns list of human-readable needs (empty = available).
 function needsOf(b,o){const out=[];
@@ -528,6 +536,99 @@ function applyBuy(b,o){for(const t of swapOut(b,o))delete b.t[t.id];
   if(o.id[0]==='g'&&o.id.length===2)b.g=+o.id[1];else b.t[o.id]=1;}
 function canRegress(b,o){return!(o.id[0]==='g'&&o.id.length===2)&&b.t[o.id]&&requiredBy(b,o.id).length===0;}
 function optionsOf(region){return region==='form'?GRADES:TRAITS.filter(t=>t.r===region);}
+
+// ---- 05b-quiz.js ----
+// Bonus questions: "How did it really happen?" One question per big innovation.
+// The question comes up when you evolve the thing. A right answer MASTERS it: a permanent bonus that cannot be bought
+// with points. A wrong answer costs nothing, shows the real answer, and can be tried again after eating a little more.
+// Nothing on the main path is locked behind a question; only the mastered versions are.
+// In each entry the first answer is the right one; the order shown is shuffled per lineage.
+// m: stat mods in the same form as traits (keys ending in M multiply, others add).
+const QUIZ_RETRY=30;   // points you must earn before trying a missed question again
+const QUIZ={
+ eyes:{q:'Many animals evolved eyes in the Cambrian seas. Why were eyes such an advantage?',
+  a:['You can find food and spot hunters from far away','They make you swim faster','They let you breathe'],
+  why:'Once some animals could see, others that could not were easy to catch or easy to lose. Sight spread fast.',
+  m:{keen:1},bonus:'Keen eyes: food beyond the screen is marked at its edge.'},
+ g1:{q:'The first fishes had a skull, eyes and gills. What did they not have yet?',
+  a:['Jaws','A tail','Muscles'],
+  why:'For tens of millions of years fishes had no jaws. They sucked, scraped or filtered their food.',
+  m:{hpM:1.12},bonus:'Sturdy skull: health +12%.'},
+ gills:{q:'What do gill arches do in a fish?',
+  a:['They hold the gills open so water can flow over them','They store food','They pump the blood'],
+  why:'Gill arches are hoops of gristle or bone behind the mouth. One day the front pair will find another use.',
+  m:{emaxM:1.15},bonus:'Efficient gills: energy reserve +15%.'},
+ shield:{q:'Where did bone first appear in the history of fishes?',
+  a:['As armour plates in the skin','Inside the fins','In the backbone'],
+  why:'The earliest bone was on the outside: shields and scales on jawless fishes. Bony skeletons inside came later.',
+  m:{armor:.06},bonus:'Thicker shield: damage taken -6% more.'},
+ g2:{q:'Jaws evolved from a body part that fishes already had. Which one?',
+  a:['The front gill arches','The front fins','The eyes'],
+  why:'The front pair of gill arches hinged forward and became the upper and lower jaws.',
+  m:{biteM:1.15},bonus:'Strong hinge: bite +15%.'},
+ latline:{q:'What does the lateral line of a fish sense?',
+  a:['Movement and pressure in the water','Light','Smells'],
+  why:'A row of tiny sensors along each side feels the ripples made by anything moving nearby.',
+  m:{sense:1},bonus:'Fine-tuned: you feel buried hunters from much farther away.'},
+ g3:{q:'Sharks have skeletons of rubbery cartilage. What did the bony fishes grow instead?',
+  a:['A skeleton of hard bone','A shell','A second tail'],
+  why:'Bone is stronger and stiffer than cartilage. Most fishes alive today are bony fishes.',
+  m:{hpM:1.1,swimM:1.04},bonus:'Dense bone: health +10%, swim +4%.'},
+ pouch:{q:'Lungs first appeared in fishes. What were they for?',
+  a:['Gulping air when the water ran low on oxygen','Making sounds','Storing food'],
+  why:'Warm, still water holds little oxygen. A pouch off the gut let a fish swallow air at the surface.',
+  m:{lung:.15},bonus:'Bigger pouch: your breath lasts longer still.'},
+ g4:{q:'What is inside a lobe fin that an ordinary fish fin does not have?',
+  a:['Bones and muscles','Air','Extra gills'],
+  why:'One bone, then two, then many: the same pattern as the bones in your own arm.',
+  m:{accM:1.15},bonus:'Muscular fins: turn and stop 15% faster.'},
+ lungs:{q:'In most fishes alive today, the air pouch turned into something else. What?',
+  a:['A swim bladder that keeps them afloat','A second stomach','A new set of gills'],
+  why:'Lungs came first. The swim bladder that lets modern fishes hover in the water evolved from them.',
+  m:{regenM:1.3},bonus:'Rich blood: you heal 30% faster.'},
+ g5:{q:'Tiktaalik could do something no fish before it could. What?',
+  a:['Turn its head: it had a neck','Breathe underwater','Lay eggs'],
+  why:'In fishes the skull is joined to the shoulders. Tiktaalik lost that link, so its head could move on its own.',
+  m:{reachB:3},bonus:'Supple neck: your bite reaches farther.'},
+ g6:{q:'Acanthostega was one of the first animals with fingers. How many did it have on each hand?',
+  a:['Eight','Five','Two'],
+  why:'The earliest limbs had seven or eight digits. Five became the usual number later.',
+  m:{walkM:1.12},bonus:'Sure-footed: walk +12%.'},
+ limbs:{q:'Where did legs with toes first evolve?',
+  a:['In the water, among weedy shallows','On dry land','Up in the trees'],
+  why:'The first legs were paddles for pushing through weeds and shallows. Walking on land came afterwards.',
+  m:{jumpM:1.12},bonus:'Springy legs: jump +12%.'},
+ g7:{q:'Why did the early four-legged animals still have to go back to the water?',
+  a:['Their soft eggs would dry out on land','They could not breathe air','They could not see on land'],
+  why:'Like frog spawn, their eggs had no shell and had to be laid in water.',
+  m:{hpM:1.1,walkM:1.05},bonus:'Strong frame: health +10%, walk +5%.'},
+ waterproof:{q:'What does waterproof, scaly skin protect a land animal from?',
+  a:['Drying out','Getting wet','The dark'],
+  why:'Skin sealed with tough keratin keeps the water inside the body, so the animal can live far from a pond.',
+  m:{armor:.05},bonus:'Tough scales: damage taken -5% more.'},
+ shell:{q:'Why can a shelled egg be laid on dry land?',
+  a:['It holds its own water and food inside','It is too hard to break','It can float'],
+  why:'Inside the shell, thin membranes wrap the embryo in fluid: a private pond.',
+  m:{pen:-.05},bonus:'Safe nest: dying costs 5% less of your points.'},
+ g8:{q:'Which animals alive today descend from the first amniotes?',
+  a:['Reptiles, birds and mammals','Frogs and newts','Sharks and rays'],
+  why:'Every reptile, bird and mammal, people included, descends from those small egg-layers.',
+  m:{hpM:1.1,biteM:1.1},bonus:'Fully adapted: health and bite +10%.'}
+};
+function isGradeId(id){return id[0]==='g'&&id.length===2;}
+function optById(id){return isGradeId(id)?GRADES[+id[1]]:TR[id];}
+function quizState(id){try{return(G.save.quiz&&G.save.quiz[id])|0;}catch(e){return 0;}}
+function quizWon(o){return!!QUIZ[o.id]&&quizState(o.id)===1;}
+// does this build have the thing the question is about?
+function ownsOpt(b,id){return isGradeId(id)?(+id[1]>0&&+id[1]<=b.g):!!b.t[id];}
+// a question can be asked now: you own the thing, have not mastered it, and are not waiting after a miss
+function quizReady(o){if(!QUIZ[o.id])return false;const sv=G.save,st=quizState(o.id);if(st===1||!ownsOpt(sv.build,o.id))return false;
+  return st!==2||sv.total>=((sv.quizAt&&sv.quizAt[o.id])||0)+QUIZ_RETRY;}
+// stable shuffle per question and per lineage, so the right answer is not always in the same place
+function quizOrder(id){const o=[0,1,2];let h=((G.save.seed||7)+quizState(id)*977)>>>0;for(let i=0;i<id.length;i++)h=(Math.imul(h,31)+id.charCodeAt(i))>>>0;
+  for(let i=2;i>0;i--){h=(Math.imul(h,1103515245)+12345)>>>0;const j=(h>>>9)%(i+1),t=o[i];o[i]=o[j];o[j]=t;}return o;}
+// mastered bonuses for a build, applied by calcStats
+function masteryMods(b){const out=[];for(const id in QUIZ){if(quizState(id)!==1||!ownsOpt(b,id))continue;if(!isGradeId(id)&&!traitActive(b,TR[id]))continue;out.push(QUIZ[id].m);}return out;}
 
 // ---- 06a-species-ocean.js ----
 // Species table (ocean era). All real animals from the right period; guide text is original.
@@ -639,6 +740,79 @@ Object.assign(SPECIES,{
  hylo:{n:'Hylonomus',d:'vert',look:{plan:8,len:22,ht:5,body:'#8c6a3a',eye:1,waterproof:1},w:20,h:6,hp:20,ep:10,ai:'walk',mood:'shy',spd:40,when:'Late Carboniferous, about 312 million years ago',size:'about 20 cm',
   g:'The earliest unquestioned reptile. Its bones were found inside the hollow stumps of fossil trees at Joggins in Nova Scotia. Small and lizard-like, it ate insects, and it is thought to have laid shelled eggs on land.'}
 });
+
+// ---- 06c-study.js ----
+// Field-guide study. An entry fills in as you study the animal:
+//   seen    -> its name, date, size and what it looked like
+//   watched -> its habits (stay near it for STUDY_WATCH seconds)
+//   tasted  -> a tip for dealing with it (bite it, or get bitten)
+// Each discovery pays a few points and shows on screen, so paying attention to the animals is worth it.
+const STUDY_WATCH=4;
+// Tips are true to the game's rules as well as to the animal.
+const TIPS={
+ marrella:'It darts away when you come close. Use a dash to catch it.',
+ halluci:'Slow and soft-bodied: an easy first meal.',
+ trilo:'It curls into an armoured ball when bitten. Wait for it to uncurl, then bite again.',
+ wiwaxia:'Its scales blunt weak bites. Crushing plates crack armour like this.',
+ haikou:'Quick and wary. Come at it with a dash.',
+ jelly:'Its sting only hurts if you touch it. Bite at full reach and do not bump into it.',
+ opabinia:'It flashes before it lunges. Slip aside, then bite while it backs away.',
+ ottoia:'A puff of sand means it is about to strike. Swim high over the sea bed, or bite it while it is stretched out.',
+ anomalo:'It shakes before it charges. Dodge up or down, then bite while it rests: it is hurt more then.',
+ conodont:'Fast and nervous. Dash at it, or leave it be.',
+ astraspis:'Bony armour: sharp teeth skid off it. Crushing plates get through.',
+ sacabam:'Harmless and slow, but armoured. Crushing plates crack its shield.',
+ isotelus:'A big trilobite that curls up when bitten. Plenty of meat if you can crack it.',
+ ortho:'It jets straight at you, then drifts back. Bite it as it backs away.',
+ megalo:'It flashes, then lunges with its spiny limbs. Keep moving and bite after the lunge.',
+ camero:'Its shell shrugs off bites. Only the head end is soft: stay above or below its lunge, then bite the head while it rests.',
+ atele:'A bottom-hugger with a bony head. Easy to catch, slow to crack.',
+ climatius:'Very fast. Corner it against the reef, or dash.',
+ eurypt:'A quick hunter. It flashes before it lunges: turn aside, then strike back.',
+ ptery:'Fast, with armour in front. Get behind it, or bite just after it charges.',
+ bothrio:'Box armour stops most bites. Bring crushing plates, or patience.',
+ cocco:'Armoured and aggressive. Fight it only with good armour or a big bite.',
+ clado:'It is faster than you. Do not try to outrun it: get rock between you so it loses sight of you, or stand and fight.',
+ ammon:'Slow, with a shell. An easy meal if your bite can crack it.',
+ dipterus:'It flees early. Dash to catch it in open water.',
+ cheiro:'Too quick to chase far. Surprise it with a dash.',
+ dunk:'Its armoured head shrugs off bites. Stay above or below its charge, then bite from behind while it rests.',
+ eusthen:'A strong hunter of the shallows. Bite just after its lunge.',
+ hyneria:'The river giant. You do not have to fight it. If you do, strike while it rests.',
+ tiktaalik:'Peaceful unless bitten. Leave it alone and it will leave you alone.',
+ springtail:'It springs away from danger. Pounce quickly.',
+ milli:'Slow, lightly armoured and harmless: good eating on land.',
+ trigo:'A small hunter that lunges along the ground. Jump over it, or bite first.',
+ scorp:'Its lunge is short. Step back, then bite.',
+ acantho:'It lives in the pools and ignores you unless bitten.',
+ ichthyo:'It minds its own business unless bitten. If you anger it, it can follow you into the water.',
+ roach:'Quick on its feet. Catch it against a ledge.',
+ arthro:'It will not hunt you, but it tramples whatever is in front of it. Stay behind it or jump clear.',
+ pederpes:'A relative of yours. Leave it alone unless you are ready for a fight.',
+ crassi:'It only hunts in water. Stay on the bank and it cannot reach you.',
+ pulmono:'It charges along the ground. Jump over the charge, then bite from behind while it rests.',
+ mega:'It swoops from above, then climbs away. Duck into a pool: it will not follow you under water.',
+ eryops:'Slow but powerful, in water or out of it. Outwalk it, or bite just after its lunge.',
+ protero:'It lies hidden in the water until you are close. Ears or a lateral line warn you. Strike while it rests.',
+ hylo:'Small and quick. This is what your own line is about to become.'
+};
+function factsOf(sp){const g=sp.g||'',i=g.indexOf('. ');return i<0?[g,'']:[g.slice(0,i+1),g.slice(i+2)];}
+function habitOf(sp){const ai=sp.ai;
+  if(ai==='drift')return'It drifts with the water and stings on touch.';
+  if(ai==='ambush')return'It waits buried in the sea bed and strikes upward.';
+  if(ai==='fly')return'It patrols the air and dives on prey below.';
+  if(ai==='boss')return'The top hunter here. It gives a warning, charges, then rests.';
+  if(sp.mood==='hunt')return'It hunts on sight.';
+  if(sp.mood==='terr')return'It leaves you alone unless you bite it.';
+  if(sp.mood==='shy')return'It flees when something big comes close.';
+  return sp.trample?'It ignores you, but it will not stop for you.':'It ignores you and keeps feeding.';}
+function studyOf(id){const s=G.save.study;return s?(s[id]|0):0;}
+// bit 1 = watched, bit 2 = tasted. Returns true when this was new.
+function studyGain(e,bit){const sv=G.save,id=e.id;if(!SPECIES[id]||G.bot)return false;if(!sv.study)sv.study={};const cur=sv.study[id]|0;if(cur&bit)return false;
+  sv.study[id]=cur|bit;sv.seen[id]=1;const r=2+G.stageIdx;sv.ep+=r;sv.total+=r;G.newSeen=(G.newSeen||0)+1;G.newT=G.time;G.lastStudy=id;sfx('guide');
+  if(bit===1)pop(e.x,e.y-e.h/2-10,'Habits learned +'+r,'#c8f4ff');
+  else{pop(e.x,e.y-e.h/2-10,'Tip learned +'+r,'#b8f070');if(TIPS[id])hintText(e.sp.n+': '+TIPS[id],7);}
+  return true;}
 
 // ---- 07a-stages-ocean.js ----
 // Stage table (ocean era). Columns/rows are in 8 px tiles; ground heights are tiles from the bottom.
@@ -1174,7 +1348,7 @@ function unstick(){const P=G.P,st=G.st;if(!boxSolid(st,P.x,P.y,P.w,P.h))return;
     if(x>P.w/2+2&&x<st.pw-P.w/2-2&&y>P.h/2&&!boxSolid(st,x,y,P.w,P.h)){P.x=x;P.y=y;return;}}}
 function noticeMul(){const S=G.S,P=G.P;return S.notice*((S.camo&&S.size<2&&P.dashT<=0)?.65:1);}
 function envDamage(amt){const P=G.P;if(P.hp>1){P.hp=max(1,P.hp-amt);P.envT+=amt;if(P.envT>=1){P.envT=0;P.hurtFlash=.15;}}P.noDmg=0;}
-function hurtPlayer(dmg,sx,e){const P=G.P,S=G.S;if(P.inv>0||P.dead||G.god)return false;
+function hurtPlayer(dmg,sx,e){const P=G.P,S=G.S;if(P.inv>0||P.dead||G.god)return false;if(e&&e.sp)studyGain(e,2);
   const d=max(1,round(dmg*(1-S.armor)));P.hp-=d;P.inv=1;P.noDmg=0;P.hurtFlash=.2;
   P.vx=sgn(P.x-sx||1)*130;P.vy=P.inWater?-40:-110;P.dashT=0;
   G.cam.shake=5;sfx('hurt');pop(P.x,P.y-P.h,'-'+d,'#ff6a5a');burst(P.x,P.y,'#ffffff',6);
@@ -1188,7 +1362,12 @@ function tapPick(wx,wy){let best=null,bd=1e9;const m=9;for(const e of G.ents){if
 // for as long as the finger stays down. A plain touch is a destination, kept after the finger lifts.
 function tapAxis(){const tp=Input.tap,P=G.P,S=G.S,cam=G.cam,dt=DT,o={x:0,y:0};tp.bite=false;
   if(tp.down){const wx=cam.x+(tp.sx-Lay.cx)/Lay.cw*W,wy=cam.y+(tp.sy-Lay.cy)/Lay.ch*H;tp.tx=wx;tp.ty=wy;tp.has=true;tp.stall=0;tp.best=1e9;
-    if(!tp.lock){const e=tapPick(wx,wy);if(e&&e===tp.overE){tp.overT+=dt;if(tp.overT>=.28){tp.lock=e;sfx('sel');}}else{tp.overE=e;tp.overT=0;}}}
+    // The creature under the finger when it first lands stays the candidate while the finger keeps still,
+    // even though the view scrolls under it as you start to move. Dragging onto a creature also works.
+    if(tp.fresh){tp.fresh=false;tp.overE=tapPick(wx,wy);tp.overT=0;tp.held=!!tp.overE;}
+    if(!tp.lock){const still=hypot(tp.sx-tp.x0,tp.sy-tp.y0)<16;
+      if(tp.held&&still&&tp.overE&&!tp.overE.dead&&!tp.overE.hidden){tp.overT+=dt;if(tp.overT>=.28){tp.lock=tp.overE;sfx('sel');}}
+      else{tp.held=false;const e=tapPick(wx,wy);if(e&&e===tp.overE){tp.overT+=dt;if(tp.overT>=.28){tp.lock=e;sfx('sel');}}else{tp.overE=e;tp.overT=0;}}}}
   if(tp.lock&&(tp.lock.dead||tp.lock.hidden)){tp.lock=null;tp.overE=null;tp.overT=0;}
   if(tp.lock){const e=tp.lock,dx=e.x-P.x,dy=e.y-P.y,reach=S.reach+(P.inWater?0:S.reachLand)+P.w/2+e.w/2+3;tp.tx=e.x;tp.ty=e.y;
     if(abs(dx)<reach&&abs(dy)<(P.h+e.h)/2+3){P.face=sgn(dx)||P.face;tp.bite=true;o.y=P.inWater?clamp(dy/8,-1,1):0;return o;}}
@@ -1286,7 +1465,7 @@ function detects(e,range){const P=G.P;if(P.dead)return false;const d=hypot(P.x-e
   if(sw&&!e.sp.amph&&!P.inWater)return false;if(ai==='walk'&&P.inWater&&!e.sp.amph)return false;if(ai==='fly'&&P.inWater)return false;
   return los(G.st,e.x,e.y,P.x,P.y);}
 function touching(e,m){const P=G.P;m=m||0;return abs(P.x-e.x)<(P.w+e.w)/2+m-2&&abs(P.y-e.y)<(P.h+e.h)/2+m-2;}
-function hitEnemy(e,dmg,thorn){const P=G.P,S=G.S,sp=e.sp;if(e.dead)return;let d=dmg,clink=false;
+function hitEnemy(e,dmg,thorn){const P=G.P,S=G.S,sp=e.sp;if(e.dead)return;if(!thorn)studyGain(e,2);let d=dmg,clink=false;
   let arm=sp.armor||0;if(e.st==='curl')arm=.75;if(arm){d*=1-arm*(1-S.pierce);if(arm>=.3&&S.pierce<.5)clink=true;}
   if(sp.boss&&!thorn){const B=sp.boss,front=sgn(P.x-e.x)===e.face;
     if(B.headOnly&&(P.x-e.x)*e.face<e.w*.18){d*=.15+S.pierce*.2;clink=true;}
@@ -1369,7 +1548,7 @@ function updateBoss(e,dx,dy,dist){const sp=e.sp,B=sp.boss,P=G.P,st=G.st,dt=DT,A=
   const see=inArena&&detects(e,sp.aggro);
   if(see&&!G.bossSeen){G.bossSeen=true;sfx('boss');music('boss');banner(sp.n,sp.size,2.6);}
   if(e.st==='lurk'){e.hidden=true;e.vx=e.vy=0;if(see&&dist<(sp.aggro*.62)){e.st='tele';e.t=B.tele;e.hidden=false;sfx('warn');}
-    else if((G.S.hear||G.S.sense)&&dist<120&&(G.tick%70)===0)pop(e.x,e.y-12,'!','#ffe060');return;}
+    else if((G.S.hear||G.S.sense)&&dist<(G.S.sense>1?210:120)&&(G.tick%70)===0)pop(e.x,e.y-12,'!','#ffe060');return;}
   if(e.st==='idle'){e.pose=0;e.t-=dt;
     if(e.t<=0||abs(e.tx-e.x)<8){e.t=rnd.r(2,4);e.tx=rnd.r(a0,a1);e.ty=e.hy+rnd.r(-26,26);}
     if(see){e.tx=P.x-sgn(dx)*((e.w+P.w)/2+30);e.ty=P.y;}
@@ -1401,7 +1580,7 @@ function drawEnemy(e){const cam=G.cam,sx=e.x-cam.x,sy=e.y-cam.y;if(sx<-120||sx>W
   if(s.feet&&(ai==='walk'||(e.sp.boss&&e.sp.boss.gnd)))y=sy+e.h/2-s.feet;
   let ox=0;if(e.st==='tele'&&e.sp.boss)ox=((G.tick>>1)&1)?1:-1;
   blit(s,sx+ox,y,e.face<0,e.flash>0);
-  if(e.hidden&&ai==='ambush'&&G.S.sense&&G.P.inWater&&abs(e.x-G.P.x)<110)txt('!',sx,sy-e.h/2-2+sin(G.time*6)*1.5,'#ffe060',1,'#402000');}
+  if(e.hidden&&ai==='ambush'&&G.S.sense&&G.P.inWater&&abs(e.x-G.P.x)<(G.S.sense>1?200:110))txt('!',sx,sy-e.h/2-2+sin(G.time*6)*1.5,'#ffe060',1,'#402000');}
 
 // ---- 13-game.js ----
 // Game state, stage flow, pickups, particles, zones, camera, HUD and world drawing.
@@ -1411,7 +1590,9 @@ const G={state:'boot',time:0,tick:0,timeScale:1,save:null,st:null,stageIdx:0,P:n
 const stageCache={};
 const HINTS={
  move:{key:'Arrow keys or WASD to swim',touch:'Use the stick to swim',tap:'Touch where you want to swim'},
- blind:{key:'No eyes yet: you only sense what is close',touch:'No eyes yet: you only sense what is close'},
+ blind:{key:'No eyes yet, but you can smell. Green marks point to food, red to danger',touch:'No eyes yet, but you can smell. Green marks point to food, red to danger'},
+ guide:{key:'New animal! Stay near it to learn its habits. G opens the field guide',touch:'New animal! Stay near it to learn its habits. GUIDE shows what you know'},
+ marks:{key:'Marks over animals: green is food, grey is too tough for your jaws, red is danger',touch:'Marks over animals: green is food, grey is too tough for your jaws, red is danger'},
  eat:{key:'Swim into drifting scraps to eat them',touch:'Swim into drifting scraps to eat them'},
  bite:{key:'Press Z or SPACE to bite. Prey leaves meat',touch:'Tap BITE to attack. Prey leaves meat',tap:'Hold a finger on a creature to bite it. Prey leaves meat'},
  evo:{key:'You can evolve! Press E',touch:'You can evolve! Tap EVOLVE'},
@@ -1427,7 +1608,7 @@ const HINTS={
 };
 function hint(k,force){const sv=G.save;if(!sv||(!force&&sv.hints[k]))return;if(G.hintCur&&G.hintCur.k===k)return;if(G.hintCur&&!force&&G.hintCur.t>1.5)return;sv.hints[k]=1;G.hintCur={k,t:6.5};}
 function hintDone(k){if(G.hintCur&&G.hintCur.k===k&&G.hintCur.t>1)G.hintCur.t=1;if(G.save)G.save.hints[k]=1;}
-function hintText(s){G.hintCur={k:'_',t:5,s};}
+function hintText(s,t){G.hintCur={k:'_',t:t||5,s};}
 function banner(a,b,t){G.ban={a,b,t:t||3.5,T:t||3.5};}
 function part(x,y,vx,vy,t,col,g){if(G.parts.length<220)G.parts.push({x,y,vx,vy,t,col,g:g||0});}
 function burst(x,y,col,n){for(let i=0;i<n;i++){const a=rnd()*TAU,s=rnd.r(20,70);part(x,y,cos(a)*s,sin(a)*s,rnd.r(.2,.5),col,0);}}
@@ -1435,7 +1616,7 @@ function splash(x,y){sfx('splash');for(let i=0;i<7;i++)part(x+rnd.r(-5,5),y,rnd.
 function pop(x,y,s,col){G.pops.push({x,y,s:String(s),col,t:.9});}
 G.inDead=(x,y)=>{const zs=G.st.def.zones;if(!zs)return false;const c=x/T,r=y/T;for(const q of zs)if(q.t==='dead'&&c>=q.c0&&c<=q.c1&&r>=q.r0&&r<=q.r1)return true;return false;};
 function startStage(i,keep){const def=STAGES[i];G.stageIdx=i;const st=G.st=stageCache[def.id]||(stageCache[def.id]=buildStage(def));
-  G.ents=[];G.meats=[];G.parts=[];G.pops=[];G.respawns=[];G.scraps=[];G.boss=null;G.bossSeen=false;G.bossDown=false;G.cp=-1;G.stageT=0;G.fire=null;st.tide=0;G.hintCur=null;G.gateT=0;
+  G.ents=[];G.meats=[];G.parts=[];G.pops=[];G.respawns=[];G.scraps=[];G.boss=null;G.bossSeen=false;G.bossDown=false;G.cp=-1;G.stageT=0;G.fire=null;st.tide=0;G.hintCur=null;G.gateT=0;G.watch={};
   for(const s of def.spawns){const sp=SPECIES[s[0]];for(let k=0;k<s[3];k++){const p=spawnPoint(st,sp,s[1],s[2]);if(p)spawnEnemy(s[0],p.x,p.y,{id:s[0],c0:s[1],c1:s[2]});}}
   if(def.boss){const b=def.boss,sp=SPECIES[b.sp];let y=b.r*T;if(sp.boss.gnd)y=groundBelow(st,b.c*T,0)-sp.h/2;G.boss=spawnEnemy(b.sp,b.c*T,y,null);G.bossDef=b;}
   for(let k=0;k<(def.scraps||0);k++)G.scraps.push(newScrap(st,true));
@@ -1465,7 +1646,9 @@ function updateWorld(){const P=G.P,st=G.st,dt=DT,def=st.def;G.stageT+=dt;
   computeZone();updatePlayer();if(G.state!=='play')return;
   const cx=G.cam.x;
   for(const e of G.ents){if(e.dead)continue;if(e.x<cx-W*.8&&e.sp.ai!=='boss'||e.x>cx+W*1.8&&e.sp.ai!=='boss')continue;updateEnemy(e);
-    if(!G.save.seen[e.id]&&abs(e.x-P.x)<W*.45&&abs(e.y-P.y)<H*.5&&!e.hidden){G.save.seen[e.id]=1;G.newSeen=(G.newSeen||0)+1;pop(e.x,e.y-e.h/2-10,'New: '+e.sp.n,'#c8f4ff');sfx('guide');}}
+    if(!G.save.seen[e.id]&&abs(e.x-P.x)<W*.45&&abs(e.y-P.y)<H*.5&&!e.hidden){G.save.seen[e.id]=1;G.newSeen=(G.newSeen||0)+1;G.newT=G.time;G.lastStudy=e.id;pop(e.x,e.y-e.h/2-10,'New: '+e.sp.n,'#c8f4ff');sfx('guide');}
+    // watching: time spent near an animal fills in the habits part of its field-guide entry
+    if(!e.dead&&!e.hidden&&!(studyOf(e.id)&1)&&abs(e.x-P.x)<84&&abs(e.y-P.y)<60){const w=G.watch;if(w['_'+e.id]!==G.tick){w['_'+e.id]=G.tick;w[e.id]=(w[e.id]||0)+dt;if(w[e.id]>=STUDY_WATCH)studyGain(e,1);}}}
   if(G.ents.length&&(G.tick%120)===0)G.ents=G.ents.filter(e=>!e.dead);
   // respawn groups off-screen so stages can be replayed and grazed
   for(let i=G.respawns.length-1;i>=0;i--){const r=G.respawns[i];r.t-=dt;if(r.t>0)continue;const g=r.grp,sp=SPECIES[g.id],p=spawnPoint(st,sp,g.c0,g.c1);
@@ -1485,6 +1668,8 @@ function updateWorld(){const P=G.P,st=G.st,dt=DT,def=st.def;G.stageT+=dt;
   // tutorial nudges
   if(G.stageIdx===0){if(G.stageT>7&&!G.S.sight)hint('blind');if(!G.save.hints.bite&&G.stageT>10)for(const e of G.ents)if(!e.dead&&!e.hidden&&abs(e.x-P.x)<46&&abs(e.y-P.y)<36){hint('bite');break;}
     if(G.stageT>70)hint('goal');if(G.save.build.g>=1&&G.stageT>20)hint('dash');}
+  if(!G.bot){if(!G.save.hints.guide&&G.newSeen>0)hint('guide');
+    if(!G.save.hints.marks)for(const e of G.ents)if(!e.dead&&!e.hidden&&abs(e.x-P.x)<40&&abs(e.y-P.y)<34){hint('marks');break;}}
   if((G.tick%30)===0){G.canEvo=anyAffordable();if(G.canEvo)hint('evo');}
   // checkpoints, gate, exit
   def.cps.forEach((c,i)=>{if(i>G.cp&&P.x>c*T){G.cp=i;sfx('cp');pop(P.x,P.y-14,'Spawning ground reached','#c8f4ff');}});
@@ -1497,7 +1682,8 @@ function updateWorld(){const P=G.P,st=G.st,dt=DT,def=st.def;G.stageT+=dt;
   if(take('evo'))openEvolve('play');else if(take('pause'))openPause();
   if(take('guide'))openGuide('play');
 }
-function affordable(){const b=G.save.build,ep=G.save.ep,o=[];if(b.g<8&&optState(b,GRADES[b.g+1],ep)==='ok')o.push(GRADES[b.g+1].id);for(const t of TRAITS)if(optState(b,t,ep)==='ok')o.push(t.id);return o;}
+function affordable(){const b=G.save.build,ep=G.save.ep,o=[];if(b.g<8&&optState(b,GRADES[b.g+1],ep)==='ok')o.push(GRADES[b.g+1].id);for(const t of TRAITS)if(optState(b,t,ep)==='ok')o.push(t.id);
+  if(!G.bot)for(const id in QUIZ)if(quizReady(optById(id)))o.push('q:'+id);return o;}
 // only nag about options that became affordable since the menu was last looked at
 function anyAffordable(){const seen=G.seenOk||{};return affordable().some(id=>!seen[id]);}
 function killPlayer(){const P=G.P,sv=G.save;P.dead=true;P.hp=0;G.pen=floor(sv.ep*G.S.pen);sv.ep-=G.pen;sv.deaths++;G.state='dead';G.deadT=0;sfx('die');burst(P.x,P.y,'#ffffff',16);G.cam.shake=8;saveGame();}
@@ -1522,6 +1708,7 @@ function drawWorld(){const st=G.st,cam=G.cam,P=G.P,def=st.def;
   for(const s of G.scraps){const x=s.x-cam.x,y=s.y+sin(s.ph)*2-cam.y;if(x>-6&&x<W+6&&y>-6&&y<H+6)blit(ITEM.scrap[s.k],x,y);}
   for(const m of G.meats){const x=m.x-cam.x,y=m.y-cam.y+sin(G.time*3+m.bob);if(x<-10||x>W+10)continue;if(m.t<4&&((G.tick>>2)&1))continue;blit((m.roast?ITEM.roast:ITEM.meat)[m.size],x,y);}
   for(const e of G.ents)if(!e.dead)drawEnemy(e);
+  drawStudyBars();drawKindMarks();
   drawPlayer();
   if(Lay.tap&&G.state==='play')drawTapMarks();
   drawPools(st,cam,G.time);
@@ -1542,12 +1729,50 @@ function drawWorld(){const st=G.st,cam=G.cam,P=G.P,def=st.def;
   if(!G.S.sight){if(!visionHole){const R=46,sz=R*2+16,c=mkCanvas(sz,sz),g=c.getContext('2d');for(let y=0;y<sz;y++)for(let x=0;x<sz;x++){const d=hypot(x-sz/2,y-sz/2);
         if(d>R||(d>R-9&&((x+y)&1))||(d>R-4)){g.fillStyle=(d>R-9&&d<=R-4)?'rgba(6,10,24,.55)':'rgba(6,10,24,.86)';g.fillRect(x,y,1,1);}}visionHole=c;}
     const vx=round(P.x-cam.x-visionHole.width/2),vy=round(P.y-cam.y-visionHole.height/2),vs=visionHole.width;ctx.drawImage(visionHole,vx,vy);
-    ctx.fillStyle='rgba(6,10,24,.86)';ctx.fillRect(0,0,W,vy);ctx.fillRect(0,vy+vs,W,H-vy-vs);ctx.fillRect(0,vy,vx,vs);ctx.fillRect(vx+vs,vy,W-vx-vs,vs);}
+    ctx.fillStyle='rgba(6,10,24,.86)';ctx.fillRect(0,0,W,vy);ctx.fillRect(0,vy+vs,W,H-vy-vs);ctx.fillRect(0,vy,vx,vs);ctx.fillRect(vx+vs,vy,W-vx-vs,vs);drawSmell(38);}
   else if(G.S.sight){// threat markers at the screen edge
+    if(G.S.keen)drawKeen();
     for(const e of G.ents){if(e.dead||e.hidden||!e.sp.dmg||e.sp.mood==='shy'||e.sp.ai==='drift')continue;const sx=e.x-cam.x,sy=e.y-cam.y;
       if(sx>=-8&&sx<=W+8)continue;if(abs(e.x-P.x)>W*1.1||abs(sy-H/2)>H)continue;const big=!!e.sp.boss;
       txt(sx<0?IC.l:IC.r,sx<0?2:W-7,clamp(sy,24,H-30),big?'#ff5040':'#ffb040',0,'#200808');}}
   cam.x=ox;cam.y=oy;}
+// What an animal is to you right now. Drives the small mark over its head and the smell marks.
+//   food: your bite works and it will not fight.  tough: armour your jaws cannot crack.
+//   calm: fights only if bitten.                  danger: it will hurt you.
+function kindOf(e){const sp=e.sp,S=G.S;
+  const fights=sp.dmg&&(sp.ai==='boss'||sp.ai==='ambush'||sp.ai==='fly'||sp.ai==='drift'||sp.mood==='hunt'||sp.trample||(sp.mood==='terr'&&e.mad>0));
+  if(fights){if(sp.ai!=='boss'&&!sp.trample&&sp.dmg<=S.hp*.06&&sp.hp<=S.bite*2)return'food';return'danger';}
+  if(sp.mood==='terr')return'calm';
+  if((sp.armor||0)>=.3&&S.pierce<.5)return'tough';
+  return'food';}
+const KIND_COL={food:'#70f080',danger:'#ff5a48',tough:'#b8c0d0',calm:'#ffd860'};
+// Green arrowhead: food. Red "!": danger. Grey block: too tough for your jaws. Yellow dot: fights only if bitten.
+function drawKindMarks(){const cam=G.cam;if(G.state!=='play')return;
+  for(const e of G.ents){if(e.dead||e.hidden)continue;const sx=round(e.x-cam.x),sy=round(e.y-cam.y-e.h/2-5);if(sx<-4||sx>W+4||sy<12||sy>H)continue;
+    const k=kindOf(e);ctx.fillStyle='#101420';
+    if(k==='food'){ctx.fillRect(sx-2,sy-2,5,3);ctx.fillRect(sx-1,sy+1,3,1);ctx.fillStyle=KIND_COL.food;ctx.fillRect(sx-1,sy-1,3,1);ctx.fillRect(sx,sy,1,1);}
+    else if(k==='danger'){ctx.fillRect(sx-1,sy-4,3,7);ctx.fillStyle=KIND_COL.danger;ctx.fillRect(sx,sy-3,1,3);ctx.fillRect(sx,sy+1,1,1);}
+    else if(k==='tough'){ctx.fillRect(sx-2,sy-3,5,5);ctx.fillStyle=KIND_COL.tough;ctx.fillRect(sx-1,sy-2,3,3);ctx.fillStyle='#101420';ctx.fillRect(sx,sy-1,1,1);}
+    else{ctx.fillRect(sx-1,sy-2,4,4);ctx.fillStyle=KIND_COL.calm;ctx.fillRect(sx,sy-1,2,2);}}}
+// Smell: before you have eyes, marks on the rim of your senses point at food (green) and danger (red) nearby.
+function drawSmell(R){const P=G.P,cam=G.cam,px=P.x-cam.x,py=P.y-cam.y,RANGE=170,food=[],bad=[];if(G.state!=='play')return;
+  const add=(L,x,y)=>{const d=hypot(x-P.x,y-P.y);if(d>R&&d<RANGE)L.push([d,x,y]);};
+  for(const s of G.scraps)add(food,s.x,s.y);for(const m of G.meats)add(food,m.x,m.y);
+  for(const e of G.ents){if(e.dead)continue;const k=kindOf(e);if(k==='danger')add(bad,e.x,e.y);else if(k==='food'&&!e.hidden)add(food,e.x,e.y);}
+  const mark=(t,col,big)=>{const a=Math.atan2(t[2]-P.y,t[1]-P.x),x=round(px+cos(a)*R),y=round(py+sin(a)*R),n=(big?4:3)+(((G.tick>>4)&1)&&t[0]<90?1:0),h=n>>1;
+    ctx.globalAlpha=.6+.4*(1-t[0]/RANGE);ctx.fillStyle='#101420';ctx.fillRect(x-h-1,y-h-1,n+2,n+2);ctx.fillStyle=col;ctx.fillRect(x-h,y-h,n,n);ctx.globalAlpha=1;};
+  food.sort((a,b)=>a[0]-b[0]).slice(0,3).forEach(t=>mark(t,KIND_COL.food,false));
+  bad.sort((a,b)=>a[0]-b[0]).slice(0,2).forEach(t=>mark(t,KIND_COL.danger,true));}
+// Keen eyes (a mastered bonus): the nearest food beyond the screen is marked at its edge.
+function drawKeen(){const P=G.P,cam=G.cam,c=[];if(G.state!=='play')return;
+  for(const s of G.scraps)c.push([s.x,s.y]);for(const m of G.meats)c.push([m.x,m.y]);for(const e of G.ents)if(!e.dead&&!e.hidden&&kindOf(e)==='food')c.push([e.x,e.y]);
+  let n=0;c.map(t=>[abs(t[0]-P.x),t]).sort((a,b)=>a[0]-b[0]).some(q=>{const t=q[1],sx=t[0]-cam.x,sy=t[1]-cam.y;if(sx>=-4&&sx<=W+4)return false;if(q[0]>W*1.3)return true;
+    txt(sx<0?IC.l:IC.r,sx<0?2:W-7,clamp(sy,34,H-40),KIND_COL.food,0,'#082008');return ++n>=2;});}
+// A thin bar over an animal while you are close enough to be learning its habits.
+function drawStudyBars(){const P=G.P,cam=G.cam,w=G.watch||{};if(G.state!=='play'||G.bot)return;
+  for(const e of G.ents){if(e.dead||e.hidden||(studyOf(e.id)&1))continue;const p=w[e.id]||0;if(p<.25||abs(e.x-P.x)>=84||abs(e.y-P.y)>=60)continue;
+    const bw=max(8,min(20,e.w)),x=round(e.x-cam.x-bw/2),y=round(e.y-cam.y-e.h/2-13);
+    ctx.fillStyle='rgba(16,20,32,.8)';ctx.fillRect(x-1,y-1,bw+2,3);ctx.fillStyle='#7adcf4';ctx.fillRect(x,y,ceil(bw*min(1,p/STUDY_WATCH)),1);}}
 // Tap scheme feedback: a small cross where you are heading, corner brackets on the creature you are hunting,
 // and a growing bar under a creature while a hold is being recognised.
 function drawTapMarks(){const tp=Input.tap,cam=G.cam;
@@ -1567,6 +1792,8 @@ function drawHUD(){const P=G.P,S=G.S,sv=G.save,bw=min(64,round(W*.2));
   else if(S.land&&S.dry>0&&(P.moist<99.5||!P.inWater))hbar(4,22,bw,P.moist/100,'#5c9cf4','#102850','H2',P.moist<25);
   const ex=W-4-Lay.hudR;txt(IC.ep+' '+sv.ep,ex,4,'#ffe070',2,'#402800');
   if(G.canEvo&&((G.tick>>4)&1))txt(Input.mode==='touch'?'EVOLVE!':'E: EVOLVE!',ex,14,'#90f090',2,'#103010');
+  if(Input.mode!=='touch'&&G.newSeen>0&&G.time-(G.newT||0)<15&&((G.tick>>5)&1))txt('G: GUIDE +'+G.newSeen,ex,23,'#9fd8ff',2,'#102030');
+  if(G.savedT>0){ctx.globalAlpha=clamp(G.savedT*1.5,0,1);txt(G.saveOk?'saved':'NOT SAVED: this browser blocks storage',4,H-10,G.saveOk?'#90f090':'#ff8070',0,'#101420');ctx.globalAlpha=1;}
   if(G.boss&&G.bossSeen&&!G.boss.dead){const b=G.boss,w=min(140,W-80),x=round(W/2-w/2),y=H-12;txt(b.sp.n,W/2,y-10,'#ffd0c0',1,'#200808');
     ctx.fillStyle='#101420';ctx.fillRect(x-1,y-1,w+2,6);ctx.fillStyle='#401018';ctx.fillRect(x,y,w,4);ctx.fillStyle='#e8402c';ctx.fillRect(x,y,ceil(w*max(0,b.hp)/b.mhp),4);}
   if(G.ban){const b=G.ban,a=min(1,b.t*2,(b.T-b.t)*3);ctx.globalAlpha=clamp(a,0,1);const y=round(H*.26);ctx.fillStyle='rgba(8,12,28,.6)';ctx.fillRect(0,y-6,W,34);
@@ -1607,6 +1834,8 @@ function drawTitle(dt){uiBegin(dt);const st=stageCache.cambrian||(stageCache.cam
   if(UI.nav==='up'){TI.sel=(TI.sel+items.length-1)%items.length;sfx('sel');}if(UI.nav==='down'){TI.sel=(TI.sel+1)%items.length;sfx('sel');}
   let act=-1;const bw=120,by=round(H*.5);items.forEach((s,i)=>{if(button(W/2-bw/2,by+i*20,bw,17,s,TI.sel===i,i===0?'#2f8a5c':'#2c5a8c')){TI.sel=i;act=i;}});
   if(UI.ok)act=TI.sel;
+  if(has)txt('Saved: '+GRADES[G.save.build.g].n+', '+STAGES[clamp(G.save.stage||0,0,STAGES.length-1)].n,W/2,by-11,'#c8f4ff',1,'#0a1c30');
+  if(G.storeOk===false)txt('This browser will not keep your save.',W/2,4,'#ffb0a0',1,'#200808');
   if(act>=0){const s=items[act];sfx('open');if(s==='Continue'){G.state='map';MAP.sel=clamp(G.save.stage||0,0,STAGES.length-1);music('ocean');}
     else if(s==='Start'){newGame();}else if(s==='New game'){TI.confirm=true;TI.sel=1;}else if(s.indexOf('Controls')===0){toggleCtl();}else{setMute(!Snd.mute);G.save.mute=Snd.mute;saveGame();}}
   txt(Input.mode!=='touch'?'arrows / WASD, Z, X, E':Lay.tap?'touch to move, hold a creature to bite':'stick + buttons',W/2,H-11,'rgba(255,255,255,.6)',1);}
@@ -1679,8 +1908,8 @@ function drawMap(dt){uiBegin(dt);const sv=G.save,n=STAGES.length,ty=round(H*.3);
   if(b||take('evo')){openEvolve('map');return;}if(c||take('guide')){openGuide('map');return;}
   if(take('pause')){G.state='title';TI.sel=0;}}
 // ---------------- evolution menu ----------------
-const EV={tab:0,sel:0,ret:'play',msg:'',msgT:0,confirm:'',pk:'',pv:null};
-function openEvolve(ret){EV.ret=ret;EV.msg='';EV.msgT=0;EV.confirm='';G.state='evolve';sfx('open');hintDone('evo');
+const EV={tab:0,sel:0,ret:'play',msg:'',msgT:0,confirm:'',pk:'',pv:null,quiz:null};
+function openEvolve(ret){EV.ret=ret;EV.msg='';EV.msgT=0;EV.confirm='';EV.quiz=null;G.state='evolve';sfx('open');hintDone('evo');
   if(!G.save.hints.evoSeen){G.save.hints.evoSeen=1;EV.tab=G.save.build.t.tailfold?2:6;EV.sel=0;}drawPadButtons();}
 function closeEvolve(){G.state=EV.ret;sfx('sel');G.seenOk={};for(const id of affordable())G.seenOk[id]=1;G.canEvo=false;drawPadButtons();}
 function doBuy(o){const sv=G.save,b=sv.build,P=G.P,isG=o.id[0]==='g'&&o.id.length===2,cost=netCost(b,o),lost=swapOut(b,o).map(t=>t.n);
@@ -1691,6 +1920,7 @@ const STAT_ROWS=[['hp','HP',1,1],['bite','Bite',1,1],['swim','Swim',1,1],['walk'
 function statDiff(a,b){const o=[];for(const r of STAT_ROWS){const x=round(a[r[0]]*r[3]),y=round(b[r[0]]*r[3]);if(x===y)continue;if((r[0]==='walk'||r[0]==='jump')&&max(x,y)<10)continue;o.push([r[1]+' '+x+IC.r+y,(y-x)*r[2]>0]);}return o;}
 function drawEvolve(dt){uiBegin(dt);const sv=G.save,b=sv.build,ep=sv.ep;
   if(EV.ret==='play'){drawWorld();dim(.86);ctx.fillStyle='#0c1428';ctx.fillRect(0,0,W,14);}else{ctx.fillStyle='#0c1428';ctx.fillRect(0,0,W,H);}
+  if(EV.quiz){drawQuiz(dt);return;}
   // header
   txt('EVOLVE',5,4,'#fff2c0',0,'#402010');txt(fitTxt(GRADES[b.g].n,W-150),W/2-8,4,'#bfe8ff',1);txt(IC.ep+' '+ep,W-36,4,'#ffe070',2,'#402800');
   if(button(W-32,1,31,13,'BACK',false,'#8a3838')){closeEvolve();return;}
@@ -1701,6 +1931,7 @@ function drawEvolve(dt){uiBegin(dt);const sv=G.save,b=sv.build,ep=sv.ep;
   REGIONS.forEach((r,i)=>{const x=tx0+i*tw,on=i===EV.tab,opts=optionsOf(r.id),can=opts.some(o=>optState(b,o,ep)==='ok');
     panel(x,15,tw-1,13,on?'#3a6ab0':'#1a2244',on?'#fff6b0':'#0a0e1c');txt(r.n,x+(tw-1)/2,18,on?'#ffffff':'#9aa8d0',1);
     if(can){ctx.fillStyle='#70f080';ctx.fillRect(x+tw-5,16,3,3);}
+    if(opts.some(o=>quizReady(o))){ctx.fillStyle='#7ac8ff';ctx.fillRect(x+1,16,3,3);}
     if(hit(x,13,tw,16)&&!on){EV.tab=i;EV.sel=0;EV.confirm='';sfx('sel');}});
   const reg=REGIONS[EV.tab],opts=optionsOf(reg.id);
   if(reg.id==='form'&&EV.fresh!==b.g){EV.fresh=b.g;}
@@ -1711,9 +1942,10 @@ function drawEvolve(dt){uiBegin(dt);const sv=G.save,b=sv.build,ep=sv.ep;
   opts.forEach((o,i)=>{const y=ly+2+i*rh,s=optState(b,o,ep),on=i===EV.sel;
     if(on){ctx.fillStyle='#2c4c8c';ctx.fillRect(3,y-1,LW-2,rh);}
     const col=s==='own'||s==='cur'?'#90e8a0':s==='ok'?'#ffffff':s==='poor'?'#c8cce0':on?'#aab4d8':'#6c7494';
-    let rt=s==='own'?IC.ok:s==='cur'?'NOW':s==='lock'||s==='blocked'?IC.lock:s==='late'?'-':String(netCost(b,o));
+    const mast=quizWon(o)&&ownsOpt(b,o.id),qr=quizReady(o);
+    let rt=qr?'?':s==='own'?IC.ok:s==='cur'?'NOW':s==='lock'||s==='blocked'?IC.lock:s==='late'?'-':String(netCost(b,o));
     const rc=s==='own'||s==='cur'?'#70e088':s==='ok'?'#ffe070':s==='poor'?'#e08870':'#6c7494';
-    txt(fitTxt(o.n,LW-10-txtW(rt)),5,y+floor((rh-8)/2),col);txt(rt,LW-1,y+floor((rh-8)/2),rc,2);
+    txt(fitTxt(o.n+(mast?' +':''),LW-10-txtW(rt)),5,y+floor((rh-8)/2),mast?'#ffd860':col);txt(rt,LW-1,y+floor((rh-8)/2),qr?'#9fd8ff':rc,2);
     if(hit(2,y-1,LW,rh)){if(!on){EV.sel=i;EV.confirm='';sfx('sel');}}});
   // detail
   const o=opts[EV.sel],isG=reg.id==='form',s=optState(b,o,ep),dx=LW+4,dw=W-dx-2,dy=ly;panel(dx,dy,dw,H-dy-2,'#121a34');
@@ -1727,12 +1959,14 @@ function drawEvolve(dt){uiBegin(dt);const sv=G.save,b=sv.build,ep=sv.ep;
     if((cur.w+nx.w)*k+16<dw-4){big(cur,dx+2+(dw-4)*.25,dy+2+pvh/2,k);txt(IC.r,dx+dw/2-2,dy+pvh/2-2,'#fff6b0');big(nx,dx+2+(dw-4)*.75,dy+2+pvh/2,k);}
     else big(nx,dx+dw/2,dy+2+pvh/2,1);}else big(cur,dx+dw/2,dy+2+pvh/2,(cur.w*2<dw-8&&cur.h*2<=pvh)?2:1);
   let y=dy+pvh+5;const tx=dx+4,tw2=dw-8,tier=isG?3:o.tier;
-  txt(fitTxt(o.n,tw2),tx,y,'#ffffff');y+=9;
+  txt(fitTxt(o.n+(quizWon(o)&&ownsOpt(b,o.id)?' +':''),tw2),tx,y,quizWon(o)&&ownsOpt(b,o.id)?'#ffd860':'#ffffff');y+=9;
   txt((IC.pip.repeat(tier)+IC.pip0.repeat(3-tier))+' '+TIER_NAME[tier],tx,y,['','#90d8f0','#f0c060','#f08060'][tier]);y+=9;
   if(isG&&o.like){txt(o.like,tx,y,'#8a98c0');y+=9;}
   const lines=[];const add=(t,c)=>{wrapTxt(t,tw2).forEach(l=>lines.push([l,c]));};
   if(o.plus)add('+ '+o.plus,'#90e8a0');if(o.minus)add('- '+o.minus,'#f0a088');
-  const need=needsOf(b,o),sw=swapOut(b,o);
+  const need=needsOf(b,o),sw=swapOut(b,o),QZ=QUIZ[o.id],qz=quizReady(o);
+  if(QZ){if(quizWon(o))add('+ MASTERED. '+QZ.bonus,'#ffd860');else if(qz)add('? Bonus question ready. '+QZ.bonus,'#9fd8ff');
+    else if(ownsOpt(b,o.id))add('? Bonus question: eat a little more, then try again.','#7a98c0');else add('? Bonus question when you evolve this. '+QZ.bonus,'#7a98c0');}
   if(s==='lock')add('Needs: '+need.join(', '),'#ffd860');
   else if(s==='late')add('This body plan cannot grow it.','#a0a8c0');
   else if(s==='blocked')add('Cannot swap: '+requiredBy(b,sw[0].id)[0]+' depends on '+sw[0].n+'.','#ffd860');
@@ -1742,13 +1976,38 @@ function drawEvolve(dt){uiBegin(dt);const sv=G.save,b=sv.build,ep=sv.ep;
   if(EV.diff&&EV.diff.length&&s!=='own'&&s!=='cur'){let yy=y+min(lines.length,maxL)*9+2,xx=tx;for(const d of EV.diff){const w=txtW(d[0])+6;if(xx+w>tx+tw2+6){xx=tx;yy+=9;}if(yy>H-29)break;txt(d[0],xx,yy,d[1]?'#b0f0a0':'#f0b090');xx+=w;}}
   // action button
   const by=H-19,cost=netCost(b,o);let lab='',col='#2f8a5c',dis=false,act='';
-  if(s==='ok'){lab='EVOLVE  '+IC.ep+cost;act='buy';}else if(s==='poor'){lab='Need '+(cost-ep)+' more';dis=true;}
+  if(qz){lab='BONUS QUESTION';col='#2c6c9c';act='quiz';}
+  else if(s==='ok'){lab='EVOLVE  '+IC.ep+cost;act='buy';}else if(s==='poor'){lab='Need '+(cost-ep)+' more';dis=true;}
   else if(s==='lock'||s==='blocked'){lab='LOCKED';dis=true;}else if(s==='late'){lab='NOT POSSIBLE';dis=true;}else if(s==='cur'){lab='YOUR FORM';dis=true;}
   else if(s==='own'){if(canRegress(b,o)){lab=EV.confirm===o.id?'SURE? +'+refundOf(o)+' back':'GIVE UP (+'+refundOf(o)+')';col='#8a3838';act='reg';}else{lab='OWNED';dis=true;}}
   const press=button(dx+3,by,dw-6,15,lab,!dis,col,dis)||UI.ok;
-  if(press){if(act==='buy')doBuy(o);else if(act==='reg'){if(EV.confirm===o.id){EV.confirm='';doRegress(o);}else{EV.confirm=o.id;sfx('sel');}}else sfx('no');}
+  if(press){if(act==='quiz')openQuiz(o.id);else if(act==='buy'){doBuy(o);if(quizReady(o))openQuiz(o.id);}else if(act==='reg'){if(EV.confirm===o.id){EV.confirm='';doRegress(o);}else{EV.confirm=o.id;sfx('sel');}}else sfx('no');}
   if(EV.msgT>0){EV.msgT-=dt;const m=fitTxt(EV.msg,W-8);ctx.fillStyle='rgba(20,60,30,.95)';ctx.fillRect(0,H-33,W,11);txt(m,W/2,H-31,'#c8ffd0',1);}
-  if(UI.back||take('evo')||take('pause'))closeEvolve();}
+  // Enter both confirms and toggles this menu: do not close it on the press that just opened a question
+  if(!EV.quiz&&(UI.back||take('evo')||take('pause')))closeEvolve();}
+// Bonus question card. Phase 1: choose one of three answers. Phase 2: the real answer, why, and what you won.
+function openQuiz(id){EV.quiz={id,order:quizOrder(id),sel:0,picked:-1,right:false,t:0};sfx('open');}
+function drawQuiz(dt){const sv=G.save,Q=EV.quiz,q=QUIZ[Q.id],o=optById(Q.id),x=6,w=W-12;let y=6;
+  panel(x,y-2,w,H-8,'#16203c','#fff6b0');
+  txt('BONUS QUESTION',W/2,y+2,'#ffd860',1,'#402800');y+=13;txt(fitTxt(o.n,w-8),W/2,y,'#9fc8f0',1);y+=12;
+  if(Q.picked<0){
+    for(const l of wrapTxt('Prize: '+q.bonus,w-12)){txt(l,W/2,y,'#ffd860',1);y+=9;}y+=3;
+    for(const l of wrapTxt(q.q,w-12)){txt(l,W/2,y,'#ffffff',1);y+=9;}y+=4;
+    if(UI.nav==='up'){Q.sel=(Q.sel+2)%3;sfx('sel');}if(UI.nav==='down'){Q.sel=(Q.sel+1)%3;sfx('sel');}
+    const pad=Lay.touch?13:6;
+    let act=-1;Q.order.forEach((ai,i)=>{const L=wrapTxt(q.a[ai],w-28),bh=L.length*9+pad;
+      panel(x+6,y,w-12,bh,'#2c4474',Q.sel===i?'#fff6b0':'#0a0e1c');L.forEach((l,k)=>txt(l,W/2,y+floor(pad/2)+k*9,'#ffffff',1));
+      if(hit(x+6,y,w-12,bh)){Q.sel=i;act=i;}y+=bh+4;});
+    if(UI.ok)act=Q.sel;
+    if(act>=0){Q.picked=act;Q.right=Q.order[act]===0;if(!sv.quiz)sv.quiz={};if(!sv.quizAt)sv.quizAt={};sv.quiz[Q.id]=Q.right?1:2;sv.quizAt[Q.id]=sv.total;Q.t=0;EV.pk='';
+      if(Q.right){const oh=G.S.hp;refreshPlayer();if(G.S.hp>oh)G.P.hp=min(G.S.hp,G.P.hp+(G.S.hp-oh));G.P.morph=1;sfx('grade');}else sfx('no');saveGame(true);}
+  }else{Q.t+=dt;
+    txt(Q.right?'Correct! Mastered.':'Not quite. The answer:',W/2,y,Q.right?'#90f090':'#f0a088',1);y+=12;
+    const L=wrapTxt(q.a[0],w-28),bh=L.length*9+6;panel(x+6,y,w-12,bh,'#285c3c','#90f090');L.forEach((l,k)=>txt(l,W/2,y+3+k*9,'#ffffff',1));y+=bh+5;
+    for(const l of wrapTxt(q.why,w-14)){txt(l,W/2,y,'#d8e0f0',1);y+=9;}y+=4;
+    for(const l of wrapTxt(Q.right?'+ '+q.bonus:'No harm done. Eat a little more and you can try again.',w-14)){txt(l,W/2,y,Q.right?'#ffd860':'#9fc8f0',1);y+=9;}
+    const go=button(W/2-40,H-22,80,15,'OK',true,'#2f8a5c');
+    if(Q.t>.35&&(go||UI.ok||UI.back)){EV.quiz=null;EV.msg=Q.right?'Mastered: '+o.n:'';EV.msgT=Q.right?3:0;sfx('sel');}}}
 // ---------------- field guide ----------------
 const GUIDE_LINE=[
  ['g0','Pikaia','Cambrian, about 508 million years ago','about 5 cm','A soft, leaf-shaped swimmer with a stiff rod along its back and zig-zag blocks of muscle. It is one of the earliest known chordates, the group that includes every animal with a backbone. This is where your lineage starts.'],
@@ -1760,16 +2019,19 @@ const GUIDE_LINE=[
  ['g6','Early tetrapod','about 365 million years ago','','The first animals with limbs and digits, often more than five per limb, still lived mostly in water. They breathed air, but their skin and their jelly-coated eggs tied them to it.'],
  ['g7','Amphibian-grade walker','about 350 to 320 million years ago','','By the Carboniferous many four-legged animals walked well on land, with stout limbs, a strong backbone and ears tuned to air. They still laid their eggs in water.'],
  ['g8','First amniote','about 312 million years ago','','Amniotes wrap the embryo in membranes inside a shelled egg: a private pond that can be laid on dry land. With waterproof scaly skin as well, they could live far from water. Reptiles, birds and mammals all descend from them.']];
-let GUIDE_LIST=null;const GD={sel:0,top:0,ret:'map'};
+let GUIDE_LIST=null;const GD={sel:0,top:0,ret:'map',page:0,pk:''};
 function guideList(){if(GUIDE_LIST)return GUIDE_LIST;const L=[];GUIDE_LINE.forEach((g,i)=>L.push({id:g[0],n:g[1],when:g[2],size:g[3],g:g[4],line:i}));
   const seen={};for(const st of STAGES){for(const s of st.spawns)if(!seen[s[0]]){seen[s[0]]=1;L.push(Object.assign({id:s[0]},SPECIES[s[0]]));}
     if(st.boss&&!seen[st.boss.sp]){seen[st.boss.sp]=1;L.push(Object.assign({id:st.boss.sp},SPECIES[st.boss.sp]));}}
   return GUIDE_LIST=L;}
-function openGuide(ret){GD.ret=ret;G.state='guide';sfx('open');G.newSeen=0;drawPadButtons();}
+function openGuide(ret){GD.ret=ret;G.state='guide';sfx('open');G.newSeen=0;
+  // open on whatever was learned most recently
+  if(G.lastStudy){const i=guideList().findIndex(e=>e.id===G.lastStudy);if(i>=0)GD.sel=i;G.lastStudy=null;}drawPadButtons();}
 function guideSprite(e){if(e.line!==undefined){if(!e.spr){const t={};if(e.line>=1)t.tailfold=1;e.spr=drawVert(lookOf({g:e.line,t}),0,false);}return e.spr;}const s=sprOf(e.id);return s[min(1,s.length-1)][0].w>s[0][0].w&&e.ai==='ambush'?s[1][0]:s[0][floor(G.time*3)%s[0].length];}
 function drawGuide(dt){uiBegin(dt);const L=guideList(),sv=G.save;ctx.fillStyle='#10182c';ctx.fillRect(0,0,W,H);
   const known=e=>!!sv.seen[e.id]||(e.line!==undefined&&e.line<=sv.build.g);let cnt=0;for(const e of L)if(known(e))cnt++;
-  txt('FIELD GUIDE',5,4,'#fff2c0',0,'#402010');txt(cnt+' / '+L.length+' found',W-36,4,'#9fc8f0',2);
+  let stud=0,tot=0;for(const e of L)if(e.line===undefined){tot++;if(studyOf(e.id)===3)stud++;}
+  txt('FIELD GUIDE',5,4,'#fff2c0',0,'#402010');txt(cnt+'/'+L.length+' found  '+stud+'/'+tot+' studied',W-36,4,'#9fc8f0',2);
   if(button(W-32,1,31,13,'BACK',false,'#8a3838')||UI.back||take('guide')||take('pause')){G.state=GD.ret;sfx('sel');drawPadButtons();return;}
   const LW=min(120,floor(W*.38)),ly=16,rh=10,rows=floor((H-ly-16)/rh);
   if(UI.nav==='up'&&GD.sel>0){GD.sel--;sfx('sel');}if(UI.nav==='down'&&GD.sel<L.length-1){GD.sel++;sfx('sel');}
@@ -1777,20 +2039,36 @@ function drawGuide(dt){uiBegin(dt);const L=guideList(),sv=G.save;ctx.fillStyle='
   if(GD.sel<GD.top)GD.top=GD.sel;if(GD.sel>=GD.top+rows)GD.top=GD.sel-rows+1;
   panel(2,ly,LW,rows*rh+4,'#121a34');
   for(let i=0;i<rows;i++){const k=GD.top+i,e=L[k];if(!e)break;const y=ly+2+i*rh,on=k===GD.sel,kn=known(e);if(on){ctx.fillStyle='#2c4c8c';ctx.fillRect(3,y,LW-2,rh);}
-    txt(kn?fitTxt(e.n,LW-8):'? ? ?',5,y+1,kn?(e.line!==undefined?'#ffd8a0':on?'#ffffff':'#c8d4f0'):'#56607e');if(hit(2,y,LW,rh)){GD.sel=k;sfx('sel');}}
+    const sp2=kn&&e.line===undefined,st2=sp2?studyOf(e.id):0;
+    txt(kn?fitTxt(e.n,LW-8-(sp2?13:0)):'? ? ?',5,y+1,kn?(e.line!==undefined?'#ffd8a0':on?'#ffffff':'#c8d4f0'):'#56607e');
+    if(sp2)txt((st2&1?IC.pip:IC.pip0)+(st2&2?IC.pip:IC.pip0),LW,y+1,st2===3?'#ffd860':'#6c84b0',2);
+    if(hit(2,y,LW,rh)){GD.sel=k;sfx('sel');}}
   const by=H-13;if(button(2,by,LW/2-1,12,IC.u,false)){GD.sel=max(0,GD.sel-rows);GD.top=max(0,GD.top-rows);}if(button(2+LW/2,by,LW/2,12,IC.d,false)){GD.sel=min(L.length-1,GD.sel+rows);}
   const e=L[GD.sel],dx=LW+4,dw=W-dx-2;panel(dx,ly,dw,H-ly-2,'#121a34');
   if(!known(e)){txt('Not yet met.',dx+dw/2,ly+30,'#56607e',1);txt('Explore to fill the guide.',dx+dw/2,ly+42,'#56607e',1);return;}
-  const bh=min(46,floor(H*.24));ctx.fillStyle='#1c2c50';ctx.fillRect(dx+2,ly+2,dw-4,bh);const s=guideSprite(e),sc=min(1,(dw-10)/s.w,(bh-4)/s.h);
+  const bh=H<200?30:min(46,floor(H*.24));ctx.fillStyle='#1c2c50';ctx.fillRect(dx+2,ly+2,dw-4,bh);const s=guideSprite(e),sc=min(1,(dw-10)/s.w,(bh-4)/s.h);
   if(sc>=1)blit(s,dx+dw/2,ly+2+bh/2);else{const w=round(s.w*sc),h=round(s.h*sc);ctx.drawImage(s.c,round(dx+dw/2-w/2),round(ly+2+bh/2-h/2),w,h);}
   let y=ly+bh+5;txt(fitTxt(e.n,dw-8),dx+4,y,'#ffffff');y+=10;
   y+=txtBlock(e.when+(e.size?'. '+e.size.charAt(0).toUpperCase()+e.size.slice(1)+'.':''),dx+4,y,dw-8,'#9fc8f0');y+=2;
-  const T2=wrapTxt(e.g,dw-8),mx=floor((H-4-y)/9);T2.slice(0,mx).forEach((l,i)=>txt(l,dx+4,y+i*9,'#d8e0f0'));
+  const mx=floor((H-4-y)/9),T2=[];const add=(t,c)=>wrapTxt(t,dw-8).forEach(l=>T2.push([l,c]));
+  if(e.line!==undefined)add(e.g,'#d8e0f0');
+  else{const st=studyOf(e.id),f=factsOf(e);add(f[0],'#d8e0f0');
+    // what you have learned comes first, the tip above all; prompts for what is still unknown come last
+    if(st&2)add('TIP: '+(TIPS[e.id]||'No tricks: just bite.'),'#b8f070');
+    if(st&1)add((f[1]?f[1]+' ':'')+habitOf(e),'#b8d8f0');else add('? Stay near it for a few seconds to learn its habits.','#6c7ca0');
+    if(!(st&2))add('? Bite it, or get bitten, to learn how to handle it.','#6c7ca0');}
+  // long entries turn over in pages, so nothing learned is ever cut off on a small screen
+  const per=T2.length>mx?max(1,mx-1):mx,pages=max(1,ceil(T2.length/per));if(GD.pk!==e.id){GD.pk=e.id;GD.page=0;}
+  if(pages>1&&(UI.ok||hit(dx,ly,dw,H-ly-2))){GD.page=(GD.page+1)%pages;sfx('sel');}
+  GD.page=min(GD.page,pages-1);
+  T2.slice(GD.page*per,GD.page*per+per).forEach((l,i)=>txt(l[0],dx+4,y+i*9,l[1]));
+  if(pages>1)txt((GD.page+1)+'/'+pages+'  '+(Input.mode==='touch'?'tap for more':'Z: more'),dx+dw-4,H-12,'#9fc8f0',2);
   if(sv.beaten[e.id])txt('defeated',dx+dw-4,ly+4,'#ffd860',2);else if(sv.kills[e.id])txt('eaten x'+sv.kills[e.id],dx+dw-4,ly+4,'#90e8a0',2);}
 // ---------------- pause / dead / clear ----------------
-const PA={sel:0};
+const PA={sel:0,msg:'',msgT:0};
 function openPause(){G.state='pause';PA.sel=0;sfx('sel');drawPadButtons();}
-function drawPause(dt){uiBegin(dt);drawWorld();dim(.72);const items=['Resume','Evolve','Field guide','Sound: '+(Snd.mute?'off':'on')];
+function drawPause(dt){uiBegin(dt);drawWorld();dim(.72);if(PA.msgT>0)PA.msgT-=dt;
+  const items=['Resume','Evolve','Field guide',PA.msgT>0?PA.msg:'Save game','Sound: '+(Snd.mute?'off':'on')];
   if(Lay.touch)items.push(ctlLabel());items.push('Back to map');const n=items.length;if(PA.sel>=n)PA.sel=0;
   txt('PAUSED',W/2,round(H*(n>5?.06:.1)),'#fff2c0',1,'#402010',2);
   if(UI.nav==='up'){PA.sel=(PA.sel+n-1)%n;sfx('sel');}if(UI.nav==='down'){PA.sel=(PA.sel+1)%n;sfx('sel');}
@@ -1798,7 +2076,8 @@ function drawPause(dt){uiBegin(dt);drawWorld();dim(.72);const items=['Resume','E
   if(Lay.touch)wrapTxt(CTL_HELP[G.save.ctl==='tap'?'tap':'pad'],W-16).forEach((l,i)=>txt(l,W/2,y0+n*(bh+3)+3+i*9,'#bfe8ff',1,'#101420'));
   if(UI.ok)act=PA.sel;if(UI.back||take('pause'))act=0;const s=act>=0?items[act]:'';
   if(act===0){G.state='play';drawPadButtons();}else if(act===1)openEvolve('play');else if(act===2)openGuide('pause');
-  else if(s.indexOf('Sound')===0){setMute(!Snd.mute);G.save.mute=Snd.mute;saveGame();}
+  else if(act===3){const ok=saveGame(true);PA.msg=ok?'Saved!':'Cannot save here';PA.msgT=2.2;sfx(ok?'cp':'no');}
+  else if(s.indexOf('Sound')===0){setMute(!Snd.mute);G.save.mute=Snd.mute;saveGame(true);}
   else if(s.indexOf('Controls')===0){toggleCtl();if(G.save.ctl==='tap')hintText(CTL_HELP.tap);else G.hintCur=null;}
   else if(s==='Back to map'){saveGame();G.state='map';MAP.sel=G.stageIdx;music('ocean');drawPadButtons();}}
 function drawDead(dt){uiBegin(dt);G.deadT+=dt;drawWorld();dim(min(.7,G.deadT*.6));const y=round(H*.3);
@@ -1893,8 +2172,11 @@ function botAdvance(){switch(G.state){
 // ---- 18-main.js ----
 // Save, main loop, boot, and the window.__game test hook.
 const SAVE_KEY='tidecrawl.save.v1';
-function freshSave(){return{v:1,build:newBuild(),ep:0,total:0,cleared:[],seen:{g0:1},kills:{},beaten:{},deaths:0,playT:0,done:0,mute:false,hints:{},stage:0,ctl:'pad'};}
-function saveGame(){try{window.localStorage.setItem(SAVE_KEY,JSON.stringify(G.save));}catch(e){}}
+function freshSave(){return{v:1,build:newBuild(),ep:0,total:0,cleared:[],seen:{g0:1},kills:{},beaten:{},deaths:0,playT:0,done:0,mute:false,hints:{},stage:0,ctl:'pad',study:{},quiz:{},quizAt:{},seed:(Date.now()&0xffff)|1};}
+// Saves, then reads the save back: some browsers and embedded viewers refuse storage without throwing.
+// quiet: no on-screen notice.
+function saveGame(quiet){let ok=false;try{const s=JSON.stringify(G.save);window.localStorage.setItem(SAVE_KEY,s);ok=window.localStorage.getItem(SAVE_KEY)===s;}catch(e){ok=false;}
+  G.saveOk=ok;if(!quiet)G.savedT=ok?1.6:6;return ok;}
 function loadGame(){try{const s=window.localStorage.getItem(SAVE_KEY);if(!s)return null;const o=JSON.parse(s);
     if(!o||o.v!==1||!o.build||!(o.build.g>=0&&o.build.g<GRADES.length))return null;
     for(const k in o.build.t)if(!TR[k])delete o.build.t[k];return Object.assign(freshSave(),o);}catch(e){return null;}}
@@ -1914,13 +2196,15 @@ function frame(t){requestAnimationFrame(frame);let dt=(t-lastT)/1000;lastT=t;if(
   const p=Input.press;if(was!=='play'||G.state!=='play'){for(const k in p)p[k]=0;}else{p.ok=0;p.back=0;if(n>0){p.bite=0;p.dash=0;}}
   Input.click=null;
   const cpu=performance.now()-t0,pf=G.perf;pf.n++;pf.sum+=dt*1000;pf.max=max(pf.max,dt*1000);pf.cpu+=cpu;pf.cpuMax=max(pf.cpuMax||0,cpu);
-  if(Lay.touch&&(G.tick&31)===0){drawPadButtons();$('bE').style.filter=G.canEvo&&G.state==='play'&&((G.tick>>5)&1)?'brightness(1.5)':'';}}
+  if(Lay.touch&&(G.tick&31)===0){drawPadButtons();$('bE').style.filter=G.canEvo&&G.state==='play'&&((G.tick>>5)&1)?'brightness(1.5)':'';
+    $('bG').style.filter=G.newSeen>0&&G.time-(G.newT||0)<15&&G.state==='play'&&((G.tick>>5)&1)?'brightness(1.6)':'';}
+  if(G.savedT>0)G.savedT-=dt;}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){Input.held={};if(G.state==='play')openPause();saveGame();}else{lastT=performance.now();acc=0;}});
 window.addEventListener('blur',()=>{if(G.state==='play'&&!G.bot)openPause();});
 window.addEventListener('pagehide',()=>saveGame());
 // ---- boot ----
 buildItems();
-G.save=loadGame()||freshSave();setMute(!!G.save.mute);G.P=newPlayer();refreshPlayer();
+G.save=loadGame()||freshSave();G.storeOk=saveGame(true);setMute(!!G.save.mute);G.P=newPlayer();refreshPlayer();
 try{if(window.matchMedia&&window.matchMedia('(pointer: coarse)').matches)setMode('touch');}catch(e){}
 layout();G.state='title';music('ocean');requestAnimationFrame(frame);
 // ---- test hook (harmless for players: nothing calls it) ----
@@ -1939,8 +2223,8 @@ window.__game={G,sprOf,playerSprites,DECO,RNG,ITEM,STAGES,SPECIES,TRAITS,GRADES,
 seed(v){rnd.seed(v);},scale(v){G.timeScale=v;},perf(){const p=G.perf,o={frames:p.n,avgMs:p.sum/max(1,p.n),maxMs:p.max,cpuAvg:p.cpu/max(1,p.n),cpuMax:p.cpuMax};G.perf={n:0,sum:0,max:0,cpu:0,cpuMax:0};return o;},
   run(n){let k=0;for(;k<n;k++){if(G.state==='play'){step();}else{if(G.state==='title'&&G.save.done)break;G.tick++;botAdvance();}}
     const sv=G.save;return{steps:k,log:G.botLog,state:G.state,stage:G.stageIdx,grade:sv.build.g,ep:sv.ep,total:sv.total,deaths:sv.deaths,mins:+(sv.playT/60).toFixed(1),done:sv.done,x:G.P?round(G.P.x/T):0,hp:G.P?round(G.P.hp):0,traits:Object.keys(sv.build.t).join(',')};},
-  bot(v){G.bot=v;if(v)G.botS={t:0,stuck:0,lx:0,mode:''};},openEvolve(){openEvolve(G.state==='play'?'play':'map');},setMode,Input,Lay,
-  rects(){const o={};for(const id of['c','stk','bA','bB','bE','bP']){const el=$(id),r=el.getBoundingClientRect(),cs=getComputedStyle(el);o[id]={x:round(r.left),y:round(r.top),w:round(r.width),h:round(r.height),shown:cs.display!=='none'&&r.width>0};}return o;}};
+  bot(v){G.bot=v;if(v)G.botS={t:0,stuck:0,lx:0,mode:''};},openEvolve(){openEvolve(G.state==='play'?'play':'map');},setMode,Input,Lay,EV,GD,QUIZ,TIPS,kindOf,saveGame,
+  rects(){const o={};for(const id of['c','stk','bA','bB','bE','bP','bG']){const el=$(id),r=el.getBoundingClientRect(),cs=getComputedStyle(el);o[id]={x:round(r.left),y:round(r.top),w:round(r.width),h:round(r.height),shown:cs.display!=='none'&&r.width>0};}return o;}};
 
 })();</script>
 </body>
