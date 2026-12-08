@@ -2929,7 +2929,8 @@ const Game = {
     UI.show('title', false);
     const sv = !fresh && Store.get('save');
     if (sv && sv.v === 1) { Player.genome = sv.genome; Player.mp = sv.mp; this.stageIdx = Math.min(sv.stageIdx, STAGES.length - 1); this.gen = sv.gen; this.genInStage = sv.genInStage; Sim.seen = sv.seen || {}; Player.eatenKinds = sv.eaten || {}; G.stats = Object.assign(G.stats, sv.stats || {}); this.tut = 9;
-      if (sv.pendingEvo) { this.buildWorld(false); G.state = 'evo'; Evo.open(); return; } }
+      // resuming on the evolution screen: keep the stage crossing that was earned by breeding at the far site
+      if (sv.pendingEvo) { this.pendingEvo = true; this.cross = !!sv.cross; this.buildWorld(false); G.state = 'evo'; Evo.open(); return; } }
     else { Player.genome = newGenome(); Player.mp = 0; this.stageIdx = 0; this.gen = 1; this.genInStage = 0; Sim.seen = {}; Player.eatenKinds = {}; G.stats = { deaths: 0, eaten: 0, gens: 0, playSec: 0 }; this.tut = 0; this.moved = 0; Store.del('save'); }
     this.buildWorld(false); this.stageCard();
   },
@@ -2991,7 +2992,7 @@ const Game = {
   },
   togglePause() { if (G.state !== 'play') return; this.setPaused(!G.paused); if (G.paused) UI.openPause(); else $('#pause').classList.add('hidden'); },
   setPaused(p) { G.paused = p; this.last = 0; if (p) this.save(); Audio_.apply(); },
-  save() { if (G.state === 'title' || G.state === 'boot') return; Store.set('save', { v: 1, genome: Player.genome, mp: Player.mp, stageIdx: this.stageIdx, gen: this.gen, genInStage: this.genInStage, seen: Sim.seen, eaten: Player.eatenKinds, stats: G.stats, pendingEvo: this.pendingEvo }); },
+  save() { if (G.state === 'title' || G.state === 'boot') return; Store.set('save', { v: 1, genome: Player.genome, mp: Player.mp, stageIdx: this.stageIdx, gen: this.gen, genInStage: this.genInStage, seen: Sim.seen, eaten: Player.eatenKinds, stats: G.stats, pendingEvo: this.pendingEvo, cross: this.pendingEvo && this.cross }); },
 
   // ---------- per step ----------
   step(dt) {
