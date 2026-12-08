@@ -57,12 +57,17 @@
     display:none; pointer-events:none; }
   #stick i { position:absolute; left:35px; top:35px; width:50px; height:50px; border-radius:50%; background:rgba(255,255,255,.75); }
   #orderTag, #weaponTag { font-size:13px; }
+  #mini { position:fixed; left:10px; bottom:calc(max(10px,env(safe-area-inset-bottom)) + 96px); z-index:4; display:none; border:2px solid #fff; opacity:.88; border-radius:4px; }
+  #respawn { position:fixed; inset:0; z-index:4; display:none; background:rgba(0,0,0,.25); color:#fff; font:900 30px Nunito,sans-serif; text-align:center; padding-top:45vh; pointer-events:none; }
   #weaponTag { cursor:pointer; }
   @media (max-width:900px) { #top { left:10px; transform:none; } #top .bar { width:16vw; } }
+  @media (max-width:600px) { #top { top:calc(max(8px,env(safe-area-inset-top)) + 58px); } }
 </style>
 </head>
 <body>
 <canvas id="game"></canvas>
+<canvas id="mini"></canvas>
+<div id="respawn"></div>
 
 <div id="top">
   <span>🏰</span><div class="bar" id="bBar"><i></i></div>
@@ -102,6 +107,7 @@
     <button class="btn gold" data-d="2">Hard</button>
   </div>
   <div class="row"><button class="btn" id="startBtn">⚔️ To Battle! ⚔️</button></div>
+  <p style="font-size:14px;margin-top:10px"><a href="flat/" style="color:#8a5a2b">Play the old flat version</a></p>
 </div></div>
 
 <div class="overlay" id="pause"><div class="card">
@@ -115,16 +121,14 @@
   <div class="row"><button class="btn" id="againBtn">Play Again</button><button class="btn gold" id="menuBtn">Main Menu</button></div>
 </div></div>
 
-<script>
-"use strict";
+<script type="module">
+import * as THREE from './lib/three.module.min.js';
 // ======================= setup =======================
 const cv = document.getElementById('game');
-const ctx = cv.getContext('2d');
 let DPR = 1, VW = 0, VH = 0, ZOOM = 1;
 function resize() {
   DPR = Math.min(window.devicePixelRatio || 1, 2);
   VW = innerWidth; VH = innerHeight;
-  cv.width = Math.round(VW * DPR); cv.height = Math.round(VH * DPR);
   ZOOM = Math.max(0.42, Math.min(1.3, Math.min(VW / 980, VH / 640)));
 }
 addEventListener('resize', resize); resize();
@@ -323,7 +327,7 @@ const $ = id => document.getElementById(id);
 let bannerTimer = 0;
 function banner(txt, secs = 2.5) { const b = $('banner'); b.textContent = txt; b.classList.add('show'); bannerTimer = secs; }
 function show(id, on) { $(id).classList.toggle('show', on); }
-function hud(on) { for (const id of ['top', 'side', 'me']) $(id).style.display = on ? 'flex' : 'none'; $('me').style.display = on ? 'block' : 'none'; $('touch').style.visibility = on ? 'visible' : 'hidden'; }
+function hud(on) { for (const id of ['top', 'side', 'me', 'mini']) $(id).style.display = on ? 'flex' : 'none'; $('me').style.display = on ? 'block' : 'none'; $('touch').style.visibility = on ? 'visible' : 'hidden'; }
 hud(false);
 for (const b of document.querySelectorAll('#diffRow .btn')) b.onclick = () => {
   diffIdx = +b.dataset.d; for (const o of document.querySelectorAll('#diffRow .btn')) o.classList.toggle('sel', o === b);
@@ -677,312 +681,478 @@ function addFx(kind, x, y, big) { G.fx.push({ kind, x, y, t: 0, life: kind === '
 function addText(txt, x, y, col) { G.texts.push({ txt, x, y, col, t: 0 }); }
 
 // ======================= camera =======================
-function screenToWorld(sx, sy) { return { x: (sx - VW / 2) / ZOOM + G.cam.x, y: (sy - VH / 2) / ZOOM + G.cam.y }; }
+const raycaster = new THREE.Raycaster(), groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), _v = new THREE.Vector3();
+function screenToWorld(sx, sy) {
+  raycaster.setFromCamera(new THREE.Vector2(sx / VW * 2 - 1, -(sy / VH) * 2 + 1), camera);
+  const hit = raycaster.ray.intersectPlane(groundPlane, _v);
+  return hit ? { x: hit.x, y: hit.z } : { x: G.player.x, y: G.player.y };
+}
 function updateCamera(dt) {
   const p = G.player;
-  let tx = p.x + p.face * 80, ty = p.y;
+  let tx = p.x + p.face * 60, ty = p.y;
   if (G.over) { const c = CASTLES[G.castleHp[1] <= 0 ? 1 : 0]; tx = (c.x0 + c.x1) / 2; ty = MIDY; }
   G.cam.x += (tx - G.cam.x) * Math.min(1, dt * 4); G.cam.y += (ty - G.cam.y) * Math.min(1, dt * 4);
-  const hw = VW / 2 / ZOOM, hh = VH / 2 / ZOOM;
-  G.cam.x = hw * 2 > W ? W / 2 : clamp(G.cam.x, hw, W - hw);
-  G.cam.y = hh * 2 > H + 200 ? H / 2 : clamp(G.cam.y, hh - 100, H - hh + 40);
+  G.cam.x = clamp(G.cam.x, 250, W - 250); G.cam.y = clamp(G.cam.y, 150, H - 80);
 }
 
-// ======================= drawing =======================
-function drawGround() {
-  const c = ctx;
-  c.fillStyle = '#69b545'; c.fillRect(-200, -200, W + 400, H + 400);
-  // stripes of lighter grass
-  c.fillStyle = '#74bf4f';
-  for (let x = 0; x < W; x += 200) c.fillRect(x, -200, 100, H + 400);
-  // dirt road
-  c.fillStyle = '#d7b77a';
-  c.beginPath(); c.moveTo(300, MIDY - 120);
-  for (let x = 300; x <= W - 300; x += 100) c.lineTo(x, MIDY - 110 + Math.sin(x / 300) * 18);
-  for (let x = W - 300; x >= 300; x -= 100) c.lineTo(x, MIDY + 110 + Math.sin(x / 300) * 18);
-  c.closePath(); c.fill();
-  c.fillStyle = '#c9a66a';
-  for (let x = 400; x < W - 300; x += 140) { c.beginPath(); c.ellipse(x + (x % 7) * 9, MIDY + ((x * 13) % 160) - 80, 14, 6, 0, 0, 7); c.fill(); }
-  // flowers
-  for (const f of G.decor.flowers) { c.fillStyle = f.c; c.fillRect(f.x, f.y, 4, 4); }
-  // map edge
-  c.strokeStyle = '#3e7d2a'; c.lineWidth = 10; c.strokeRect(0, 0, W, H);
+// ======================= 3D scene =======================
+const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#a8dcff');
+scene.fog = new THREE.Fog('#a8dcff', 1500, 3200);
+const camera = new THREE.PerspectiveCamera(42, 1, 10, 6000);
+function resize3d() {
+  renderer.setPixelRatio(DPR); renderer.setSize(VW, VH, false);
+  camera.aspect = VW / VH; camera.updateProjectionMatrix();
 }
+addEventListener('resize', resize3d); resize3d();
 
-function drawCastle(cs) {
-  const c = ctx, hp = G.castleHp[cs.team], max = G.castleMax[cs.team], frac = hp / max;
-  const col = TEAM_COL[cs.team], dark = TEAM_DARK[cs.team];
-  const x0 = cs.x0, x1 = cs.x1, y0 = cs.y0, y1 = cs.y1, wallH = 110;
-  if (hp <= 0) {
-    // rubble pile + white flag
-    c.fillStyle = '#9a948c';
-    for (let i = 0; i < 26; i++) { const rx = x0 + ((i * 53) % (x1 - x0)), ry = y0 + ((i * 97) % (y1 - y0)); c.beginPath(); c.arc(rx, ry, 18 + (i % 5) * 6, 0, 7); c.fill(); }
-    c.fillStyle = '#7e7871';
-    for (let i = 0; i < 14; i++) { const rx = x0 + 20 + ((i * 71) % (x1 - x0 - 40)), ry = y0 + 20 + ((i * 41) % (y1 - y0 - 40)); c.fillRect(rx, ry, 26, 16); }
-    const fx = (x0 + x1) / 2, fy = MIDY;
-    c.strokeStyle = '#5b3a14'; c.lineWidth = 5; c.beginPath(); c.moveTo(fx, fy); c.lineTo(fx, fy - 110); c.stroke();
-    c.fillStyle = '#fff'; c.beginPath(); c.moveTo(fx, fy - 110); c.lineTo(fx + 50 * -cs.dir * -1, fy - 95); c.lineTo(fx, fy - 80); c.fill();
-    return;
+scene.add(new THREE.HemisphereLight('#dff3ff', '#4d7a32', 1.6));
+const sun = new THREE.DirectionalLight('#fff4dc', 2.2);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -900, right: 900, top: 700, bottom: -700, near: 10, far: 2600 });
+sun.shadow.bias = -0.0008;
+scene.add(sun, sun.target);
+
+const M = {}; // shared materials
+const mat = (c, extra) => new THREE.MeshLambertMaterial(Object.assign({ color: c }, extra || {}));
+M.stone = mat('#a39d94'); M.stoneDark = mat('#8a847b'); M.stoneLight = mat('#b9b3a9'); M.wood = mat('#6b4a2b'); M.door = mat('#3b2b20');
+M.skin = mat('#ffd9b3'); M.steel = mat('#c9ced8'); M.gold = mat('#f0c84a'); M.dark = mat('#2b2233'); M.leg = mat('#5a5a66'); M.boot = mat('#3b2b20');
+M.yellow = mat('#ffd84a'); M.white = mat('#ffffff'); M.blade = mat('#eef2f8'); M.bowWood = mat('#8a5424'); M.string = mat('#eeeeee');
+M.leaf1 = mat('#2f8a3a', { flatShading: true }); M.leaf2 = mat('#45a64e', { flatShading: true }); M.trunk = mat('#7a4a1e');
+M.bush = mat('#3e9a3c', { flatShading: true }); M.berry = mat('#e8434b'); M.rock = mat('#8f8a85', { flatShading: true }); M.rubble = mat('#8d877f', { flatShading: true });
+M.team = [mat(TEAM_COL[0]), mat(TEAM_COL[1])]; M.teamDark = [mat(TEAM_DARK[0]), mat(TEAM_DARK[1])];
+const box = (w, h, d, m) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.castShadow = true; o.receiveShadow = true; return o; };
+const cyl = (rt, rb, h, m, seg = 16) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), m); o.castShadow = true; o.receiveShadow = true; return o; };
+const sph = (r, m, seg = 12) => { const o = new THREE.Mesh(new THREE.SphereGeometry(r, seg, Math.max(6, seg * 0.75 | 0)), m); o.castShadow = true; return o; };
+const at = (o, x, y, z) => { o.position.set(x, y, z); return o; };
+
+// ----- canvas textures (text, stars) -----
+const texCache = new Map();
+function textTexture(txt, col = '#fff', size = 64) {
+  const key = txt + col + size;
+  if (texCache.has(key)) return texCache.get(key);
+  const c = document.createElement('canvas'), g = c.getContext('2d');
+  g.font = `900 ${size}px Nunito, sans-serif`;
+  const w = Math.ceil(g.measureText(txt).width) + 24;
+  c.width = w; c.height = size * 1.4;
+  g.font = `900 ${size}px Nunito, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.lineWidth = size / 6; g.strokeStyle = '#3a1d0a'; g.strokeText(txt, w / 2, c.height / 2);
+  g.fillStyle = col; g.fillText(txt, w / 2, c.height / 2);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const r = { tex: t, aspect: w / c.height };
+  texCache.set(key, r); return r;
+}
+function textSprite(txt, col, h = 22) {
+  const { tex, aspect } = textTexture(txt, col);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+  s.scale.set(h * aspect, h, 1); s.renderOrder = 10; return s;
+}
+const starTex = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+  g.fillStyle = '#ffe066'; g.strokeStyle = '#b8860b'; g.lineWidth = 3; g.beginPath();
+  for (let i = 0; i < 10; i++) { const r = i % 2 ? 12 : 29, a = i * Math.PI / 5 - Math.PI / 2; g.lineTo(32 + Math.cos(a) * r, 32 + Math.sin(a) * r); }
+  g.closePath(); g.fill(); g.stroke();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+})();
+const barBgMat = new THREE.SpriteMaterial({ color: '#222', depthTest: false, transparent: true, opacity: 0.75 });
+const barMats = [new THREE.SpriteMaterial({ color: '#3fbf4a', depthTest: false }), new THREE.SpriteMaterial({ color: '#ff6b6b', depthTest: false })];
+function makeBar(w, h, fillMat) {
+  const g = new THREE.Group();
+  const bg = new THREE.Sprite(barBgMat); bg.center.set(0, 0.5); bg.scale.set(w + 3, h + 3, 1); bg.position.x = -w / 2 - 1.5; bg.renderOrder = 8;
+  const fg = new THREE.Sprite(fillMat); fg.center.set(0, 0.5); fg.scale.set(w, h, 1); fg.position.x = -w / 2; fg.renderOrder = 9;
+  g.add(bg, fg); g.fill = fg; g.w = w; return g;
+}
+function setBar(b, frac) { b.fill.scale.x = Math.max(0.001, b.w * clamp(frac, 0, 1)); }
+
+// ----- ground -----
+function makeGroundTexture() {
+  const S = 2048 / W, c = document.createElement('canvas'); c.width = 2048; c.height = Math.round(H * S);
+  const g = c.getContext('2d'); g.scale(S, S);
+  g.fillStyle = '#69b545'; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#74bf4f'; for (let x = 0; x < W; x += 200) g.fillRect(x, 0, 100, H);
+  g.fillStyle = '#d7b77a'; g.beginPath(); g.moveTo(300, MIDY - 120);
+  for (let x = 300; x <= W - 300; x += 100) g.lineTo(x, MIDY - 110 + Math.sin(x / 300) * 18);
+  for (let x = W - 300; x >= 300; x -= 100) g.lineTo(x, MIDY + 110 + Math.sin(x / 300) * 18);
+  g.closePath(); g.fill();
+  g.fillStyle = '#c9a66a';
+  for (let x = 400; x < W - 300; x += 140) { g.beginPath(); g.ellipse(x + (x % 7) * 9, MIDY + ((x * 13) % 160) - 80, 14, 6, 0, 0, 7); g.fill(); }
+  const cols = ['#fff', '#ffe066', '#ff9ad5', '#b9a2ff'];
+  for (let i = 0; i < 700; i++) { g.fillStyle = cols[i % 4]; g.beginPath(); g.arc(Math.random() * W, Math.random() * H, 3, 0, 7); g.fill(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+const outer = new THREE.Mesh(new THREE.PlaneGeometry(W + 8000, H + 8000), mat('#5fa83e'));
+outer.rotation.x = -Math.PI / 2; outer.position.set(W / 2, -1, H / 2); outer.receiveShadow = true; scene.add(outer);
+const field = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshLambertMaterial({ map: makeGroundTexture() }));
+field.rotation.x = -Math.PI / 2; field.position.set(W / 2, 0, H / 2); field.receiveShadow = true; scene.add(field);
+// little fence posts around the battlefield
+{
+  const postGeo = new THREE.BoxGeometry(6, 26, 6), railGeoX = new THREE.BoxGeometry(100, 4, 3), railGeoZ = new THREE.BoxGeometry(3, 4, 100);
+  const fence = new THREE.Group();
+  for (let x = 0; x <= W; x += 100) for (const z of [-10, H + 10]) {
+    fence.add(at(new THREE.Mesh(postGeo, M.wood), x, 13, z));
+    if (x < W) { fence.add(at(new THREE.Mesh(railGeoX, M.wood), x + 50, 18, z)); fence.add(at(new THREE.Mesh(railGeoX, M.wood), x + 50, 8, z)); }
   }
-  // courtyard floor (top-down)
-  c.fillStyle = '#b9b2a6'; c.fillRect(x0, y0, x1 - x0, y1 - y0);
-  c.fillStyle = '#a8a094';
-  for (let y = y0; y < y1; y += 30) for (let x = x0 + ((y / 30) % 2) * 25; x < x1; x += 50) c.fillRect(x + 2, y + 2, 46, 26);
-  // keep in the middle
-  const kx = (x0 + x1) / 2 - 70, ky = MIDY - 90;
-  c.fillStyle = '#8f877c'; c.fillRect(kx, ky - 60, 140, 150);
-  c.fillStyle = '#a39b8f'; c.fillRect(kx, ky - 60 - 30, 140, 32);
-  for (let i = 0; i < 5; i++) { c.fillStyle = '#a39b8f'; c.fillRect(kx + i * 30, ky - 108, 18, 20); }
-  c.fillStyle = '#3b2b20'; c.beginPath(); c.arc(kx + 70, ky + 60, 22, Math.PI, 0); c.lineTo(kx + 92, ky + 90); c.lineTo(kx + 48, ky + 90); c.fill();
-  c.fillStyle = '#2a2a36'; c.fillRect(kx + 20, ky - 30, 14, 22); c.fillRect(kx + 106, ky - 30, 14, 22);
-  // big flag on the keep
-  const fl = kx + 70, ft = ky - 200;
-  c.strokeStyle = '#5b3a14'; c.lineWidth = 5; c.beginPath(); c.moveTo(fl, ky - 100); c.lineTo(fl, ft); c.stroke();
-  const wave = Math.sin(G.t * 4) * 6;
-  c.fillStyle = col; c.beginPath(); c.moveTo(fl, ft); c.quadraticCurveTo(fl + 40, ft + 10 + wave, fl + 80, ft + 12); c.quadraticCurveTo(fl + 40, ft + 30 + wave, fl, ft + 44); c.fill();
-  c.fillStyle = '#ffd84a'; c.beginPath(); c.arc(fl + 30, ft + 22 + wave * 0.5, 8, 0, 7); c.fill();
-  // walls: back wall (top), side walls, front wall drawn as standing walls
-  const stone = (x, y, w, h) => {
-    c.fillStyle = '#9c968d'; c.fillRect(x, y, w, h);
-    c.strokeStyle = '#7f7a72'; c.lineWidth = 2;
-    for (let yy = y + 18; yy < y + h; yy += 18) { c.beginPath(); c.moveTo(x, yy); c.lineTo(x + w, yy); c.stroke(); }
-    for (let yy = y, r = 0; yy < y + h; yy += 18, r++) for (let xx = x + (r % 2) * 18; xx < x + w; xx += 36) { c.beginPath(); c.moveTo(xx, yy); c.lineTo(xx, Math.min(y + h, yy + 18)); c.stroke(); }
-    c.fillStyle = '#aea89f'; for (let xx = x; xx < x + w - 6; xx += 24) c.fillRect(xx, y - 14, 14, 14);
+  for (let z = 0; z <= H; z += 100) for (const x of [-10, W + 10]) {
+    fence.add(at(new THREE.Mesh(postGeo, M.wood), x, 13, z));
+    if (z < H) { fence.add(at(new THREE.Mesh(railGeoZ, M.wood), x, 18, z + 50)); fence.add(at(new THREE.Mesh(railGeoZ, M.wood), x, 8, z + 50)); }
+  }
+  scene.add(fence);
+}
+
+// ----- decor (trees, bushes, rocks) -----
+let decorGroup = null;
+function buildDecor(decor) {
+  if (decorGroup) scene.remove(decorGroup);
+  decorGroup = new THREE.Group();
+  for (const o of decor.d) {
+    const g = new THREE.Group(); g.position.set(o.x, 0, o.y); g.scale.setScalar(o.s); g.rotation.y = o.x % 6;
+    if (o.kind === 'tree') {
+      g.add(at(cyl(6, 8, 40, M.trunk, 8), 0, 20, 0));
+      g.add(at(sph(32, M.leaf1, 7), 0, 64, 0));
+      g.add(at(sph(22, M.leaf2, 6), -10, 86, 8));
+      g.add(at(sph(18, M.leaf2, 6), 14, 74, -10));
+    } else if (o.kind === 'bush') {
+      g.add(at(sph(14, M.bush, 6), -10, 10, 0)); g.add(at(sph(14, M.bush, 6), 10, 10, 2)); g.add(at(sph(15, M.bush, 6), 0, 18, -4));
+      g.add(at(sph(3, M.berry, 6), -6, 24, 8)); g.add(at(sph(3, M.berry, 6), 9, 18, 12));
+    } else {
+      const r = new THREE.Mesh(new THREE.DodecahedronGeometry(22, 0), M.rock); r.castShadow = r.receiveShadow = true;
+      r.scale.set(1.2, 0.7, 1); r.position.y = 10; g.add(r);
+    }
+    decorGroup.add(g);
+  }
+  scene.add(decorGroup);
+}
+
+// ----- castles -----
+function buildCastle(cs) {
+  const root = new THREE.Group(), whole = new THREE.Group(), rubble = new THREE.Group();
+  root.add(whole, rubble);
+  const wallMat = M.stone.clone();
+  const cx = (cs.x0 + cs.x1) / 2, cz = (cs.y0 + cs.y1) / 2, w = cs.x1 - cs.x0, d = cs.y1 - cs.y0, WH = 72, T = 26;
+  whole.add(at(box(w, 4, d, M.stoneLight), cx, 2, cz));
+  const crenels = (x0, x1, z0, z1, y) => {
+    const along = Math.abs(x1 - x0) > Math.abs(z1 - z0), len = along ? x1 - x0 : z1 - z0;
+    for (let s = 10; s < len - 6; s += 30) whole.add(at(box(along ? 16 : T, 16, along ? T : 16, M.stoneLight), along ? x0 + s : x0, y + 8, along ? z0 : z0 + s));
   };
-  stone(x0, y0 - wallH, x1 - x0, wallH);                 // back wall
-  stone(x0, y1 - wallH, x1 - x0, wallH);                 // front (bottom) wall
-  // side walls as thick strips
-  c.fillStyle = '#8c867d';
-  c.fillRect(x0, y0 - wallH + 10, 24, y1 - y0); c.fillRect(x1 - 24, y0 - wallH + 10, 24, y1 - y0);
-  // gate on the field side
-  const gx = cs.front - (cs.dir > 0 ? 24 : 0), gy = MIDY - 70;
-  c.fillStyle = '#6b4a2b'; c.fillRect(gx, gy, 24, 120);
-  c.strokeStyle = '#3e2a17'; c.lineWidth = 3; for (let y = gy + 10; y < gy + 120; y += 20) { c.beginPath(); c.moveTo(gx, y); c.lineTo(gx + 24, y); c.stroke(); }
+  // walls
+  whole.add(at(box(w, WH, T, wallMat), cx, WH / 2, cs.y0 + T / 2)); crenels(cs.x0, cs.x1, cs.y0 + T / 2, 0, WH);
+  whole.add(at(box(w, WH, T, wallMat), cx, WH / 2, cs.y1 - T / 2)); crenels(cs.x0, cs.x1, cs.y1 - T / 2, 0, WH);
+  whole.add(at(box(T, WH, d, wallMat), cs.x0 + T / 2, WH / 2, cz)); crenels(cs.x0 + T / 2, 0, cs.y0, cs.y1, WH);
+  whole.add(at(box(T, WH, d, wallMat), cs.x1 - T / 2, WH / 2, cz)); crenels(cs.x1 - T / 2, 0, cs.y0, cs.y1, WH);
+  // gate on the battlefield side
+  const gx = cs.front + cs.dir * 2;
+  whole.add(at(box(8, 54, 70, M.wood), gx, 27, MIDY));
+  whole.add(at(box(10, 16, 90, M.stoneDark), gx, 64, MIDY));
+  for (let i = -2; i <= 2; i++) whole.add(at(box(10, 50, 3, M.door), gx + cs.dir, 25, MIDY + i * 13));
+  // keep
+  whole.add(at(box(130, 130, 150, M.stoneDark), cx, 65, cz));
+  for (let i = 0; i < 4; i++) for (const s of [-1, 1]) {
+    whole.add(at(box(16, 18, 16, M.stoneDark), cx - 52 + i * 35, 139, cz + s * 67));
+    whole.add(at(box(16, 18, 16, M.stoneDark), cx + s * 57, 139, cz - 52 + i * 35));
+  }
+  for (const s of [-1, 1]) whole.add(at(box(4, 26, 16, M.dark), cx + cs.dir * 66, 95, cz + s * 40));
+  // flag
+  whole.add(at(cyl(2.5, 2.5, 110, M.wood, 6), cx, 185, cz));
+  const flagGeo = new THREE.PlaneGeometry(80, 46, 10, 1); flagGeo.translate(40, 0, 0);
+  const flag = new THREE.Mesh(flagGeo, new THREE.MeshLambertMaterial({ color: TEAM_COL[cs.team], side: THREE.DoubleSide }));
+  flag.position.set(cx, 217, cz); flag.castShadow = true; whole.add(flag);
+  const emblem = new THREE.Mesh(new THREE.CircleGeometry(9, 16), new THREE.MeshLambertMaterial({ color: '#ffd84a', side: THREE.DoubleSide }));
+  emblem.position.set(34, 0, 0.6); flag.add(emblem);
   // towers
-  const tower = (tx, ty) => {
-    c.fillStyle = '#00000025'; c.beginPath(); c.ellipse(tx, ty + 6, 48, 18, 0, 0, 7); c.fill();
-    c.fillStyle = '#958f86'; c.fillRect(tx - 40, ty - 150, 80, 150);
-    c.fillStyle = '#a7a196'; c.fillRect(tx - 46, ty - 176, 92, 30);
-    for (let i = 0; i < 4; i++) c.fillRect(tx - 46 + i * 26, ty - 194, 16, 20);
-    c.fillStyle = col; c.beginPath(); c.moveTo(tx - 50, ty - 194); c.lineTo(tx, ty - 250); c.lineTo(tx + 50, ty - 194); c.fill();
-    c.fillStyle = dark; c.beginPath(); c.moveTo(tx, ty - 250); c.lineTo(tx + 50, ty - 194); c.lineTo(tx + 14, ty - 194); c.fill();
-    c.fillStyle = '#2a2a36'; c.fillRect(tx - 6, ty - 120, 12, 26);
-  };
-  tower(x0 + 30, y0 + 10); tower(x1 - 30, y0 + 10);
-  tower(x0 + 30, y1); tower(x1 - 30, y1);
-  // cracks when damaged
-  if (frac < 0.66) {
-    c.strokeStyle = '#3b3530'; c.lineWidth = 3;
-    const n = frac < 0.33 ? 9 : 4;
-    for (let i = 0; i < n; i++) {
-      const sx = x0 + 40 + ((i * 89) % (x1 - x0 - 80)), sy = (i % 2 ? y1 - 90 : y0 - 80) + (i * 17) % 40;
-      c.beginPath(); c.moveTo(sx, sy); c.lineTo(sx + 10, sy + 14); c.lineTo(sx + 2, sy + 26); c.lineTo(sx + 14, sy + 40); c.stroke();
-    }
+  const towers = [[cs.x0 + 22, cs.y0 + 22], [cs.x1 - 22, cs.y0 + 22], [cs.x0 + 22, cs.y1 - 22], [cs.x1 - 22, cs.y1 - 22]];
+  for (const [tx, tz] of towers) {
+    whole.add(at(cyl(38, 42, 110, wallMat), tx, 55, tz));
+    whole.add(at(cyl(46, 44, 20, M.stoneLight), tx, 118, tz));
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(52, 70, 16), M.team[cs.team]); roof.castShadow = true;
+    whole.add(at(roof, tx, 163, tz));
+    whole.add(at(box(4, 20, 12, M.dark), tx + cs.dir * 40, 80, tz));
   }
-  // health bar
-  const bw = 260, bx = (x0 + x1) / 2 - bw / 2, by = y0 - 300;
-  c.fillStyle = '#0007'; c.fillRect(bx - 4, by - 4, bw + 8, 24);
-  c.fillStyle = col; c.fillRect(bx, by, bw * frac, 16);
-  c.fillStyle = '#fff'; c.font = 'bold 20px Nunito, sans-serif'; c.textAlign = 'center';
-  c.fillText(cs.team === 0 ? 'Blue Castle' : 'Red Castle', (x0 + x1) / 2, by - 10);
+  // rubble (shown when knocked down)
+  for (let i = 0; i < 40; i++) {
+    const r = new THREE.Mesh(new THREE.DodecahedronGeometry(rnd(12, 30), 0), M.rubble); r.castShadow = true;
+    r.position.set(rnd(cs.x0 + 20, cs.x1 - 20), rnd(4, 20), rnd(cs.y0 + 20, cs.y1 - 20)); r.rotation.set(rnd(0, 3), rnd(0, 3), 0); rubble.add(r);
+  }
+  for (let i = 0; i < 12; i++) rubble.add(at(box(30, 14, 20, M.stoneDark), rnd(cs.x0 + 30, cs.x1 - 30), 7, rnd(cs.y0 + 30, cs.y1 - 30)));
+  rubble.add(at(cyl(2.5, 2.5, 120, M.wood, 6), cx, 60, cz));
+  const wf = new THREE.Mesh(new THREE.PlaneGeometry(56, 34).translate(28, 0, 0), new THREE.MeshLambertMaterial({ color: '#fff', side: THREE.DoubleSide }));
+  wf.position.set(cx, 102, cz); rubble.add(wf);
+  rubble.visible = false;
+  // health bar + name
+  // (castle health is shown in the bar at the top of the screen)
+  scene.add(root);
+  return { root, whole, rubble, flag, wallMat, lastHp: 0, wobble: 0 };
 }
+const castle3d = CASTLES.map(buildCastle);
 
-function drawKnight(u) {
-  const c = ctx;
-  const col = TEAM_COL[u.team], dark = TEAM_DARK[u.team];
-  let alpha = 1, rot = 0;
-  if (u.dead) {
-    if (u.gone) return;
-    rot = Math.min(1, u.deadT / 0.3) * Math.PI / 2 * u.fallDir;
-    alpha = u.deadT > 0.9 ? Math.max(0, 1 - (u.deadT - 0.9) / 0.4) : 1;
+// ----- knights -----
+const geo = {
+  leg: new THREE.BoxGeometry(6, 13, 6), boot: new THREE.BoxGeometry(9, 4, 7),
+  torso: new THREE.BoxGeometry(14, 22, 18), tabard: new THREE.BoxGeometry(15, 18, 19), belt: new THREE.BoxGeometry(15.5, 3, 19.5),
+  head: new THREE.SphereGeometry(8.5, 14, 10), helm: new THREE.SphereGeometry(9.6, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.55),
+  visor: new THREE.BoxGeometry(2, 2.5, 9), plume: new THREE.SphereGeometry(4, 8, 6), hood: new THREE.SphereGeometry(10.2, 14, 9, 0, Math.PI * 2, 0, Math.PI * 0.62),
+  shield: new THREE.BoxGeometry(14, 17, 2.5), cross1: new THREE.BoxGeometry(2.5, 12, 3), cross2: new THREE.BoxGeometry(8, 2.5, 3),
+  blade: new THREE.BoxGeometry(26, 3, 1.5), guard: new THREE.BoxGeometry(2.5, 1.5, 10), grip: new THREE.BoxGeometry(7, 2.2, 2.2),
+  bow: new THREE.TorusGeometry(13, 1.3, 5, 14, 2.6), string: new THREE.BoxGeometry(0.6, 25, 0.6), arm: new THREE.BoxGeometry(5, 14, 5),
+  ring: new THREE.RingGeometry(17, 21, 24), marker: new THREE.ConeGeometry(6, 11, 4),
+};
+const shadowMat = new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.2, depthWrite: false });
+const blobGeo = new THREE.CircleGeometry(14, 16);
+const ringMat = new THREE.MeshBasicMaterial({ color: '#ffe066', side: THREE.DoubleSide });
+const markerMat = new THREE.MeshLambertMaterial({ color: '#ffe066', emissive: '#806010' });
+function m(g, mt) { const o = new THREE.Mesh(g, mt); o.castShadow = true; return o; }
+
+function makeBow() {
+  const b = new THREE.Group();
+  const arc = m(geo.bow, M.bowWood); arc.rotation.z = -1.3; b.add(arc);
+  b.add(at(m(geo.string, M.string), Math.cos(1.3) * 13, 0, 0));
+  return b;
+}
+function buildKnight(u) {
+  const root = new THREE.Group(), body = new THREE.Group(), facing = new THREE.Group();
+  root.add(facing); facing.add(body);
+  const blob = new THREE.Mesh(blobGeo, shadowMat); blob.rotation.x = -Math.PI / 2; blob.position.y = 0.6; root.add(blob);
+  const t = u.team;
+  const teamMat = new THREE.MeshLambertMaterial({ color: TEAM_COL[t] }); // own copy so it can flash when hit
+  const k = {};
+  k.legL = new THREE.Group(); k.legR = new THREE.Group();
+  for (const [lg, z] of [[k.legL, -4.5], [k.legR, 4.5]]) {
+    lg.position.set(0, 13, z); lg.add(at(m(geo.leg, M.leg), 0, -6.5, 0)); lg.add(at(m(geo.boot, M.boot), 1.5, -11.5, 0)); body.add(lg);
   }
-  c.save();
-  c.translate(u.x, u.y);
-  c.globalAlpha = alpha;
-  // shadow
-  c.fillStyle = 'rgba(0,0,0,.22)'; c.beginPath(); c.ellipse(0, 0, 15, 6, 0, 0, 7); c.fill();
-  if (u.isPlayer && !u.dead) { c.strokeStyle = '#ffe066'; c.lineWidth = 3; c.beginPath(); c.ellipse(0, 0, 20, 8, 0, 0, 7); c.stroke(); }
-  c.rotate(rot);
-  const s = u.isPlayer ? 1.15 : 1;
-  c.scale(u.face * s, s);
-  const bob = u.walk ? Math.abs(Math.sin(u.walk)) * 2.5 : 0;
-  const leg = u.walk ? Math.sin(u.walk) * 4 : 0;
-  // legs
-  c.fillStyle = '#5a5a66';
-  c.fillRect(-7 + leg, -12, 6, 12); c.fillRect(2 - leg, -12, 6, 12);
-  c.fillStyle = '#3b2b20'; c.fillRect(-8 + leg, -2, 8, 3); c.fillRect(1 - leg, -2, 8, 3);
-  c.translate(0, -bob);
-  // bow on the back (player) / bow in hand (archer)
-  const showBow = u.isPlayer ? playerWeapon === 'bow' : (u.kind === 'bow' || u.bowT > 0);
-  if (u.isPlayer && !showBow) { c.strokeStyle = '#7a4a1e'; c.lineWidth = 3; c.beginPath(); c.arc(-6, -24, 13, -1.2, 1.2); c.stroke(); }
-  // body (tabard)
-  if (u.hurtT > 0) c.filter = 'brightness(1.8)';
-  c.fillStyle = '#b8bcc6'; c.beginPath(); c.roundRect(-10, -32, 20, 22, 6); c.fill();
-  c.fillStyle = col; c.beginPath(); c.roundRect(-8, -30, 16, 20, 4); c.fill();
-  c.fillStyle = '#ffd84a'; c.fillRect(-8, -16, 16, 3);
-  // head
-  c.fillStyle = '#ffd9b3'; c.beginPath(); c.arc(1, -40, 9, 0, 7); c.fill();
+  body.add(at(m(geo.torso, M.steel), 0, 24, 0));
+  body.add(at(m(geo.tabard, teamMat), 0.4, 23, 0));
+  body.add(at(m(geo.belt, M.yellow), 0.4, 17, 0));
+  body.add(at(m(geo.head, M.skin), 0, 43, 0));
   if (u.kind === 'bow') {
-    // hood
-    c.fillStyle = dark; c.beginPath(); c.arc(0, -41, 10.5, Math.PI * 0.85, Math.PI * 2.15); c.lineTo(-10, -34); c.fill();
-    c.fillStyle = '#2b2233'; c.fillRect(4, -42, 2.5, 3);
+    body.add(at(m(geo.hood, M.teamDark[t]), -0.8, 43.5, 0));
+    const fv = at(m(geo.visor, M.dark), 8.5, 43, 0); fv.scale.set(1, 1, 0.5); body.add(fv);
   } else {
-    // helmet
-    c.fillStyle = u.isPlayer ? '#e8c34a' : '#c3c7d0';
-    c.beginPath(); c.arc(1, -41, 10, Math.PI, 0); c.lineTo(11, -36); c.lineTo(-9, -36); c.fill();
-    c.fillStyle = '#2b2233'; c.fillRect(2, -40, 8, 2.5);
-    // plume
-    c.fillStyle = u.isPlayer ? '#ffffff' : col;
-    c.beginPath(); c.ellipse(-4, -53, 4, 8, -0.6, 0, 7); c.fill();
+    body.add(at(m(geo.helm, u.isPlayer ? M.gold : M.steel), 0, 42, 0));
+    body.add(at(m(geo.visor, M.dark), 8.6, 43, 0));
+    const pl = at(m(geo.plume, u.isPlayer ? M.white : M.team[t]), -3, 55, 0); pl.scale.set(1, 2.1, 1); pl.rotation.z = 0.5; body.add(pl);
   }
-  // shield (sword folks)
-  if (u.kind !== 'bow' && !(u.isPlayer && showBow)) {
-    c.fillStyle = dark; c.beginPath(); c.moveTo(4, -30); c.lineTo(15, -30); c.lineTo(15, -20); c.quadraticCurveTo(15, -12, 9.5, -9); c.quadraticCurveTo(4, -12, 4, -20); c.fill();
-    c.fillStyle = '#ffd84a'; c.fillRect(8.5, -27, 2, 12); c.fillRect(6, -23, 7, 2);
+  // arms
+  k.armR = new THREE.Group(); k.armR.position.set(0, 31, 11); k.armR.add(at(m(geo.arm, teamMat), 0, -6, 0)); body.add(k.armR);
+  k.armL = new THREE.Group(); k.armL.position.set(0, 31, -11); k.armL.add(at(m(geo.arm, teamMat), 0, -6, 0)); body.add(k.armL);
+  // sword (right hand)
+  k.sword = new THREE.Group(); k.sword.position.set(4, 22, 13);
+  k.sword.add(at(m(geo.grip, M.wood), -1, 0, 0)); k.sword.add(at(m(geo.guard, M.gold), 3, 0, 0)); k.sword.add(at(m(geo.blade, M.blade), 17, 0, 0));
+  if (u.isPlayer) k.sword.scale.setScalar(1.15);
+  body.add(k.sword);
+  // shield (left arm)
+  k.shield = new THREE.Group(); k.shield.position.set(8, 25, -13); k.shield.rotation.y = -0.5;
+  k.shield.add(m(geo.shield, M.teamDark[t]).rotateY(Math.PI / 2));
+  k.shield.add(at(m(geo.cross1, M.yellow), 0, 0, 0).rotateY(Math.PI / 2)); k.shield.add(at(m(geo.cross2, M.yellow), 0, 2, 0).rotateY(Math.PI / 2));
+  k.shield.children[1].position.x = 0.6; k.shield.children[2].position.x = 0.6;
+  body.add(k.shield);
+  // bow in hand, and a bow on the back for the hero
+  k.bow = makeBow(); k.bow.position.set(12, 27, -4); body.add(k.bow);
+  k.bowBack = makeBow(); k.bowBack.position.set(-9, 30, 0); k.bowBack.rotation.set(0, Math.PI, 0.5); body.add(k.bowBack);
+  if (u.isPlayer) {
+    body.scale.setScalar(1.15);
+    k.ring = new THREE.Mesh(geo.ring, ringMat); k.ring.rotation.x = -Math.PI / 2; k.ring.position.y = 1; root.add(k.ring);
+    k.marker = new THREE.Mesh(geo.marker, markerMat); k.marker.rotation.x = Math.PI; root.add(k.marker);
   }
-  c.filter = 'none';
-  // weapon
-  if (showBow) {
-    const a = Math.atan2(Math.sin(u.aimA), Math.cos(u.aimA) * u.face);
-    c.save(); c.translate(6, -24); c.rotate(a);
-    c.strokeStyle = '#7a4a1e'; c.lineWidth = 3; c.beginPath(); c.arc(0, 0, 14, -1.3, 1.3); c.stroke();
-    c.strokeStyle = '#eee'; c.lineWidth = 1; c.beginPath(); const pull = u.bowT > 0.15 ? -6 : 0;
-    c.moveTo(Math.cos(-1.3) * 14, Math.sin(-1.3) * 14); c.lineTo(pull, 0); c.lineTo(Math.cos(1.3) * 14, Math.sin(1.3) * 14); c.stroke();
-    c.restore();
+  k.bar = makeBar(30, 4, barMats[t]); k.bar.position.y = u.isPlayer ? 82 : 70; root.add(k.bar);
+  k.raid = textSprite('❗', '#ff4d4d', 18); k.raid.position.y = 86; root.add(k.raid);
+  Object.assign(k, { root, body, facing, blob, teamMat, heading: u.face > 0 ? 0 : Math.PI });
+  dynGroup.add(root);
+  return k;
+}
+
+function angLerp(a, b, t) { let d = ((b - a + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI; return a + d * t; }
+
+function updateKnight(u, dt) {
+  const k = u.k || (u.k = buildKnight(u));
+  k.root.position.set(u.x, 0, u.y);
+  if (u.dead && u.gone) { k.root.visible = false; return; }
+  k.root.visible = true;
+  // which way to face: where we aim while fighting, otherwise where we walk
+  const moving = Math.abs(u.vx) + Math.abs(u.vy) > 25;
+  let want = k.heading;
+  if (u.swingT > 0 || u.bowT > 0 || (u.isPlayer && playerWeapon === 'bow') || (!u.isPlayer && u.target)) want = u.aimA;
+  else if (moving) want = Math.atan2(u.vy, u.vx);
+  if (!u.dead) k.heading = angLerp(k.heading, want, Math.min(1, dt * 12));
+  k.facing.rotation.y = -k.heading;
+  // walking
+  const sw = u.walk ? Math.sin(u.walk) : 0;
+  k.legL.rotation.z = sw * 0.6; k.legR.rotation.z = -sw * 0.6;
+  k.body.position.y = u.walk ? Math.abs(Math.sin(u.walk)) * 2.5 : 0;
+  // falling over when knocked out
+  if (u.dead) {
+    const f = Math.min(1, u.deadT / 0.3);
+    k.body.rotation.x = f * Math.PI / 2 * (u.fallDir || 1);
+    const sh = u.deadT > 0.9 ? Math.max(0.05, 1 - (u.deadT - 0.9) / 0.4) : 1;
+    k.body.scale.setScalar(sh * (u.isPlayer ? 1.15 : 1));
+  } else { k.body.rotation.x = 0; k.body.scale.setScalar(u.isPlayer ? 1.15 : 1); }
+  // weapons
+  const bowOut = u.isPlayer ? playerWeapon === 'bow' : u.kind === 'bow';
+  k.bow.visible = bowOut; k.sword.visible = !bowOut;
+  k.shield.visible = u.kind !== 'bow' && !(u.isPlayer && bowOut);
+  k.bowBack.visible = u.isPlayer && !bowOut;
+  if (bowOut) {
+    k.armL.rotation.z = 1.4; k.armR.rotation.z = u.bowT > 0.12 ? 1.2 : 1.0;
+    k.bow.children[1].position.x = Math.cos(1.3) * 13 - (u.bowT > 0.12 ? 6 : 0);
   } else {
-    // sword
-    const a = Math.atan2(Math.sin(u.aimA), Math.cos(u.aimA) * u.face);
-    let swing = -1.4; // resting: pointing up-forward
-    if (u.swingT > 0) { const k = 1 - u.swingT / 0.25; swing = a - 1.4 + k * 2.6; }
-    c.save(); c.translate(-6, -22); c.rotate(swing);
-    c.fillStyle = '#6b4a2b'; c.fillRect(-2, -2, 6, 4);
-    c.fillStyle = '#c99b2c'; c.fillRect(3, -5, 3, 10);
-    c.fillStyle = '#e8ecf2'; c.beginPath(); c.moveTo(6, -2); c.lineTo(u.isPlayer ? 30 : 26, 0); c.lineTo(6, 2); c.fill();
-    c.restore();
+    k.armL.rotation.z = 0.5;
     if (u.swingT > 0) {
-      const k = 1 - u.swingT / 0.25;
-      c.strokeStyle = `rgba(255,255,255,${0.7 * (1 - k)})`; c.lineWidth = 6;
-      c.beginPath(); c.arc(-6, -22, u.isPlayer ? 34 : 28, a - 1.4, a - 1.4 + k * 2.6); c.stroke();
-    }
+      const p = 1 - u.swingT / 0.25;
+      k.sword.rotation.set(0, -1.4 + p * 2.8, 0.1);
+      k.armR.rotation.z = 1.2;
+    } else { k.sword.rotation.set(0, -0.3, 1.0); k.armR.rotation.z = 0.4; }
   }
-  c.restore();
-  // health bar
-  if (!u.dead && (u.hp < u.maxHp || u.isPlayer)) {
-    const w = 30, y = u.y - (u.isPlayer ? 78 : 66);
-    c.fillStyle = '#0008'; c.fillRect(u.x - w / 2 - 1, y - 1, w + 2, 6);
-    c.fillStyle = u.team === 0 ? '#3fbf4a' : '#ff6b6b'; c.fillRect(u.x - w / 2, y, w * u.hp / u.maxHp, 4);
-  }
-  if (u.isPlayer && !u.dead) {
-    const y = u.y - 92 + Math.sin(G.t * 5) * 3;
-    c.fillStyle = '#ffe066'; c.strokeStyle = '#5b3a14'; c.lineWidth = 2;
-    c.beginPath(); c.moveTo(u.x - 8, y - 10); c.lineTo(u.x + 8, y - 10); c.lineTo(u.x, y); c.closePath(); c.fill(); c.stroke();
-  }
-  // raid marker over attacking red knights
-  if (!u.dead && u.role === 'raid') { c.font = '16px sans-serif'; c.textAlign = 'center'; c.fillText('❗', u.x, u.y - 72); }
+  // hurt flash
+  k.teamMat.emissive.setRGB(u.hurtT > 0 ? 0.6 : 0, u.hurtT > 0 ? 0.6 : 0, u.hurtT > 0 ? 0.6 : 0);
+  // bars and markers
+  k.bar.visible = !u.dead && (u.hp < u.maxHp || u.isPlayer);
+  if (k.bar.visible) setBar(k.bar, u.hp / u.maxHp);
+  k.raid.visible = !u.dead && u.role === 'raid';
+  if (k.ring) { k.ring.visible = k.marker.visible = !u.dead; k.marker.position.y = 100 + Math.sin(G.t * 5) * 3; k.marker.rotation.y += dt * 2; }
 }
 
-function drawDecor(o) {
-  const c = ctx;
-  c.save(); c.translate(o.x, o.y); c.scale(o.s, o.s);
-  c.fillStyle = 'rgba(0,0,0,.2)'; c.beginPath(); c.ellipse(0, 0, o.kind === 'tree' ? 30 : 24, 9, 0, 0, 7); c.fill();
-  if (o.kind === 'tree') {
-    c.fillStyle = '#7a4a1e'; c.fillRect(-7, -34, 14, 34);
-    c.fillStyle = '#2f8a3a'; c.beginPath(); c.arc(0, -58, 32, 0, 7); c.fill();
-    c.fillStyle = '#3ea04a'; c.beginPath(); c.arc(-10, -68, 20, 0, 7); c.fill();
-    c.fillStyle = '#56b85e'; c.beginPath(); c.arc(-14, -74, 9, 0, 7); c.fill();
-  } else if (o.kind === 'bush') {
-    c.fillStyle = '#3e9a3c'; c.beginPath(); c.arc(-12, -12, 14, 0, 7); c.arc(10, -12, 14, 0, 7); c.arc(0, -22, 15, 0, 7); c.fill();
-    c.fillStyle = '#e8434b'; c.beginPath(); c.arc(-6, -20, 3, 0, 7); c.arc(8, -14, 3, 0, 7); c.fill();
-  } else {
-    c.fillStyle = '#8f8a85'; c.beginPath(); c.moveTo(-26, 0); c.lineTo(-18, -26); c.lineTo(8, -32); c.lineTo(26, -10); c.lineTo(22, 0); c.fill();
-    c.fillStyle = '#a7a29c'; c.beginPath(); c.moveTo(-18, -26); c.lineTo(8, -32); c.lineTo(2, -18); c.fill();
+// ----- arrows -----
+const arrowGeoShaft = new THREE.CylinderGeometry(0.8, 0.8, 24, 5).rotateZ(Math.PI / 2).translate(-12, 0, 0);
+const arrowGeoHead = new THREE.ConeGeometry(2.2, 6, 5).rotateZ(-Math.PI / 2).translate(2, 0, 0);
+const arrowGeoFeather = new THREE.BoxGeometry(5, 0.5, 4).translate(-22, 0, 0);
+const featherMats = [mat('#9cc0ff'), mat('#ffb0b0')];
+const arrowPool = [];
+function arrowMesh(i) {
+  if (!arrowPool[i]) {
+    const g = new THREE.Group();
+    g.add(m(arrowGeoShaft, M.wood), m(arrowGeoHead, M.steel), new THREE.Mesh(arrowGeoFeather, featherMats[0]));
+    dynGroup.add(g); arrowPool[i] = g;
   }
-  c.restore();
+  return arrowPool[i];
 }
 
-function drawArrow(a) {
-  const c = ctx, L = 22;
-  const ca = Math.cos(a.a), sa = Math.sin(a.a);
-  c.strokeStyle = '#6b4a2b'; c.lineWidth = 2.5;
-  c.beginPath(); c.moveTo(a.x - ca * L, a.y - sa * L); c.lineTo(a.x, a.y); c.stroke();
-  c.fillStyle = '#ccd'; c.beginPath(); c.moveTo(a.x + ca * 6, a.y + sa * 6); c.lineTo(a.x - sa * 3, a.y + ca * 3); c.lineTo(a.x + sa * 3, a.y - ca * 3); c.fill();
-  c.fillStyle = a.team === 0 ? '#9cc0ff' : '#ffb0b0';
-  c.fillRect(a.x - ca * L - 2, a.y - sa * L - 2, 5, 5);
-}
-
-function drawFx(f) {
-  const c = ctx, k = f.t / f.life;
+// ----- effects & floating text -----
+const poofMat = new THREE.MeshLambertMaterial({ color: '#ffffff', transparent: true });
+const dustMat = new THREE.MeshLambertMaterial({ color: '#d8d0c0', transparent: true });
+const puffGeo = new THREE.SphereGeometry(1, 8, 6);
+function fxObject(f) {
+  const g = new THREE.Group();
   if (f.kind === 'star') {
-    c.save(); c.translate(f.x, f.y); c.rotate(f.seed + k * 2);
-    const r = (f.big ? 16 : 10) * (0.6 + k);
-    c.globalAlpha = 1 - k; c.fillStyle = '#ffe066'; c.beginPath();
-    for (let i = 0; i < 10; i++) { const rr = i % 2 ? r * 0.45 : r; c.lineTo(Math.cos(i * Math.PI / 5) * rr, Math.sin(i * Math.PI / 5) * rr); }
-    c.fill(); c.restore();
-  } else if (f.kind === 'poof') {
-    c.save(); c.globalAlpha = (1 - k) * 0.9; c.fillStyle = '#fff';
-    for (let i = 0; i < 7; i++) { const a = f.seed + i * 0.9, d = 8 + k * 26; c.beginPath(); c.arc(f.x + Math.cos(a) * d, f.y + Math.sin(a) * d * 0.7 - k * 12, 12 * (1 - k * 0.5), 0, 7); c.fill(); }
-    c.restore();
-  } else if (f.kind === 'dust') {
-    c.save(); c.globalAlpha = (1 - k) * 0.7; c.fillStyle = '#d8d0c0';
-    for (let i = 0; i < 4; i++) { const a = f.seed + i * 1.6, d = 6 + k * 18; c.beginPath(); c.arc(f.x + Math.cos(a) * d, f.y + Math.sin(a) * d, 7, 0, 7); c.fill(); }
-    c.restore();
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: starTex, transparent: true, depthTest: false })); s.renderOrder = 9; g.add(s);
+  } else {
+    const n = f.kind === 'poof' ? 7 : 4, mt = (f.kind === 'poof' ? poofMat : dustMat).clone();
+    for (let i = 0; i < n; i++) { const p = new THREE.Mesh(puffGeo, mt); p.userData.a = f.seed + i * (Math.PI * 2 / n); g.add(p); }
+    g.userData.mat = mt;
   }
+  dynGroup.add(g); return g;
+}
+function updateFx(f) {
+  const o = f.obj || (f.obj = fxObject(f)), k = f.t / f.life;
+  if (f.kind === 'star') {
+    o.position.set(f.x, 42, f.y + 26);
+    const s = (f.big ? 26 : 16) * (0.6 + k); o.children[0].scale.set(s, s, 1); o.children[0].material.opacity = 1 - k;
+    o.children[0].material.rotation = f.seed + k * 2;
+  } else if (f.kind === 'poof') {
+    o.position.set(f.x, 14 + k * 16, f.y + 10);
+    for (const p of o.children) { const d = 8 + k * 26; p.position.set(Math.cos(p.userData.a) * d, Math.sin(p.userData.a * 2) * 4, Math.sin(p.userData.a) * d); p.scale.setScalar(13 * (1 - k * 0.5)); }
+    o.userData.mat.opacity = (1 - k) * 0.95;
+  } else {
+    o.position.set(f.x, 30, f.y);
+    for (const p of o.children) { const d = 6 + k * 18; p.position.set(Math.cos(p.userData.a) * d, k * 10, Math.sin(p.userData.a) * d); p.scale.setScalar(8); }
+    o.userData.mat.opacity = (1 - k) * 0.8;
+  }
+}
+function updateText(t) {
+  if (!t.obj) { t.obj = textSprite(t.txt, t.col, 20); dynGroup.add(t.obj); t.y0 = t.y; }
+  // texts were placed "above" units in 2D screen space; in 3D lift them up instead
+  t.obj.position.set(t.x, 78 + (t.y0 - t.y), t.y0 + 50);
+  t.obj.material.opacity = 1 - t.t;
 }
 
-function drawMinimap() {
-  const c = ctx, mw = Math.min(260, VW * 0.26), mh = mw * H / W, x = 10, y = VH - mh - 102;
-  const sx = mw / W, sy = mh / H;
-  c.save(); c.globalAlpha = 0.85;
-  c.fillStyle = '#3f7d2c'; c.fillRect(x, y, mw, mh);
-  c.fillStyle = '#c9a66a'; c.fillRect(x, y + (MIDY - 110) * sy, mw, 220 * sy);
-  for (const cs of CASTLES) { c.fillStyle = G.castleHp[cs.team] > 0 ? TEAM_COL[cs.team] : '#888'; c.fillRect(x + cs.x0 * sx, y + cs.y0 * sy, (cs.x1 - cs.x0) * sx, (cs.y1 - cs.y0) * sy); }
-  for (const u of G.units) {
-    if (u.dead || u.isPlayer) continue;
-    c.fillStyle = u.team === 0 ? '#bcd3ff' : '#ffb3b3'; c.fillRect(x + u.x * sx - 1.5, y + u.y * sy - 1.5, 3, 3);
-  }
-  const p = G.player;
-  if (!p.dead) { c.fillStyle = '#ffe066'; c.beginPath(); c.arc(x + p.x * sx, y + p.y * sy, 4, 0, 7); c.fill(); }
-  c.globalAlpha = 1; c.strokeStyle = '#fff'; c.lineWidth = 2; c.strokeRect(x, y, mw, mh);
-  c.restore();
+let dynGroup = new THREE.Group(); scene.add(dynGroup);
+let builtFor = null, liveFx = new Set(), liveTexts = new Set();
+function resetDyn() {
+  scene.remove(dynGroup);
+  dynGroup.traverse(o => { if (o.material && o.material.isSpriteMaterial && o.material !== barBgMat && !barMats.includes(o.material)) o.material.dispose(); });
+  dynGroup = new THREE.Group(); scene.add(dynGroup);
+  arrowPool.length = 0; liveFx = new Set(); liveTexts = new Set();
 }
+
+// title-screen decor
+const titleDecor = makeDecor();
+buildDecor(titleDecor);
 
 function render() {
-  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  ctx.clearRect(0, 0, VW, VH);
-  if (!G) { drawTitleBg(); return; }
-  const sh = G.shake ? (Math.random() - 0.5) * G.shake : 0;
-  ctx.save();
-  ctx.translate(VW / 2 + sh, VH / 2 + sh);
-  ctx.scale(ZOOM, ZOOM);
-  ctx.translate(-G.cam.x, -G.cam.y);
-  drawGround();
-  // depth sort: units, decor, castles by their bottom edge
-  const items = [];
-  for (const o of G.decor.d) items.push({ y: o.y, d: () => drawDecor(o) });
-  for (const cs of CASTLES) items.push({ y: cs.y1, d: () => drawCastle(cs) });
-  for (const u of G.units) items.push({ y: u.y, d: () => drawKnight(u) });
-  items.sort((a, b) => a.y - b.y);
-  for (const it of items) it.d();
-  for (const a of G.arrows) drawArrow(a);
-  for (const f of G.fx) drawFx(f);
-  ctx.textAlign = 'center';
-  for (const t of G.texts) {
-    ctx.globalAlpha = 1 - t.t; ctx.font = 'bold 22px Nunito, sans-serif'; ctx.lineWidth = 4; ctx.strokeStyle = '#3a1d0a';
-    ctx.strokeText(t.txt, t.x, t.y); ctx.fillStyle = t.col; ctx.fillText(t.txt, t.x, t.y);
+  const t = performance.now() / 1000;
+  if (!G) {
+    // slow fly-over of the battlefield behind the menu
+    const x = W / 2 + Math.sin(t * 0.08) * 1100;
+    camera.position.set(x, 650, MIDY + 650); camera.lookAt(x, 0, MIDY - 60);
+    sun.position.set(x - 400, 900, MIDY + 500); sun.target.position.set(x, 0, MIDY);
+    for (const c of castle3d) { c.flag.rotation.y = Math.sin(t * 2) * 0.25; }
+    renderer.render(scene, camera);
+    return;
   }
-  ctx.globalAlpha = 1;
-  ctx.restore();
+  if (builtFor !== G) { resetDyn(); buildDecor(G.decor); builtFor = G; }
+  const dt = Math.min(0.05, t - (render.lt || t)); render.lt = t;
+  // camera: up and behind (toward the viewer), like a big table-top battle
+  const k = clamp(1 / Math.max(0.5, Math.min(VW / 980, VH / 640)), 0.85, 1.9);
+  const sh = G.shake ? (Math.random() - 0.5) * G.shake : 0;
+  camera.position.set(G.cam.x + sh, 600 * k, G.cam.y + 400 * k);
+  camera.lookAt(G.cam.x + sh, 10, G.cam.y - 10);
+  sun.position.set(G.cam.x - 350, 900, G.cam.y + 450); sun.target.position.set(G.cam.x, 0, G.cam.y);
+  // castles
+  for (const c3 of castle3d) {
+    const cs = CASTLES[castle3d.indexOf(c3)], hp = G.castleHp[cs.team];
+    if (hp < c3.lastHp) c3.wobble = 0.15;
+    c3.lastHp = hp;
+    c3.wobble = Math.max(0, c3.wobble - dt);
+    c3.whole.position.x = c3.wobble > 0 ? Math.sin(c3.wobble * 120) * 2 : 0;
+    c3.whole.visible = hp > 0; c3.rubble.visible = hp <= 0;
+    c3.flag.rotation.y = Math.sin(t * 2 + cs.team) * 0.25;
+    // the walls darken as they take a beating
+    const f = hp / G.castleMax[cs.team];
+    c3.wallMat.color.copy(M.stone.color).multiplyScalar(0.7 + 0.3 * f);
+  }
+  for (const u of G.units) updateKnight(u, dt);
+  // arrows
+  let i = 0;
+  for (const a of G.arrows) {
+    const o = arrowMesh(i++); o.visible = true;
+    o.position.set(a.x, a.tower ? 40 : 28, a.y + 15);
+    o.rotation.set(0, -a.a, 0);
+    o.children[2].material = featherMats[a.team];
+  }
+  for (; i < arrowPool.length; i++) arrowPool[i].visible = false;
+  // effects
+  const nowFx = new Set(G.fx);
+  for (const f of liveFx) if (!nowFx.has(f)) { dynGroup.remove(f.obj); if (f.obj.userData.mat) f.obj.userData.mat.dispose(); if (f.kind === 'star') f.obj.children[0].material.dispose(); }
+  for (const f of G.fx) updateFx(f);
+  liveFx = nowFx;
+  const nowTx = new Set(G.texts);
+  for (const tx of liveTexts) if (!nowTx.has(tx)) { dynGroup.remove(tx.obj); tx.obj.material.dispose(); }
+  for (const tx of G.texts) updateText(tx);
+  liveTexts = nowTx;
+  renderer.render(scene, camera);
   drawMinimap();
   const p = G.player;
-  if (p.dead && !G.over) {
-    ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(0, 0, VW, VH);
-    ctx.font = 'bold 30px Nunito, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff';
-    ctx.fillText('Back in ' + Math.max(1, Math.ceil(p.respawnT)) + '...', VW / 2, VH / 2);
-  }
+  if (p.dead && !G.over) { $('respawn').style.display = 'block'; $('respawn').textContent = 'Back in ' + Math.max(1, Math.ceil(p.respawnT)) + '...'; }
+  else $('respawn').style.display = 'none';
 }
 
-function drawTitleBg() {
-  ctx.fillStyle = '#69b545'; ctx.fillRect(0, 0, VW, VH);
+// ----- minimap (flat, in the corner) -----
+const mini = $('mini'), mctx = mini.getContext('2d');
+function drawMinimap() {
+  const mw = Math.round(Math.min(260, VW * 0.26)), mh = Math.round(mw * H / W);
+  if (mini.width !== mw * DPR) { mini.width = mw * DPR; mini.height = mh * DPR; mini.style.width = mw + 'px'; mini.style.height = mh + 'px'; }
+  const c = mctx; c.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const sx = mw / W, sy = mh / H;
+  c.fillStyle = '#3f7d2c'; c.fillRect(0, 0, mw, mh);
+  c.fillStyle = '#c9a66a'; c.fillRect(0, (MIDY - 110) * sy, mw, 220 * sy);
+  for (const cs of CASTLES) { c.fillStyle = G.castleHp[cs.team] > 0 ? TEAM_COL[cs.team] : '#888'; c.fillRect(cs.x0 * sx, cs.y0 * sy, (cs.x1 - cs.x0) * sx, (cs.y1 - cs.y0) * sy); }
+  for (const u of G.units) {
+    if (u.dead || u.isPlayer) continue;
+    c.fillStyle = u.team === 0 ? '#bcd3ff' : '#ffb3b3'; c.fillRect(u.x * sx - 1.5, u.y * sy - 1.5, 3, 3);
+  }
+  const p = G.player;
+  if (!p.dead) { c.fillStyle = '#ffe066'; c.beginPath(); c.arc(p.x * sx, p.y * sy, 4, 0, 7); c.fill(); }
 }
 
 function updateHud() {
