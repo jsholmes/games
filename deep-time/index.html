@@ -188,6 +188,35 @@ body[data-st="evo"] #saved { bottom:calc(env(safe-area-inset-bottom,0px) + 72px)
   #watch { top:8px; }
 }
 @media (orientation:portrait) { #toast { top:max(20%,168px); } }
+/* round three: players (save slots), name entry, hands-on tutorial */
+#title { justify-content:flex-end; } .tmain { width:min(94vw,560px); display:flex; flex-direction:column; align-items:center; } #title .btn.go { min-width:230px; max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#title .note { margin:6px 0 8px; font-size:12px; color:#dbe6e2; text-shadow:0 1px 3px rgba(0,0,0,.9), 0 0 8px rgba(0,0,0,.6); max-width:none; } #slots { width:100%; display:grid; grid-template-columns:1fr 1fr; gap:6px; margin:2px 0 8px; }
+.slot { display:flex; min-width:0; border:1px solid var(--line); border-radius:10px; background:rgba(6,18,22,.62); backdrop-filter:blur(4px); overflow:hidden; } .slot.last { border-color:rgba(232,180,92,.75); } .slot.empty { border-style:dashed; background:rgba(6,18,22,.4); }
+.sl-go { flex:1; min-width:0; min-height:56px; padding:7px 10px; text-align:left; display:flex; flex-direction:column; justify-content:center; gap:1px; } .sl-go b { font-size:15px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .sl-go span { font-size:11.5px; color:#c4d2ce; line-height:1.25; } .sl-go small { font-size:10px; color:var(--dim); letter-spacing:.04em; }
+.slot.empty .sl-go b { color:var(--dim); font-weight:400; } .sl-go:active { background:rgba(111,208,192,.2); } .sl-del { flex:none; width:44px; border-left:1px solid var(--line); color:var(--dim); font-size:14px; } .sl-del:active { background:rgba(228,112,92,.3); color:#fff; }
+.trow { display:flex; flex-wrap:wrap; justify-content:center; } .trow .btn { margin:3px 4px; }
+#nm { display:block; width:100%; margin:12px 0 4px; padding:13px 14px; font:inherit; font-size:18px; color:var(--txt); background:rgba(255,255,255,.07); border:1px solid var(--line); border-radius:10px; outline:none; user-select:text; -webkit-user-select:text; touch-action:auto; } #nm:focus { border-color:var(--amber); }
+#tut { position:absolute; left:50%; top:20%; transform:translateX(-50%); width:max-content; max-width:min(86vw,440px); padding:9px 14px 10px; background:rgba(6,18,22,.86); border:1px solid rgba(232,180,92,.6); border-radius:10px; text-align:center; font-size:15px; line-height:1.4; pointer-events:none; }
+#b-bite.nojaw { opacity:.4; }
+#tut .cap { color:var(--amber); margin-bottom:2px; } #tut b { color:#ffe2a8; font-weight:600; } #tut b.g { color:#5fe870; }
+.tutp { animation:tutpulse .7s infinite alternate !important; } @keyframes tutpulse { from { box-shadow:0 0 0 0 rgba(232,180,92,.0); } to { box-shadow:0 0 0 12px rgba(232,180,92,.55); border-color:#ffe2a8; opacity:1; } }
+@media (orientation:portrait) { #slots { grid-template-columns:1fr; } #tut { top:max(20%,168px); } .sl-go { min-height:50px; flex-direction:row; align-items:center; flex-wrap:wrap; gap:0 8px; } .sl-go b { flex:none; max-width:46%; } .sl-go span { flex:1; min-width:120px; } .sl-go small { width:100%; }
+  #title .logo { top:5vh; } #title h1 { font-size:clamp(36px,10vw,60px); } #title { padding-bottom:calc(env(safe-area-inset-bottom,0px) + 2.5vh); } }
+@media (orientation:portrait) and (max-height:700px) { #title .logo { top:3vh; } #title h1 { font-size:34px; } #title .tag { font-size:11px; } .sl-go { min-height:46px; padding:5px 10px; } #title .note { display:none; } .trow .btn { padding:9px 13px; } #tut { font-size:14px; } }
+@media (orientation:landscape) and (max-height:480px) { #title .logo { top:3vh; } #title h1 { font-size:34px; } #title .tag { display:none; } #title { padding-bottom:6px; } .tmain { width:min(96vw,720px); } #title .btn.go { padding:9px 22px; margin:2px; } #title .note { margin:2px 0 4px; font-size:11px; }
+  .sl-go { min-height:44px; padding:4px 10px; } #slots { margin:0 0 4px; gap:4px 6px; } .trow .btn { padding:7px 13px; margin:2px 4px; } #tut { top:44px; max-width:calc(100vw - 450px); min-width:300px; font-size:13px; padding:6px 12px 7px; } }
+#title .note.warn { display:block !important; color:#ffd9a0; }
+.mk.tu { color:#ffe2a8; } .mk.tu u { flex:none; width:66px; height:66px; background:none; border:2px dashed currentColor; animation:tutring .8s infinite alternate; } .mk.tu small { top:56px; font-size:10px; font-weight:700; background:rgba(6,18,22,.6); padding:1px 6px; border-radius:4px; } @keyframes tutring { to { transform:scale(1.22); opacity:.55; } }
+@media (orientation:portrait), (orientation:landscape) and (max-height:480px) { body.tut-on #sight { display:none; } }      /* a phone has no room for a discovery card beside the instruction: the guide button still flashes */
+#pause.nm { justify-content:flex-start; padding-top:max(8vh,24px); } body.subs-on #pause.nm { padding-top:96px; }
+@media (orientation:landscape) and (max-height:480px) { #pause.nm { padding-top:8px; } #pause.nm .box { padding:10px 16px; display:grid; grid-template-columns:1fr auto; gap:0 12px; align-items:center; width:min(96vw,600px); } #pause.nm .cap, #pause.nm p { display:none; } #pause.nm h2 { grid-column:1 / -1; font-size:18px; } #nm { margin:6px 0; padding:9px 12px; } #pause.nm .btn { margin:2px; padding:9px 16px; } body.subs-on #pause.nm { padding-top:66px; } }
+@media (orientation:portrait) { body.touch.use-on #watch { display:none; } }      /* the Watching chip and the LAY EGGS button shared a corner on an upright phone, and there is no free strip beside it: the chip rests while the button is up */
+.row > span:first-child { min-width:0; } .row > .seg, .row > .btn { flex:none; }      /* the Rings row pushed its On/Off switch past the edge of the sheet on a narrow phone */
+@media (orientation:landscape) and (max-height:480px) { #toast { top:44px; width:calc(100vw - 450px); min-width:300px; } }      /* on a phone held sideways a toast now sits between the two HUD blocks, where the tutorial panel sits, and no longer brushes the bars */
+@media (orientation:portrait) { #sight h3, #sight i { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } }      /* a long scientific name wrapped the discovery card down onto the toast line on an upright phone: name and species now keep to one line each */
+@media (orientation:landscape) and (max-height:480px) { #sight { max-width:205px; } #sight h3, #sight i { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } }      /* and sideways it stays under the buttons, clear of the toast line */
+/* rename button on a used slot row */
+.sl-ren { flex:none; width:50px; border-left:1px solid var(--line); color:var(--dim); font-size:9.5px; letter-spacing:.12em; text-transform:uppercase; } .sl-ren:active, .sl-ren:focus-visible { background:rgba(111,208,192,.25); color:#fff; outline:none; }
 
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"}}</script>
@@ -2395,7 +2424,7 @@ const Sim = {
       case 'flee': case 'graze': case 'school': {
         // threats: a player able to eat it, or any hunter close by
         let fx = 0, fz = 0, scared = false;
-        if (pl && pl.alive && pd < sightM * (pl.spd > pl.top * 0.9 ? 1.2 : 0.75) && Player.wouldEat(e)) { fx -= pdx / pd; fz -= pdz / pd; scared = true; }
+        if (pl && pl.alive && !e.tame && pd < sightM * (pl.spd > pl.top * 0.9 ? 1.2 : 0.75) && Player.wouldEat(e)) { fx -= pdx / pd; fz -= pdz / pd; scared = true; }
         if (e.threat && e.threat.alive) { const tx = e.threat.x - e.x, tz = e.threat.z - e.z, td = hyp(tx, tz); if (td < sightM * 1.5) { fx -= tx / td; fz -= tz / td; scared = true; } else e.threat = null; }
         if (e.hurtT > 0) scared = true;
         if (e.state === 'enroll') { e.want = 0; e.armourUp = 1; if (e.t <= 0 && !scared) { e.state = 'wander'; e.armourUp = 0; } else if (e.t <= 0) e.t = 0.8; break; }
@@ -2446,6 +2475,7 @@ const Sim = {
   },
   attack(e, tg) {
     e.cd = 1.15; e.jaw = 1;
+    if (tg.isPlayer && Tut.active) { e.state = 'rest'; e.t = e.sp.rest * 2; e.target = null; return; }      // hunters are seen but do no harm while a tutorial step is running
     if (tg.isPlayer) { const hit = Player.hurt(e.bite, e, 'bite'); if (Player.stats.spiny && hit) { e.hp -= e.maxHp * 0.12; e.state = 'rest'; e.t = e.sp.rest; e.target = null; Bus.emit('spined', e); } e.hits = (e.hits || 0) + 1; if (e.hits >= 2) { e.hits = 0; e.state = 'rest'; e.t = e.sp.rest; e.target = null; } }
     else { tg.hp -= e.bite * (1 - tg.sp.armour * 0.6); tg.hurtT = 2; if (tg.hp <= 0) { this.puff(tg.x, tg.y, tg.z, tg.len, 'eat'); this.remove(tg); e.state = 'rest'; e.t = e.sp.rest * 1.5; e.target = null; } }
   },
@@ -2563,7 +2593,7 @@ const Player = {
   bite() {
     const e = this.e, st = this.stats; this.biteCd = 0.42; e.jaw = 1; e.spd = Math.min(e.top * 1.6, e.spd + e.top * 0.35); Bus.emit('bite');
     const fx = Math.sin(e.yaw), fz = Math.cos(e.yaw), tongue = st.tongue && this.onLand ? 2.2 : 1; let best = null, bs = 1e9;
-    for (const o of Sim.ents) { if (o === e || !o.alive) continue; const dx = o.x - e.x, dz = o.z - e.z, d = hyp(dx, dz), reach = (e.len * 0.62 * (st.reach || 1) + o.rad) * (tongue > 1 && o.len < e.len * 0.4 ? tongue : 1);
+    for (const o of Sim.ents) { if (o === e || !o.alive) continue; const dx = o.x - e.x, dz = o.z - e.z, d = hyp(dx, dz), reach = (e.len * 0.62 * (st.reach || 1) + o.rad) * (tongue > 1 && o.len < e.len * 0.4 ? tongue : 1) * (o === Tut.pet ? 1.5 : 1);      // the practice animal is a little easier to catch
       if (d > reach) continue; if (o.sp.medium === 'air' && o.alt > e.len * 1.2) continue; const dot = d > 1e-6 ? (dx * fx + dz * fz) / d : 1; if (dot < 0.3 && d > e.len * 0.35) continue; const s = d - dot * e.len * 0.3; if (s < bs) { bs = s; best = o; } }
     const mx = e.x + fx * e.len * 0.5, mz = e.z + fz * e.len * 0.5;
     if (!best) { Sim.puff(mx, e.y, mz, e.len * 0.35, 'snap'); return; }
@@ -2586,7 +2616,7 @@ const Player = {
     G.stats.eaten++; Sim.hunted(sp); Sim.remove(o); Bus.emit('ate', sp, first);
   },
   hurt(dmg, src, kind) {
-    const e = this.e; if (!e.alive || e.invuln > 0) return false;
+    const e = this.e; if (!e.alive || e.invuln > 0 || Tut.active) return false;
     dmg *= (1 - this.stats.armour); e.hp -= dmg; e.invuln = 0.55; World.shake = Math.min(1, 0.5 + dmg / e.maxHp * 2); this.lastHurt = src ? src.sp : null;
     if (src) { const dx = e.x - src.x, dz = e.z - src.z, d = hyp(dx, dz) || 1; e.x += dx / d * e.len * 0.5; e.z += dz / d * e.len * 0.5; }
     if (src && src.sp) Study.gain(src.sp, 4, src);
@@ -2724,6 +2754,31 @@ const Study = {
 };
 
 
+// ---- 55_slots.js ----
+// ---------- save slots: four named players on one browser. Everything a player owns lives in their slot; device settings stay shared ----------
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const Slots = {
+  N: 4, legacy: 0,
+  key(i) { return 'slot' + i; },
+  get(i) { let s = Store.get(this.key(i)); if (!s && this.legacy === i) { s = Store.get('save'); if (s) { s.name = s.name || this.defName(i); s.tut = 1; } } return s && s.v === 1 ? s : null; },
+  defName(i) { return 'Player ' + i; },
+  clean(name, i) { name = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 12); return name || this.defName(i); },
+  name(i) { const s = this.get(i); return s ? (s.name || this.defName(i)) : this.defName(i); },
+  last() { const c = Store.get('cur'); if (c && this.get(c)) return c; for (let i = 1; i <= this.N; i++) if (this.get(i)) return i; return 0; },
+  firstEmpty() { for (let i = 1; i <= this.N; i++) if (!this.get(i)) return i; return 0; },
+  // a new name for a player, whether or not theirs is the game in memory. A moved-in save is called Player 1 until someone renames it.
+  rename(i, name) { const s = this.get(i); if (!s) return false; s.name = this.clean(name, i); const ok = Store.set(this.key(i), s); if (ok && this.legacy === i) { Store.del('save'); this.legacy = 0; } if (ok && Game.slot === i) Game.pname = s.name; return ok; },
+  del(i) { Store.del(this.key(i)); if (this.legacy === i) { Store.del('save'); this.legacy = 0; } },
+  // the single save from before slots existed moves into the first free slot, once; it is removed only after the copy reads back correctly.
+  // If the copy cannot be written (storage full or read-only), the old save is left where it is and that slot reads through to it.
+  migrate() { const old = Store.get('save'); if (!old || old.v !== 1) return 0; const i = this.firstEmpty(); if (!i) return 0;
+    old.name = old.name || this.defName(i); old.tut = 1; if (Store.set(this.key(i), old)) { Store.del('save'); Store.set('cur', i); return i; } this.legacy = i; return 0; },
+  when(t) { if (!t) return ''; const d = new Date(t), n = new Date(), hm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    return d.toDateString() === n.toDateString() ? 'today ' + hm : d.getDate() + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getMonth()] + ' ' + hm; },
+  line(s) { return `${GRADES[gradeOf(s.genome)].short} · generation ${s.gen} · ${STAGES[Math.min(s.stageIdx, STAGES.length - 1)].name}`; },
+};
+
+
 // ---- 60_input.js ----
 // ---------- input: keyboard, mouse and multi-touch ----------
 const Input = {
@@ -2733,6 +2788,7 @@ const Input = {
   init() {
     const K = this.keys, map = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'bite', ShiftLeft: 'sprint', ShiftRight: 'sprint', KeyE: 'use', Enter: 'use' };
     window.addEventListener('keydown', e => {
+      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
       if (Quiz.cur) { Quiz.key(e.code); e.preventDefault(); return; } if (Clutch.open_ && Clutch.key(e.code)) { e.preventDefault(); return; }
       if (e.repeat) { if (map[e.code]) e.preventDefault(); return; }
       this.setMode('keys'); const k = map[e.code];
@@ -2794,16 +2850,15 @@ const UI = {
         <div class="bar hp"><i id="h-hp"></i><b>Health</b></div><div class="bar en"><i id="h-en"></i><b>Food</b></div><div class="bar sta"><i id="h-st"></i></div>
         <div class="bar gr"><i id="h-gr"></i><b>Growth</b></div><div class="bar br hidden" id="h-brw"><i id="h-br"></i><b>Breath</b></div><div class="bar mo hidden" id="h-mow"><i id="h-mo"></i><b>Skin moisture</b></div><div id="goal"></div></div>
       <div class="tr"><div class="mp"><span id="h-mp">0</span><small>POINTS</small></div><button class="ib" id="h-guide" aria-label="Field guide">&#9776;</button><button class="ib" id="h-mute" aria-label="Sound">&#9834;</button><button class="ib" id="h-pause" aria-label="Pause">&#10074;&#10074;</button></div>
-      <div id="toast"></div><div id="sight" class="hidden"></div>
+      <div id="toast"></div><div id="tut" class="hidden"></div><div id="sight" class="hidden"></div>
       <div id="keys"><kbd>WASD</kbd> swim <kbd>Space</kbd> bite <kbd>Shift</kbd> sprint <kbd>E</kbd> lay eggs <kbd>P</kbd> pause</div>
       <div id="watch" class="hidden"><span></span><div><i></i></div></div>
       <div id="fps" class="hidden"></div>
     </div>
     <div id="saved" class="hidden">&#10003; Saved</div><div id="subs" class="hidden"></div>
     <div id="title" class="screen hidden"><div class="logo"><h1>DEEP TIME</h1><div class="tag">An evolution game</div></div>
-      <div><button class="btn go" id="t-start">Begin</button></div><div><button class="btn hidden" id="t-new">New lineage</button></div>
-      <div><button class="btn sec" id="t-guide">Field guide</button><button class="btn sec" id="t-set">Settings</button></div>
-      <div class="note" id="t-note">Start as a five-centimetre swimmer in a Cambrian sea, 515 million years ago. Eat, grow, breed, and reshape each generation.</div></div>
+      <div class="tmain"><button class="btn go" id="t-start">Begin</button><div class="note" id="t-note"></div><div id="slots"></div>
+      <div class="trow"><button class="btn sec" id="t-how">How to play</button><button class="btn sec" id="t-guide">Field guide</button><button class="btn sec" id="t-set">Settings</button></div></div></div>
     <div id="pause" class="screen sheet hidden"><div class="box"></div></div>
     <div id="evo" class="screen hidden"></div>
     <div id="guide" class="screen sheet hidden"></div>
@@ -2813,7 +2868,10 @@ const UI = {
     this.hud = $('#hud'); this.touch = $('#touch'); this.goalEl = $('#goal'); this.toastEl = $('#toast');
     Input.bindTouch(this.touch, $('#stick'), { bite: $('#b-bite'), sprint: $('#b-sprint'), use: $('#b-use') });
     $('#h-pause').onclick = () => Game.togglePause(); $('#h-guide').onclick = () => Guide.open(); $('#h-mute').onclick = () => { G.settings.sound = !G.settings.sound; saveSettings(); Audio_.apply(); this.syncMute(); };
-    $('#t-start').onclick = () => Game.startPressed(false); $('#t-new').onclick = () => this.confirm('Start a new lineage?', 'Your saved lineage will be replaced.', () => Game.startPressed(true));
+    $('#t-start').onclick = () => Game.primary(); $('#t-how').onclick = () => Game.howTo();
+    $('#slots').onclick = e => { const d = e.target.closest('[data-del]'), g = e.target.closest('[data-slot]'), r = e.target.closest('[data-ren]');
+      if (r) { const i = +r.dataset.ren; this.askName(i, v => { Slots.rename(i, v); this.renderSlots(); }, Slots.name(i)); return; }
+      if (d) { const i = +d.dataset.del, nm = esc(Slots.name(i)), s = Slots.get(i); this.confirm(`Delete ${nm}&rsquo;s game?`, `${nm}: ${s ? Slots.line(s) : ''}. This cannot be undone.`, () => { Slots.del(i); Game.toTitle(true); }); } else if (g) Game.pickSlot(+g.dataset.slot); };
     $('#t-guide').onclick = () => Guide.open(); $('#t-set').onclick = () => this.openPause(true);
     Bus.on('key', k => { if (k === 'pause') { if (G.state === 'play') Game.togglePause(); else if (!$('#pause').classList.contains('hidden')) this.closePause(); } else if (k === 'mute') $('#h-mute').onclick(); else if (k === 'guide' && (G.state === 'play' || G.state === 'title')) Guide.open(); });
     Bus.on('inputmode', () => this.useLabel());
@@ -2821,10 +2879,30 @@ const UI = {
   },
   saved() { const s = $('#saved'); s.classList.remove('hidden', 'go'); void s.offsetWidth; s.classList.add('go'); },
   guideFlash() { const b = $('#h-guide'); b.classList.add('flash'); clearTimeout(this._gf); this._gf = setTimeout(() => b.classList.remove('flash'), 15000); },
+  // the four players on the title screen
+  renderSlots() { const last = Slots.last(); let h = '';
+    for (let i = 1; i <= Slots.N; i++) { const s = Slots.get(i), nm = esc(Slots.name(i));
+      h += s ? `<div class="slot used${i === last ? ' last' : ''}"><button class="sl-go" data-slot="${i}"><b>${nm}</b><span>${Slots.line(s)}</span><small>saved ${Slots.when(s.t)}</small></button><button class="sl-ren" data-ren="${i}" aria-label="Rename ${nm}">Name</button><button class="sl-del" data-del="${i}" aria-label="Delete ${nm}'s game">&#10005;</button></div>`
+        : `<div class="slot empty"><button class="sl-go" data-slot="${i}"><b>Empty</b><span>Tap to start a new player</span></button></div>`; }
+    $('#slots').innerHTML = h; const s = last ? Slots.get(last) : null;
+    $('#t-start').innerHTML = s ? 'Continue as ' + esc(Slots.name(last)) : 'Begin';
+    $('#t-note').classList.toggle('warn', Game.storageOk === false);
+    $('#t-note').innerHTML = s ? `${Slots.line(s)}. It restarts that generation with points and discoveries kept.` : (Game.storageOk === false ? 'This browser is blocking storage: you can play, but the game cannot be saved here.' : 'Start as a five-centimetre swimmer in a Cambrian sea, 515 million years ago.'); },
+  // in-page name entry (prompt() is blocked where this is hosted): works with a phone keyboard and with Enter
+  // cur: the present name, when this is a rename rather than a new player
+  askName(i, done, cur) { const p = $('#pause'), b = p.firstElementChild, ren = cur != null; p.classList.remove('hidden'); p.classList.add('nm');      // the sheet sits at the top, clear of a phone keyboard
+    b.innerHTML = `<div class="cap">${ren ? 'Rename player' : 'New player'}</div><h2>${ren ? 'New name?' : 'Who is playing?'}</h2><p>${ren ? 'The game itself is not changed.' : 'Each player keeps their own animal, points and field guide.'}</p><input id="nm" type="text" maxlength="12" placeholder="${Slots.defName(i)}" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="${ren ? 'done' : 'go'}" aria-label="Player name">
+      <div class="center"><button class="btn go" id="nm-ok">${ren ? 'Save' : 'Start'}</button><button class="btn sec" id="nm-no">Cancel</button></div>`;
+    if (ren) $('#nm').value = cur;
+    const inp = $('#nm'), shut = () => { inp.blur(); p.classList.add('hidden'); p.classList.remove('nm'); }, go = () => { const v = Slots.clean(inp.value, i); shut(); done(v); };
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(); } else if (e.key === 'Escape') shut(); e.stopPropagation(); });
+    $('#nm-ok').onclick = go; $('#nm-no').onclick = shut; try { inp.focus(); if (ren) inp.select(); } catch (e) { } },
   syncMute() { $('#h-mute').style.opacity = G.settings.sound ? 1 : 0.4; },
   show(id, on) { $('#' + id).classList.toggle('hidden', !on); },
   setPlayUI(on) { this.hud.classList.toggle('hidden', !on); this.touch.classList.toggle('hidden', !on); },
-  toast(html, ms) { const t = el('div', 'toast', html), w = el('div'); w.appendChild(t); this.toastEl.appendChild(w); while (this.toastEl.children.length > 3) this.toastEl.firstChild.remove();
+  toast(html, ms) { if (Tut.active && G.state === 'play') return Tut.hold(html, ms);      // one instruction at a time: other messages wait until the tutorial step is done
+    this.toastNow(html, ms); },
+  toastNow(html, ms) { const t = el('div', 'toast', html), w = el('div'); w.appendChild(t); this.toastEl.appendChild(w); while (this.toastEl.children.length > 3) this.toastEl.firstChild.remove();
     setTimeout(() => { t.classList.add('out'); setTimeout(() => w.remove(), 650); }, ms || 3600); },
   hint(id, html, ms) { if (this.hintsShown[id]) return; this.hintsShown[id] = 1; setTimeout(() => { this.hintsShown[id] = 0; }, 14000); this.toast(html, ms || 4500); },
   goal(html) { if (this._goal === html) return; this._goal = html; this.goalEl.innerHTML = html; this.goalEl.classList.toggle('hidden', !html); },
@@ -2841,19 +2919,21 @@ const UI = {
     const showB = p.breath < 0.999 || p.inDead, showM = World.stage.mode !== 'sea' && st.landTime !== Infinity && st.landBL > 0;
     $('#h-brw').classList.toggle('hidden', !showB); $('#h-mow').classList.toggle('hidden', !showM); if (showB) { W('#h-br', p.breath); $('#h-brw').classList.toggle('low', p.breath < 0.3); } if (showM) { W('#h-mo', p.moist); $('#h-mow').classList.toggle('low', p.moist < 0.3); }
     const mp = $('#h-mp'); if (mp._v !== p.mp) { mp._v = p.mp; mp.textContent = p.mp; }
-    $('#b-use').classList.toggle('hidden', !p.atSite);
+    $('#b-use').classList.toggle('hidden', !p.atSite); document.body.classList.toggle('use-on', !!p.atSite);
     if (this.sightT > 0) { this.sightT -= dt; if (this.sightT <= 0) $('#sight').classList.add('hidden'); }
     if (G.settings.fps) { const f = $('#fps'); f.classList.remove('hidden'); f.textContent = (1000 / Gfx.frameMs).toFixed(0) + ' fps  ' + Gfx.tierName + ' x' + Gfx.pr.toFixed(2) + '  dc ' + Gfx.renderer.info.render.calls + '  tri ' + (Gfx.renderer.info.render.triangles / 1000 | 0) + 'k  ents ' + Sim.ents.length; } else $('#fps').classList.add('hidden');
   },
   // edge markers: list of {x,z,cls,label,txt}
   markers(list) {
     const box = $('#marks'), v = UI._v || (UI._v = new THREE.Vector3()), W = Gfx.w, H = Gfx.h, pad = 30, cx = W / 2, cy = H / 2;
+    const tr = Tut.active ? $('#tut').getBoundingClientRect() : null;      // edge pointers step out from under the tutorial panel: step 6 tells the player to follow one
     while (this.mk.length < list.length) { const m = el('div', 'mk', '<s></s><u></u><small></small>'); box.appendChild(m); this.mk.push(m); }
     for (let i = 0; i < this.mk.length; i++) { const m = this.mk[i], d = list[i]; if (!d) { m.style.display = 'none'; continue; }
       v.set(d.x, d.y || World.focus.y, d.z).project(World.cam); let sx = (v.x * 0.5 + 0.5) * W, sy = (-v.y * 0.5 + 0.5) * H; const on = sx > pad && sx < W - pad && sy > pad + 40 && sy < H - pad;
       if (on && !d.always) { m.style.display = 'none'; continue; }
       m.style.display = 'flex'; m.className = 'mk ' + d.cls; let ang = 0;
       if (!on) { const dx = sx - cx, dy = sy - cy, k = Math.min((cx - pad) / Math.abs(dx || 1e-3), (cy - pad - 20) / Math.abs(dy || 1e-3)); sx = cx + dx * k; sy = cy + dy * k + 10; ang = Math.atan2(dx, -dy); m.firstChild.style.display = ''; } else m.firstChild.style.display = 'none';
+      if (tr && tr.width && !on && sx > tr.left - 20 && sx < tr.right + 20 && sy > tr.top - 34 && sy < tr.bottom + 26) sy = tr.bottom + 26;
       m.style.left = sx + 'px'; m.style.top = sy + 'px'; m.firstChild.style.transform = 'rotate(' + ang + 'rad)'; m.children[1].textContent = d.txt || ''; m.children[2].textContent = d.label || ''; }
   },
   confirm(title, text, yes) { const p = $('#pause'), b = p.firstElementChild; p.classList.remove('hidden');
@@ -2862,7 +2942,7 @@ const UI = {
   openPause(fromTitle) {
     const p = $('#pause'), b = p.firstElementChild; p.classList.remove('hidden'); const q = G.settings.quality;
     const seg = (id, opts, cur) => `<div class="seg" id="${id}">` + opts.map(o => `<button data-v="${o[0]}" class="${o[0] === cur ? 'on' : ''}">${o[1]}</button>`).join('') + '</div>';
-    b.innerHTML = `<div class="cap">${fromTitle ? 'Settings' : 'Paused'}</div><h2>${fromTitle ? 'Settings' : Game.stage().name}</h2>
+    b.innerHTML = `<div class="cap">${fromTitle ? 'Settings' : Game.practice ? 'Paused &middot; practice, not saved' : 'Paused &middot; ' + esc(Game.pname) + '&rsquo;s game'}</div><h2>${fromTitle ? 'Settings' : Game.stage().name}</h2>
       ${fromTitle ? '' : `<p>${GRADES[Player.stats.grade].name} &middot; generation ${Game.gen} &middot; ${Game.stage().period}, about ${Game.ma()} million years ago</p>`}
       <div class="row"><span>Graphics quality<br><small class="cap" id="q-now"></small></span>${seg('s-q', [['auto', 'Auto'], ['low', 'Low'], ['medium', 'Med'], ['high', 'High']], q in TIERS ? q : 'auto')}</div>
       <div class="row"><span>Sound</span>${seg('s-s', [['1', 'On'], ['0', 'Off']], G.settings.sound ? '1' : '0')}</div>
@@ -2870,6 +2950,7 @@ const UI = {
       <div class="row"><span>Narration volume</span>${seg('s-nv', [['0.4', 'Low'], ['0.7', 'Mid'], ['1', 'High']], G.settings.narrVol <= 0.5 ? '0.4' : G.settings.narrVol < 0.9 ? '0.7' : '1')}</div>
       <div class="row"><span>Rings under animals<br><small class="cap"><b style="color:#5fe870">food</b> &middot; <b style="color:#cfd8dc">too tough</b> &middot; <b style="color:#ffb52e">bites back</b> &middot; <b style="color:#ff5a4a">hunter</b></small></span>${seg('s-m', [['1', 'On'], ['0', 'Off']], G.settings.marks ? '1' : '0')}</div>
       <div class="row"><span>Frame-rate readout</span>${seg('s-f', [['1', 'On'], ['0', 'Off']], G.settings.fps ? '1' : '0')}</div>
+      ${!fromTitle && Tut.active ? '<div class="row"><span>Tutorial<br><small class="cap">you can replay it from the title: How to play</small></span><button class="btn sec" id="p-skip">Skip tutorial</button></div>' : ''}
       ${fromTitle ? '' : '<div class="row"><span>Save game<br><small class="cap" id="sv-note">saved automatically at every hatch</small></span><button class="btn sec" id="p-save">Save now</button></div>'}
       ${fromTitle ? '' : '<div class="row"><span>Controls</span><span style="text-align:right;font-size:12px;color:var(--dim)">Stick or WASD: steer &middot; Bite: Space<br>Sprint: Shift &middot; Lay eggs: E &middot; Guide: G</span></div>'}
       <div class="center"><button class="btn go" id="p-res">${fromTitle ? 'Done' : 'Resume'}</button>${fromTitle ? '' : '<br><button class="btn sec" id="p-guide">Field guide</button><button class="btn sec" id="p-quit">Quit to title</button>'}</div>`;
@@ -2881,8 +2962,8 @@ const UI = {
     bind('s-m', v => { G.settings.marks = v === '1'; saveSettings(); });
     bind('s-n', v => { G.settings.narr = v === '1'; saveSettings(); if (typeof Narr !== 'undefined') Narr.apply(); });
     bind('s-nv', v => { G.settings.narrVol = +v; saveSettings(); if (typeof Narr !== 'undefined') Narr.apply(); });
-    if (!fromTitle) $('#p-save').onclick = () => { const ok = Game.save(true); $('#sv-note').innerHTML = ok ? `<b style="color:var(--green)">Saved</b>: generation ${Game.gen}, ${Game.stage().name}. Continue restarts this generation.` : '<b style="color:#e6907f">Not saved</b>: this browser is blocking storage.'; };
-    $('#p-res').onclick = () => this.closePause();
+    if (!fromTitle) $('#p-save').onclick = () => { const ok = Game.save(true); $('#sv-note').innerHTML = Game.practice ? 'Practice is not saved.' : ok ? `<b style="color:var(--green)">Saved</b>: ${esc(Game.pname)}, generation ${Game.gen}, ${Game.stage().name}. Continue restarts this generation.` : '<b style="color:#e6907f">Not saved</b>: this browser is blocking storage.'; };
+    $('#p-res').onclick = () => this.closePause(); if ($('#p-skip')) $('#p-skip').onclick = () => { const pr = Game.practice; Tut.finish(true); this.closePause(); if (pr) Game.toTitle(true); };
     if (!fromTitle) { $('#p-guide').onclick = () => { p.classList.add('hidden'); Guide.open(); }; $('#p-quit').onclick = () => { p.classList.add('hidden'); Game.toTitle(); }; }
   },
   closePause() { $('#pause').classList.add('hidden'); if (G.state === 'play') Game.setPaused(false); },
@@ -3156,7 +3237,8 @@ const Clutch = {
       for (const [key, label, fmt, hib] of STAT_ROWS) { const dv = B[key] - A[key]; if (Math.abs(dv) < 1e-6) continue; const good = (dv > 0) === !!hib; d += `<span class="${good ? 'up' : 'dn'}">${label} ${dv > 0 ? '▲' : '▼'}</span>`; }
       h += `<button class="sib" data-i="${i}"><div class="sv" id="sib-v${i}"></div><div class="si"><b><kbd>${i + 1}</kbd> ${s.notes.map((n, j) => j ? n : n[0].toUpperCase() + n.slice(1)).join(', ')}</b><div class="sd">${d || 'Much like the parent'}</div><span class="pick">Choose</span></div></button>`; });
     c.innerHTML = h + '</div>';
-    c.querySelector('.sibs').onclick = e => { const b = e.target.closest('.sib'); if (b) this.pick(+b.dataset.i); };
+    // the tap that laid the eggs must not also choose a sibling: on a phone the lift of that finger arrives as a click on whatever is now underneath it
+    this.t0 = performance.now(); c.querySelector('.sibs').onclick = e => { if (performance.now() - this.t0 < 600) return; const b = e.target.closest('.sib'); if (b) this.pick(+b.dataset.i); };
     Narr.say('clutch_first');
   },
   pick(i) { const s = this.sibs[i]; if (!s || !this.open_) return; this.open_ = false; Player.genome = cloneGenome(s.g); Game.sibDone = true; $('#clutch').classList.add('hidden'); $('#clutch').innerHTML = ''; Preview.clearSibs(); Audio_.play('tick');
@@ -3199,6 +3281,92 @@ const Narr = {
 };
 
 
+// ---- 77_tut.js ----
+// ---------- hands-on tutorial: one instruction at a time, and each step waits until the player has really done it ----------
+// Runs in generation 1 of a new player, and from "How to play" on the title. Biting is taught later, in the first generation with a skull.
+// Off for the autopilot and for automated tests (window.__dtTest), which drive the game through the older Game.tut hints.
+const Tut = {
+  on: false, i: 0, s: {}, bite: false, held: [], mode_: null, pet: null, retry: 0,
+  STEPS: [
+    { id: 'move', pulse: '#stick', t: m => m === 'touch' ? 'Put a thumb on the <b>left side</b> of the screen and drag. The stick follows your thumb, and your animal swims that way.' : 'Swim with the <b>W A S D</b> keys or the <b>arrow keys</b>.' },
+    { id: 'eat', t: () => 'Swim over a pale <b>scrap</b> to eat it. A <b class="g">green ring</b> means food.' },
+    { id: 'sprint', pulse: '#b-sprint', t: m => m === 'touch' ? 'Now dash. Hold the <b>SPRINT</b> button while you steer. The thin white bar shows how much dash is left.' : 'Now dash. Hold <b>Shift</b> while you swim. The thin white bar shows how much dash is left.' },
+    { id: 'watch', t: () => `Stay close to an animal, like this <b>${Tut.pet ? Tut.pet.sp.name : 'one'}</b>, until the <b>Watching</b> bar fills. That writes its habits into your field guide.` },
+    { id: 'grow', t: () => 'Keep eating until the green <b>Growth</b> bar is full. Nothing can hurt you while you learn. Biting comes later: it needs a skull.' },
+    { id: 'breed', pulse: '#b-use', t: m => 'Fully grown. Follow the amber <b>&#9670; nursery</b> marker, then ' + (m === 'touch' ? 'tap <b>LAY EGGS</b>.' : 'press <b>E</b> to lay eggs.') },
+  ],
+  get active() { return this.on || this.bite; },
+  enabled() { return !window.__dtTest && !Game.botOn; },
+  // called when play begins: the steps for a new player, or the bite lesson once a skull has evolved
+  onPlay() {
+    if (!this.enabled()) return; if (this.active) return this.render();
+    if (!Game.tutDone && Game.gen === 1) { this.on = true; this.i = 0; Game.tut = 9; this.enter(); }
+    else if (!Game.tutBite && Player.stats.grade >= 1) this.startBite();
+    else if (this.held.length) this.flush();
+  },
+  watched() { let n = 0; for (const k in Sim.seen) if (Sim.seen[k] & 2) n++; return n; },
+  // is this spot in the clear part of the screen: not under the instruction panel, the bars or the thumb controls?
+  clear(x, z) { const v = this._v || (this._v = new THREE.Vector3()), W = Gfx.w, H = Gfx.h, touch = Input.mode === 'touch', land = W > H, r = $('#tut').getBoundingClientRect();
+    const e = Player.e; v.set(e.x, e.y, e.z).project(World.cam); const px = v.x, py = v.y;      // measured from the player, who is kept at the middle of the view
+    v.set(x, e.y, z).project(World.cam); const sx = (0.5 + (v.x - px) * 0.5) * W, sy = (0.5 - (v.y - py) * 0.5) * H;
+    const top = Math.max(r.bottom || 0, H * 0.2) + 34, bot = H - (touch ? (land ? 110 : 300) : 130), mx = touch && land ? W * 0.27 : Math.max(40, W * 0.12);
+    return sx > mx && sx < W - mx && sy > top && sy < bot; },
+  // a harmless animal of this period, set down close to the player where it can live and can be seen
+  petFor(ok, scaleLen) { const e = Player.e; let best = null;
+    for (const d of World.stage.spawns) { const c = SPECIES[d.sp]; if (!c || c.hunts || c.sting || c.medium === 'air' || !ok(c)) continue; if (!best || c.spd < best.spd) best = c; }
+    if (!best) return null; const len = scaleLen || best.len, p = { x: 0, z: 0 };
+    for (const strict of [true, false]) for (let k = 0; k < 12; k++) for (const dist of [2.6, 1.9, 3.4, 1.4]) { const a = e.yaw + (k % 2 ? -1 : 1) * Math.ceil(k / 2) * 0.524, r = Math.max(World.viewLen * dist, e.len * 1.6 + len);      // ahead of the player first
+      p.x = e.x + Math.sin(a) * r; p.z = e.z + Math.cos(a) * r; World.collide(p, len * 1.5);
+      if (hyp(p.x, p.z) > World.R * 0.9 || !Sim.canGo({ len, sp: best }, p.x, p.z) || (strict && !this.clear(p.x, p.z))) continue;
+      const o = Sim.make(best, p.x, p.z, scaleLen ? { scale: scaleLen / best.len } : null); o.hx = p.x; o.hz = p.z; o.tame = true; return o; }
+    return null; },
+  enter() { const e = Player.e, st = this.STEPS[this.i], ref = World.ref; this.s = { moved: 0, eat0: G.stats.eaten, spr: 0, w0: this.watched() };
+    if (st.id === 'eat' && !Foods.near(e.x, e.z, e.len * 5)) for (let k = 0; k < 3; k++) { const a = e.yaw + (k - 1) * 0.7; Foods.add('scrap', e.x + Math.sin(a) * ref * 3.2, e.z + Math.cos(a) * ref * 3.2); }
+    if (st.id === 'watch') { this.pet = null; this.render(); this.pet = this.petFor(c => !((Sim.seen[c.id] | 0) & 2), 0); if (!this.pet) return this.next(); Study.gain(this.pet.sp, 1, this.pet); }
+    if (st.id === 'breed' && !Player.mature) { this.i--; return this.enter(); }
+    $('#toast').innerHTML = ''; this.render(); Audio_.play('tick'); },
+  startBite() {      // a small soft animal, slowed, that fits the new mouth
+    const st = Player.stats; this.bite = true; this.pet = null; this.render();      // the panel first, so that the animal is put where the panel is not
+    const o = this.petFor(c => c.soft && !c.spiny, st.len * 0.26);
+    if (!o) { this.bite = false; this.retry = 4; this.render(); return; }      // nowhere to put one just here (wrong side of the shoreline): try again shortly
+    o.top *= 0.3; this.pet = o; Game.tut = 9; $('#toast').innerHTML = ''; this.render(); Audio_.play('tick');
+  },
+  text() { const m = Input.mode === 'touch' ? 'touch' : 'keys';
+    if (this.bite) return ['biting', `Your new mouth can catch small animals. Swim up to the little <b>${this.pet ? this.pet.sp.name : 'animal'}</b> with the <b class="g">green ring</b> and ` + (m === 'touch' ? 'tap <b>BITE</b>.' : 'press <b>Space</b>.'), '#b-bite'];
+    const st = this.STEPS[this.i]; return [`${this.i + 1} of ${this.STEPS.length}`, st.t(m), st.pulse]; },
+  render() { const p = $('#tut'); if (!p) return; const show = this.active && G.state === 'play'; p.classList.toggle('hidden', !show); document.body.classList.toggle('tut-on', show);
+    for (const id of ['#stick', '#b-sprint', '#b-bite', '#b-use']) $(id).classList.remove('tutp'); if (!show) return;
+    const [n, html, pulse] = this.text(); p.innerHTML = `<div class="cap">How to play &middot; ${n}</div><div class="tt">${html}</div>`; if (pulse && Input.mode === 'touch') $(pulse).classList.add('tutp'); this.mode_ = Input.mode; UI.goal(''); },
+  next() { this.i++; if (this.i >= this.STEPS.length) return this.finish(false); this.enter(); },
+  // keep the practice animal in reach (Game.draw points at it with a marker)
+  tend(dt) { const o = this.pet, e = Player.e; if (!o || !o.alive) return false;
+    if (hyp(o.x - e.x, o.z - e.z) > World.viewLen * 7) { Sim.remove(o); this.pet = null; return false; }
+    return true; },
+  update(dt) {
+    if (!this.active) { if (this.retry > 0 && (this.retry -= dt) <= 0 && this.enabled() && !Game.tutBite && Player.stats.grade >= 1) this.startBite(); return; }
+    const e = Player.e; if (this.mode_ !== Input.mode || $('#tut').classList.contains('hidden')) this.render();
+    if (this.bite) { if (!this.tend(dt)) { this.bite = false; this.startBite(); } return; }      // if it got away or was eaten by something else, another arrives
+    const id = this.STEPS[this.i].id, s = this.s;
+    if (id === 'move') { s.moved += e.spd * dt; if (s.moved > e.len * 4) this.next(); }
+    else if (id === 'eat') { if (G.stats.eaten > s.eat0) this.next(); }
+    else if (id === 'sprint') { if (Input.sprint && hyp(Input.mx, Input.mz) > 0.2) s.spr += dt; if (s.spr >= 0.6) this.next(); }
+    else if (id === 'watch') { if (this.watched() > s.w0) { this.pet = null; this.next(); } else if (!this.tend(dt)) this.enter(); }
+    else if (id === 'grow') { if (Player.mature) this.next(); }
+  },
+  onAte() { if (!this.bite) return; this.bite = false; Game.tutBite = true; this.pet = null; this.render();
+    if (Game.practice) { this.held = []; return setTimeout(() => { if (Game.practice && G.state === 'play') Game.practiceCard(true); }, 900); }
+    this.flush(); UI.toast('<b>That is biting.</b> Anything with a <b style="color:#5fe870">green ring</b> will fit in your mouth.', 4200); Game.save(); },
+  onBreed() {
+    // an unanswered bite lesson ends with the generation and comes back in the next one, three times at most: it must not become a permanent shield
+    if (this.bite) { this.bite = false; this.pet = null; Game.tutBiteN = (Game.tutBiteN | 0) + 1; if (Game.tutBiteN >= 3) Game.tutBite = true; this.held = []; this.render(); return Game.practice ? 2 : 0; }
+    if (!this.on) return 0; this.finish(false); return Game.practice ? 1 : 0; },
+  finish(skipped) { const was = this.active; this.on = false; this.bite = false; this.pet = null; this.retry = 0; Game.tutDone = true; if (skipped && Player.stats.grade >= 1) Game.tutBite = true;
+    this.render(); if (skipped) this.flush(); else this.held = this.held.filter(t => t[0] === LEGEND_HTML); if (was && !Game.practice) Game.save(); },
+  hold(html, ms) { const h = this.held; if (h.some(t => t[0] === html)) return; if (h.length >= 3) h[2] = [html, ms]; else h.push([html, ms]); },      // the earliest two and the latest one are shown afterwards
+  flush() { const h = this.held; this.held = []; h.forEach((t, k) => setTimeout(() => { if (G.state === 'play' && !this.active) UI.toast(t[0], t[1]); }, 900 + k * 2600)); },
+};
+
+
 // ---- 80_audio.js ----
 // ---------- sound: everything synthesised with WebAudio; silent until the first tap ----------
 const Audio_ = {
@@ -3237,7 +3405,7 @@ const Audio_ = {
 // ---- 90_game.js ----
 // ---------- game flow: generations, stages, saving, main loop, test hooks ----------
 const Game = {
-  hist: [], pred: null, predNext: null, sibDone: false,
+  hist: [], pred: null, predNext: null, sibDone: false, slot: 0, pname: 'Player 1', tutDone: false, tutBite: false, practice: false,
   stageIdx: 0, gen: 1, genInStage: 0, acc: 0, last: 0, cross: false, deadT: 0, tut: 0, moved: 0, botOn: false, sightT: 0, pendingEvo: false, shots: 0,
   stage() { return STAGES[this.stageIdx]; },
   ma() { const s = this.stage(); return Math.round(s.ma - this.genInStage * (s.maStep || 3)); },
@@ -3269,31 +3437,37 @@ const Game = {
     Bus.on('ctxrestored', () => { $('#fatal').classList.remove('show'); UI.openPause(); });
     Bus.on('tier', () => { if (World.stage) { Creatures.clearAll(); this.buildWorld(true); } });
     document.addEventListener('visibilitychange', () => { if (document.hidden && G.state === 'play' && !G.paused) this.togglePause(); this.last = 0; });
-    const sv = Store.get('save'); this.hasSave = !!(sv && sv.v === 1);
-    if (this.hasSave) { $('#t-start').textContent = 'Continue'; UI.show('t-new', true); this.titleNote(sv); }
-    if (this.hasSave) Sim.seen = sv.seen || {};
+    this.migrated = Slots.migrate(); this.storageOk = Store.set('probe', 1); Bus.on('ate', () => Tut.onAte()); Bus.on('inputmode', () => Tut.render());
     this.toTitle(true);
     window.__booted = true; $('#fatal').classList.remove('show');
     requestAnimationFrame(t => this.loop(t));
   },
   toTitle(first) {
     if (!first) this.save();
-    G.state = 'title'; G.paused = false; UI.setPlayUI(false); UI.show('title', true); UI.show('card', false);
-    const sv = Store.get('save'); this.hasSave = !!(sv && sv.v === 1);
-    if (this.hasSave) { $('#t-start').textContent = 'Continue'; UI.show('t-new', true); this.titleNote(sv); }
-    this.stageIdx = this.hasSave ? Math.min(sv.stageIdx, STAGES.length - 1) : 0; this.genInStage = this.hasSave ? sv.genInStage : 0;
-    Player.genome = this.hasSave ? sv.genome : newGenome(); Player.mp = 0;
+    G.state = 'title'; G.paused = false; this.practice = false; Tut.on = false; Tut.bite = false; Tut.retry = 0; Tut.pet = null; Tut.held = []; Tut.render(); UI.setPlayUI(false); UI.show('title', true); UI.show('card', false);
+    const last = Slots.last(), sv = last ? Slots.get(last) : null; this.hasSave = !!sv; UI.renderSlots();
+    Sim.seen = sv ? (sv.seen || {}) : {};
+    this.stageIdx = sv ? Math.min(sv.stageIdx, STAGES.length - 1) : 0; this.genInStage = sv ? sv.genInStage : 0;
+    Player.genome = sv ? sv.genome : newGenome(); Player.mp = 0;
     this.buildWorld(false); Player.growth = 1; Player.applyGrowth(); this.titleA = 0;
   },
-  startPressed(fresh) {
+  // ---- players and slots ----
+  primary() { const last = Slots.last(); if (last) this.startSlot(last); else this.pickSlot(Slots.firstEmpty() || 1); },
+  pickSlot(i) { if (Slots.get(i)) return this.startSlot(i); if (window.__dtTest) return this.startSlot(i, Slots.defName(i)); UI.askName(i, name => this.startSlot(i, name)); },
+  howTo() { this.practice = true; this.startSlot(0, 'Practice'); },
+  startPressed(fresh) { if (fresh) { const i = Slots.last() || 1; Slots.del(i); this.startSlot(i, Slots.defName(i)); } else this.primary(); },      // kept for older tests
+  startSlot(i, name) {
     Audio_.unlock();
     try { const d = document.documentElement; if (Input.mode === 'touch' && d.requestFullscreen && !document.fullscreenElement) d.requestFullscreen().catch(() => { }); } catch (e) { }
-    UI.show('title', false);
-    const sv = !fresh && Store.get('save');
-    if (sv && sv.v === 1) { Player.genome = sv.genome; Player.mp = sv.mp; this.stageIdx = Math.min(sv.stageIdx, STAGES.length - 1); this.gen = sv.gen; this.genInStage = sv.genInStage; Sim.seen = sv.seen || {}; Player.eatenKinds = sv.eaten || {}; G.stats = Object.assign(G.stats, sv.stats || {}); this.tut = 9; this.loadExtra(sv.x);
+    UI.show('title', false); this.slot = i; if (i) Store.set('cur', i);
+    const sv = i ? Slots.get(i) : null;
+    if (sv) { this.pname = sv.name || Slots.defName(i); this.tutDone = !!sv.tut; this.tutBite = !!sv.tb; this.tutBiteN = sv.tbn | 0;
+      Player.genome = sv.genome; Player.mp = sv.mp; this.stageIdx = Math.min(sv.stageIdx, STAGES.length - 1); this.gen = sv.gen; this.genInStage = sv.genInStage; Sim.seen = sv.seen || {}; Player.eatenKinds = sv.eaten || {}; G.stats = Object.assign({ deaths: 0, eaten: 0, gens: 0, playSec: 0, earned: 0 }, sv.stats || {}); this.tut = 9; this.loadExtra(sv.x);
+      this.pendingEvo = false; this.cross = false; Study.last = null;
       // resuming on the evolution screen: keep the stage crossing that was earned by breeding at the far site
       if (sv.pendingEvo) { this.pendingEvo = true; this.cross = !!sv.cross; this.buildWorld(false); this.gradeWas = gradeOf(Player.genome); if (this.sibDone) { G.state = 'evo'; Evo.open(); } else { G.state = 'clutch'; Clutch.open(); } return; } }
-    else { Player.genome = newGenome(); Player.mp = 0; this.stageIdx = 0; this.gen = 1; this.genInStage = 0; Sim.seen = {}; Player.eatenKinds = {}; G.stats = { deaths: 0, eaten: 0, gens: 0, playSec: 0, earned: 0 }; this.tut = 0; this.moved = 0; Store.del('save'); this.loadExtra(null); }
+    else { this.pname = Slots.clean(name, i || 1); this.tutDone = false; this.tutBite = false; this.tutBiteN = 0; this.pendingEvo = false; this.cross = false;
+      Player.genome = newGenome(); Player.mp = 0; this.stageIdx = 0; this.gen = 1; this.genInStage = 0; Sim.seen = {}; Player.eatenKinds = {}; G.stats = { deaths: 0, eaten: 0, gens: 0, playSec: 0, earned: 0 }; this.tut = 0; this.moved = 0; Study.last = null; this.loadExtra(null); }
     this.buildWorld(false); this.stageCard();
   },
   stageCard() {
@@ -3305,7 +3479,8 @@ const Game = {
     Audio_.play('card'); Narr.say('stage_' + s.id);
   },
   beginPlay() {
-    G.state = 'play'; G.paused = false; UI.setPlayUI(true); UI.useLabel(); const s = this.stage();
+    G.state = 'play'; G.paused = false; UI.setPlayUI(true); UI.useLabel(); const s = this.stage(); Tut.onPlay();      // before anything else speaks: the tutorial holds other messages back
+    $('#b-bite').classList.toggle('nojaw', Player.stats.grade < 1);      // no skull yet: the bite button is shown dimmed
     $('#h-place').textContent = s.name; $('#h-sub').textContent = `Gen ${this.gen} \u00b7 ${this.ma()} Ma \u00b7 ${GRADES[Player.stats.grade].short}`;
     const ev = this.eventAt(this.genInStage); if (ev && this.gen > 1) UI.toast(`<b>${ev.title}.</b> ${ev.short || ''}`, 5200);
     if (this.pred && !this.pred.told) { this.pred.told = 1; const pk = this.pred.pick.toLowerCase(); setTimeout(() => { if (G.state === 'play') UI.toast(`Your prediction: <em>${pk}</em> copes best. Watch how it goes.`, 5200); }, 7000); }
@@ -3329,6 +3504,7 @@ const Game = {
   // ---------- generation loop ----------
   onBreed(site) {
     if (G.state !== 'play') return; const s = this.stage(); Audio_.play('breed');
+    const pr = Tut.onBreed(); if (pr) return this.practiceCard(pr === 2);      // practice: on to the bite lesson, or (after it) the closing card
     this.hist.push({ st: this.stageIdx, gen: this.gen, gr: Player.stats.grade, len: Player.stats.len, like: resembles(Player.genome) });
     if (site === 'goal' && s.final) { this.save(); return this.ending(); }
     this.cross = site === 'goal'; const bonus = 25 + 6 * this.stageIdx; Player.mp += bonus; G.stats.earned = (G.stats.earned || 0) + bonus;
@@ -3336,6 +3512,11 @@ const Game = {
     UI.toast(`Eggs laid. <b>+${bonus}</b> points for a new generation.`, 3000);
     if (this.botOn) { G.state = 'evo'; this.save(); Evo.open(); } else { G.state = 'clutch'; this.save(); Clutch.open(); }      // the clutch hatches: choose a sibling, then evolve
   },
+  // "How to play" from the title: the same steps in an unsaved practice game, then a borrowed skull so that biting can be tried too
+  practiceCard(end) { G.state = 'card'; UI.setPlayUI(false); UI.show('card', true); Tut.render();
+    if (end) return UI.card('<div class="cap">How to play</div><h1>That is everything</h1><p>Swim, eat, dash, watch, bite, and lay eggs when you are fully grown. Practice is not saved: your own game is waiting on the title screen.</p>', '', () => this.toTitle(true), 'Back to title');
+    Player.genome.i.cranium = 1; this.gen = 2; this.genInStage = 1; this.tutBite = false; this.buildWorld(false);
+    UI.card('<div class="cap">How to play</div><h1>One more thing: biting</h1><p>After laying eggs you spend points on the next generation, and a <b>skull</b> is the first big step. Here is one to practise with, so you can try your new mouth.</p>', '', () => this.beginPlay(), 'Try biting'); },
   // ---- predict, then watch ----
   forecastKey() { if (this.cross || this.willAdvance()) { const n = STAGES[this.stageIdx + 1]; return n ? { key: n.id, kind: 'stage', title: n.name } : null; } const e = this.eventAt(this.genInStage + 1); return e ? { key: e.id, kind: 'ev', title: e.title } : null; },
   setPred(k) { const fk = this.forecastKey(), P = fk && PREDICT[fk.key]; if (!P || !P.a[k]) return; this.predNext = { key: fk.key, title: fk.title, pick: P.a[k], right: k === 0, ans: P.a[0], why: P.why }; Audio_.play('tick'); },
@@ -3370,20 +3551,19 @@ const Game = {
   },
   togglePause() { if (G.state !== 'play') return; this.setPaused(!G.paused); if (G.paused) UI.openPause(); else $('#pause').classList.add('hidden'); },
   setPaused(p) { G.paused = p; this.last = 0; if (p) this.save(); Audio_.apply(); },
-  save(manual) { if (G.state === 'title' || G.state === 'boot') return false;
-    const ok = Store.set('save', { v: 1, t: Date.now(), genome: Player.genome, mp: Player.mp, stageIdx: this.stageIdx, gen: this.gen, genInStage: this.genInStage, seen: Sim.seen, eaten: Player.eatenKinds, stats: G.stats, pendingEvo: this.pendingEvo, cross: this.pendingEvo && this.cross, x: this.extra() });
-    this.saveOk = ok; if (ok) UI.saved(); else if (manual || !this.warnedSave) { this.warnedSave = true; UI.toast('This browser is blocking storage, so progress <b>cannot be saved</b> here.', 7000); } return ok; },
+  save(manual) { if (G.state === 'title' || G.state === 'boot') return false; if (this.practice || !this.slot) return !!this.practice;
+    const ok = Store.set(Slots.key(this.slot), { v: 1, t: Date.now(), name: this.pname, tut: this.tutDone ? 1 : 0, tb: this.tutBite ? 1 : 0, tbn: this.tutBiteN | 0, genome: Player.genome, mp: Player.mp, stageIdx: this.stageIdx, gen: this.gen, genInStage: this.genInStage, seen: Sim.seen, eaten: Player.eatenKinds, stats: G.stats, pendingEvo: this.pendingEvo, cross: this.pendingEvo && this.cross, x: this.extra() });
+    this.saveOk = ok; if (ok && Slots.legacy === this.slot) { Store.del('save'); Slots.legacy = 0; }
+    if (ok) UI.saved(); else if (manual || (!this.warnedSave && !Tut.active)) { this.warnedSave = true; UI.toast('This browser is blocking storage, so progress <b>cannot be saved</b> here.', 7000); } return ok; },
   // round-two state that rides along in the save
   extra() { return { quiz: Quiz.state, hist: this.hist, pred: this.pred, predNext: this.predNext, narr: Narr.done, sib: !!this.sibDone, w: Study.w }; },
   loadExtra(x) { x = x || {}; Quiz.state = x.quiz || {}; this.hist = x.hist || []; this.pred = x.pred || null; this.predNext = x.predNext || null; Narr.done = x.narr || {}; this.sibDone = !!x.sib; Study.w = x.w || {}; this.recap = null; this.newGrade = 0; this.gradeWas = null; },
-  titleNote(sv) { const d = sv.t ? new Date(sv.t) : null, hm = d ? ' \u00b7 saved ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') : '';
-    $('#t-note').textContent = `Continue loads: ${GRADES[gradeOf(sv.genome)].name}, generation ${sv.gen}, ${STAGES[Math.min(sv.stageIdx, STAGES.length - 1)].name}${hm}. It restarts that generation with your points and discoveries.`; },
 
   // ---------- per step ----------
   step(dt) {
     G.simTime += dt; G.stats.playSec += dt;
     if (this.botOn) this.bot(dt);
-    Input.update(); Player.update(dt); Sim.update(dt); Foods.update(dt); Study.update(dt);
+    Input.update(); Player.update(dt); Sim.update(dt); Foods.update(dt); Study.update(dt); Tut.update(dt);
     const e = Player.e;
     if (!e.alive) { this.deadT -= dt; e.mesh.rotation.z = lerp(e.mesh.rotation.z, 2.6, dt * 2); e.mesh.material.opacity = Math.max(0, this.deadT / 2.4); if (this.deadT <= 0) this.respawn(); return; }
     // sightings feed the field guide
@@ -3392,6 +3572,7 @@ const Game = {
     this.tutorial(dt);
   },
   tutorial(dt) {
+    if (Tut.active) return;      // the tutorial panel is the only instruction on screen while it runs
     const p = Player, e = p.e, touch = Input.mode === 'touch';
     if (this.tut === 0) { UI.goal(touch ? 'Drag the <b>left stick</b> to swim.' : 'Swim with <b>WASD</b> or the arrow keys. On a touch screen, drag on the left.'); this.moved += e.spd * dt; if (this.moved > e.len * 5) this.tut = 1; }
     else if (this.tut === 1) { UI.goal('Swim over the pale drifting <b>scraps</b> and green <b>algae</b> to feed.'); if (G.stats.eaten >= 3) this.tut = 2; }
@@ -3432,6 +3613,7 @@ const Game = {
       for (const o of Sim.ents) { if (o.isPlayer || !o.alive || !Player.wouldEat(o) || Sim.dangerous(o, pl)) continue; const d = hyp(o.x - pl.x, o.z - pl.z); if (d < bpd) { bpd = d; bp = o; } }
       if (bf) M.push({ x: bf.x, z: bf.z, y: bf.y, cls: 'fo', txt: '\u25CF', label: 'food' });
       if (bp && (st.smell || !bf)) M.push({ x: bp.x, z: bp.z, y: bp.y, cls: 'fo', txt: '\u25C6', label: 'prey' }); }
+    if (Tut.active && Tut.pet && Tut.pet.alive) { const o = Tut.pet; M.push({ x: o.x, z: o.z, y: o.y, cls: 'tu', txt: '', label: Tut.bite ? 'bite this' : 'watch this', always: true }); }
     UI.markers(M); UI.updateHUD(dt);
   },
   loop(ts) {
@@ -3545,7 +3727,7 @@ Game.botEvolve = function () {
 // ---------- start-up and test hooks ----------
 Game.boot();
 window.__game = {
-  G, Game, Player, Sim, World, Gfx, Foods, UI, Input, Evo, Preview, Guide, Study, STAGES, SPECIES, INNOV, Creatures, EVENTS, Store, get Quiz() { return typeof Quiz !== 'undefined' ? Quiz : null; }, get Narr() { return typeof Narr !== 'undefined' ? Narr : null; }, get Clutch() { return typeof Clutch !== 'undefined' ? Clutch : null; },
+  G, Game, Player, Sim, World, Gfx, Foods, UI, Input, Evo, Preview, Guide, Study, Slots, Tut, STAGES, SPECIES, INNOV, Creatures, EVENTS, Store, get Quiz() { return typeof Quiz !== 'undefined' ? Quiz : null; }, get Narr() { return typeof Narr !== 'undefined' ? Narr : null; }, get Clutch() { return typeof Clutch !== 'undefined' ? Clutch : null; },
   state() { const e = Player.e; return { state: G.state, paused: G.paused, stage: Game.stage().id, gen: Game.gen, genInStage: Game.genInStage, mp: Player.mp, grade: Player.stats ? Player.stats.grade : 0, growth: +Player.growth.toFixed(3), mature: Player.mature,
     hp: e ? +(e.hp / e.maxHp).toFixed(2) : 0, energy: +Player.energy.toFixed(2), deaths: G.stats.deaths, ents: Sim.ents.length, foods: Foods.list.length, tier: Gfx.tierName, t: +G.simTime.toFixed(1), x: e ? e.x : 0, z: e ? e.z : 0 }; },
   grant(n) { Player.mp += n; },
