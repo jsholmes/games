@@ -16,7 +16,7 @@
 /* One bright, paper-like look for both themes: this is a kids' page, not an app chrome. */
 :root{
   --bg:#fff8ec; --ink:#2f2622; --soft:#6d5d55; --card:#ffffff; --line:#f0e0cc;
-  --kit:#d8304f; --kit-bg:#ffe9ec; --addie:#7b4fd6; --addie-bg:#efe8ff;
+  --kit:#d8304f; --kit-bg:#ffe9ec; --addie:#7b4fd6; --addie-bg:#efe8ff; --dad:#12806a; --dad-bg:#e0f4ee;
   color-scheme:light;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -28,11 +28,11 @@ main{max-width:1000px;margin:0 auto}
 h1{font-weight:800;font-size:clamp(34px,7vw,56px);line-height:1.05;margin:4px 0 24px;text-align:center}
 h1 .k{color:var(--kit)} h1 .a{color:var(--addie)}
 section{border-radius:28px;padding:18px 18px 22px;margin:0 0 24px}
-section.kit{background:var(--kit-bg)} section.addie{background:var(--addie-bg)}
+section.kit{background:var(--kit-bg)} section.addie{background:var(--addie-bg)} section.dad{background:var(--dad-bg)}
 h2{font-weight:800;font-size:clamp(28px,5vw,40px);margin:0 4px 14px;line-height:1.1;display:flex;align-items:center;gap:12px}
-.kit h2{color:var(--kit)} .addie h2{color:var(--addie)}
+.kit h2{color:var(--kit)} .addie h2{color:var(--addie)} .dad h2{color:var(--dad)}
 .badge{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:28px;flex:none}
-.kit .badge{background:var(--kit)} .addie .badge{background:var(--addie)}
+.kit .badge{background:var(--kit)} .addie .badge{background:var(--addie)} .dad .badge{background:var(--dad)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}
 a.game{display:block;text-decoration:none;color:inherit;background:var(--card);border-radius:22px;overflow:hidden;
   border:3px solid var(--line);transition:transform .12s ease,box-shadow .12s ease;box-shadow:0 4px 0 var(--line)}
@@ -40,11 +40,12 @@ a.game:hover{transform:translateY(-3px);box-shadow:0 8px 0 var(--line)}
 a.game:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
 .kit a.game:focus-visible{outline:4px solid var(--kit);outline-offset:3px}
 .addie a.game:focus-visible{outline:4px solid var(--addie);outline-offset:3px}
+.dad a.game:focus-visible{outline:4px solid var(--dad);outline-offset:3px}
 a.game img{display:block;width:100%;aspect-ratio:1;object-fit:cover;background:#eee}
 .label{padding:10px 14px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px}
 .name{font-weight:800;font-size:24px;line-height:1.1}
 .play{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#fff}
-.kit .play{background:var(--kit)} .addie .play{background:var(--addie)}
+.kit .play{background:var(--kit)} .addie .play{background:var(--addie)} .dad .play{background:var(--dad)}
 .play svg{width:20px;height:20px;margin-left:3px}
 @media (max-width:560px){.grid{grid-template-columns:repeat(2,1fr)}.name{font-size:19px}}
 .empty{font-size:22px;color:var(--soft);margin:4px 6px;font-weight:600}
@@ -55,6 +56,7 @@ a.game img{display:block;width:100%;aspect-ratio:1;object-fit:cover;background:#
   <h1><span class="k">Kit</span> &amp; <span class="a">Addie</span>'s Games</h1>
   <section class="kit" aria-labelledby="kit-h"><h2 id="kit-h"><span class="badge" aria-hidden="true">K</span>Kit's games</h2><div class="grid" id="kit"></div></section>
   <section class="addie" aria-labelledby="addie-h"><h2 id="addie-h"><span class="badge" aria-hidden="true">A</span>Addie's games</h2><div class="grid" id="addie"></div></section>
+  <section class="dad" aria-labelledby="dad-h"><h2 id="dad-h"><span class="badge" aria-hidden="true">D</span>Dad's games</h2><div class="grid" id="dad"></div></section>
 </main>
 <script>
 // To add a game: add a line to the right list. "url" is where the game lives, "img" is a square picture.
@@ -76,6 +78,10 @@ const GAMES = {
     { name: "The Hunt for the Golden Stone", url: "golden-stone/", img: "img/golden-stone.png" },
     { name: "The Cloud Castle Mystery", url: "cloud-mystery/", img: "img/cloud-mystery.png" },
     { name: "Starlight Stables", url: "starlight-stables/", img: "img/starlight-stables.png" },
+  ],
+  dad: [
+    { name: "Tide­crawl", url: "tidecrawl/", img: "img/tidecrawl.png" },  // soft hyphen: lets the name wrap on narrow cards
+    { name: "Deep Time", url: "deep-time/", img: "img/deep-time.png" },
   ],
 };
 const PLAY = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 2.5v15l13-7.5z" fill="currentColor"/></svg>';
