@@ -267,7 +267,8 @@ function pressAct(a,code){const p=Input.press;p[a]=1;Input.any=true;
 function typing(e){const t=e.target;return!!t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA');}
 window.addEventListener('keydown',e=>{if(typing(e))return;const a=KEYMAP[e.code];if(!a)return;e.preventDefault();audioUnlock();setMode('key');
   if(e.repeat)return;Input.held[a]=1;pressAct(a,e.code);});
-window.addEventListener('keyup',e=>{if(typing(e))return;const a=KEYMAP[e.code];if(a){Input.held[a]=0;
+// (releases are always heard: a key pressed on a menu can come up after the name field has taken the focus)
+window.addEventListener('keyup',e=>{const a=KEYMAP[e.code];if(a){Input.held[a]=0;
   // releasing one key of a pair must not cancel the other (arrows + WASD)
   for(const c in KEYMAP)if(KEYMAP[c]===a&&c!==e.code&&Input.down&&Input.down[c])Input.held[a]=1;}
   if(Input.down)Input.down[e.code]=0;});
@@ -1368,7 +1369,7 @@ function unstick(){const P=G.P,st=G.st;if(!boxSolid(st,P.x,P.y,P.w,P.h))return;
     if(x>P.w/2+2&&x<st.pw-P.w/2-2&&y>P.h/2&&!boxSolid(st,x,y,P.w,P.h)){P.x=x;P.y=y;return;}}}
 function noticeMul(){const S=G.S,P=G.P;return S.notice*((S.camo&&S.size<2&&P.dashT<=0)?.65:1);}
 function envDamage(amt){const P=G.P;if(P.hp>1){P.hp=max(1,P.hp-amt);P.envT+=amt;if(P.envT>=1){P.envT=0;P.hurtFlash=.15;}}P.noDmg=0;}
-function hurtPlayer(dmg,sx,e){const P=G.P,S=G.S;if(P.inv>0||P.dead||G.god||G.tut)return false;if(e&&e.sp)studyGain(e,2);
+function hurtPlayer(dmg,sx,e){const P=G.P,S=G.S;if(P.inv>0||P.dead||G.god||tutSafe())return false;if(e&&e.sp)studyGain(e,2);
   const d=max(1,round(dmg*(1-S.armor)));P.hp-=d;P.inv=1;P.noDmg=0;P.hurtFlash=.2;
   P.vx=sgn(P.x-sx||1)*130;P.vy=P.inWater?-40:-110;P.dashT=0;
   G.cam.shake=5;sfx('hurt');pop(P.x,P.y-P.h,'-'+d,'#ff6a5a');burst(P.x,P.y,'#ffffff',6);
@@ -1868,7 +1869,7 @@ function drawTitle(dt){uiBegin(dt);const st=stageCache.cambrian||(stageCache.cam
   if(G.storeOk===false)txt('This browser will not keep your save.',W/2,4,'#ffb0a0',1,'#200808');
   if(act>=0){const s=items[act];sfx('open');
     if(act===0){if(live){G.state='map';MAP.sel=clamp(sv.stage||0,0,STAGES.length-1);music('ocean');drawPadButtons();}else if(any)openSlots();else openName(0,'title');}
-    else if(s==='Players')openSlots();else if(s==='How to play'){G.tutWant=true;startStage(0);}
+    else if(s==='Players')openSlots();else if(s==='How to play'){const at=sv.stage;G.tutWant=true;startStage(0);sv.stage=at;}   // a replay does not move your place on the map
     else if(s.indexOf('Controls')===0)openCtl('title');else toggleMute();}
   txt(Input.mode!=='touch'?'arrows / WASD, Z, X, E':Lay.tap?'touch to move, hold a creature to bite':'stick + buttons',W/2,H-11,'rgba(255,255,255,.6)',1);}
 // ---------------- players: one save slot each ----------------
@@ -1906,10 +1907,10 @@ function drawSlots(dt){uiBegin(dt);ctx.fillStyle='#0c1428';ctx.fillRect(0,0,W,H)
 function toTitle(){G.state='title';TI.sel=0;TI.scanAt=-9;sfx('sel');drawPadButtons();}
 // ---------------- a new player's name (a real text field, so phone keyboards work) ----------------
 const NM={slot:0,ret:'title'};
-function openName(i,ret){NM.slot=i;NM.ret=ret;G.state='name';const inp=$('nmi'),ren=ret==='rename',o=Store.info[i];
+function openName(i,ret){NM.slot=i;NM.ret=ret;G.state='name';const inp=$('nmi'),ren=ret==='rename',o=Store.info[i];Input.held={};Input.down={};
   $('nml').textContent=ren?'New name?':'Who is playing?';inp.value=ren&&o?o.name:'';inp.placeholder='Player '+(i+1);$('nm').classList.add('on');
   try{inp.focus();if(ren)inp.select();}catch(e){}sfx('open');drawPadButtons();}
-function closeName(){$('nm').classList.remove('on');try{$('nmi').blur();}catch(e){}}
+function closeName(){$('nm').classList.remove('on');try{$('nmi').blur();}catch(e){}Input.held={};Input.down={};}
 function nameOk(){if(G.state!=='name')return;const s=$('nmi').value;closeName();audioUnlock();
   if(NM.ret==='rename'){slotRename(NM.slot,s);openSlots();SL.sel=NM.slot;return;}
   slotNew(NM.slot,s);sfx('open');if(Lay.touch)openCtl('intro');else introCard();}
@@ -2224,6 +2225,9 @@ const TUT_TXT={
  end:{h:'WELL DONE',key:'That is all you need. Swim right to reach the next age. P pauses: the field guide and saving are there.',
   touch:'That is all you need. Swim right to reach the next age. The II button pauses: the field guide and saving are there.'}};
 function tutIs(k){return!!G.tut&&TUT_STEPS[G.tut.i]===k;}
+// Nothing hurts during the lesson itself. It is not a shield for the rest of the stage: it stops at the last card
+// and beyond the first stretch of sea floor.
+function tutSafe(){return!!G.tut&&TUT_STEPS[G.tut.i]!=='end'&&G.P.x<120*T;}
 // A free spot in open water near the player, preferring the way they are facing.
 function tutSpot(dx,dy){const P=G.P,st=G.st;
   for(const m of[P.face,-P.face,P.face*.6,-P.face*.6,P.face*1.5])for(const up of[0,-10,10,-20,20,-32]){const x=clamp(P.x+dx*m,16,st.pw-16),y=P.y+dy+up;
@@ -2352,7 +2356,9 @@ function botAdvance(){switch(G.state){
 // Save slots, main loop, boot, and the window.__game test hook.
 // Each player has a slot of their own. Which slot is in use and the sound setting are kept beside the slots.
 const OLD_KEY='tidecrawl.save.v1',META_KEY='tidecrawl.meta.v1',SLOTS=4;
-const Store={cur:0,live:false,mute:false,info:[]};   // live: G.save belongs to slot cur
+// live: G.save belongs to slot cur. pend: the old single save could not be copied into slot 1 yet (storage full),
+// so slot 1 reads it where it lies until a save into slot 1 succeeds.
+const Store={cur:0,live:false,mute:false,pend:false,info:[]};
 const slotKey=i=>'tidecrawl.slot'+i+'.v1';
 function lsGet(k){try{return window.localStorage.getItem(k);}catch(e){return null;}}
 // Writes, then reads back: some browsers and embedded viewers refuse storage without throwing.
@@ -2364,11 +2370,13 @@ function parseSave(s){try{if(!s)return null;const o=JSON.parse(s);
     for(const k in o.build.t)if(!TR[k])delete o.build.t[k];return Object.assign(freshSave(),o);}catch(e){return null;}}
 // Names are drawn with the pixel font, which has plain ASCII only.
 function cleanName(s,i){s=String(s||'').replace(/[^\x20-\x7e]/g,'').replace(/\s+/g,' ').trim().slice(0,10);return s||('Player '+(i+1));}
-function saveMeta(){return lsSet(META_KEY,JSON.stringify({v:1,cur:Store.cur,moved:1,mute:Store.mute}));}
+function saveMeta(){return lsSet(META_KEY,JSON.stringify({v:1,cur:Store.cur,moved:Store.pend?0:1,mute:Store.mute}));}
+function oldSave(){const o=parseSave(lsGet(OLD_KEY));return o&&(o.total>0||o.build.g>0)?o:null;}
 // quiet: no on-screen notice. Before a player has been chosen there is nothing to save.
 function saveGame(quiet){if(!Store.live){G.saveOk=G.storeOk!==false;return G.saveOk;}
-  const ok=lsSet(slotKey(Store.cur),JSON.stringify(G.save));G.saveOk=ok;if(!quiet)G.savedT=ok?1.6:6;return ok;}
-function slotLoad(i){return parseSave(lsGet(slotKey(i)));}
+  const ok=lsSet(slotKey(Store.cur),JSON.stringify(G.save));G.saveOk=ok;if(!quiet)G.savedT=ok?1.6:6;
+  if(ok&&Store.pend&&Store.cur===0){Store.pend=false;saveMeta();}return ok;}
+function slotLoad(i){return parseSave(lsGet(slotKey(i)))||(i===0&&Store.pend?oldSave():null);}
 function slotInfo(i){const o=Store.live&&i===Store.cur?G.save:slotLoad(i);
   return o?{name:cleanName(o.name,i),g:o.build.g,stage:clamp(o.stage||0,0,STAGES.length-1),done:!!o.done}:null;}
 function slotScan(){Store.info=[];for(let i=0;i<SLOTS;i++)Store.info.push(slotInfo(i));}
@@ -2376,13 +2384,15 @@ function slotEnter(){G.tut=null;G.P=newPlayer();refreshPlayer();saveMeta();slotS
 function slotUse(i){if(!(Store.live&&i===Store.cur)){const o=slotLoad(i);if(!o)return false;saveGame(true);G.save=o;o.name=cleanName(o.name,i);Store.cur=i;Store.live=true;}slotEnter();return true;}
 function slotNew(i,name){saveGame(true);Store.cur=i;Store.live=true;G.save=freshSave();G.save.name=cleanName(name,i);G.save.tut=1;G.save.mute=Snd.mute;saveGame(true);slotEnter();}
 function slotRename(i,name){if(Store.live&&i===Store.cur){G.save.name=cleanName(name,i);saveGame(true);}else{const o=slotLoad(i);if(o){o.name=cleanName(name,i);lsSet(slotKey(i),JSON.stringify(o));}}slotScan();}
-function slotErase(i){lsDel(slotKey(i));if(Store.live&&i===Store.cur){Store.live=false;G.save=freshSave();G.tut=null;G.P=newPlayer();refreshPlayer();layout();}slotScan();}
+function slotErase(i){lsDel(slotKey(i));if(i===0&&Store.pend){Store.pend=false;saveMeta();}if(Store.live&&i===Store.cur){Store.live=false;G.save=freshSave();G.tut=null;G.P=newPlayer();refreshPlayer();layout();}slotScan();}
 function toggleMute(){setMute(!Snd.mute);Store.mute=Snd.mute;G.save.mute=Snd.mute;saveMeta();}
 // Start-up: find the current player. The single save from before there were slots moves into slot 1, once.
 function bootStore(){let meta=null;try{meta=JSON.parse(lsGet(META_KEY)||'null');}catch(e){}
-  if(!meta||!meta.moved){const o=parseSave(lsGet(OLD_KEY));
-    if(o&&(o.total>0||o.build.g>0)&&!lsGet(slotKey(0))){o.name=cleanName(o.name,0);lsSet(slotKey(0),JSON.stringify(o));}
-    meta={v:1,cur:0,moved:1,mute:!!(o&&o.mute)};lsSet(META_KEY,JSON.stringify(meta));}
+  if(!meta||!meta.moved){const o=oldSave();let done=true;
+    if(o&&!lsGet(slotKey(0))){o.name=cleanName(o.name,0);done=lsSet(slotKey(0),JSON.stringify(o));}
+    // Recorded as moved only when the copy is seen to be there. If it could not be written (storage full),
+    // slot 1 goes on reading the old save and the move is tried again on the next visit.
+    Store.pend=!done;meta={v:1,cur:meta?meta.cur|0:0,moved:done?1:0,mute:meta?!!meta.mute:!!(o&&o.mute)};lsSet(META_KEY,JSON.stringify(meta));}
   Store.cur=clamp(meta.cur|0,0,SLOTS-1);Store.mute=!!meta.mute;
   const sv=slotLoad(Store.cur);if(sv){sv.name=cleanName(sv.name,Store.cur);G.save=sv;Store.live=true;}else{G.save=freshSave();Store.live=false;}
   slotScan();}
