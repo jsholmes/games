@@ -148,7 +148,7 @@ function drawCard(dt){uiBegin(dt);const c=CARD;c.t+=dt;drawCardArt(c.art,c.t);co
 // ---------------- map ----------------
 const MAP={sel:0};
 function stageLock(i){const sv=G.save;if(i>0&&!sv.cleared[i-1])return'Cross '+STAGES[i-1].n+' first';
-  const def=STAGES[i];if(def.needGrade&&sv.build.g<def.needGrade){const g=GRADES[def.needGrade],miss=g.req.filter(r=>!sv.build.t[r]).map(r=>TR[r].n);
+  const def=STAGES[i];if(def.needGrade&&!hasForm(sv.build,def.needGrade)){const g=GRADES[def.needGrade],miss=g.req.filter(r=>!sv.build.t[r]).map(r=>TR[r].n);
     return'Needs the '+g.n+' form'+(miss.length?' ('+miss.join(' + ')+')':'');}return'';}
 function drawMap(dt){uiBegin(dt);const sv=G.save,n=STAGES.length,ty=round(H*.3);
   ctx.fillStyle='#0c1428';ctx.fillRect(0,0,W,H);
@@ -188,7 +188,7 @@ function closeEvolve(){G.state=EV.ret;sfx('sel');
   // tutorial: looking is enough when there is nothing the player could have bought
   if(tutIs('evo')&&!affordable().some(id=>id.indexOf('q:')!==0))tutEvent('evo');
   G.seenOk={};for(const id of affordable())G.seenOk[id]=1;G.canEvo=false;drawPadButtons();}
-function doBuy(o){MUS.tier++;const sv=G.save,b=sv.build,P=G.P,isG=o.id[0]==='g'&&o.id.length===2,cost=netCost(b,o),lost=swapOut(b,o).map(t=>t.n);
+function doBuy(o){MUS.tier++;const sv=G.save,b=sv.build,P=G.P,isG=isGradeId(o.id),cost=netCost(b,o),lost=swapOut(b,o).map(t=>t.n);
   sv.ep-=cost;applyBuy(b,o);const oldHp=G.S.hp;refreshPlayer();P.hp=isG?G.S.hp:min(G.S.hp,P.hp+(G.S.hp-oldHp>0?G.S.hp-oldHp:0)+G.S.hp*.3);P.morph=1;P.moist=100;P.breath=100;
   if(isG){sv.seen[o.id]=1;sfx('grade');}else sfx('evolve');EV.msg='Evolved: '+o.n+(lost.length?'  (lost '+lost.join(', ')+')':'');EV.msgT=3;EV.pk='';saveGame();G.canEvo=anyAffordable();tutEvent('evo');}
 function doRegress(o){const sv=G.save;delete sv.build.t[o.id];sv.ep+=refundOf(o);refreshPlayer();sfx('no');EV.msg='Lost: '+o.n+'  (+'+refundOf(o)+' back)';EV.msgT=3;EV.pk='';saveGame();}
@@ -226,7 +226,7 @@ function drawEvolve(dt){uiBegin(dt);const sv=G.save,b=sv.build,ep=sv.ep;
   // detail
   const o=opts[EV.sel],isG=reg.id==='form',s=optState(b,o,ep),dx=LW+4,dw=W-dx-2,dy=ly;panel(dx,dy,dw,H-dy-2,'#121a34');
   const pk=o.id+'|'+b.g+'|'+Object.keys(b.t).join(',');
-  if(EV.pk!==pk){EV.pk=pk;const nb={g:b.g,t:Object.assign({},b.t)};if(s!=='own'&&s!=='cur'&&!(isG&&+o.id[1]<b.g)){for(const t of swapOut(nb,o))delete nb.t[t.id];if(isG)nb.g=+o.id[1];else nb.t[o.id]=1;
+  if(EV.pk!==pk){EV.pk=pk;const nb={g:b.g,t:Object.assign({},b.t)};if(s!=='own'&&s!=='cur'&&s!=='late'){for(const t of swapOut(nb,o))delete nb.t[t.id];if(isG)nb.g=o.i;else nb.t[o.id]=1;
       if(isG)for(const r of o.req)nb.t[r]=1;}EV.pv=(s==='own'||s==='cur')?null:playerSprites(nb);EV.diff=EV.pv?statDiff(G.S,calcStats(nb)):[];EV.dif=[];}
   const tall=H>=200,pvh=tall?34:26,f=floor(G.time*5)&3,cur=G.spr.f[f];
   ctx.fillStyle='#1c2c50';ctx.fillRect(dx+2,dy+2,dw-4,pvh);
@@ -307,7 +307,7 @@ function openGuide(ret){GD.ret=ret;G.state='guide';sfx('open');G.newSeen=0;
   if(G.lastStudy){const i=guideList().findIndex(e=>e.id===G.lastStudy);if(i>=0)GD.sel=i;G.lastStudy=null;}drawPadButtons();}
 function guideSprite(e){if(e.line!==undefined){if(!e.spr){const t={};if(e.line>=1)t.tailfold=1;e.spr=drawVert(lookOf({g:e.line,t}),0,false);}return e.spr;}const s=sprOf(e.id);return s[min(1,s.length-1)][0].w>s[0][0].w&&e.ai==='ambush'?s[1][0]:s[0][floor(G.time*3)%s[0].length];}
 function drawGuide(dt){uiBegin(dt);const L=guideList(),sv=G.save;ctx.fillStyle='#10182c';ctx.fillRect(0,0,W,H);
-  const known=e=>!!sv.seen[e.id]||(e.line!==undefined&&e.line<=sv.build.g);let cnt=0;for(const e of L)if(known(e))cnt++;
+  const known=e=>!!sv.seen[e.id]||(e.line!==undefined&&hasForm(sv.build,e.line));let cnt=0;for(const e of L)if(known(e))cnt++;
   let stud=0,tot=0;for(const e of L)if(e.line===undefined){tot++;if(studyOf(e.id)===3)stud++;}
   txt('FIELD GUIDE',5,4,'#fff2c0',0,'#402010');txt(cnt+'/'+L.length+' found  '+stud+'/'+tot+' studied',W-36,4,'#9fc8f0',2);
   if(button(W-32,1,31,13,'BACK',false,'#8a3838')||UI.back||take('guide')||take('pause')){G.state=GD.ret;sfx('sel');drawPadButtons();return;}

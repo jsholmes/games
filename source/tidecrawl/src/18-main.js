@@ -72,12 +72,12 @@ layout();G.state='title';music('title');requestAnimationFrame(frame);
 // ---- test hook (harmless for players: nothing calls it) ----
 window.__held=o=>{Input.held=Object.assign({},o);};
 window.Input_dbg=()=>{const o={};for(const k in Input.held)if(Input.held[k])o[k]=1;return o;};
-window.__game={G,audio:()=>({ctx:Snd.ac&&Snd.ac.state,tune:Snd.tune,pos:MUS.M&&MUS.M.pos,step:MUS.M&&MUS.M.step,tier:MUS.tier,order:MUS.M&&MUS.M.order&&MUS.M.order.map(o=>o.id).join(' ')}),music,sprOf,playerSprites,DECO,RNG,ITEM,STAGES,SPECIES,TRAITS,GRADES,
+window.__game={G,optOf,optState,childrenOf,applyBuy,lineOf,hasForm,traitActive,audio:()=>({ctx:Snd.ac&&Snd.ac.state,tune:Snd.tune,pos:MUS.M&&MUS.M.pos,step:MUS.M&&MUS.M.step,tier:MUS.tier,order:MUS.M&&MUS.M.order&&MUS.M.order.map(o=>o.id).join(' ')}),music,sprOf,playerSprites,DECO,RNG,ITEM,STAGES,SPECIES,TRAITS,GRADES,
   state:()=>G.state,view:()=>({W,H,SCALE,DPR,touch:Lay.touch,split:Lay.split}),
   newGame(){Store.cur=0;Store.live=true;G.save=freshSave();G.save.name='Tester';G.tut=null;G.P=newPlayer();refreshPlayer();G.state='map';MAP.sel=0;},
   Store,SL,CT,NM,TI,slots(){slotScan();return Store.info;},slotNew,slotUse,slotErase,tutOn(){G.tutWant=true;startStage(0);},tutStep:()=>G.tut?TUT_STEPS[G.tut.i]:null,tutDone,openCtl,openSlots,openName,
   start(i){startStage(i);},grant(n){G.save.ep+=n;G.save.total+=n;},
-  buy(id){const o=id[0]==='g'&&id.length===2?GRADES[+id[1]]:TR[id];const s=optState(G.save.build,o,G.save.ep);if(s!=='ok')return s;doBuy(o);return'ok';},
+  buy(id){const o=optOf(id);const s=optState(G.save.build,o,G.save.ep);if(s!=='ok')return s;doBuy(o);return'ok';},
   unlock(n){for(let i=0;i<n;i++)G.save.cleared[i]=1;},
   fast(n){for(let i=0;i<n;i++)step();},
   tp(col){const P=G.P;P.x=col*T;const st=G.st;P.y=min(st.floor[col]*T-P.h/2-1,max(st.wt[col]+20,st.floor[col]*T-40));G.cam.x=clamp(P.x-W/2,0,st.pw-W);},

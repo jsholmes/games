@@ -689,21 +689,21 @@ boss:{bpm:152,bar:16,bass:'drive',arp:'chip',lv:.07,bv:.26,
 const GRADES=[
  {id:'g0',n:'Early chordate',like:'like Pikaia',hp:10,bite:2,swim:50,walk:4,jump:0,up:.45,w:15,h:6,c:0,req:[],
   plus:'A soft sliver of muscle with a stiff rod along the back.',minus:''},
- {id:'g1',n:'Jawless fish',like:'like Haikouichthys',hp:16,bite:3,swim:62,walk:4,jump:0,up:.55,w:17,h:7,c:70,req:['tailfold','eyes'],
+ {id:'g1',from:0,n:'Jawless fish',like:'like Haikouichthys',hp:16,bite:3,swim:62,walk:4,jump:0,up:.55,w:17,h:7,c:70,req:['tailfold','eyes'],
   plus:'A true head: skull, brain and gills. Tougher, faster, better bite.',minus:'A bigger, busier body needs more food.'},
- {id:'g2',n:'Jawed fish',like:'like an early acanthodian',hp:24,bite:7,swim:72,walk:4,jump:0,up:.65,w:17,h:8,c:140,req:['gills'],
+ {id:'g2',from:1,n:'Jawed fish',like:'like an early acanthodian',hp:24,bite:7,swim:72,walk:4,jump:0,up:.65,w:17,h:8,c:140,req:['gills'],
   plus:'The front gill arches become hinged jaws. Paired fins steer. Bite doubles.',minus:'Jaws replace the rasping mouth. Hungrier.'},
- {id:'g3',n:'Bony fish',like:'like Cheirolepis',hp:32,bite:10,swim:80,walk:4,jump:0,up:.75,w:19,h:9,c:220,req:[],
+ {id:'g3',from:2,n:'Bony fish',like:'like Cheirolepis',hp:32,bite:10,swim:80,walk:4,jump:0,up:.75,w:19,h:9,c:220,req:[],
   plus:'A skeleton of true bone: stronger and faster. The gut can now grow an air pouch.',minus:'Bone is costly to build and carry: more food.'},
- {id:'g4',n:'Lobe-finned fish',like:'like Eusthenopteron',hp:40,bite:12,swim:78,walk:9,jump:0,up:.85,w:21,h:9,c:320,req:[],
+ {id:'g4',from:3,n:'Lobe-finned fish',like:'like Eusthenopteron',hp:40,bite:12,swim:78,walk:9,jump:0,up:.85,w:21,h:9,c:320,req:[],
   plus:'Fleshy fins with bones inside. They can push off the bottom.',minus:'Stout fins: a touch slower in open water.'},
- {id:'g5',n:'Fishapod',like:'like Tiktaalik',hp:50,bite:14,swim:68,walk:28,jump:72,up:.95,w:23,h:8,c:440,req:['pouch'],
+ {id:'g5',from:4,land:1,n:'Fishapod',like:'like Tiktaalik',hp:50,bite:14,swim:68,walk:28,jump:72,up:.95,w:23,h:8,c:440,req:['pouch'],
   plus:'Flat head, a neck, and wrists. You can haul out and prop yourself up on mud.',minus:'Slower swimmer. In air your skin dries out.'},
- {id:'g6',n:'Early tetrapod',like:'like Ichthyostega',hp:60,bite:16,swim:58,walk:46,jump:114,up:1.05,w:25,h:9,c:560,req:['lungs'],
+ {id:'g6',from:5,land:1,n:'Early tetrapod',like:'like Ichthyostega',hp:60,bite:16,swim:58,walk:46,jump:114,up:1.05,w:25,h:9,c:560,req:['lungs'],
   plus:'Fins become limbs with digits. You walk on land.',minus:'Limbs drag in water. Still must stay damp and breed in water.'},
- {id:'g7',n:'Amphibian-grade walker',like:'like Pederpes',hp:70,bite:19,swim:50,walk:60,jump:150,up:1.15,w:25,h:10,c:680,req:[],
+ {id:'g7',from:6,land:1,n:'Amphibian-grade walker',like:'like Pederpes',hp:70,bite:19,swim:50,walk:60,jump:150,up:1.15,w:25,h:10,c:680,req:[],
   plus:'Strong limbs and spine lift the belly clear of the ground. Faster, jumps higher.',minus:'Tail fin and lateral line are lost. Poorer swimmer.'},
- {id:'g8',n:'First amniote',like:'like Hylonomus',hp:76,bite:22,swim:40,walk:78,jump:172,up:1.15,w:23,h:8,c:800,req:['waterproof','shell'],
+ {id:'g8',from:7,land:1,n:'First amniote',like:'like Hylonomus',hp:76,bite:22,swim:40,walk:78,jump:172,up:1.15,w:23,h:8,c:800,req:['waterproof','shell'],
   plus:'Lays shelled eggs on dry land. Free of the water at last.',minus:'A land animal now: a weak swimmer.'}
 ];
 const REGIONS=[{id:'form',n:'FORM'},{id:'jaws',n:'JAWS'},{id:'head',n:'HEAD'},{id:'body',n:'BODY'},{id:'back',n:'BACK'},
@@ -793,9 +793,27 @@ const TRAITS=[
   plus:'An egg with its own pond inside. You can breed on dry land.',minus:'Each egg is a big investment: more food.'}
 ];
 const TR={};for(const t of TRAITS)TR[t.id]=t;
+// ---- body plans form a tree ----
+// GRADES[i].from is the parent body plan (an index), so a lineage can split into branches. A build's
+// form b.g is an index into GRADES. Helpers below never assume the indexes run in one line.
+// Parts that a body plan cannot keep: t.lose lists body plans that drop the part (it is lost when your
+// form is one of them or descends from one). The older t.gx ("last grade that keeps it") becomes
+// lose:[gx+1] on the main line.
+for(let i=0;i<GRADES.length;i++){const g=GRADES[i];g.i=i;g.lvl=g.from===undefined?0:GRADES[g.from].lvl+1;
+  if(g.art===undefined)g.art=i;if(g.land===undefined&&g.from!==undefined)g.land=GRADES[g.from].land||0;}
+for(const t of TRAITS){if(!t.lose)t.lose=t.gx!==undefined?[t.gx+1]:[];if(!t.from)t.from=t.req||[];}
 function newBuild(){return{g:0,t:{}};}
-function nameOf(id){return id[0]==='g'&&id.length===2?GRADES[+id[1]].n:TR[id].n;}
-function traitActive(b,t){return b.t[t.id]&&(t.gx===undefined||b.g<=t.gx);}
+function isGradeId(id){return /^g\d+$/.test(id);}
+function gradeOf(id){return GRADES[+id.slice(1)];}
+function optOf(id){return isGradeId(id)?gradeOf(id):TR[id];}
+// the chain of body plans from the start to form gi, oldest first
+function lineOf(gi){const out=[];for(let i=gi;i!==undefined;i=GRADES[i].from)out.unshift(i);return out;}
+// is body plan gi your form now or one of your ancestors?
+function hasForm(b,gi){for(let i=b.g;i!==undefined;i=GRADES[i].from)if(i===gi)return true;return false;}
+function childrenOf(gi){return GRADES.filter(g=>g.from===gi);}
+function nameOf(id){return optOf(id).n;}
+function traitLost(b,t){for(const gi of t.lose)if(hasForm(b,gi))return true;return false;}
+function traitActive(b,t){return b.t[t.id]&&!traitLost(b,t);}
 function calcStats(b){const g=GRADES[b.g];
   const s={hp:g.hp,bite:g.bite,swim:g.swim,walk:g.walk,jump:g.jump,up:g.up,armor:0,acc:1,bcd:.38,emax:100,notice:1,dashCd:.9,dashMul:1,
     regen:1,lung:0,dry:1,thorns:0,pierce:0,pen:.15,rhp:.8,size:0,speed:1,sight:0,sense:0,hear:0,reachLand:0,biteWater:1,landEgg:0,camo:0,keen:0,reachB:0};
@@ -804,43 +822,47 @@ function calcStats(b){const g=GRADES[b.g];
   // mastered innovations (bonus questions answered correctly, 05b-quiz.js)
   let mm=[];try{mm=masteryMods(b);}catch(e){}
   for(const m of mm)for(const k in m){if(k[k.length-1]==='M')s[k.slice(0,-1)]*=m[k];else s[k]+=m[k];}
-  if(b.g>=1)s.sight=1;
+  if(g.lvl>=1)s.sight=1;
   s.swim*=s.speed;s.walk*=s.speed;s.armor=min(.6,s.armor);s.hp=round(s.hp);s.lung=min(1,s.lung);
   s.bite=round(s.bite*10)/10;s.emax=round(s.emax);
   const sm=[1,1.25,1.5][s.size];s.w=round(g.w*sm);s.h=s.size===2?17:round(g.h*(s.size?1.3:1));
-  s.reach=6+s.w*.2+s.reachB;s.pen=max(.02,s.pen);s.land=b.g>=5;s.grade=b.g;
+  s.reach=6+s.w*.2+s.reachB;s.pen=max(.02,s.pen);s.land=!!g.land;s.grade=b.g;s.lvl=g.lvl;
   return s;}
 // What stops an option from being bought. Returns list of human-readable needs (empty = available).
 function needsOf(b,o){const out=[];
-  if(o.id[0]==='g'&&o.id.length===2){const gi=+o.id[1];
-    if(gi>b.g+1)out.push(GRADES[gi-1].n+' form');
+  if(isGradeId(o.id)){if(o.from!==undefined&&o.from!==b.g&&!hasForm(b,o.i)){const line=lineOf(o.from);
+      for(const i of line)if(!hasForm(b,i)){out.push(GRADES[i].n+' form');break;}}
     for(const r of o.req)if(!b.t[r])out.push(TR[r].n);return out;}
-  if(b.g<o.g)out.push(GRADES[o.g].n+' form');
-  for(const r of(o.req||[]))if(!b.t[r])out.push(TR[r].n);
+  if(!hasForm(b,o.g))out.push(GRADES[o.g].n+' form');
+  for(const r of o.from)if(!b.t[r])out.push(TR[r].n);
   return out;}
-function tooLate(b,o){return o.gx!==undefined&&b.g>o.gx;}
+// too late: a part your body plan has dropped, or a body plan on a branch your lineage did not take
+function reachable(b,gi){return hasForm(b,gi)||lineOf(gi).includes(b.g);}
+function tooLate(b,o){if(isGradeId(o.id))return!reachable(b,o.i);return traitLost(b,o)||!reachable(b,o.g);}
 function requiredBy(b,id){// owned things that depend on trait id
-  const out=[];for(const t of TRAITS)if(b.t[t.id]&&(t.req||[]).includes(id))out.push(t.n);
-  for(let i=1;i<=b.g;i++)if(GRADES[i].req.includes(id))out.push(GRADES[i].n);
+  const out=[];for(const t of TRAITS)if(b.t[t.id]&&t.from.includes(id))out.push(t.n);
+  for(const i of lineOf(b.g))if(GRADES[i].req.includes(id))out.push(GRADES[i].n);
   return out;}
 function swapOut(b,o){// traits removed (half refunded) when buying o
   const out=[];
-  if(o.id[0]==='g'&&o.id.length===2){const gi=+o.id[1];for(const t of TRAITS)if(b.t[t.id]&&t.gx!==undefined&&t.gx<gi)out.push(t);return out;}
+  if(isGradeId(o.id)){const nb={g:o.i,t:b.t};for(const t of TRAITS)if(b.t[t.id]&&!traitLost(b,t)&&traitLost(nb,t))out.push(t);return out;}
   if(o.ex)for(const t of TRAITS)if(t.ex===o.ex&&t.id!==o.id&&b.t[t.id])out.push(t);
   return out;}
 function refundOf(t){return floor(t.c/2);}
 function netCost(b,o){let c=o.c;for(const t of swapOut(b,o))c-=refundOf(t);return c;}
 // state: 'own','cur' (current grade),'ok','poor','lock','late','blocked'
-function optState(b,o,ep){const isG=o.id[0]==='g'&&o.id.length===2;
-  if(isG){const gi=+o.id[1];if(gi<b.g)return'own';if(gi===b.g)return'cur';}
+function optState(b,o,ep){const isG=isGradeId(o.id);
+  if(isG){if(o.i===b.g)return'cur';if(hasForm(b,o.i))return'own';if(tooLate(b,o))return'late';}
   else{if(b.t[o.id])return'own';if(tooLate(b,o))return'late';}
   if(needsOf(b,o).length)return'lock';
   if(!isG)for(const t of swapOut(b,o))if(requiredBy(b,t.id).length)return'blocked';
   return ep>=netCost(b,o)?'ok':'poor';}
 function applyBuy(b,o){for(const t of swapOut(b,o))delete b.t[t.id];
-  if(o.id[0]==='g'&&o.id.length===2)b.g=+o.id[1];else b.t[o.id]=1;}
-function canRegress(b,o){return!(o.id[0]==='g'&&o.id.length===2)&&b.t[o.id]&&requiredBy(b,o.id).length===0;}
-function optionsOf(region){return region==='form'?GRADES:TRAITS.filter(t=>t.r===region);}
+  if(isGradeId(o.id))b.g=o.i;else b.t[o.id]=1;}
+function canRegress(b,o){return!isGradeId(o.id)&&b.t[o.id]&&requiredBy(b,o.id).length===0;}
+// The FORM tab lists your own line, then the body plans you could become next.
+function optionsOf(region){if(region!=='form')return TRAITS.filter(t=>t.r===region);
+  const b=G.save.build,line=lineOf(b.g);return line.map(i=>GRADES[i]).concat(childrenOf(b.g));}
 
 // ---- 05b-quiz.js ----
 // Bonus questions: "How did it really happen?" One question per big innovation.
@@ -920,12 +942,11 @@ const QUIZ={
   why:'Every reptile, bird and mammal, people included, descends from those small egg-layers.',
   m:{hpM:1.1,biteM:1.1},bonus:'Fully adapted: health and bite +10%.'}
 };
-function isGradeId(id){return id[0]==='g'&&id.length===2;}
-function optById(id){return isGradeId(id)?GRADES[+id[1]]:TR[id];}
+function optById(id){return optOf(id);}
 function quizState(id){try{return(G.save.quiz&&G.save.quiz[id])|0;}catch(e){return 0;}}
 function quizWon(o){return!!QUIZ[o.id]&&quizState(o.id)===1;}
 // does this build have the thing the question is about?
-function ownsOpt(b,id){return isGradeId(id)?(+id[1]>0&&+id[1]<=b.g):!!b.t[id];}
+function ownsOpt(b,id){return isGradeId(id)?(gradeOf(id).lvl>0&&hasForm(b,gradeOf(id).i)):!!b.t[id];}
 // a question can be asked now: you own the thing, have not mastered it, and are not waiting after a miss
 function quizReady(o){if(!QUIZ[o.id])return false;const sv=G.save,st=quizState(o.id);if(st===1||!ownsOpt(sv.build,o.id))return false;
   return st!==2||sv.total>=((sv.quizAt&&sv.quizAt[o.id])||0)+QUIZ_RETRY;}
@@ -1336,7 +1357,7 @@ function drawVert(L,f,open){
 // The player's look, derived from the current build.
 const P_DIMS=[[15,5],[17,7],[17,8],[19,9],[21,9],[25,7],[27,8],[28,9],[29,7]];
 const P_COL=['#f09aa8','#ee8a5c','#ee763a','#ee763a','#e36f36','#d5743a','#cb6c38','#c26236','#c45a2e'];
-function lookOf(b){const g=b.g,t={};for(const tr of TRAITS)if(traitActive(b,tr))t[tr.id]=1;
+function lookOf(b){const g=GRADES[b.g].art,t={};for(const tr of TRAITS)if(traitActive(b,tr))t[tr.id]=1;
   let body=P_COL[g];if(t.slowmet)body=mixHex(body,'#7f88ad',.5);if(t.fastmet)body=mixHex(body,'#ff2a1a',.42);
   if(t.waterproof&&g<8)body=mixHex(body,'#a8923a',.3);
   const d=P_DIMS[g],L={plan:g,len:d[0],ht:d[1]-(t.stream?1:0),sz:[1,1.25,1.55][(t.sizeM?1:0)+(t.sizeL?1:0)],body,belly:'#fbe6b8',fin:'#ffc246',
@@ -1969,7 +1990,7 @@ function placePlayer(cp){const st=G.st,P=G.P,c=cp>=0?st.def.cps[cp]:(st.def.star
   P.x=c*T+4;P.y=fy>wt+18?max(wt+14,fy-38):fy-P.h/2-1;P.vx=P.vy=0;
   for(let i=0;i<30&&boxSolid(st,P.x,P.y,P.w,P.h);i++)P.y-=4;
   P.inWater=isWater(st,P.x,P.y);P.wasWater=P.inWater;G.cam.x=clamp(P.x-W/2,0,max(0,st.pw-W));G.cam.y=clamp(P.y-H/2,0,max(0,st.ph-H));}
-function gateNeeds(){const S=G.S,o=[];if(S.grade<5)o.push('the Fishapod form');if(S.lung<1)o.push('Working lungs');return o;}
+function gateNeeds(){const S=G.S,o=[];if(!hasForm(G.save.build,5))o.push('the Fishapod form');if(S.lung<1)o.push('Working lungs');return o;}
 function computeZone(){const z={cold:false,dead:false,fx:0,fy:0,fire:false,rain:false},P=G.P,c=P.x/T,r=P.y/T,zs=G.st.def.zones;
   if(zs)for(const q of zs){if(c<q.c0||c>q.c1)continue;if(q.t==='cold'){z.cold=true;hint('cold');}else if(r>=q.r0&&r<=q.r1){
     if(q.t==='dead'&&P.inWater){z.dead=true;if(G.S.lung<1)hint('dead');}if(q.t==='cur'&&P.inWater){z.fx+=q.fx;z.fy+=q.fy;}}}
@@ -2004,7 +2025,7 @@ function updateWorld(){const P=G.P,st=G.st,dt=DT,def=st.def;G.stageT+=dt;
   if(G.tut)tutUpdate(dt);
   // nudges (held back while the hands-on tutorial is running)
   if(G.stageIdx===0){if(G.stageT>7&&!G.S.sight)hint('blind');if(!G.save.hints.bite&&G.stageT>10)for(const e of G.ents)if(!e.dead&&!e.hidden&&abs(e.x-P.x)<46&&abs(e.y-P.y)<36){hint('bite');break;}
-    if(G.stageT>70)hint('goal');if(G.save.build.g>=1&&G.stageT>20)hint('dash');}
+    if(G.stageT>70)hint('goal');if(GRADES[G.save.build.g].lvl>=1&&G.stageT>20)hint('dash');}
   if(!G.bot){if(!G.save.hints.guide&&G.newSeen>0)hint('guide');
     if(!G.save.hints.marks)for(const e of G.ents)if(!e.dead&&!e.hidden&&abs(e.x-P.x)<40&&abs(e.y-P.y)<34){hint('marks');break;}}
   if((G.tick%30)===0){G.canEvo=anyAffordable();if(G.canEvo)hint('evo');}
@@ -2019,7 +2040,7 @@ function updateWorld(){const P=G.P,st=G.st,dt=DT,def=st.def;G.stageT+=dt;
   if(take('evo'))openEvolve('play');else if(take('pause'))openPause();
   if(take('guide'))openGuide('play');
 }
-function affordable(){const b=G.save.build,ep=G.save.ep,o=[];if(b.g<8&&optState(b,GRADES[b.g+1],ep)==='ok')o.push(GRADES[b.g+1].id);for(const t of TRAITS)if(optState(b,t,ep)==='ok')o.push(t.id);
+function affordable(){const b=G.save.build,ep=G.save.ep,o=[];for(const g of childrenOf(b.g))if(optState(b,g,ep)==='ok')o.push(g.id);for(const t of TRAITS)if(optState(b,t,ep)==='ok')o.push(t.id);
   if(!G.bot)for(const id in QUIZ)if(quizReady(optById(id)))o.push('q:'+id);return o;}
 // only nag about options that became affordable since the menu was last looked at
 function anyAffordable(){const seen=G.seenOk||{};return affordable().some(id=>!seen[id]);}
@@ -2293,7 +2314,7 @@ function drawCard(dt){uiBegin(dt);const c=CARD;c.t+=dt;drawCardArt(c.art,c.t);co
 // ---------------- map ----------------
 const MAP={sel:0};
 function stageLock(i){const sv=G.save;if(i>0&&!sv.cleared[i-1])return'Cross '+STAGES[i-1].n+' first';
-  const def=STAGES[i];if(def.needGrade&&sv.build.g<def.needGrade){const g=GRADES[def.needGrade],miss=g.req.filter(r=>!sv.build.t[r]).map(r=>TR[r].n);
+  const def=STAGES[i];if(def.needGrade&&!hasForm(sv.build,def.needGrade)){const g=GRADES[def.needGrade],miss=g.req.filter(r=>!sv.build.t[r]).map(r=>TR[r].n);
     return'Needs the '+g.n+' form'+(miss.length?' ('+miss.join(' + ')+')':'');}return'';}
 function drawMap(dt){uiBegin(dt);const sv=G.save,n=STAGES.length,ty=round(H*.3);
   ctx.fillStyle='#0c1428';ctx.fillRect(0,0,W,H);
@@ -2333,7 +2354,7 @@ function closeEvolve(){G.state=EV.ret;sfx('sel');
   // tutorial: looking is enough when there is nothing the player could have bought
   if(tutIs('evo')&&!affordable().some(id=>id.indexOf('q:')!==0))tutEvent('evo');
   G.seenOk={};for(const id of affordable())G.seenOk[id]=1;G.canEvo=false;drawPadButtons();}
-function doBuy(o){MUS.tier++;const sv=G.save,b=sv.build,P=G.P,isG=o.id[0]==='g'&&o.id.length===2,cost=netCost(b,o),lost=swapOut(b,o).map(t=>t.n);
+function doBuy(o){MUS.tier++;const sv=G.save,b=sv.build,P=G.P,isG=isGradeId(o.id),cost=netCost(b,o),lost=swapOut(b,o).map(t=>t.n);
   sv.ep-=cost;applyBuy(b,o);const oldHp=G.S.hp;refreshPlayer();P.hp=isG?G.S.hp:min(G.S.hp,P.hp+(G.S.hp-oldHp>0?G.S.hp-oldHp:0)+G.S.hp*.3);P.morph=1;P.moist=100;P.breath=100;
   if(isG){sv.seen[o.id]=1;sfx('grade');}else sfx('evolve');EV.msg='Evolved: '+o.n+(lost.length?'  (lost '+lost.join(', ')+')':'');EV.msgT=3;EV.pk='';saveGame();G.canEvo=anyAffordable();tutEvent('evo');}
 function doRegress(o){const sv=G.save;delete sv.build.t[o.id];sv.ep+=refundOf(o);refreshPlayer();sfx('no');EV.msg='Lost: '+o.n+'  (+'+refundOf(o)+' back)';EV.msgT=3;EV.pk='';saveGame();}
@@ -2371,7 +2392,7 @@ function drawEvolve(dt){uiBegin(dt);const sv=G.save,b=sv.build,ep=sv.ep;
   // detail
   const o=opts[EV.sel],isG=reg.id==='form',s=optState(b,o,ep),dx=LW+4,dw=W-dx-2,dy=ly;panel(dx,dy,dw,H-dy-2,'#121a34');
   const pk=o.id+'|'+b.g+'|'+Object.keys(b.t).join(',');
-  if(EV.pk!==pk){EV.pk=pk;const nb={g:b.g,t:Object.assign({},b.t)};if(s!=='own'&&s!=='cur'&&!(isG&&+o.id[1]<b.g)){for(const t of swapOut(nb,o))delete nb.t[t.id];if(isG)nb.g=+o.id[1];else nb.t[o.id]=1;
+  if(EV.pk!==pk){EV.pk=pk;const nb={g:b.g,t:Object.assign({},b.t)};if(s!=='own'&&s!=='cur'&&s!=='late'){for(const t of swapOut(nb,o))delete nb.t[t.id];if(isG)nb.g=o.i;else nb.t[o.id]=1;
       if(isG)for(const r of o.req)nb.t[r]=1;}EV.pv=(s==='own'||s==='cur')?null:playerSprites(nb);EV.diff=EV.pv?statDiff(G.S,calcStats(nb)):[];EV.dif=[];}
   const tall=H>=200,pvh=tall?34:26,f=floor(G.time*5)&3,cur=G.spr.f[f];
   ctx.fillStyle='#1c2c50';ctx.fillRect(dx+2,dy+2,dw-4,pvh);
@@ -2452,7 +2473,7 @@ function openGuide(ret){GD.ret=ret;G.state='guide';sfx('open');G.newSeen=0;
   if(G.lastStudy){const i=guideList().findIndex(e=>e.id===G.lastStudy);if(i>=0)GD.sel=i;G.lastStudy=null;}drawPadButtons();}
 function guideSprite(e){if(e.line!==undefined){if(!e.spr){const t={};if(e.line>=1)t.tailfold=1;e.spr=drawVert(lookOf({g:e.line,t}),0,false);}return e.spr;}const s=sprOf(e.id);return s[min(1,s.length-1)][0].w>s[0][0].w&&e.ai==='ambush'?s[1][0]:s[0][floor(G.time*3)%s[0].length];}
 function drawGuide(dt){uiBegin(dt);const L=guideList(),sv=G.save;ctx.fillStyle='#10182c';ctx.fillRect(0,0,W,H);
-  const known=e=>!!sv.seen[e.id]||(e.line!==undefined&&e.line<=sv.build.g);let cnt=0;for(const e of L)if(known(e))cnt++;
+  const known=e=>!!sv.seen[e.id]||(e.line!==undefined&&hasForm(sv.build,e.line));let cnt=0;for(const e of L)if(known(e))cnt++;
   let stud=0,tot=0;for(const e of L)if(e.line===undefined){tot++;if(studyOf(e.id)===3)stud++;}
   txt('FIELD GUIDE',5,4,'#fff2c0',0,'#402010');txt(cnt+'/'+L.length+' found  '+stud+'/'+tot+' studied',W-36,4,'#9fc8f0',2);
   if(button(W-32,1,31,13,'BACK',false,'#8a3838')||UI.back||take('guide')||take('pause')){G.state=GD.ret;sfx('sel');drawPadButtons();return;}
@@ -2626,12 +2647,12 @@ function drawFire(){const f=G.fire,cam=G.cam,st=G.st;
 // inputs a person has: it steers, bites, eats, buys evolutions and crosses every stage.
 const BOT_ORDER=['tailfold','eyes','g1','gills','g2','teeth','sizeM','g3','scales','pouch','g4','lungs','g5','jawmus','thickskin','g6','g7','yolk','waterproof','shell','g8','limbs','backbone','sizeL'];
 const BOT_GOAL=[1,2,3,4,5,6,7,8,8];
-function botBuy(){const sv=G.save,b=sv.build;for(const id of BOT_ORDER){const o=id[0]==='g'&&id.length===2?GRADES[+id[1]]:TR[id],s=optState(b,o,sv.ep);
+function botBuy(){const sv=G.save,b=sv.build;for(const id of BOT_ORDER){const o=optOf(id),s=optState(b,o,sv.ep);
   if(s==='ok'){doBuy(o);return;}if(s==='poor')return;}}
 function botStep(){const P=G.P,S=G.S,st=G.st,B=G.botS,h=Input.held,def=st.def,si=G.stageIdx;
   h.left=h.right=h.up=h.down=0;h.bite=0;if(P.dead)return;
   if((G.tick%20)===0)botBuy();
-  const ready=G.save.build.g>=BOT_GOAL[si]&&(def.gate!=='land'||!gateNeeds().length);
+  const ready=GRADES[G.save.build.g].lvl>=BOT_GOAL[si]&&(def.gate!=='land'||!gateNeeds().length);
   let limit=def.exit*T+40;if(!ready)limit=si===4?(def.exit-80)*T:(def.boss&&!G.bossDown?def.boss.a0*T-70:(def.exit-30)*T);
   if(B.dir===undefined)B.dir=1;
   if(!ready){if(P.x>limit-10)B.dir=-1;else if(P.x<max(70,limit-1500))B.dir=1;}else B.dir=1;
@@ -2750,12 +2771,12 @@ layout();G.state='title';music('title');requestAnimationFrame(frame);
 // ---- test hook (harmless for players: nothing calls it) ----
 window.__held=o=>{Input.held=Object.assign({},o);};
 window.Input_dbg=()=>{const o={};for(const k in Input.held)if(Input.held[k])o[k]=1;return o;};
-window.__game={G,audio:()=>({ctx:Snd.ac&&Snd.ac.state,tune:Snd.tune,pos:MUS.M&&MUS.M.pos,step:MUS.M&&MUS.M.step,tier:MUS.tier,order:MUS.M&&MUS.M.order&&MUS.M.order.map(o=>o.id).join(' ')}),music,sprOf,playerSprites,DECO,RNG,ITEM,STAGES,SPECIES,TRAITS,GRADES,
+window.__game={G,optOf,optState,childrenOf,applyBuy,lineOf,hasForm,traitActive,audio:()=>({ctx:Snd.ac&&Snd.ac.state,tune:Snd.tune,pos:MUS.M&&MUS.M.pos,step:MUS.M&&MUS.M.step,tier:MUS.tier,order:MUS.M&&MUS.M.order&&MUS.M.order.map(o=>o.id).join(' ')}),music,sprOf,playerSprites,DECO,RNG,ITEM,STAGES,SPECIES,TRAITS,GRADES,
   state:()=>G.state,view:()=>({W,H,SCALE,DPR,touch:Lay.touch,split:Lay.split}),
   newGame(){Store.cur=0;Store.live=true;G.save=freshSave();G.save.name='Tester';G.tut=null;G.P=newPlayer();refreshPlayer();G.state='map';MAP.sel=0;},
   Store,SL,CT,NM,TI,slots(){slotScan();return Store.info;},slotNew,slotUse,slotErase,tutOn(){G.tutWant=true;startStage(0);},tutStep:()=>G.tut?TUT_STEPS[G.tut.i]:null,tutDone,openCtl,openSlots,openName,
   start(i){startStage(i);},grant(n){G.save.ep+=n;G.save.total+=n;},
-  buy(id){const o=id[0]==='g'&&id.length===2?GRADES[+id[1]]:TR[id];const s=optState(G.save.build,o,G.save.ep);if(s!=='ok')return s;doBuy(o);return'ok';},
+  buy(id){const o=optOf(id);const s=optState(G.save.build,o,G.save.ep);if(s!=='ok')return s;doBuy(o);return'ok';},
   unlock(n){for(let i=0;i<n;i++)G.save.cleared[i]=1;},
   fast(n){for(let i=0;i<n;i++)step();},
   tp(col){const P=G.P;P.x=col*T;const st=G.st;P.y=min(st.floor[col]*T-P.h/2-1,max(st.wt[col]+20,st.floor[col]*T-40));G.cam.x=clamp(P.x-W/2,0,st.pw-W);},

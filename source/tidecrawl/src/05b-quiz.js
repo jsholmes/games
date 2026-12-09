@@ -75,12 +75,11 @@ const QUIZ={
   why:'Every reptile, bird and mammal, people included, descends from those small egg-layers.',
   m:{hpM:1.1,biteM:1.1},bonus:'Fully adapted: health and bite +10%.'}
 };
-function isGradeId(id){return id[0]==='g'&&id.length===2;}
-function optById(id){return isGradeId(id)?GRADES[+id[1]]:TR[id];}
+function optById(id){return optOf(id);}
 function quizState(id){try{return(G.save.quiz&&G.save.quiz[id])|0;}catch(e){return 0;}}
 function quizWon(o){return!!QUIZ[o.id]&&quizState(o.id)===1;}
 // does this build have the thing the question is about?
-function ownsOpt(b,id){return isGradeId(id)?(+id[1]>0&&+id[1]<=b.g):!!b.t[id];}
+function ownsOpt(b,id){return isGradeId(id)?(gradeOf(id).lvl>0&&hasForm(b,gradeOf(id).i)):!!b.t[id];}
 // a question can be asked now: you own the thing, have not mastered it, and are not waiting after a miss
 function quizReady(o){if(!QUIZ[o.id])return false;const sv=G.save,st=quizState(o.id);if(st===1||!ownsOpt(sv.build,o.id))return false;
   return st!==2||sv.total>=((sv.quizAt&&sv.quizAt[o.id])||0)+QUIZ_RETRY;}

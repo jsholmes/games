@@ -115,7 +115,7 @@ function drawVert(L,f,open){
 // The player's look, derived from the current build.
 const P_DIMS=[[15,5],[17,7],[17,8],[19,9],[21,9],[25,7],[27,8],[28,9],[29,7]];
 const P_COL=['#f09aa8','#ee8a5c','#ee763a','#ee763a','#e36f36','#d5743a','#cb6c38','#c26236','#c45a2e'];
-function lookOf(b){const g=b.g,t={};for(const tr of TRAITS)if(traitActive(b,tr))t[tr.id]=1;
+function lookOf(b){const g=GRADES[b.g].art,t={};for(const tr of TRAITS)if(traitActive(b,tr))t[tr.id]=1;
   let body=P_COL[g];if(t.slowmet)body=mixHex(body,'#7f88ad',.5);if(t.fastmet)body=mixHex(body,'#ff2a1a',.42);
   if(t.waterproof&&g<8)body=mixHex(body,'#a8923a',.3);
   const d=P_DIMS[g],L={plan:g,len:d[0],ht:d[1]-(t.stream?1:0),sz:[1,1.25,1.55][(t.sizeM?1:0)+(t.sizeL?1:0)],body,belly:'#fbe6b8',fin:'#ffc246',
