@@ -13,7 +13,7 @@ const KIT = '11111111-1111-1111-1111-111111111111';
 const ADDIE = '22222222-2222-2222-2222-222222222222';
 
 function serve() {
-  const types = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png' };
+  const types = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.svg': 'image/svg+xml' };
   const server = http.createServer((req, res) => {
     let p;
     try {
@@ -379,6 +379,59 @@ const kidButtons = (page) => page.$$eval('.fam-kid', (bs) => bs.map((b) => b.tex
       await context.close();
     });
   }
+
+  // Ratings: a kid rates a game on the home page, and only the grown-ups' page (with a fresh code) shows it.
+  const home = base.replace('go-bananas/', '');
+  const signedInAs = (who) => ({
+    'family.session': JSON.stringify({ access_token: 'tok', refresh_token: 'ref', expires_at: Date.now() / 1000 + 3600 }),
+    'family.player': JSON.stringify({ key: 'kid:' + who.id, id: who.id, name: who.name }),
+    'pandafox.recent': JSON.stringify(['tidecrawl/', 'go-bananas/']),
+  });
+  for (const [who, url, stars, note] of [[{ id: KIT, name: 'Kit' }, 'go-bananas/', 5, 'More gorillas!'], [{ id: ADDIE, name: 'Addie' }, 'go-bananas/', 3, '']]) {
+    await test(`${who.name} rates a game from Keep playing and it goes to the family account`, async () => {
+      const { context, page } = await device(browser, cloud, { before: signedInAs(who) });
+      await page.goto(home);
+      await page.click(`.slot:has(a[href="${url}"]) button.rate`);
+      await page.click(`#rate .stars button:nth-child(${stars})`);
+      if (note) await page.fill('#rate-note', note);
+      await page.click('#rate-send');
+      await page.waitForSelector('#rate-who >> text=Dad will see it');
+      await page.waitForFunction((k) => !JSON.parse(localStorage.getItem(k)).dirty, `family.save.kid:${who.id}.pandafox-feedback`, { timeout: 5000 });
+      const r = cloud.saves[who.id + '/pandafox-feedback'].state.data.ratings[url];
+      assert.equal(r.stars, stars); assert.equal(r.note, note); assert.equal(r.game, 'Go Bananas!');
+      await page.click('#rate-ok');
+      assert.equal(await page.textContent(`.slot:has(a[href="${url}"]) button.rate`), '★'.repeat(stars) + '☆'.repeat(5 - stars));
+      await context.close();
+    });
+  }
+
+  await test("the grown-ups' page asks for a fresh code, then shows every kid's ratings", async () => {
+    const { context, page } = await device(browser, cloud, { before: signedInAs({ id: KIT, name: 'Kit' }) });
+    await page.goto(home + 'feedback/');
+    assert.equal(await page.isVisible('#results'), false, 'nothing shown before the code');
+    await page.fill('#email', 'parent@example.com');
+    await page.click('#send');
+    await page.fill('#code', '123456');
+    await page.waitForSelector('#results:not([hidden])');
+    const text = await page.textContent('#games');
+    assert.match(text, /Go Bananas!/); assert.match(text, /More gorillas!/); assert.match(text, /Addie/); assert.match(text, /4\.0 from 2/);
+    if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, 'feedback.png'), fullPage: true });
+    await context.close();
+  });
+
+  await test("a kid's own account can't open the grown-ups' page", async () => {
+    const kidCloud = fakeCloud();
+    const { context, page } = await device(browser, kidCloud);
+    await context.route(SUPA + '/rest/v1/rpc/get_my_family', (r) => r.fulfill({ status: 200, contentType: 'application/json',
+      body: JSON.stringify([{ role: 'child', member_player_profile_id: KIT, profiles: [{ player_profile_id: KIT, display_name: 'Kit' }] }]) }));
+    await page.goto(home + 'feedback/');
+    await page.fill('#email', 'kit@example.com');
+    await page.click('#send');
+    await page.fill('#code', '123456');
+    await page.waitForSelector('#err >> text=grown-ups');
+    assert.equal(await page.isVisible('#results'), false);
+    await context.close();
+  });
 
   await browser.close();
   server.close();

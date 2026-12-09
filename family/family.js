@@ -158,6 +158,7 @@
     });
     const fam = Array.isArray(rows) ? rows[0] : rows;
     if (!fam) return [];
+    store.set('role', fam.role || null);
     let kids = (fam.profiles || []).filter((p) => p.player_profile_id);
     // A child's own account may only play as that child.
     if (fam.role === 'child' && fam.member_player_profile_id)
@@ -617,6 +618,22 @@
       chip = null;
     },
     signedIn: () => !!store.get('session'),
+    // For grown-up pages (like feedback/): sign in with an emailed code, then read
+    // one save of every kid in the family. Kids' own accounts only ever see themselves.
+    sendCode,
+    verifyCode,
+    async readFamily(gameId) {
+      checkGameId(gameId);
+      const kids = await fetchKids();
+      if (store.get('role') === 'child') throw new Error('Grown-ups only');
+      return Promise.all(
+        kids.map(async (kid) => {
+          const cloud = await cloudGet(kid, gameId).catch((e) => (e.status === 404 ? null : Promise.reject(e)));
+          const st = cloud && cloud.state && typeof cloud.state === 'object' ? cloud.state : null;
+          return { id: kid.id, name: kid.name, color: kid.color, data: st ? st.data : null };
+        }),
+      );
+    },
     config: CONFIG,
   };
   // Unless the game handles it, switching player reloads the page so the right save loads.

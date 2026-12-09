@@ -115,11 +115,40 @@ a.game:hover .screen img,a.game.demo .screen img{animation:demo 3.2s ease-in-out
 .machine .buttons{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}
 .machine .buttons a,.machine .buttons button{font:inherit;font-size:22px;font-weight:800;border:0;border-radius:999px;padding:8px 22px 6px;cursor:pointer;text-decoration:none}
 #spin-go{color:var(--bezel);background:var(--gold);box-shadow:0 5px 0 #c98a00}
+#rate-ok{color:var(--bezel);background:var(--gold);box-shadow:0 5px 0 #c98a00}
 #spin-again{color:#fff;background:#0d072055;box-shadow:inset 0 0 0 3px #fff8}
-#spin-close{position:absolute;top:-14px;right:-14px;width:44px;height:44px;border-radius:50%;border:3px solid var(--bezel);background:#fff;color:var(--bezel);
+#spin-close,#rate-close{position:absolute;top:-14px;right:-14px;width:44px;height:44px;border-radius:50%;border:3px solid var(--bezel);background:#fff;color:var(--bezel);
   font:800 26px/1 system-ui,sans-serif;cursor:pointer;display:grid;place-items:center}
 .landed .reel{animation:flash .5s 2}
 @keyframes flash{50%{box-shadow:0 0 0 6px var(--gold),0 0 40px var(--gold)}}
+
+/* ---- Rating a game you played: stars and a note that only Dad sees (feedback/) ---- */
+.slot{display:flex;flex-direction:column;gap:8px;scroll-snap-align:start}
+button.rate{font:inherit;font-size:17px;font-weight:800;color:var(--gold);background:#0d072066;border:2px solid #ffd23f88;border-radius:999px;
+  padding:4px 10px 2px;cursor:pointer;white-space:nowrap}
+button.rate.done{color:#ffe680;border-color:transparent;letter-spacing:1px}
+#rate{border:0;padding:0;background:none;color:var(--ink);max-width:min(94vw,460px);width:100%;overflow:visible}
+#rate::backdrop{background:#0d0720cc;backdrop-filter:blur(3px)}
+#rate .machine{background:linear-gradient(#5b3bb0,#2b1757);box-shadow:0 10px 0 var(--bezel),0 0 50px #b58cff55}
+.rate-top{display:flex;align-items:center;gap:12px;text-align:left;margin-bottom:6px}
+.rate-top img{width:72px;height:72px;border-radius:12px;border:3px solid var(--bezel);object-fit:cover;flex:none}
+.rate-top b{display:block;font-size:24px;line-height:1.1}
+.rate-top span{color:var(--soft);font-weight:600;font-size:17px}
+.stars{display:flex;justify-content:center;gap:4px;margin:10px 0 4px}
+.stars button{font-size:clamp(40px,11vw,52px);line-height:1;background:none;border:0;padding:2px;cursor:pointer;color:#ffffff33;
+  transition:transform .1s}
+.stars button.on{color:var(--gold);text-shadow:0 0 14px #ffd23f99}
+.stars button:active{transform:scale(1.25)}
+#rate-word{min-height:1.3em;margin:0 0 8px;font-weight:800;font-size:22px;color:var(--gold)}
+#rate label{display:block;text-align:left;font-weight:700;font-size:18px;margin:0 2px 6px}
+#rate textarea{width:100%;min-height:96px;font:inherit;font-size:19px;font-weight:600;border-radius:14px;border:3px solid var(--bezel);
+  padding:8px 12px;background:#fff7ec;color:#2a1a28;resize:vertical}
+#rate-who{margin:8px 0 0;color:var(--soft);font-size:16px;font-weight:600}
+#rate-send{color:var(--bezel);background:var(--gold);box-shadow:0 5px 0 #c98a00}
+#rate-send:disabled{opacity:.5}
+#rate-later{color:#fff;background:#0d072055;box-shadow:inset 0 0 0 3px #fff8}
+#rate-thanks{font-size:24px;font-weight:800;margin:14px 0 4px}
+#grownups{color:var(--soft);font-size:16px}
 
 /* Installing the app, and whether the games are saved for playing without internet */
 #app{text-align:center;color:var(--soft);font-size:18px;font-weight:600;margin:8px 0 0}
@@ -156,6 +185,7 @@ a.game:hover .screen img,a.game.demo .screen img{animation:demo 3.2s ease-in-out
     <button id="install" hidden>Put all the games on this device</button>
     <p id="ios-tip" hidden>To keep these games on this device, tap <b>Share</b>, then <b>Add to Home Screen</b>.</p>
     <p id="offline"></p>
+    <p><a id="grownups" href="feedback/">Grown-ups: see what the kids thought</a></p>
   </footer>
 </main>
 <dialog id="spin" aria-labelledby="spin-title">
@@ -167,6 +197,21 @@ a.game:hover .screen img,a.game.demo .screen img{animation:demo 3.2s ease-in-out
     <div class="buttons"><a id="spin-go" href="#" hidden>Play!</a><button id="spin-again" type="button" hidden>Spin again</button></div>
   </div>
 </dialog>
+<dialog id="rate" aria-labelledby="rate-name">
+  <form class="machine" method="dialog">
+    <button id="rate-close" class="x" type="button" aria-label="Close">×</button>
+    <div class="rate-top"><img id="rate-img" alt=""><div><b id="rate-name"></b><span>How fun was it?</span></div></div>
+    <div id="rate-ask">
+      <div class="stars" role="radiogroup" aria-label="Stars"></div>
+      <p id="rate-word" aria-live="polite"></p>
+      <label for="rate-note">Tell Dad what you liked, or what to change:</label>
+      <textarea id="rate-note" maxlength="500" placeholder="I liked… / It would be cool if…"></textarea>
+      <div class="buttons"><button id="rate-send" type="button" disabled>Send to Dad</button><button id="rate-later" type="button">Not now</button></div>
+    </div>
+    <div id="rate-done" hidden><p id="rate-thanks">Thanks! 🎉</p><p id="rate-who"></p><div class="buttons"><button id="rate-ok" type="button">OK</button></div></div>
+  </form>
+</dialog>
+<script src="family/family.js"></script>
 <script>
 // To add a game: add a line to the right list. "url" is where the game lives, "img" is a square picture.
 // "short" (optional) is a shorter name for under the app icon. For a game in this repo, then run
@@ -227,15 +272,78 @@ function remember(url) {
 function showRecent() {
   const list = recent().map((u) => ALL.find((g) => g.url === u)).filter(Boolean).slice(0, 4);
   const box = document.getElementById("recent");
-  box.replaceChildren(...list.map(card));
+  const ratings = myRatings();
+  box.replaceChildren(...list.map((g) => {
+    const slot = document.createElement("div");
+    slot.className = "slot";
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "rate";
+    const r = ratings[g.url];
+    if (r) { b.classList.add("done"); b.textContent = "★".repeat(r.stars) + "☆".repeat(5 - r.stars); b.setAttribute("aria-label", `You gave it ${r.stars} stars. Change`); }
+    else b.textContent = "★ Rate it";
+    b.onclick = () => openRating(g);
+    slot.append(card(g), b);
+    return slot;
+  }));
   box.parentElement.hidden = !list.length;
 }
-showRecent();
 document.addEventListener("click", (e) => {
   const a = e.target.closest("a.game, #spin-go");
   if (a) remember(a.getAttribute("href"));
 });
 addEventListener("pageshow", (e) => { if (e.persisted) showRecent(); });   // coming Back to this page
+
+// ---- Rating a game: stars and a note for Dad. Saved with family.js under the kid who is playing,
+// so it goes to the family's Brainblades account, where only feedback/ (grown-ups) reads it. ----
+const FEEDBACK = "pandafox-feedback";
+const WORDS = ["", "Not for me", "It's OK", "Good!", "Really fun!", "THE BEST!"];
+const rateDlg = document.getElementById("rate"), starsBox = rateDlg.querySelector(".stars"), note = document.getElementById("rate-note");
+const sendBtn = document.getElementById("rate-send");
+let rating = null, stars = 0;
+function myRatings() {   // what the current player rated, from this device's copy
+  const p = window.Family && Family.player();
+  if (!p) return {};
+  try { return (JSON.parse(localStorage.getItem(`family.save.${p.key}.${FEEDBACK}`)) || {}).data?.ratings || {}; } catch { return {}; }
+}
+for (let n = 1; n <= 5; n++) {
+  const b = document.createElement("button");
+  b.type = "button"; b.textContent = "★"; b.setAttribute("role", "radio"); b.setAttribute("aria-label", `${n} star${n > 1 ? "s" : ""}`);
+  b.onclick = () => setStars(n);
+  starsBox.appendChild(b);
+}
+function setStars(n) {
+  stars = n;
+  [...starsBox.children].forEach((b, i) => { b.classList.toggle("on", i < n); b.setAttribute("aria-checked", i === n - 1); });
+  document.getElementById("rate-word").textContent = WORDS[n];
+  sendBtn.disabled = !n;
+}
+async function openRating(g) {
+  rating = g;
+  document.getElementById("rate-img").src = g.img;
+  document.getElementById("rate-name").textContent = g.name.replace(/\u00ad/g, "");
+  document.getElementById("rate-ask").hidden = false; document.getElementById("rate-done").hidden = true;
+  const old = myRatings()[g.url];
+  setStars(old ? old.stars : 0); note.value = old ? old.note || "" : "";
+  rateDlg.showModal();
+}
+sendBtn.onclick = async () => {
+  if (!stars || !rating) return;
+  sendBtn.disabled = true;
+  const save = (await Family.load(FEEDBACK)) || {};   // asks "Who's playing?" first if nobody has picked yet
+  const ratings = Object.assign({}, save.ratings);
+  ratings[rating.url] = { stars, note: note.value.trim().slice(0, 500), game: rating.name.replace(/\u00ad/g, ""), img: rating.img, at: Date.now() };
+  Family.save(FEEDBACK, { ratings });
+  const p = Family.player();
+  document.getElementById("rate-who").textContent = p.guest || !Family.signedIn()
+    ? "It's saved on this device. Ask a grown-up to sign in (tap your name in the corner) so Dad can read it."
+    : `Dad will see it. Rated by ${p.name}.`;
+  document.getElementById("rate-ask").hidden = true; document.getElementById("rate-done").hidden = false;
+  showRecent();
+};
+document.getElementById("rate-later").onclick = document.getElementById("rate-ok").onclick =
+  document.getElementById("rate-close").onclick = () => rateDlg.close();
+rateDlg.addEventListener("click", (e) => { if (e.target === rateDlg) rateDlg.close(); });
+showRecent();
 
 // ---- Attract mode: like an arcade, a cabinet lights up and plays its demo now and then ----
 const still = matchMedia("(prefers-reduced-motion: reduce)");
