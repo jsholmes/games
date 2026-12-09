@@ -10,7 +10,7 @@
 // Nothing needs to be listed here when a game is added: the helper finds files by reading
 // the pages themselves (see findLinks below).
 
-const CACHE = 'games-v1';
+const CACHE = 'kit-addie-games-v1';   // other apps on jsholmes.github.io share cache storage, so keep the name ours
 const SCOPE = self.registration.scope;               // https://jsholmes.github.io/games/
 const CDN_HOSTS = ['cdnjs.cloudflare.com', 'cdn.jsdelivr.net', 'unpkg.com',
   'fonts.googleapis.com', 'fonts.gstatic.com'];
@@ -21,7 +21,7 @@ self.addEventListener('install', () => self.skipWaiting());
 
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
-    for (const key of await caches.keys()) if (key !== CACHE) await caches.delete(key);
+    for (const key of await caches.keys()) if (key.startsWith('kit-addie-games-') && key !== CACHE) await caches.delete(key);
     await self.clients.claim();
     await saveEverything();
   })());
@@ -73,13 +73,14 @@ async function networkFirst(event, req) {
 async function savedFirst(event, req, refresh) {
   const cache = await caches.open(CACHE);
   const saved = await cache.match(req.url);
+  if (saved && !refresh) return saved;   // versioned CDN files never change, so don't ask again
   const fromNet = fetch(req).then((res) => {
     // A no-cors answer can't be read, and would break a later cors request for the same file.
     if (storable(res) && res.type !== 'opaque') cache.put(req.url, res.clone());
     return res;
   });
   if (saved) {
-    if (refresh) event.waitUntil(fromNet.catch(() => {}));
+    event.waitUntil(fromNet.catch(() => {}));
     return saved;
   }
   return fromNet;

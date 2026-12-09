@@ -137,7 +137,7 @@ addEventListener("appinstalled", () => { document.getElementById("install").hidd
 const localGames = Object.values(GAMES).flat().map((g) => g.url).filter((u) => !/^https?:/.test(u));
 async function showOffline() {
   if (!("caches" in window)) return;
-  const saved = await Promise.all(localGames.map((u) => caches.match(new URL(u, location.href).href)));
+  const saved = await Promise.all(localGames.map((u) => caches.match(new URL(u, location.href).href, { cacheName: "kit-addie-games-v1" })));
   const n = saved.filter(Boolean).length;
   document.getElementById("offline").textContent = n === localGames.length
     ? "✓ Most of these games work without internet now."
