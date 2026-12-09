@@ -45,6 +45,7 @@ Tidecrawl tests take a screen size and a script: `node test/shot.js <desk|phone|
 | `tap.js` | the tap control scheme |
 | `learn.js` | field guide study, bonus questions, saving, food and danger marks |
 | `bot.js` | an autopilot plays to the ending (`SEED=n` changes the run) |
+| `mash.js` | pressing OK quickly after buying does not give the part back |
 | `t3.js`, `t4.js`, `ui.js`, `soak.js` | smoke runs, menus at each size, a long run |
 | `musiclive.js` | each stage plays its own song, and the stage song carries on after a boss |
 
