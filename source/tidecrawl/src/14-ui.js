@@ -283,7 +283,7 @@ function drawEvolve(dt){uiBegin(dt);const sv=G.save,b=sv.build,ep=sv.ep;
   else if(s==='own'){if(canRegress(b,o)&&Date.now()-(EV.buyT||0)<1500){lab='OWNED';dis=true;}else if(canRegress(b,o)){lab=EV.confirm===o.id?'SURE? +'+refundOf(o)+' back':'GIVE UP (+'+refundOf(o)+')';col='#8a3838';act='reg';}else{lab='OWNED';dis=true;}}
   // a quick second press just after a jump must not buy the step you landed on
   const press=(lockNow?UI.ok:(button(dx+3,by,dw-6,15,lab,!dis,col,dis)||UI.ok))&&Date.now()-(EV.jumpT||0)>400;
-  if(jump||(press&&lockNow&&todo.length)){EV.hist.push(o.id);evoGoto(jump||todo[0].id);EV.jumpT=Date.now();EV.msg='BACK returns to '+o.n;EV.msgT=2.5;sfx('sel');}
+  if(jump||(press&&lockNow&&todo.length)){EV.hist.push(o.id);evoGoto(jump||todo[0].id);EV.jumpT=Date.now();Input.press.evo=0;EV.msg='BACK returns to '+o.n;EV.msgT=2.5;sfx('sel');}
   else if(press){if(act==='quiz')openQuiz(o.id);else if(act==='buy'){doBuy(o);EV.buyT=Date.now();if(quizReady(o))openQuiz(o.id);}else if(act==='reg'){if(EV.confirm===o.id&&Date.now()-EV.confT>400){EV.confirm='';doRegress(o);}else if(EV.confirm!==o.id){EV.confirm=o.id;EV.confT=Date.now();sfx('sel');}}else sfx('no');}
   if(EV.msgT>0){EV.msgT-=dt;const m=fitTxt(EV.msg,W-8);ctx.fillStyle='rgba(20,60,30,.95)';ctx.fillRect(0,H-33,W,11);txt(m,W/2,H-31,'#c8ffd0',1);}
   // Enter both confirms and toggles this menu: do not close it on the press that just opened a question

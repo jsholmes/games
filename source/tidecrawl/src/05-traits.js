@@ -135,7 +135,7 @@ function needsOf(b,o){const out=[];
 // The steps still between the player and option o, in the order to do them: the form before it, then each
 // part with the parts it is built on first. Rows: {id,n,tab,cost,done,then} (then = built on the row above).
 function needRows(b,o){const rows=[],seen={},isG=o.id[0]==='g'&&o.id.length===2;
-  const form=gi=>{const g=GRADES[gi];rows.push({id:g.id,n:g.n+' form',tab:'form',cost:g.c,done:b.g>=gi,then:false});};
+  const form=gi=>{const g=GRADES[gi];rows.push({id:g.id,n:g.n+' form',tab:'form',cost:netCost(b,g),done:b.g>=gi,then:false});};
   const part=(id,then)=>{if(seen[id])return;seen[id]=1;const t=TR[id],done=!!b.t[id];let sub=false;
     if(!done)for(const r of(t.req||[]))if(!b.t[r]){part(r,false);sub=true;}
     rows.push({id,n:t.n,tab:t.r,cost:netCost(b,t),done,then:sub});};

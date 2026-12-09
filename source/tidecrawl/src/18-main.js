@@ -55,7 +55,7 @@ function frame(t){requestAnimationFrame(frame);let dt=(t-lastT)/1000;lastT=t;if(
   if(take('mute'))toggleMute();
   render(dt);musicTick();
   const p=Input.press;if(was!=='play'||G.state!=='play'){for(const k in p)p[k]=0;}else{p.ok=0;p.back=0;if(n>0){p.bite=0;p.dash=0;}}
-  Input.click=null;
+  Input.click=null;Input.scroll=0;Input.tapUp=null;
   const cpu=performance.now()-t0,pf=G.perf;pf.n++;pf.sum+=dt*1000;pf.max=max(pf.max,dt*1000);pf.cpu+=cpu;pf.cpuMax=max(pf.cpuMax||0,cpu);
   if(Lay.touch&&(G.tick&31)===0){drawPadButtons();const tb=tutBtn(),bl=(G.tick>>5)&1;$('bE').style.filter=(G.canEvo||tb==='bE')&&G.state==='play'&&bl?'brightness(1.5)':'';
     $('bA').style.filter=tb==='bA'&&bl?'brightness(1.7)':'';$('bB').style.filter=tb==='bB'&&bl?'brightness(1.7)':'';

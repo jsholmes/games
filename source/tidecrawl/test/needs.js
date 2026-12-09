@@ -18,6 +18,14 @@ module.exports=async(page,{shot,name,errors})=>{
   ok('BACK returns to Fishapod and keeps the menu open',a.state==='evolve'&&a.sel===5&&a.hist.length===0,a);
   await page.keyboard.press('Backspace');await wait(300);a=await at();
   ok('BACK again closes the menu',a.state==='map',a);
+  await ev(()=>{window.__game.evo(0,5);});await wait(600);await page.keyboard.press('Enter');await wait(300);a=await at();
+  ok('Enter jumps to the step and the menu stays open',a.state==='evolve'&&a.sel===4&&a.hist[0]==='g5',a);
+  await page.keyboard.press('Backspace');await wait(200);await page.keyboard.press('Backspace');await wait(300);
+  // a wheel turn during play must not scroll the menu opened afterwards
+  await ev(()=>{const g=window.__game;g.start(0);});await wait(500);await page.mouse.wheel(0,600);await wait(200);
+  await ev(()=>{const g=window.__game;g.map(3);g.evo(0,8);});await wait(400);a=await at();
+  ok('an old wheel turn from play does not scroll the menu',a.scroll===0,a);
+  await page.keyboard.press('Backspace');await wait(300);
   // First amniote lists the whole chain, and the panel scrolls with ]
   await ev(()=>{window.__game.evo(0,8);});await wait(400);a=await at();
   ok('First amniote marks SKIN and EGGS',a.need.includes('skin')&&a.need.includes('eggs'),a);
