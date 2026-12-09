@@ -15,9 +15,13 @@ module.exports=async(page,{shot,name,errors})=>{
   let a=await ev(()=>{const G=window.__game.G;return{owned:!!G.save.build.t.tailfold,ep:G.save.ep};});
   ok('mashing OK after buying keeps the new part and gives nothing back',a.owned&&a.ep===185,a);
   await shot(name+'-after-mash');
-  // after a pause, giving up still works with two deliberate presses
+  // after the purchase lock, a quick double press on GIVE UP does not count as SURE?
   await wait(1700);
-  await page.keyboard.press('z');await wait(600);await page.keyboard.press('z');await wait(200);
+  await page.keyboard.press('z');await wait(90);await page.keyboard.press('z');await wait(150);
+  a=await ev(()=>{const G=window.__game.G;return{owned:!!G.save.build.t.tailfold,ep:G.save.ep};});
+  ok('a quick double press on GIVE UP keeps the part',a.owned&&a.ep===185,a);
+  // a deliberate second press does give it up
+  await wait(500);await page.keyboard.press('z');await wait(200);
   a=await ev(()=>{const G=window.__game.G;return{owned:!!G.save.build.t.tailfold,ep:G.save.ep};});
   ok('two deliberate presses later can still give it up',!a.owned,a);
   console.log(out.join('\n'));
