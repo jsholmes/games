@@ -1,6 +1,6 @@
 // Stage table (ocean era). Columns/rows are in 8 px tiles; ground heights are tiles from the bottom.
 const STAGES=[
-{id:'cambrian',n:'Cambrian Shallows',per:'Cambrian',ma:'520 million years ago',era:0,w:400,h:34,sea:4,seed:11,music:'ocean',far:'reef',
+{id:'cambrian',n:'Cambrian Shallows',per:'Cambrian',ma:'520 million years ago',era:0,w:400,h:34,sea:4,seed:11,music:'tide',far:'reef',
  pal:{sky:['#bfe9e0','#e8f6d8'],water:['#62d2c0','#2f9aa8','#1d5f84'],g:['#ead69c','#c9a86a','#9a7a52'],r:['#b08fa0','#7c6078','#503f5c'],far:'#2a86a0'},
  ground:[[0,7],[40,6],[80,9],[120,6],[160,8],[200,5],[240,9],[285,6],[296,5],[366,5],[380,8],[400,9]],rough:1,
  feats:[['mound',58,10,4],['pillar',100,3,7],['arch',140,16,7,3],['mound',215,12,5],['pillar',255,4,9],['shelf',302,360,7,2]],
@@ -9,7 +9,7 @@ const STAGES=[
   ['opabinia',130,290,4],['ottoia',150,290,4],['trilo',180,296,5],['marrella',200,380,5],['trilo',304,358,3],['ottoia',320,345,1]],
  boss:{sp:'anomalo',c:332,r:13,a0:298,a1:366},cps:[150,286],exit:392,
  intro:'Warm shallow seas. Life has just learned to build eyes, shells and claws.'},
-{id:'ordovician',n:'Ordovician Open Sea',per:'Ordovician',ma:'450 million years ago',era:0,w:420,h:40,sea:4,seed:23,music:'ocean',far:'reef',
+{id:'ordovician',n:'Ordovician Open Sea',per:'Ordovician',ma:'450 million years ago',era:0,w:420,h:40,sea:4,seed:23,music:'tide',far:'reef',
  pal:{sky:['#9fc8e8','#d8ecf4'],water:['#42a2d2','#1f6aa8','#123a74'],g:['#cac2a2','#9a9280','#6a6660'],r:['#8c96aa','#5f6a84','#3f4660'],far:'#1a5a98'},
  ground:[[0,8],[50,5],[100,7],[150,4],[200,6],[236,4],[300,4],[322,12],[380,14],[420,14]],rough:1,
  feats:[['mound',36,14,5],['pillar',76,4,10],['arch',120,18,9,4],['pillar',172,3,12],['mound',205,14,6],['pillar',330,4,6]],

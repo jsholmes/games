@@ -387,6 +387,7 @@ function sfx(n){if(SFX[n])SFX[n]();}
 // song's order list, so a song runs a minute or more before it comes round again.
 // "A+" in an order list plays section A fuller: the melody gets a second voice an octave down and the
 // drums switch to their busier pattern.
+// A section can also have bl, a written bass line in the same notation, in place of the pattern.
 // Melody notation: "E5/4" is E in octave 5 lasting 4 sixteenth notes, "r/2" is a rest, "~/4" holds the
 // note before it longer, "|" ends a bar (bars are checked for length by test/music.js).
 const NOTE_IX={c:0,d:2,e:4,f:5,g:7,a:9,b:11};
@@ -427,7 +428,9 @@ function songC(name){const def=SONGS[name];if(!def)return null;if(def._c)return 
     const bassAt={},arpAt={},padAt={},bp=BASS[sd.bass||def.bass||'eighth'],arp=sd.arp!==undefined?sd.arp:(def.arp||'chip'),ao=def.arpOct||12;
     const bassN=(c,deg,oct)=>40+((c.r-4+12)%12)+(deg==='a'?0:c.iv[deg%c.iv.length])+oct;
     const tones=(c,base)=>{const rr=base+((c.r-base%12+12)%12);return c.iv.map(x=>rr+x);};
-    for(let b=0;b<bars.length;b++)for(const p of bp){if(p[0]>=B)continue;const s=b*B+p[0],c=ch[s],len=Math.min(p[3],B-p[0]);
+    if(sd.bl){const bl=parseLine(sd.bl,B);if(bl.len!==n)warn.push(k+': bass line is '+bl.len+' steps, chords are '+n);bl.bad.forEach(b=>warn.push(k+' bass line: '+b));
+      for(const e of bl.ev)bassAt[e.s]={n:e.n,len:e.len};}
+    else for(let b=0;b<bars.length;b++)for(const p of bp){if(p[0]>=B)continue;const s=b*B+p[0],c=ch[s],len=Math.min(p[3],B-p[0]);
       bassAt[s]={n:p[1]==='a'?bassN(ch[(b+1)*B]||ch[0],0,0)-1:bassN(c,p[1],p[2]),len};}
     for(let s=0;s<n;s++){const c=ch[s],chg=s===0||ch[s-1]!==c;
       if(arp==='chip'&&s%2===0)arpAt[s]={t:tones(c,57+ao),len:2};
@@ -479,7 +482,7 @@ function vDrum(M,t,k,acc){const v=acc?1.3:1;
   else if(k==='t')vSweep(M,t,230,105,.18,.38*v,'sine');}
 // play one step (a sixteenth note) of the current section at time t
 function musStep(M,t){const S=M.song,o=S.order[M.pos],sec=S.secs[o.k],i=M.step,B=S.B,bi=i%B,def=S.def,sd=S.sd,lv=def.lv||.075;
-  const L=sec.leadAt[i];if(L)for(const e of L){const d=e.len*sd*.92;vNote(M,t,e.n,d,lv,def.duty||.25,{vib:1,echo:.6});
+  const L=sec.leadAt[i];if(L)for(const e of L){const d=e.len*sd*.92;vNote(M,t,e.n,d,lv,sec.duty||def.duty||.25,{vib:1,echo:.6});
     if(o.plus)vNote(M,t,e.n-12,d,lv*.5,.5,{det:7,sus:.5});}
   const C=sec.cmAt[i];if(C)for(const e of C)vNote(M,t,e.n,e.len*sd*.85,lv*.6,.125,{echo:.4,vib:1});
   const b=sec.bassAt[i];if(b)vBass(M,t,b.n,b.len*sd*.9,def.bv||.3);
@@ -532,24 +535,44 @@ title:{bpm:120,bar:16,bass:'eighth',arp:'chip',
       cm:'C5/8 E5/8 | B4/8 G4/8 | A4/8 C5/8 | E5/16 | A4/8 C5/8 | B4/8 E5/8 | A4/8 F4/8 | G4/8 B4/8'}},
   order:'I A B A+ C B+ A+',loop:1},
 
-// First seas (Cambrian to Silurian): a rocking 6/8 with rolling arpeggios like waves.
-ocean:{bpm:132,bar:12,bass:'six8',arp:'up',av:.032,
+// First seas (Cambrian, Ordovician): the game's original tune, played note for note to start, then grown
+// into a full song. Section O is the original four bars exactly as they were.
+tide:{bpm:92,bar:16,bass:'eighth',arp:'chip',duty:.5,
   drums:{
-    main:{k:'x.........x.',s:'......x.....',h:'x.x.x.x.x.x.'},
-    'main+':{k:'x.....x...x.',s:'......x.....',h:'x.xxx.x.xxx.'},
-    soft:{k:'x...........',h:'......x.....'},
-    fill:{k:'x.........x.',s:'......x.xxXX',h:'x.x.x.......'}},
+    'none+':{k:'x.......x.......',s:'....x.......x...',h:'..x...x...x...x.'},
+    main:{k:'x.....x.x.......',s:'....x.......x...',h:'x.x.x.x.x.x.x.x.'},
+    'main+':{k:'x.....x.x.x.....',s:'....x.......x..x',h:'x.xxx.xxx.xxx.xx'},
+    soft:{k:'x.......x.......',h:'....x.......x...'},
+    fill:{k:'x.....x.x.......',s:'....x...x.xxXxXX',h:'x.x.x.x.........'}},
   sec:{
-    I:{ch:'Am7 | D',dr:'soft',pad:1,fill:1},
-    A:{ch:'Am7 | D | Am7 | D | Fmaj7 | G | Em7 | Am',
-      lead:'E5/6 D5/2 C5/2 D5/2 | E5/4 F#5/2 A5/6 | G5/2 E5/2 D5/2 E5/6 | r/6 A4/2 B4/2 C5/2 | A5/6 G5/2 E5/2 C5/2 | D5/6 B4/2 D5/2 G5/2 | E5/4 D5/2 B4/6 | A4/12'},
-    A2:{ch:'Am7 | D | Am7 | D | Fmaj7 | G | Em7 | E',
-      lead:'E5/6 D5/2 C5/2 D5/2 | E5/4 F#5/2 A5/4 B5/2 | C6/2 B5/2 A5/2 G5/6 | F#5/4 E5/2 D5/6 | C5/2 E5/2 A5/2 G5/2 F5/2 E5/2 | D5/2 G5/2 B5/2 D6/6 | B5/4 A5/2 G5/2 E5/4 | G#5/6 B5/6'},
-    B:{ch:'Fmaj7 | G | Em7 | Am7 | Dm7 | G | Cmaj7 | E7',pad:1,
-      lead:'A5/2 C6/2 A5/2 G5/6 | B5/2 D6/2 B5/2 A5/6 | G5/2 B5/2 G5/2 E5/6 | C5/4 E5/2 A5/6 | F5/2 A5/2 C6/2 A5/2 F5/2 D5/2 | B4/2 D5/2 G5/2 F5/2 D5/2 B4/2 | E5/6 G5/2 B5/2 C6/2 | B5/6 G#5/6'},
-    C:{ch:'Fmaj7 | Fmaj7 | Em7 | Em7 | Dm7 | Dm7 | Esus | E',dr:'soft',pad:1,bass:'six8long',arp:'roll',fill:1,
-      lead:'A5/12 | C6/6 B5/6 | G5/12 | B5/6 A5/6 | F5/6 A5/6 | C6/6 D6/6 | E6/12 | G#5/12'}},
-  order:'I A A2 B A+ C B+ A2+',loop:1},
+    O:{ch:'Am F | C G | Am F | C G',dr:'none',arp:'',fill:0,
+      lead:'A4/2 C5/2 E5/2 C5/2 F4/2 A4/2 C5/2 A4/2 | C5/2 E5/2 G5/2 E5/2 G4/2 B4/2 D5/2 B4/2 | E5/2 r/2 D5/2 C5/2 A4/2 r/2 C5/2 r/2 | E5/2 r/2 G5/2 E5/2 D5/2 r/2 B4/2 r/2',
+      bl:'A2/4 r/4 F2/4 r/4 | C3/4 r/4 G2/4 r/4 | A2/4 r/4 F2/4 r/4 | C3/4 r/4 G2/4 G2/4'},
+    A:{ch:'Am | F | C | G | Am | F | Dm | E',
+      lead:'A4/2 C5/2 E5/2 A5/8 G5/2 | F5/2 E5/2 C5/2 A4/6 C5/4 | C5/2 E5/2 G5/2 C6/8 B5/2 | B5/4 A5/2 G5/2 D5/8 | A4/2 C5/2 E5/2 A5/6 B5/2 C6/2 | A5/4 F5/2 A5/2 C6/8 | D6/4 C6/2 A5/2 F5/4 D5/4 | E5/2 G#5/2 B5/2 E6/10'},
+    B:{ch:'F | G | Em | Am | Dm | G | F | E',pad:1,
+      lead:'A5/2 r/2 G5/2 F5/2 C5/8 | B5/2 r/2 A5/2 G5/2 D5/8 | G5/2 r/2 F#5/2 E5/2 B4/4 E5/4 | C6/12 B5/2 A5/2 | F5/2 r/2 E5/2 D5/2 A5/8 | B5/2 r/2 A5/2 G5/2 D6/8 | C6/4 A5/4 F5/4 A5/4 | G#5/8 B5/8'},
+    C:{ch:'Am | F | C | G | Am | F | C | G',pad:1,dr:'soft',bass:'half',arp:'roll',duty:.25,fill:1,
+      lead:'A5/4 C6/4 E6/4 C6/4 | F5/4 A5/4 C6/4 A5/4 | C6/4 E6/4 G6/4 E6/4 | G5/4 B5/4 D6/4 B5/4 | E6/4 r/4 D6/4 C6/4 | A5/4 r/4 C6/4 r/4 | E6/4 r/4 G6/4 E6/4 | D6/4 r/4 B5/4 r/4'}},
+  order:'O O+ A B O+ C A+ B+',loop:1},
+
+// Silurian reef: slow and floating, with dreamy chords and bubbling arpeggios.
+ocean:{bpm:88,bar:16,bass:'half',arp:'up',av:.026,duty:.5,lv:.07,
+  drums:{
+    main:{k:'x.......x.......',s:'....x.......x...',h:'..x...x...x...x.'},
+    'main+':{k:'x.....x.x.......',s:'....x.......x...',h:'x.x.x.x.x.x.x.x.'},
+    soft:{k:'x...............',h:'........x.......'},
+    fill:{k:'x.......x.......',s:'....x.......x.xX',t:'..........x.x...'}},
+  sec:{
+    I:{ch:'Dmaj7 | E',dr:'soft',pad:1,fill:1},
+    A:{ch:'Dmaj7 | E | Dmaj7 | E | Bm7 | Gmaj7 | Em7 | A',pad:1,
+      lead:'F#5/6 A5/2 C#6/8 | B5/4 G#5/4 E5/8 | F#5/2 A5/2 C#6/2 E6/10 | D6/4 B5/4 G#5/8 | D6/6 C#6/2 B5/4 F#5/4 | G5/4 B5/4 F#5/8 | E5/2 F#5/2 G5/2 B5/10 | A5/8 C#5/4 E5/4'},
+    B:{ch:'Gmaj7 | F#m7 | Em7 | Dmaj7 | Gmaj7 | F#m7 | Em7 | A',
+      lead:'B5/6 A5/2 F#5/8 | A5/6 F#5/2 C#5/8 | G5/6 F#5/2 E5/4 B4/4 | F#5/12 A5/4 | B5/4 D6/4 F#6/8 | E6/4 C#6/4 A5/8 | G5/2 A5/2 B5/2 D6/2 E6/8 | C#6/16'},
+    C:{ch:'Bm | G | Bm | G | Em | F#m | G | A',dr:'soft',bass:'long',arp:'chip',pad:1,fill:1,
+      lead:'r/4 F#6/1 r/1 D6/1 r/1 B5/1 r/7 | r/16 | r/4 F#6/1 r/1 D6/1 r/1 B5/1 r/7 | r/8 B5/1 r/1 D6/1 r/1 G6/4 | r/16 | r/8 A5/2 C#6/2 F#6/4 | r/16 | E6/4 C#6/4 A5/8',
+      cm:'D5/8 F#5/8 | G5/8 B4/8 | D5/8 F#5/8 | B5/8 G5/8 | E5/8 G5/8 | F#5/8 A5/8 | B5/8 D6/8 | C#6/8 E6/8'}},
+  order:'I A B A+ C B+',loop:1},
 
 // Devonian reef and estuary: busier, with a funky bass and a call and answer in the break.
 reef:{bpm:116,bar:16,bass:'funk',arp:'chip',
@@ -1064,7 +1087,7 @@ function studyGain(e,bit){const sv=G.save,id=e.id;if(!SPECIES[id]||G.bot)return 
 // ---- 07a-stages-ocean.js ----
 // Stage table (ocean era). Columns/rows are in 8 px tiles; ground heights are tiles from the bottom.
 const STAGES=[
-{id:'cambrian',n:'Cambrian Shallows',per:'Cambrian',ma:'520 million years ago',era:0,w:400,h:34,sea:4,seed:11,music:'ocean',far:'reef',
+{id:'cambrian',n:'Cambrian Shallows',per:'Cambrian',ma:'520 million years ago',era:0,w:400,h:34,sea:4,seed:11,music:'tide',far:'reef',
  pal:{sky:['#bfe9e0','#e8f6d8'],water:['#62d2c0','#2f9aa8','#1d5f84'],g:['#ead69c','#c9a86a','#9a7a52'],r:['#b08fa0','#7c6078','#503f5c'],far:'#2a86a0'},
  ground:[[0,7],[40,6],[80,9],[120,6],[160,8],[200,5],[240,9],[285,6],[296,5],[366,5],[380,8],[400,9]],rough:1,
  feats:[['mound',58,10,4],['pillar',100,3,7],['arch',140,16,7,3],['mound',215,12,5],['pillar',255,4,9],['shelf',302,360,7,2]],
@@ -1073,7 +1096,7 @@ const STAGES=[
   ['opabinia',130,290,4],['ottoia',150,290,4],['trilo',180,296,5],['marrella',200,380,5],['trilo',304,358,3],['ottoia',320,345,1]],
  boss:{sp:'anomalo',c:332,r:13,a0:298,a1:366},cps:[150,286],exit:392,
  intro:'Warm shallow seas. Life has just learned to build eyes, shells and claws.'},
-{id:'ordovician',n:'Ordovician Open Sea',per:'Ordovician',ma:'450 million years ago',era:0,w:420,h:40,sea:4,seed:23,music:'ocean',far:'reef',
+{id:'ordovician',n:'Ordovician Open Sea',per:'Ordovician',ma:'450 million years ago',era:0,w:420,h:40,sea:4,seed:23,music:'tide',far:'reef',
  pal:{sky:['#9fc8e8','#d8ecf4'],water:['#42a2d2','#1f6aa8','#123a74'],g:['#cac2a2','#9a9280','#6a6660'],r:['#8c96aa','#5f6a84','#3f4660'],far:'#1a5a98'},
  ground:[[0,8],[50,5],[100,7],[150,4],[200,6],[236,4],[300,4],[322,12],[380,14],[420,14]],rough:1,
  feats:[['mound',36,14,5],['pillar',76,4,10],['arch',120,18,9,4],['pillar',172,3,12],['mound',205,14,6],['pillar',330,4,6]],
@@ -2176,7 +2199,7 @@ function drawCtl(dt){uiBegin(dt);ctx.fillStyle='#0c1428';ctx.fillRect(0,0,W,H);
 function introCard(){showCard({title:'520 MILLION YEARS AGO',lines:['The sea is warm and shallow, and full of new kinds of animal.','You are a soft sliver of muscle the size of a fingertip, with a stiff rod along your back.','Eat. Change. Your descendants have a long way to go.'],art:'sea',next:()=>startStage(0)});}
 // ---------------- story cards ----------------
 let CARD=null;
-function showCard(c){CARD=c;CARD.t=0;G.state='card';music(c.music===undefined?'ocean':c.music);}
+function showCard(c){CARD=c;CARD.t=0;G.state='card';music(c.music===undefined?'tide':c.music);}
 function dimetro(){const S=new Spr(98,54);
   S.cols(30,64,x=>{const u=(x-30)/34;return[37-Math.pow(sin(u*PI),.7)*31-(x%3===0?2:0),37];});
   S.ell(46,41,25,6).poly([24,38,1,45,24,44]).poly([64,36,80,33,92,36,93,40,84,44,66,45]).rect(32,43,4,9).rect(58,43,4,9).rect(30,51,9,2).rect(56,51,9,2).fill('#1a0c14');

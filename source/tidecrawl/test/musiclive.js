@@ -3,7 +3,7 @@
 module.exports=async(page,{errors})=>{
   const g=f=>page.evaluate(f),wait=ms=>page.waitForTimeout(ms);
   await page.mouse.click(10,10);await wait(300);
-  const want={0:'ocean',3:'reef',5:'land',6:'swamp'};
+  const want={0:'tide',2:'ocean',3:'reef',5:'land',6:'swamp'};
   for(const i in want){await g(`__game.newGame();__game.start(${i})`);await wait(1500);const a=await g('__game.audio()');
     console.log('stage',i,JSON.stringify(a));if(a.tune!==want[i])errors.push('stage '+i+' plays '+a.tune+', expected '+want[i]);}
   const a0=await g('__game.audio()');await wait(1500);const a1=await g('__game.audio()');

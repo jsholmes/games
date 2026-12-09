@@ -47,6 +47,7 @@ function sfx(n){if(SFX[n])SFX[n]();}
 // song's order list, so a song runs a minute or more before it comes round again.
 // "A+" in an order list plays section A fuller: the melody gets a second voice an octave down and the
 // drums switch to their busier pattern.
+// A section can also have bl, a written bass line in the same notation, in place of the pattern.
 // Melody notation: "E5/4" is E in octave 5 lasting 4 sixteenth notes, "r/2" is a rest, "~/4" holds the
 // note before it longer, "|" ends a bar (bars are checked for length by test/music.js).
 const NOTE_IX={c:0,d:2,e:4,f:5,g:7,a:9,b:11};
@@ -87,7 +88,9 @@ function songC(name){const def=SONGS[name];if(!def)return null;if(def._c)return 
     const bassAt={},arpAt={},padAt={},bp=BASS[sd.bass||def.bass||'eighth'],arp=sd.arp!==undefined?sd.arp:(def.arp||'chip'),ao=def.arpOct||12;
     const bassN=(c,deg,oct)=>40+((c.r-4+12)%12)+(deg==='a'?0:c.iv[deg%c.iv.length])+oct;
     const tones=(c,base)=>{const rr=base+((c.r-base%12+12)%12);return c.iv.map(x=>rr+x);};
-    for(let b=0;b<bars.length;b++)for(const p of bp){if(p[0]>=B)continue;const s=b*B+p[0],c=ch[s],len=Math.min(p[3],B-p[0]);
+    if(sd.bl){const bl=parseLine(sd.bl,B);if(bl.len!==n)warn.push(k+': bass line is '+bl.len+' steps, chords are '+n);bl.bad.forEach(b=>warn.push(k+' bass line: '+b));
+      for(const e of bl.ev)bassAt[e.s]={n:e.n,len:e.len};}
+    else for(let b=0;b<bars.length;b++)for(const p of bp){if(p[0]>=B)continue;const s=b*B+p[0],c=ch[s],len=Math.min(p[3],B-p[0]);
       bassAt[s]={n:p[1]==='a'?bassN(ch[(b+1)*B]||ch[0],0,0)-1:bassN(c,p[1],p[2]),len};}
     for(let s=0;s<n;s++){const c=ch[s],chg=s===0||ch[s-1]!==c;
       if(arp==='chip'&&s%2===0)arpAt[s]={t:tones(c,57+ao),len:2};
@@ -139,7 +142,7 @@ function vDrum(M,t,k,acc){const v=acc?1.3:1;
   else if(k==='t')vSweep(M,t,230,105,.18,.38*v,'sine');}
 // play one step (a sixteenth note) of the current section at time t
 function musStep(M,t){const S=M.song,o=S.order[M.pos],sec=S.secs[o.k],i=M.step,B=S.B,bi=i%B,def=S.def,sd=S.sd,lv=def.lv||.075;
-  const L=sec.leadAt[i];if(L)for(const e of L){const d=e.len*sd*.92;vNote(M,t,e.n,d,lv,def.duty||.25,{vib:1,echo:.6});
+  const L=sec.leadAt[i];if(L)for(const e of L){const d=e.len*sd*.92;vNote(M,t,e.n,d,lv,sec.duty||def.duty||.25,{vib:1,echo:.6});
     if(o.plus)vNote(M,t,e.n-12,d,lv*.5,.5,{det:7,sus:.5});}
   const C=sec.cmAt[i];if(C)for(const e of C)vNote(M,t,e.n,e.len*sd*.85,lv*.6,.125,{echo:.4,vib:1});
   const b=sec.bassAt[i];if(b)vBass(M,t,b.n,b.len*sd*.9,def.bv||.3);

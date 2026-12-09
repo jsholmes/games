@@ -119,7 +119,7 @@ function drawCtl(dt){uiBegin(dt);ctx.fillStyle='#0c1428';ctx.fillRect(0,0,W,H);
 function introCard(){showCard({title:'520 MILLION YEARS AGO',lines:['The sea is warm and shallow, and full of new kinds of animal.','You are a soft sliver of muscle the size of a fingertip, with a stiff rod along your back.','Eat. Change. Your descendants have a long way to go.'],art:'sea',next:()=>startStage(0)});}
 // ---------------- story cards ----------------
 let CARD=null;
-function showCard(c){CARD=c;CARD.t=0;G.state='card';music(c.music===undefined?'ocean':c.music);}
+function showCard(c){CARD=c;CARD.t=0;G.state='card';music(c.music===undefined?'tide':c.music);}
 function dimetro(){const S=new Spr(98,54);
   S.cols(30,64,x=>{const u=(x-30)/34;return[37-Math.pow(sin(u*PI),.7)*31-(x%3===0?2:0),37];});
   S.ell(46,41,25,6).poly([24,38,1,45,24,44]).poly([64,36,80,33,92,36,93,40,84,44,66,45]).rect(32,43,4,9).rect(58,43,4,9).rect(30,51,9,2).rect(56,51,9,2).fill('#1a0c14');
