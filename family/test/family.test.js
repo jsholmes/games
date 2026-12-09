@@ -455,6 +455,23 @@ const kidButtons = (page) => page.$$eval('.fam-kid', (bs) => bs.map((b) => b.tex
     await context.close();
   });
 
+  await test('a rating sent just before leaving the page is saved the next time', async () => {
+    const { context, page } = await device(browser, cloud, { before: signedInAs({ id: KIT, name: 'Kit' }) });
+    await page.goto(home);
+    cloud.slow = true;
+    await page.click('.slot:has(a[href="tidecrawl/"]) button.rate');
+    await page.click('#rate .stars button:nth-child(3)');
+    await page.click('#rate-send');
+    await page.goto(home + 'go-bananas/');   // off to play before the save loaded
+    cloud.slow = false;
+    await page.goto(home);
+    await page.waitForFunction((k) => { const r = JSON.parse(localStorage.getItem(k)); return r && !r.dirty && r.data.ratings['tidecrawl/']; },
+      'family.save.kid:' + KIT + '.pandafox-feedback', { timeout: 8000 });
+    assert.equal(cloud.saves[KIT + '/pandafox-feedback'].state.data.ratings['tidecrawl/'].stars, 3);
+    assert.deepEqual(await ls(page, 'pandafox.pendingRatings'), []);
+    await context.close();
+  });
+
   await test('with nobody picked yet, Rate it asks who is playing first', async () => {
     const { context, page } = await device(browser, cloud, { before: { 'pandafox.recent': JSON.stringify(['go-bananas/']) } });
     await page.goto(home);

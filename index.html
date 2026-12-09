@@ -331,18 +331,29 @@ async function openRating(g) {
   rateDlg.showModal();
 }
 let sending = Promise.resolve(), ticket = 0;
+// A rating waiting for its player's save to load is kept here too, so leaving the page can't lose it.
+const PENDING = "pandafox.pendingRatings";
+const pending = () => { try { return JSON.parse(localStorage.getItem(PENDING)) || []; } catch { return []; } };
+const setPending = (list) => { try { localStorage.setItem(PENDING, JSON.stringify(list)); } catch {} };
 sendBtn.onclick = () => {
   if (!stars || !rating) return;
   sendBtn.disabled = true;
   // Take what was sent now: the kid may close this and rate another game while the save loads.
-  const sent = { game: rating, stars, note: note.value.trim().slice(0, 500) }, mine = ++ticket;
+  const sent = { id: Date.now() + Math.random(), who: Family.player().key, game: { url: rating.url, name: rating.name, img: rating.img },
+    stars, note: note.value.trim().slice(0, 500) };
+  setPending([...pending(), sent]);
+  store(sent, ++ticket);
+};
+function store(sent, mine) {
   sending = sending.then(async () => {   // one at a time, so two quick ratings can't overwrite each other
     const save = (await Family.load(FEEDBACK)) || {};
+    if (Family.player().key !== sent.who) return;   // a different kid is playing now; try again when it's them
     const ratings = Object.assign({}, save.ratings);
     const before = ratings[sent.game.url];
     ratings[sent.game.url] = { stars: sent.stars, note: sent.note || (before && before.note) || "",
       game: sent.game.name.replace(/\u00ad/g, ""), img: sent.game.img, at: Date.now() };
     Family.save(FEEDBACK, { ratings });
+    setPending(pending().filter((p) => p.id !== sent.id));
     showRecent();
     if (mine !== ticket || !rateDlg.open) return;   // this sheet has moved on to another game
     const p = Family.player();
@@ -351,7 +362,9 @@ sendBtn.onclick = () => {
       : `Dad will see it. Rated by ${p.name}.`;
     document.getElementById("rate-ask").hidden = true; document.getElementById("rate-done").hidden = false;
   }).catch(() => {});
-};
+}
+// Ratings left waiting last time (the page closed too soon) are saved now, for whoever is playing.
+{ const p = Family.player(); if (p) pending().filter((r) => r.who === p.key).forEach((r) => store(r, 0)); }
 document.getElementById("rate-later").onclick = document.getElementById("rate-ok").onclick =
   document.getElementById("rate-close").onclick = () => rateDlg.close();
 rateDlg.addEventListener("click", (e) => { if (e.target === rateDlg) rateDlg.close(); });
