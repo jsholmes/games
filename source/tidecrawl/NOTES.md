@@ -108,7 +108,9 @@ buttons on phones and keyboard controls on a computer, and includes a field guid
 
 - No human has played it. Balance comes from the bot, which hunts more efficiently and less carefully
   than a person. A first run could be shorter or longer than 30 to 60 minutes.
-- Sound and music were never heard, only checked not to throw. They may be too loud, too quiet or grating.
+- Sound effects were never heard, only checked not to throw. The music has been rendered to files
+  (`npm run music` writes `shots/music/*.mp3`) and its levels measured, but the in-game balance of
+  music against effects has not been checked by ear.
 - Not tested on a real phone or in Safari or Firefox.
 - All bosses share one telegraph / charge / rest brain, so they can feel alike.
 - Level shapes are simple (height map plus mounds, pillars, arches, tunnels, pools, bridges). Land

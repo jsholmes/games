@@ -338,11 +338,12 @@ function drawPadButtons(force){if(typeof G!=='undefined')document.body.classList
   btnDraw($('bA'),a,'#c8453a');btnDraw($('bB'),b,'#3a78c8');btnDraw($('bE'),'EVOLVE','#2f9a5c');btnDraw($('bP'),'II','#59638a');btnDraw($('bG'),'GUIDE','#7a5cc8');}
 
 // ---- 04-audio.js ----
-// Audio: chiptune-style effects and three small loops, all synthesised with WebAudio.
+// Audio: chiptune-style effects, synthesised with WebAudio. The music player is further down; the songs are in 04b-songs.js.
+const MUS_LEVEL=.38; // music volume under the sound effects
 const Snd={ac:null,g:null,mg:null,mute:false,nb:null,tune:null,want:null,step:0,next:0};
 function audioInit(){if(Snd.ac)return;try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
   Snd.ac=new AC();Snd.g=Snd.ac.createGain();Snd.g.gain.value=Snd.mute?0:.55;Snd.g.connect(Snd.ac.destination);
-  Snd.mg=Snd.ac.createGain();Snd.mg.gain.value=.5;Snd.mg.connect(Snd.g);
+  Snd.mg=Snd.ac.createGain();Snd.mg.gain.value=MUS_LEVEL;Snd.mg.connect(Snd.g);
   const n=Snd.ac.sampleRate*.5|0,buf=Snd.ac.createBuffer(1,n,Snd.ac.sampleRate),d=buf.getChannelData(0);
   for(let i=0;i<n;i++)d[i]=Math.random()*2-1;Snd.nb=buf;}catch(e){Snd.ac=null;}}
 function audioUnlock(){try{audioInit();if(Snd.ac&&Snd.ac.state==='suspended')Snd.ac.resume();}catch(e){}}
@@ -379,25 +380,250 @@ const SFX={
   guide(){tone('triangle',880,1320,.08,.1);tone('triangle',1320,1760,.1,.08,.08);}
 };
 function sfx(n){if(SFX[n])SFX[n]();}
-// tunes: steps are eighth notes, values are MIDI numbers (0 = rest)
-const TUNES={
-  ocean:{bpm:92,bass:[45,0,0,0,41,0,0,0,48,0,0,0,43,0,0,0,45,0,0,0,41,0,0,0,48,0,0,0,43,0,43,0],
-    lead:[69,72,76,72,65,69,72,69,72,76,79,76,67,71,74,71,76,0,74,72,69,0,72,0,76,0,79,76,74,0,71,0]},
-  land:{bpm:108,bass:[38,0,38,0,45,0,45,0,46,0,46,0,48,0,48,0,38,0,38,0,45,0,45,0,43,0,43,0,45,0,45,45],
-    lead:[74,77,81,77,76,0,72,0,74,77,82,81,79,0,76,0,74,0,77,81,76,72,69,0,70,74,79,77,76,0,73,0]},
-  boss:{bpm:138,bass:[40,40,52,40,40,40,52,40,43,43,55,43,45,45,46,46,40,40,52,40,40,40,52,40,43,43,55,43,47,47,46,45],
-    lead:[64,0,67,0,70,0,69,67,64,0,67,0,71,70,69,0,76,0,75,0,72,0,70,69,67,0,70,0,69,67,66,0]}
-};
+
+// ---- Music: a small tracker in the style of handheld games ----
+// A song is a set of sections. Each section has a chord per bar and a written melody; the player
+// adds a bass line, a chip arpeggio, a soft pad and drums from the chords. Sections play in the
+// song's order list, so a song runs a minute or more before it comes round again.
+// "A+" in an order list plays section A fuller: the melody gets a second voice an octave down and the
+// drums switch to their busier pattern.
+// Melody notation: "E5/4" is E in octave 5 lasting 4 sixteenth notes, "r/2" is a rest, "~/4" holds the
+// note before it longer, "|" ends a bar (bars are checked for length by test/music.js).
+const NOTE_IX={c:0,d:2,e:4,f:5,g:7,a:9,b:11};
+const mf=n=>440*Math.pow(2,(n-69)/12);
+function midiOf(s){const m=/^([A-Ga-g])([#b]?)(-?\d)$/.exec(s);if(!m)return null;
+  return 12*(+m[3]+1)+NOTE_IX[m[1].toLowerCase()]+(m[2]==='#'?1:m[2]==='b'?-1:0);}
+const CHORD_Q={'':[0,4,7],m:[0,3,7],'7':[0,4,7,10],m7:[0,3,7,10],maj7:[0,4,7,11],sus:[0,5,7],dim:[0,3,6],add9:[0,4,7,14]};
+function chordOf(s){const m=/^([A-G])([#b]?)(.*)$/.exec(s);if(!m)return {r:0,iv:CHORD_Q[''],bad:s};
+  return {r:(NOTE_IX[m[1].toLowerCase()]+(m[2]==='#'?1:m[2]==='b'?-1:0)+12)%12,iv:CHORD_Q[m[3]]||CHORD_Q[''],bad:CHORD_Q[m[3]]?null:s};}
+function parseLine(txt,barLen){const ev=[],bad=[];let s=0,b0=0,bar=1;
+  for(const t of (txt||'').trim().split(/\s+/)){if(!t)continue;
+    if(t==='|'){if(s-b0!==barLen)bad.push('bar '+bar+' is '+(s-b0));bar++;b0=s;continue;}
+    const k=t.indexOf('/'),p=k<0?t:t.slice(0,k),len=k<0?2:+t.slice(k+1);
+    if(p==='~'){if(ev.length)ev[ev.length-1].len+=len;}
+    else if(p!=='r'){const n=midiOf(p);if(n==null)bad.push('bar '+bar+' note '+t);else ev.push({s,len,n});}
+    s+=len;}
+  if(txt&&s-b0!==barLen)bad.push('bar '+bar+' is '+(s-b0));return {ev,len:s,bad};}
+// Bass patterns: [step in bar, chord tone (0 root, 1 third, 2 fifth, 'a' a step below the next chord), octave shift, length]
+const BASS={
+  eighth:[[0,0,0,2],[2,0,12,2],[4,0,0,2],[6,0,12,2],[8,0,0,2],[10,0,12,2],[12,0,0,2],[14,0,12,2]],
+  pump:[[0,0,0,3],[3,0,0,1],[4,2,0,2],[6,0,12,2],[8,0,0,3],[11,0,0,1],[12,2,0,2],[14,1,0,2]],
+  funk:[[0,0,0,2],[3,0,12,1],[4,0,0,2],[6,2,0,2],[8,0,0,1],[10,0,12,2],[12,2,0,2],[14,1,12,2]],
+  walk:[[0,0,0,4],[4,1,0,4],[8,2,0,4],[12,'a',0,4]],
+  half:[[0,0,0,6],[6,0,0,2],[8,2,0,6],[14,0,12,2]],
+  drive:[[0,0,0,1],[1,0,0,1],[2,0,12,1],[3,0,0,1],[4,0,0,1],[5,0,0,1],[6,0,12,1],[7,0,0,1],[8,0,0,1],[9,0,0,1],[10,0,12,1],[11,0,0,1],[12,0,0,1],[13,0,0,1],[14,0,12,1],[15,2,0,1]],
+  long:[[0,0,0,16]],
+  six8:[[0,0,0,4],[4,2,0,2],[6,0,12,4],[10,2,0,2]],
+  six8long:[[0,0,0,6],[6,2,0,6]]};
+function songC(name){const def=SONGS[name];if(!def)return null;if(def._c)return def._c;
+  const B=def.bar||16,secs={},warn=[];
+  const at=list=>{const m={};for(const e of list)(m[e.s]||(m[e.s]=[])).push(e);return m;};
+  for(const k in def.sec){const sd=def.sec[k],bars=sd.ch.split('|').map(b=>b.trim().split(/\s+/).map(chordOf)),n=bars.length*B,ch=new Array(n);
+    bars.forEach((bc,bi)=>{for(const c of bc)if(c.bad)warn.push(k+': chord '+c.bad);for(let j=0;j<B;j++)ch[bi*B+j]=bc[Math.floor(j*bc.length/B)];});
+    const ld=parseLine(sd.lead,B),cm=parseLine(sd.cm,B);
+    if(sd.lead&&ld.len!==n)warn.push(k+': melody is '+ld.len+' steps, chords are '+n);
+    if(sd.cm&&cm.len!==n)warn.push(k+': counter-melody is '+cm.len+' steps, chords are '+n);
+    ld.bad.forEach(b=>warn.push(k+' melody: '+b));cm.bad.forEach(b=>warn.push(k+' counter-melody: '+b));
+    const bassAt={},arpAt={},padAt={},bp=BASS[sd.bass||def.bass||'eighth'],arp=sd.arp!==undefined?sd.arp:(def.arp||'chip'),ao=def.arpOct||12;
+    const bassN=(c,deg,oct)=>40+((c.r-4+12)%12)+(deg==='a'?0:c.iv[deg%c.iv.length])+oct;
+    const tones=(c,base)=>{const rr=base+((c.r-base%12+12)%12);return c.iv.map(x=>rr+x);};
+    for(let b=0;b<bars.length;b++)for(const p of bp){if(p[0]>=B)continue;const s=b*B+p[0],c=ch[s],len=Math.min(p[3],B-p[0]);
+      bassAt[s]={n:p[1]==='a'?bassN(ch[(b+1)*B]||ch[0],0,0)-1:bassN(c,p[1],p[2]),len};}
+    for(let s=0;s<n;s++){const c=ch[s],chg=s===0||ch[s-1]!==c;
+      if(arp==='chip'&&s%2===0)arpAt[s]={t:tones(c,57+ao),len:2};
+      else if(arp==='up'){const t=tones(c,57+ao),seq=t.concat([t[0]+12]);arpAt[s]={t:[seq[s%seq.length]],len:1};}
+      else if(arp==='roll'&&s%4===0){const t=tones(c,57+ao);arpAt[s]={t:[t[(s>>2)%t.length]+((s>>3)%2?12:0)],len:4};}
+      if(sd.pad&&chg){let e=s+1;while(e<n&&ch[e]===c)e++;padAt[s]={t:tones(c,53),len:e-s};}}
+    secs[k]=Object.assign({},sd,{n,bars:bars.length,ch,leadAt:at(ld.ev),cmAt:at(cm.ev),bassAt,arpAt,padAt});}
+  const order=def.order.trim().split(/\s+/).map(t=>({k:t.replace('+',''),plus:t.endsWith('+')}));
+  order.forEach(o=>{if(!secs[o.k])warn.push('order names missing section '+o.k);});
+  def._c={name,def,B,secs,order,loop:def.loop||0,sd:15/def.bpm,warn};return def._c;}
+// voices; M is a mixer {ac, out, echo, waves, nb}, so the same player can render offline for tests
+function musBus(M){const a=M.ac;M.waves={};
+  for(const d of [.125,.25,.5]){const N=32,re=new Float32Array(N),im=new Float32Array(N);for(let n=1;n<N;n++)re[n]=2*Math.sin(n*Math.PI*d)/(n*Math.PI);M.waves[d]=a.createPeriodicWave(re,im);}
+  {const N=12,re=new Float32Array(N),im=new Float32Array(N);for(let n=1;n<N;n+=2)im[n]=8/(Math.PI*Math.PI*n*n)*((n>>1)%2?-1:1);im[2]=.2;im[4]=.05;M.waves.bass=a.createPeriodicWave(re,im);}
+  M.echo=a.createDelay(1);const fb=a.createGain(),lp=a.createBiquadFilter(),wet=a.createGain();
+  fb.gain.value=.32;lp.type='lowpass';lp.frequency.value=2200;wet.gain.value=.35;
+  M.echo.connect(lp);lp.connect(fb);fb.connect(M.echo);lp.connect(wet);wet.connect(M.dest);
+  const sr=a.sampleRate,n=sr*.5|0,b=a.createBuffer(1,n,sr),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;M.nb=b;}
+function vNote(M,t,n,dur,vol,wave,o){const a=M.ac,os=a.createOscillator(),g=a.createGain(),f=mf(n);
+  os.setPeriodicWave(M.waves[wave]);os.frequency.setValueAtTime(f,t);if(o&&o.det)os.detune.setValueAtTime(o.det,t);
+  const sus=o&&o.sus!=null?o.sus:.65;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.006);g.gain.setTargetAtTime(vol*sus,t+.008,.1);g.gain.setTargetAtTime(0,t+dur,.03);
+  os.connect(g);g.connect(M.out);
+  if(o&&o.echo){const s=a.createGain();s.gain.value=o.echo;g.connect(s);s.connect(M.echo);}
+  if(o&&o.vib&&dur>.32){const l=a.createOscillator(),lg=a.createGain();l.frequency.value=5.5;
+    lg.gain.setValueAtTime(0,t);lg.gain.setValueAtTime(0,t+.2);lg.gain.linearRampToValueAtTime(f*.013,t+.45);l.connect(lg);lg.connect(os.frequency);l.start(t);l.stop(t+dur+.25);}
+  os.start(t);os.stop(t+dur+.25);}
+function vArp(M,t,tones,dur,vol){const a=M.ac,os=a.createOscillator(),g=a.createGain();os.setPeriodicWave(M.waves[.125]);
+  if(tones.length===1)os.frequency.setValueAtTime(mf(tones[0]),t);else{let k=0;for(let x=0;x<dur;x+=1/50,k++)os.frequency.setValueAtTime(mf(tones[k%tones.length]),t+x);}
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.004);g.gain.setTargetAtTime(vol*.4,t+.006,.06);g.gain.setTargetAtTime(0,t+dur*.92,.015);
+  os.connect(g);g.connect(M.out);const s=a.createGain();s.gain.value=.4;g.connect(s);s.connect(M.echo);os.start(t);os.stop(t+dur+.15);}
+function vPad(M,t,tones,dur,vol){const a=M.ac,lp=a.createBiquadFilter(),g=a.createGain();lp.type='lowpass';lp.frequency.value=1300;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+Math.min(.4,dur*.4));g.gain.setTargetAtTime(0,t+dur-.04,.12);lp.connect(g);g.connect(M.out);
+  tones.forEach((n,i)=>{const o=a.createOscillator();o.type='sawtooth';o.frequency.setValueAtTime(mf(n),t);o.detune.setValueAtTime(i%2?6:-6,t);o.connect(lp);o.start(t);o.stop(t+dur+.6);});}
+function vBass(M,t,n,dur,vol){const a=M.ac,os=a.createOscillator(),g=a.createGain();os.setPeriodicWave(M.waves.bass);os.frequency.setValueAtTime(mf(n),t);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.005);g.gain.setTargetAtTime(vol*.75,t+.01,.12);g.gain.setTargetAtTime(0,t+dur,.02);
+  os.connect(g);g.connect(M.out);os.start(t);os.stop(t+dur+.15);}
+function vNoise(M,t,dur,vol,type,freq,q){const a=M.ac,s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=M.nb;
+  f.type=type;f.frequency.value=freq;if(q)f.Q.value=q;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+  s.connect(f);f.connect(g);g.connect(M.out);s.start(t,Math.random()*.3);s.stop(t+dur+.02);}
+function vSweep(M,t,f0,f1,dur,vol,type){const a=M.ac,o=a.createOscillator(),g=a.createGain();o.type=type;
+  o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur*.7);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+  o.connect(g);g.connect(M.out);o.start(t);o.stop(t+dur+.02);}
+function vDrum(M,t,k,acc){const v=acc?1.3:1;
+  if(k==='k'){vSweep(M,t,150,44,.16,.55*v,'sine');vNoise(M,t,.02,.12*v,'lowpass',2500);}
+  else if(k==='s'){vNoise(M,t,.13,.42*v,'bandpass',1900,.8);vSweep(M,t,210,150,.08,.14*v,'triangle');}
+  else if(k==='h')vNoise(M,t,.035,.2*v,'highpass',7500);
+  else if(k==='o')vNoise(M,t,.16,.14*v,'highpass',6500);
+  else if(k==='t')vSweep(M,t,230,105,.18,.38*v,'sine');}
+// play one step (a sixteenth note) of the current section at time t
+function musStep(M,t){const S=M.song,o=S.order[M.pos],sec=S.secs[o.k],i=M.step,B=S.B,bi=i%B,def=S.def,sd=S.sd,lv=def.lv||.075;
+  const L=sec.leadAt[i];if(L)for(const e of L){const d=e.len*sd*.92;vNote(M,t,e.n,d,lv,def.duty||.25,{vib:1,echo:.6});
+    if(o.plus)vNote(M,t,e.n-12,d,lv*.5,.5,{det:7,sus:.5});}
+  const C=sec.cmAt[i];if(C)for(const e of C)vNote(M,t,e.n,e.len*sd*.85,lv*.6,.125,{echo:.4,vib:1});
+  const b=sec.bassAt[i];if(b)vBass(M,t,b.n,b.len*sd*.9,def.bv||.3);
+  const ar=sec.arpAt[i];if(ar)vArp(M,t,ar.t,ar.len*sd,(def.av||.04)*(o.plus?1.2:1));
+  const p=sec.padAt[i];if(p)vPad(M,t,p.t,p.len*sd,def.pv||.035);
+  const lastBar=i>=sec.n-B,dn=sec.dr||'main',dk=lastBar&&sec.fill!==0&&(sec.fill||dn==='main')?'fill':(o.plus&&def.drums[dn+'+'])?dn+'+':dn,dp=def.drums[dk];
+  if(dp)for(const k in dp){const c=dp[k][bi];if(c&&c!=='.')vDrum(M,t,k,c==='X');}}
+function musAdvance(M){const S=M.song;M.step++;if(M.step>=S.secs[S.order[M.pos].k].n){M.step=0;M.pos++;if(M.pos>=S.order.length)M.pos=S.loop;}}
+const MUS={M:null,back:null};
 function music(name){Snd.want=name;}
 function musicTick(){const a=Snd.ac;if(!a||a.state!=='running')return;
-  if(Snd.want!==Snd.tune){Snd.tune=Snd.want;Snd.step=0;Snd.next=a.currentTime+.08;}
-  const tn=TUNES[Snd.tune];if(!tn||Snd.mute)return;const sd=30/tn.bpm;
-  if(Snd.next<a.currentTime-.3)Snd.next=a.currentTime+.05;
-  while(Snd.next<a.currentTime+.18){const i=Snd.step%tn.lead.length,d=Snd.next-a.currentTime;
-    const b=tn.bass[i],l=tn.lead[i];
-    if(b)tone('triangle',440*Math.pow(2,(b-69)/12),440*Math.pow(2,(b-69)/12),sd*1.9,.2,d,Snd.mg);
-    if(l)tone('square',440*Math.pow(2,(l-69)/12),440*Math.pow(2,(l-69)/12),sd*.9,.045,d,Snd.mg);
-    Snd.step++;Snd.next+=sd;}}
+  if(!MUS.M){MUS.M={ac:a,dest:Snd.mg,out:null};musBus(MUS.M);}
+  const M=MUS.M;
+  if(Snd.want!==Snd.tune){
+    if(M.out){const g=M.out;g.gain.setTargetAtTime(0,a.currentTime,.06);setTimeout(()=>{try{g.disconnect();}catch(e){}},1500);}
+    // after a boss, the stage song picks up again at the section it had reached
+    if(Snd.want==='boss'&&M.song)MUS.back={name:Snd.tune,pos:M.pos};
+    Snd.tune=Snd.want;M.song=songC(Snd.tune);M.pos=0;M.step=0;
+    if(MUS.back&&MUS.back.name===Snd.tune&&M.song){M.pos=MUS.back.pos;MUS.back=null;}
+    M.out=a.createGain();M.out.connect(Snd.mg);if(M.song)M.echo.delayTime.setValueAtTime(M.song.sd*3,a.currentTime);
+    M.next=a.currentTime+.08;}
+  if(!M.song||Snd.mute)return;
+  if(M.next<a.currentTime-.3)M.next=a.currentTime+.05;
+  while(M.next<a.currentTime+.2){musStep(M,M.next);musAdvance(M);M.next+=M.song.sd;}}
+
+// ---- 04b-songs.js ----
+// Songs for the music player in 04-audio.js. Each song: tempo (bpm), steps per bar (16 for 4/4,
+// 12 for 6/8), default bass and arpeggio style, drum patterns (one row per drum, one character per
+// step: x hit, X loud hit), sections (A, B, C...) and the order they play in. After the last section
+// the song goes back to the section at position `loop` (so the intro plays only once).
+// Section fields: ch chords, one per bar ("|" between bars, two in a bar split it in half); lead the
+// melody; cm a quieter counter-melody; pad 1 for soft held chords; dr drum pattern name; bass, arp to
+// change style for this section; fill 1/0 to force or stop the drum fill on its last bar.
+const SONGS={
+// Title and map: hopeful, the start of a long journey.
+title:{bpm:120,bar:16,bass:'eighth',arp:'chip',
+  drums:{
+    main:{k:'x.....x.x.......',s:'....x.......x...',h:'x.x.x.x.x.x.x.xx'},
+    'main+':{k:'x.....x.x.x.....',s:'....x.......x..x',h:'x.xxx.xxx.xxx.xx'},
+    soft:{k:'x.......x.......',h:'....x.......x...'},
+    fill:{k:'x.....x.x.......',s:'....x...x.xxXxXX',h:'x.x.x.x.........'}},
+  sec:{
+    I:{ch:'C | D',bass:'long',dr:'soft',pad:1,fill:1},
+    A:{ch:'C | Em | F | G | C | Em | F G | C',
+      lead:'G4/2 C5/2 E5/2 G5/6 E5/2 G5/2 | B5/6 A5/2 G5/4 E5/4 | A5/4 C6/4 A5/2 G5/2 F5/4 | G5/12 r/4 | G4/2 C5/2 E5/2 G5/6 E5/2 G5/2 | B5/6 C6/2 D6/4 B5/4 | C6/4 A5/4 D6/4 B5/4 | C6/12 r/4'},
+    B:{ch:'Am | Em | F | C | Dm | G | Em Am | D',pad:1,
+      lead:'E5/4 A5/4 C6/6 B5/2 | B5/4 G5/4 E5/8 | F5/4 A5/4 C6/6 A5/2 | G5/16 | D5/4 F5/4 A5/6 G5/2 | G5/4 B5/4 D6/8 | E6/4 D6/4 C6/4 B5/4 | A5/8 F#5/4 D5/4'},
+    C:{ch:'Fmaj7 | Em7 | Dm7 | Cmaj7 | Fmaj7 | Em7 | Dm7 | G',pad:1,dr:'soft',bass:'half',arp:'roll',fill:1,
+      lead:'A5/12 G5/4 | E5/12 D5/4 | F5/8 A5/8 | G5/16 | C6/12 B5/4 | G5/12 E5/4 | F5/4 A5/4 C6/4 D6/4 | B5/8 D6/8',
+      cm:'C5/8 E5/8 | B4/8 G4/8 | A4/8 C5/8 | E5/16 | A4/8 C5/8 | B4/8 E5/8 | A4/8 F4/8 | G4/8 B4/8'}},
+  order:'I A B A+ C B+ A+',loop:1},
+
+// First seas (Cambrian to Silurian): a rocking 6/8 with rolling arpeggios like waves.
+ocean:{bpm:132,bar:12,bass:'six8',arp:'up',av:.032,
+  drums:{
+    main:{k:'x.........x.',s:'......x.....',h:'x.x.x.x.x.x.'},
+    'main+':{k:'x.....x...x.',s:'......x.....',h:'x.xxx.x.xxx.'},
+    soft:{k:'x...........',h:'......x.....'},
+    fill:{k:'x.........x.',s:'......x.xxXX',h:'x.x.x.......'}},
+  sec:{
+    I:{ch:'Am7 | D',dr:'soft',pad:1,fill:1},
+    A:{ch:'Am7 | D | Am7 | D | Fmaj7 | G | Em7 | Am',
+      lead:'E5/6 D5/2 C5/2 D5/2 | E5/4 F#5/2 A5/6 | G5/2 E5/2 D5/2 E5/6 | r/6 A4/2 B4/2 C5/2 | A5/6 G5/2 E5/2 C5/2 | D5/6 B4/2 D5/2 G5/2 | E5/4 D5/2 B4/6 | A4/12'},
+    A2:{ch:'Am7 | D | Am7 | D | Fmaj7 | G | Em7 | E',
+      lead:'E5/6 D5/2 C5/2 D5/2 | E5/4 F#5/2 A5/4 B5/2 | C6/2 B5/2 A5/2 G5/6 | F#5/4 E5/2 D5/6 | C5/2 E5/2 A5/2 G5/2 F5/2 E5/2 | D5/2 G5/2 B5/2 D6/6 | B5/4 A5/2 G5/2 E5/4 | G#5/6 B5/6'},
+    B:{ch:'Fmaj7 | G | Em7 | Am7 | Dm7 | G | Cmaj7 | E7',pad:1,
+      lead:'A5/2 C6/2 A5/2 G5/6 | B5/2 D6/2 B5/2 A5/6 | G5/2 B5/2 G5/2 E5/6 | C5/4 E5/2 A5/6 | F5/2 A5/2 C6/2 A5/2 F5/2 D5/2 | B4/2 D5/2 G5/2 F5/2 D5/2 B4/2 | E5/6 G5/2 B5/2 C6/2 | B5/6 G#5/6'},
+    C:{ch:'Fmaj7 | Fmaj7 | Em7 | Em7 | Dm7 | Dm7 | Esus | E',dr:'soft',pad:1,bass:'six8long',arp:'roll',fill:1,
+      lead:'A5/12 | C6/6 B5/6 | G5/12 | B5/6 A5/6 | F5/6 A5/6 | C6/6 D6/6 | E6/12 | G#5/12'}},
+  order:'I A A2 B A+ C B+ A2+',loop:1},
+
+// Devonian reef and estuary: busier, with a funky bass and a call and answer in the break.
+reef:{bpm:116,bar:16,bass:'funk',arp:'chip',
+  drums:{
+    main:{k:'x..x..x...x.....',s:'....x.......x...',h:'x.x.x.x.x.x.x...',o:'..............x.'},
+    'main+':{k:'x..x..x...x..x..',s:'....x.......x..x',h:'x.xxx.xxx.xxx...',o:'..............x.'},
+    soft:{k:'x.......x.......',h:'....x.......x...'},
+    brk:{k:'x..x......x..x..',s:'....x.......X...',h:'x...x...x...x...'},
+    fill:{k:'x..x..x.........',s:'....x...x.x.xxXX',h:'x.x.x.x.........'}},
+  sec:{
+    I:{ch:'F | F',dr:'soft',fill:1},
+    A:{ch:'Fmaj7 | Gm7 | Am7 | Bb | Fmaj7 | Gm7 | Bb | C',
+      lead:'C5/2 F5/2 A5/2 C6/4 A5/2 G5/4 | F5/2 G5/2 Bb5/4 A5/2 G5/2 F5/4 | E5/4 C5/2 E5/2 G5/8 | F5/2 D5/2 F5/2 Bb5/10 | C5/2 F5/2 A5/2 C6/4 D6/2 C6/4 | Bb5/2 A5/2 G5/4 F5/2 G5/2 Bb5/4 | D6/4 C6/4 Bb5/4 F5/4 | G5/8 E5/4 C5/4'},
+    B:{ch:'Dm7 | Am7 | Bbmaj7 | F | Dm7 | Am7 | Gm7 | C7',pad:1,
+      lead:'A5/6 F5/2 D5/8 | E5/2 G5/2 A5/2 C6/10 | D6/6 C6/2 A5/8 | C6/2 A5/2 F5/12 | D5/2 F5/2 A5/2 C6/2 D6/8 | E6/4 C6/4 A5/8 | Bb5/4 A5/4 G5/4 F5/4 | E5/4 G5/4 Bb5/4 C6/4'},
+    C:{ch:'Bb | C | Am7 | Dm7 | Bb | C | F | F',dr:'brk',arp:'up',fill:1,
+      lead:'r/8 F5/2 G5/2 A5/4 | G5/2 E5/2 C5/12 | r/8 E5/2 G5/2 C6/4 | A5/16 | r/8 D6/2 C6/2 Bb5/4 | C6/2 Bb5/2 G5/12 | A5/16 | r/16',
+      cm:'D5/2 F5/2 Bb4/4 r/8 | r/16 | C5/2 E5/2 A4/4 r/8 | r/8 D5/2 F5/2 A5/4 | F5/2 D5/2 Bb4/4 r/8 | r/16 | r/8 C5/2 F5/2 A5/4 | C6/2 A5/2 F5/2 C5/2 r/8'}},
+  order:'I A B A+ C B+ A+',loop:1},
+
+// First steps on land: a bouncy walking tune.
+land:{bpm:126,bar:16,bass:'pump',arp:'chip',
+  drums:{
+    main:{k:'x...x...x...x...',s:'....x.......x...',h:'..x...x...x...x.'},
+    'main+':{k:'x...x...x...x.x.',s:'....x.......x...',h:'xxx.xxx.xxx.xxx.'},
+    soft:{k:'x.......x.......',h:'..x...x...x...x.'},
+    brk:{k:'x..x..x...x.....',s:'....x.......x...',h:'x...x...x...x...'},
+    fill:{k:'x...x...x.......',s:'....x...xxx.XxXX',h:'..x...x.........'}},
+  sec:{
+    I:{ch:'D | A',dr:'soft',fill:1},
+    A:{ch:'D | D | G | A | Bm | G | Em | A',
+      lead:'F#5/2 A5/2 r/2 A5/2 B5/2 A5/2 F#5/4 | D5/4 E5/2 F#5/2 E5/4 D5/4 | B5/2 D6/2 r/2 D6/2 E6/2 D6/2 B5/4 | A5/8 E5/4 C#5/4 | D5/2 F#5/2 B5/4 A5/2 F#5/2 D5/4 | G5/2 B5/2 D6/4 B5/4 G5/4 | E5/4 G5/4 B5/4 E6/4 | C#6/8 A5/4 r/4'},
+    B:{ch:'Bm | F#m | G | D | Em | Bm | C | A',pad:1,
+      lead:'B4/4 D5/4 F#5/8 | E5/2 F#5/2 E5/2 C#5/2 A4/8 | B4/4 D5/4 G5/6 F#5/2 | F#5/4 E5/4 D5/8 | E5/2 G5/2 B5/4 A5/2 G5/2 E5/4 | F#5/4 D5/4 B4/8 | C5/2 E5/2 G5/2 C6/2 B5/2 G5/2 E5/4 | A5/4 C#6/4 E6/8'},
+    C:{ch:'G | A | F#m | Bm | G | A | D | D',dr:'brk',bass:'walk',arp:'',fill:1,
+      lead:'D6/2 r/2 B5/2 r/2 G5/2 r/6 | E6/2 r/2 C#6/2 r/2 A5/2 r/6 | F#6/2 r/2 C#6/2 r/2 A5/2 r/6 | B5/2 A5/2 F#5/2 D5/2 B4/8 | G5/2 A5/2 B5/2 D6/2 B5/4 G5/4 | A5/2 B5/2 C#6/2 E6/2 C#6/4 A5/4 | D6/12 r/4 | r/8 A5/2 B5/2 C#6/4',
+      cm:'r/8 G5/2 B5/2 D6/4 | r/8 A5/2 C#6/2 E6/4 | r/8 F#5/2 A5/2 C#6/4 | r/16 | r/16 | r/16 | r/4 A5/2 F#5/2 D5/8 | r/16'}},
+  order:'I A B A+ C B+ A+',loop:1},
+
+// Coal swamp and deep forest: slow, damp and a little mysterious.
+swamp:{bpm:96,bar:16,bass:'half',arp:'roll',duty:.5,lv:.065,
+  drums:{
+    main:{k:'x.....x...x.....',s:'........x.......',h:'x.x.x.x.x.x.x.x.'},
+    'main+':{k:'x.....x...x..x..',s:'........x......x',h:'x.xxx.xxx.xxx.xx'},
+    soft:{k:'x...............',t:'..........x.....',h:'........x.......'},
+    fill:{k:'x.....x.........',s:'........x...xxXX',h:'x.x.x.x.........'}},
+  sec:{
+    I:{ch:'Em | Em',dr:'soft',pad:1,fill:1},
+    A:{ch:'Em | Cmaj7 | Am7 | B7 | Em | Cmaj7 | Am7 | B7',pad:1,
+      lead:'B4/2 E5/2 G5/2 B5/10 | A5/2 G5/2 E5/2 B4/10 | C5/2 E5/2 G5/4 F#5/4 E5/4 | D#5/12 r/4 | B4/2 E5/2 G5/2 B5/6 C6/2 B5/2 | G5/4 E5/2 G5/2 B5/8 | A5/4 G5/4 E5/4 C5/4 | B4/8 A4/4 D#5/4'},
+    B:{ch:'Am | D | G | Cmaj7 | Am | B7 | Em | Em',
+      lead:'E5/4 A5/4 C6/8 | B5/4 A5/4 F#5/8 | G5/4 B5/4 D6/8 | E6/6 D6/2 B5/8 | C6/4 B5/4 A5/4 E5/4 | F#5/4 A5/4 D#6/8 | E6/16 | r/16'},
+    C:{ch:'Em | Em | C | C | Am | Am | B | B',dr:'soft',bass:'long',arp:'up',pad:1,fill:1,
+      lead:'r/16 | G5/2 F#5/2 E5/12 | r/16 | G5/2 A5/2 B5/12 | r/16 | C6/2 B5/2 A5/12 | r/8 F#5/8 | D#5/16'}},
+  order:'I A B A+ C B+',loop:1},
+
+// Boss fights: fast and driving.
+boss:{bpm:152,bar:16,bass:'drive',arp:'chip',lv:.07,bv:.26,
+  drums:{
+    main:{k:'x.x...x.x.x...x.',s:'....x.......x...',h:'x.x.x.x.x.x.x.x.'},
+    'main+':{k:'x.x.x.x.x.x.x.x.',s:'....x.......x...',h:'xxxxxxxxxxxxxxxx'},
+    soft:{k:'x.......x.......',h:'x...x...x...x...'},
+    tense:{k:'x.......x.......',t:'..............x.',h:'..x...x...x...x.'},
+    fill:{k:'x.x...x.........',s:'....x...xxxxXXXX'}},
+  sec:{
+    I:{ch:'Em | Em',dr:'soft',fill:1},
+    A:{ch:'Em | Em | C | D | Em | Em | F | B',
+      lead:'E5/2 E5/2 G5/2 E5/2 A5/2 E5/2 B5/4 | C6/2 B5/2 A5/2 G5/2 F#5/4 G5/4 | E5/2 G5/2 C6/4 B5/4 G5/4 | A5/2 F#5/2 D5/4 F#5/4 A5/4 | E5/2 E5/2 G5/2 E5/2 A5/2 E5/2 B5/4 | E6/4 D6/4 B5/4 G5/4 | F5/2 A5/2 C6/4 A5/4 F5/4 | D#6/8 B5/8'},
+    B:{ch:'Am | Em | Am | B | C | D | B | B',pad:1,
+      lead:'A5/6 C6/6 E6/4 | D6/4 B5/4 G5/8 | A5/6 C6/6 E6/4 | F#6/8 D#6/8 | C6/2 B5/2 C6/2 E6/2 G6/4 E6/4 | D6/2 C#6/2 D6/2 F#6/2 A6/4 F#6/4 | B5/2 A5/2 B5/2 D#6/2 F#6/8 | F#6/2 E6/2 D#6/2 B5/2 A5/2 G5/2 F#5/4'},
+    C:{ch:'Em | F | Em | F | C | B | Em | B',dr:'tense',bass:'long',arp:'up',pad:1,fill:1,
+      lead:'B5/16 | C6/16 | B5/8 G5/8 | A5/16 | E5/8 G5/8 | F#5/16 | E5/16 | D#5/16'}},
+  order:'I A B A+ C B+ A+',loop:1}
+};
 
 // ---- 05-traits.js ----
 // Evolution data: grades (body plans) and traits. All rules live in these tables.
@@ -867,7 +1093,7 @@ const STAGES=[
  spawns:[['atele',10,290,8],['climatius',10,300,10],['eurypt',50,296,8],['conodont',20,240,5],['jelly',60,260,3],['atele',308,366,2]],
  boss:{sp:'ptery',c:338,r:13,a0:300,a1:374},cps:[140,286],exit:412,
  intro:'The first great reefs, built by corals and sponges. Fish have a new weapon: jaws.'},
-{id:'devreef',n:'Devonian Reef',per:'Devonian',ma:'375 million years ago',era:0,w:440,h:40,sea:4,seed:41,music:'ocean',far:'reef',
+{id:'devreef',n:'Devonian Reef',per:'Devonian',ma:'375 million years ago',era:0,w:440,h:40,sea:4,seed:41,music:'reef',far:'reef',
  pal:{sky:['#a8c0e0','#d0e0f0'],water:['#3c9aba','#22689a','#16346a'],g:['#bab292','#8a8468','#5f5a50'],r:['#caa262','#9a7048','#6a4838'],far:'#1f5a8a'},
  ground:[[0,10],[60,12],[84,12],[92,5],[128,5],[136,12],[220,11],[244,11],[252,4],[288,4],[296,11],[330,7],[416,7],[440,10]],rough:1,
  feats:[['pillar',30,4,9],['arch',160,18,10,4],['pillar',196,4,13],['mound',225,12,5],['pillar',312,4,10],['shelf',340,410,7,2]],
@@ -878,7 +1104,7 @@ const STAGES=[
  cps:[150,300],exit:432,
  event:{t:'Dead water is spreading',d:'In the deep hollows the water has lost its oxygen. Gills find nothing to breathe there and your breath runs down. A gut air pouch helps; working lungs make you immune. Nothing hunts in dead water, so it is full of untouched food.'},
  intro:'The Age of Fishes. Armoured giants patrol the reef edge.'},
-{id:'estuary',n:'Devonian Estuary',per:'Late Devonian',ma:'372 million years ago',era:0,w:440,h:38,sea:7,seed:53,music:'ocean',far:'reef',
+{id:'estuary',n:'Devonian Estuary',per:'Late Devonian',ma:'372 million years ago',era:0,w:440,h:38,sea:7,seed:53,music:'reef',far:'reef',
  pal:{sky:['#f0c890','#f8e8c0'],water:['#6caa92','#3f7a78','#2a4f5a'],g:['#a48462','#7a5f48','#5a4438'],r:['#8c8c7a','#66665a','#444440'],far:'#3a6a68'},
  ground:[[0,8],[70,7],[84,5],[196,5],[212,11],[232,12],[240,8],[272,8],[280,14],[320,18],[352,25],[378,30],[390,32],[440,33]],rough:1,walkFrom:340,
  feats:[['pillar',40,3,8],['mound',228,10,3],['mound',312,8,3]],
@@ -903,7 +1129,7 @@ STAGES.push(
  tide:{amp:4,per:36},cps:[88,174,258,342],exit:396,
  event:{t:'The tide is going out',d:'Out of water your skin dries: watch the H2 bar and hop from pool to pool. The pools shrink and swell with the tide. Thicker skin holds moisture twice as long.'},
  intro:'Mud, tide pools and the first forests. The only animals up here have six legs or more.'},
-{id:'coal',n:'Coal Swamp',per:'Carboniferous',ma:'330 million years ago',era:1,w:430,h:36,sea:null,seed:71,music:'land',far:'trees',walk:1,horizon:23,start:8,
+{id:'coal',n:'Coal Swamp',per:'Carboniferous',ma:'330 million years ago',era:1,w:430,h:36,sea:null,seed:71,music:'swamp',far:'trees',walk:1,horizon:23,start:8,
  pal:{sky:['#7ab0a0','#a8d0b0','#d8ecc0'],g:['#5a6a3c','#4a4a30','#33301f'],r:['#6a6a5a','#4a4a40','#2c2c28'],far:'#2c5a48',pool:'rgba(16,36,46,.62)'},
  ground:[[0,12],[80,13],[160,12],[240,14],[300,13],[430,13]],rough:.6,
  feats:[['pool',2,18,5],['pool',50,70,6],['pool',108,128,6],['pool',176,196,6],['pool',236,256,6],['pool',300,372,6],['bridge',313,359],['pool',392,404,5],['log',86,5,1],['log',214,6,1]],
@@ -913,7 +1139,7 @@ STAGES.push(
  cps:[60,118,186,246],exit:416,
  event:{t:'Wildfire season',d:'The air is so rich in oxygen that even damp wood burns. When lightning strikes, fire will sweep the forest floor: outrun it or shelter in a pool. It cannot kill you, and it leaves roasted food behind.'},
  intro:'Giant club mosses and horsetails stand in black water. The air is thick and sweet with oxygen.'},
-{id:'deep',n:'Deep Swamp Forest',per:'Late Carboniferous',ma:'310 million years ago',era:1,w:440,h:36,sea:null,seed:83,music:'land',far:'trees',walk:1,horizon:23,start:8,
+{id:'deep',n:'Deep Swamp Forest',per:'Late Carboniferous',ma:'310 million years ago',era:1,w:440,h:36,sea:null,seed:83,music:'swamp',far:'trees',walk:1,horizon:23,start:8,
  pal:{sky:['#3c6a70','#6a9a8a','#a8c8a0'],g:['#4a5a34','#3c3c28','#28261a'],r:['#5a5a4c','#3c3c34','#24241f'],far:'#1c4038',pool:'rgba(8,22,32,.7)'},
  ground:[[0,12],[100,13],[200,12],[300,13],[440,13]],rough:.6,
  feats:[['pool',2,16,5],['pool',52,74,6],['pool',116,136,6],['pool',180,204,7],['pool',250,272,6],['pool',312,384,7],['bridge',325,339],['bridge',346,357],['bridge',364,371],['pool',404,416,5],['log',94,5,1],['log',226,6,1]],
@@ -1868,14 +2094,14 @@ function drawTitle(dt){uiBegin(dt);const st=stageCache.cambrian||(stageCache.cam
   if(live)txt(fitTxt(GRADES[sv.build.g].n+', '+STAGES[clamp(sv.stage||0,0,STAGES.length-1)].n,W-8),W/2,by-11,'#c8f4ff',1,'#0a1c30');
   if(G.storeOk===false)txt('This browser will not keep your save.',W/2,4,'#ffb0a0',1,'#200808');
   if(act>=0){const s=items[act];sfx('open');
-    if(act===0){if(live){G.state='map';MAP.sel=clamp(sv.stage||0,0,STAGES.length-1);music('ocean');drawPadButtons();}else if(any)openSlots();else openName(0,'title');}
+    if(act===0){if(live){G.state='map';MAP.sel=clamp(sv.stage||0,0,STAGES.length-1);music('title');drawPadButtons();}else if(any)openSlots();else openName(0,'title');}
     else if(s==='Players')openSlots();else if(s==='How to play'){const at=sv.stage;G.tutWant=true;startStage(0);sv.stage=at;}   // a replay does not move your place on the map
     else if(s.indexOf('Controls')===0)openCtl('title');else toggleMute();}
   txt(Input.mode!=='touch'?'arrows / WASD, Z, X, E':Lay.tap?'touch to move, hold a creature to bite':'stick + buttons',W/2,H-11,'rgba(255,255,255,.6)',1);}
 // ---------------- players: one save slot each ----------------
 const SL={sel:0,x:0,confirm:-1,csel:1};
 function openSlots(){slotScan();SL.sel=Store.live?Store.cur:max(0,Store.info.findIndex(o=>o));SL.x=0;SL.confirm=-1;G.state='slots';sfx('open');drawPadButtons();}
-function toMap(){G.state='map';MAP.sel=clamp(G.save.stage||0,0,STAGES.length-1);music('ocean');drawPadButtons();}
+function toMap(){G.state='map';MAP.sel=clamp(G.save.stage||0,0,STAGES.length-1);music('title');drawPadButtons();}
 function drawSlots(dt){uiBegin(dt);ctx.fillStyle='#0c1428';ctx.fillRect(0,0,W,H);
   txt('WHO IS PLAYING?',W/2,6,'#fff2c0',1,'#402010',W>=260?2:1);
   const y0=26,bh=16,rh=min(36,floor((H-y0-bh-8)/SLOTS)),x=6,w=W-12,two=rh>=27;
@@ -2186,7 +2412,7 @@ function drawPause(dt){uiBegin(dt);drawWorld();dim(.72);if(PA.msgT>0)PA.msgT-=dt
   else if(s.indexOf('Sound')===0)toggleMute();
   else if(s.indexOf('Controls')===0)openCtl('pause');
   else if(s==='Skip tutorial'){tutDone(true);G.state='play';drawPadButtons();}
-  else if(s==='Back to map'){G.tut=null;saveGame();G.state='map';MAP.sel=G.stageIdx;music('ocean');drawPadButtons();}}
+  else if(s==='Back to map'){G.tut=null;saveGame();G.state='map';MAP.sel=G.stageIdx;music('title');drawPadButtons();}}
 function drawDead(dt){uiBegin(dt);G.deadT+=dt;drawWorld();dim(min(.7,G.deadT*.6));const y=round(H*.3);
   txt('Your line carries on',W/2,y,'#fff2c0',1,'#402010',W>=300?2:1);
   if(G.deadT>.6)txt('A sibling hatches at the last spawning ground.',W/2,y+24,'#d8e8ff',1);
@@ -2199,10 +2425,10 @@ function drawClear(dt){uiBegin(dt);G.cardT+=dt;drawWorld();dim(min(.78,G.cardT))
   if(G.cardT>.8){txtBlock(CLEAR_TXT[i]||'',16,y+38,W-32,'#d8e8ff');txt('Points: '+IC.ep+G.save.ep+'     Species met: '+Object.keys(G.save.seen).length,W/2,H-34,'#ffe070',1);}
   if(G.cardT>1.4){if(((G.tick>>4)&1))txt(Input.mode==='touch'?'tap to go on':'press Z or ENTER',W/2,H-18,'#90f090',1);
     if(UI.ok||UI.click){if(i===4&&!G.save.landCard){G.save.landCard=1;saveGame();showCard({title:'OUT OF THE WATER',lines:['You haul yourself onto the mud and breathe.','The land is quiet. There are no footprints here but those of insects and their kin.','Your skin still dries in the sun, and your eggs still need a pond. The shore is only the beginning.'],art:'shore',music:'land',next:()=>{G.state='map';MAP.sel=5;}});}
-      else if(i===STAGES.length-1)ending();else{G.state='map';MAP.sel=min(STAGES.length-1,i+1);music('ocean');drawPadButtons();}}}}
+      else if(i===STAGES.length-1)ending();else{G.state='map';MAP.sel=min(STAGES.length-1,i+1);music('title');drawPadButtons();}}}}
 function ending(){const sv=G.save;sv.done=1;saveGame();const mins=max(1,round(sv.playT/60));
   showCard({title:'THE FIRST EGG ON DRY LAND',lines:['Inside a hollow stump, far from any pond, you lay a clutch of shelled eggs.','Each one holds its own small sea. Your young will hatch as tiny copies of you and never need the water.','It took 200 million years to get here from the Cambrian shallows.'],art:'nest',music:'land',next:()=>{
-    showCard({title:'NEXT: THE PERMIAN',lines:['The swamps are drying into red plains. Something with a sail on its back is watching from the ridge.','To be continued.','Your run: about '+mins+' min, '+sv.deaths+' deaths, '+Object.keys(sv.seen).length+' species met.'],art:'permian',music:'boss',next:()=>{G.state='title';TI.sel=0;TI.scanAt=-9;music('ocean');drawPadButtons();}});}});}
+    showCard({title:'NEXT: THE PERMIAN',lines:['The swamps are drying into red plains. Something with a sail on its back is watching from the ridge.','To be continued.','Your run: about '+mins+' min, '+sv.deaths+' deaths, '+Object.keys(sv.seen).length+' species met.'],art:'permian',music:'boss',next:()=>{G.state='title';TI.sel=0;TI.scanAt=-9;music('title');drawPadButtons();}});}});}
 
 // ---- 15-tutorial.js ----
 // Hands-on tutorial: the first minutes of a new player's game in the Cambrian shallows.
@@ -2423,11 +2649,11 @@ window.addEventListener('pagehide',()=>saveGame());
 buildItems();
 G.storeOk=lsSet('tidecrawl.probe','1');bootStore();setMute(Store.mute);G.P=newPlayer();refreshPlayer();
 try{if(window.matchMedia&&window.matchMedia('(pointer: coarse)').matches)setMode('touch');}catch(e){}
-layout();G.state='title';music('ocean');requestAnimationFrame(frame);
+layout();G.state='title';music('title');requestAnimationFrame(frame);
 // ---- test hook (harmless for players: nothing calls it) ----
 window.__held=o=>{Input.held=Object.assign({},o);};
 window.Input_dbg=()=>{const o={};for(const k in Input.held)if(Input.held[k])o[k]=1;return o;};
-window.__game={G,sprOf,playerSprites,DECO,RNG,ITEM,STAGES,SPECIES,TRAITS,GRADES,
+window.__game={G,audio:()=>({ctx:Snd.ac&&Snd.ac.state,tune:Snd.tune,pos:MUS.M&&MUS.M.pos,step:MUS.M&&MUS.M.step}),music,sprOf,playerSprites,DECO,RNG,ITEM,STAGES,SPECIES,TRAITS,GRADES,
   state:()=>G.state,view:()=>({W,H,SCALE,DPR,touch:Lay.touch,split:Lay.split}),
   newGame(){Store.cur=0;Store.live=true;G.save=freshSave();G.save.name='Tester';G.tut=null;G.P=newPlayer();refreshPlayer();G.state='map';MAP.sel=0;},
   Store,SL,CT,NM,TI,slots(){slotScan();return Store.info;},slotNew,slotUse,slotErase,tutOn(){G.tutWant=true;startStage(0);},tutStep:()=>G.tut?TUT_STEPS[G.tut.i]:null,tutDone,openCtl,openSlots,openName,
