@@ -41,6 +41,14 @@ background:#8a3838;border:3px solid #0a0e1c;border-radius:0;touch-action:manipul
 #nm button:focus-visible{outline:3px solid #fff6b0}
 @media (max-height:430px){#nm{top:6px;padding:8px 12px}#nm label{display:inline-block;margin:0 0 6px}#nm .row{margin-top:8px}#nm button{min-height:40px}}
 </style>
+<!-- app: lets this be installed and played offline. Made by tools/make-apps.py -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="../img/app/tidecrawl-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tidecrawl">
+<script>if("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("../sw.js", { scope: "../", updateViaCache: "none" }).then(() => navigator.serviceWorker.ready).then((r) => r.active && r.active.postMessage({ type: "save-everything" })).catch(() => {});</script>
+<!-- /app -->
 </head>
 <body>
 <div id="app">

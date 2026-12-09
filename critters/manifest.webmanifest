@@ -1,0 +1,29 @@
+{
+  "name": "Critter Quest",
+  "short_name": "Critter Quest",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "background_color": "#a2d8b5",
+  "theme_color": "#a2d8b5",
+  "icons": [
+    {
+      "src": "../img/app/critters-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "../img/app/critters-512.webp",
+      "sizes": "512x512",
+      "type": "image/webp",
+      "purpose": "any"
+    },
+    {
+      "src": "../img/app/critters-512.webp",
+      "sizes": "512x512",
+      "type": "image/webp",
+      "purpose": "maskable"
+    }
+  ]
+}

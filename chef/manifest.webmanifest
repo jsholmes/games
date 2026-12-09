@@ -1,0 +1,29 @@
+{
+  "name": "Star Chef",
+  "short_name": "Star Chef",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "background_color": "#f2cda5",
+  "theme_color": "#f2cda5",
+  "icons": [
+    {
+      "src": "../img/app/chef-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "../img/app/chef-512.webp",
+      "sizes": "512x512",
+      "type": "image/webp",
+      "purpose": "any"
+    },
+    {
+      "src": "../img/app/chef-512.webp",
+      "sizes": "512x512",
+      "type": "image/webp",
+      "purpose": "maskable"
+    }
+  ]
+}

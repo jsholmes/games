@@ -3,8 +3,6 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#06304d">
 <title>Deep Blue</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -51,6 +49,14 @@ h2{font-size:34px;line-height:1.1;margin:0 0 8px}
   text-shadow:0 2px 4px rgba(0,0,0,.7);pointer-events:none;transition:opacity 1s}
 .loading{position:fixed;inset:0;display:grid;place-items:center;font-size:28px;font-weight:800}
 </style>
+<!-- app: lets this be installed and played offline. Made by tools/make-apps.py -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="../img/app/fish-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Deep Blue">
+<script>if("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("../sw.js", { scope: "../", updateViaCache: "none" }).then(() => navigator.serviceWorker.ready).then((r) => r.active && r.active.postMessage({ type: "save-everything" })).catch(() => {});</script>
+<!-- /app -->
 </head>
 <body>
 <canvas id="c"></canvas>

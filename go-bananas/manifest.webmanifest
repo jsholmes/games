@@ -1,0 +1,29 @@
+{
+  "name": "Go Bananas!",
+  "short_name": "Go Bananas!",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "background_color": "#5aa44b",
+  "theme_color": "#5aa44b",
+  "icons": [
+    {
+      "src": "../img/app/go-bananas-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "../img/app/go-bananas-512.webp",
+      "sizes": "512x512",
+      "type": "image/webp",
+      "purpose": "any"
+    },
+    {
+      "src": "../img/app/go-bananas-512.webp",
+      "sizes": "512x512",
+      "type": "image/webp",
+      "purpose": "maskable"
+    }
+  ]
+}
