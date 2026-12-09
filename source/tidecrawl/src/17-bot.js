@@ -46,7 +46,7 @@ function botStep(){const P=G.P,S=G.S,st=G.st,B=G.botS,h=Input.held,def=st.def,si
 }
 function botAdvance(){switch(G.state){
   case'dead':respawn();break;
-  case'clear':(G.botLog=G.botLog||[]).push('S'+(G.stageIdx+1)+' cleared at '+(G.save.playT/60).toFixed(1)+'m g'+G.save.build.g+' deaths '+G.save.deaths+' total '+G.save.total);if(G.stageIdx===STAGES.length-1)ending();else G.state='map';break;
+  case'clear':(G.botLog=G.botLog||[]).push('S'+(G.stageIdx+1)+' cleared at '+(G.save.playT/60).toFixed(1)+'m g'+G.save.build.g+' deaths '+G.save.deaths+' total '+G.save.total);if(STAGES[G.stageIdx].nest)ending();else G.state='map';break;
   case'card':{const nx=CARD.next;CARD=null;nx();break;}
-  case'map':{let i=0;while(i<STAGES.length-1&&G.save.cleared[i])i++;if(stageLock(i))i=max(0,i-1);startStage(i);if(G.botS)G.botS.dir=1;break;}
+  case'map':{let i=0;while(nextOf(i).length&&G.save.cleared[i])i=nextOf(i)[0];if(stageLock(i))i=prevOf(i)[0]||0;startStage(i);if(G.botS)G.botS.dir=1;break;}
   case'evolve':closeEvolve();break;case'pause':case'guide':G.state='play';break;}}
