@@ -1,0 +1,91 @@
+// Bonus questions: "How did it really happen?" One question per big innovation.
+// The question comes up when you evolve the thing. A right answer MASTERS it: a permanent bonus that cannot be bought
+// with points. A wrong answer costs nothing, shows the real answer, and can be tried again after eating a little more.
+// Nothing on the main path is locked behind a question; only the mastered versions are.
+// In each entry the first answer is the right one; the order shown is shuffled per lineage.
+// m: stat mods in the same form as traits (keys ending in M multiply, others add).
+const QUIZ_RETRY=30;   // points you must earn before trying a missed question again
+const QUIZ={
+ eyes:{q:'Many animals evolved eyes in the Cambrian seas. Why were eyes such an advantage?',
+  a:['You can find food and spot hunters from far away','They make you swim faster','They let you breathe'],
+  why:'Once some animals could see, others that could not were easy to catch or easy to lose. Sight spread fast.',
+  m:{keen:1},bonus:'Keen eyes: food beyond the screen is marked at its edge.'},
+ g1:{q:'The first fishes had a skull, eyes and gills. What did they not have yet?',
+  a:['Jaws','A tail','Muscles'],
+  why:'For tens of millions of years fishes had no jaws. They sucked, scraped or filtered their food.',
+  m:{hpM:1.12},bonus:'Sturdy skull: health +12%.'},
+ gills:{q:'What do gill arches do in a fish?',
+  a:['They hold the gills open so water can flow over them','They store food','They pump the blood'],
+  why:'Gill arches are hoops of gristle or bone behind the mouth. One day the front pair will find another use.',
+  m:{emaxM:1.15},bonus:'Efficient gills: energy reserve +15%.'},
+ shield:{q:'Where did bone first appear in the history of fishes?',
+  a:['As armour plates in the skin','Inside the fins','In the backbone'],
+  why:'The earliest bone was on the outside: shields and scales on jawless fishes. Bony skeletons inside came later.',
+  m:{armor:.06},bonus:'Thicker shield: damage taken -6% more.'},
+ g2:{q:'Jaws evolved from a body part that fishes already had. Which one?',
+  a:['The front gill arches','The front fins','The eyes'],
+  why:'The front pair of gill arches hinged forward and became the upper and lower jaws.',
+  m:{biteM:1.15},bonus:'Strong hinge: bite +15%.'},
+ latline:{q:'What does the lateral line of a fish sense?',
+  a:['Movement and pressure in the water','Light','Smells'],
+  why:'A row of tiny sensors along each side feels the ripples made by anything moving nearby.',
+  m:{sense:1},bonus:'Fine-tuned: you feel buried hunters from much farther away.'},
+ g3:{q:'Sharks have skeletons of rubbery cartilage. What did the bony fishes grow instead?',
+  a:['A skeleton of hard bone','A shell','A second tail'],
+  why:'Bone is stronger and stiffer than cartilage. Most fishes alive today are bony fishes.',
+  m:{hpM:1.1,swimM:1.04},bonus:'Dense bone: health +10%, swim +4%.'},
+ pouch:{q:'Lungs first appeared in fishes. What were they for?',
+  a:['Gulping air when the water ran low on oxygen','Making sounds','Storing food'],
+  why:'Warm, still water holds little oxygen. A pouch off the gut let a fish swallow air at the surface.',
+  m:{lung:.15},bonus:'Bigger pouch: your breath lasts longer still.'},
+ g4:{q:'What is inside a lobe fin that an ordinary fish fin does not have?',
+  a:['Bones and muscles','Air','Extra gills'],
+  why:'One bone, then two, then many: the same pattern as the bones in your own arm.',
+  m:{accM:1.15},bonus:'Muscular fins: turn and stop 15% faster.'},
+ lungs:{q:'In most fishes alive today, the air pouch turned into something else. What?',
+  a:['A swim bladder that keeps them afloat','A second stomach','A new set of gills'],
+  why:'Lungs came first. The swim bladder that lets modern fishes hover in the water evolved from them.',
+  m:{regenM:1.3},bonus:'Rich blood: you heal 30% faster.'},
+ g5:{q:'Tiktaalik could do something no fish before it could. What?',
+  a:['Turn its head: it had a neck','Breathe underwater','Lay eggs'],
+  why:'In fishes the skull is joined to the shoulders. Tiktaalik lost that link, so its head could move on its own.',
+  m:{reachB:3},bonus:'Supple neck: your bite reaches farther.'},
+ g6:{q:'Acanthostega was one of the first animals with fingers. How many did it have on each hand?',
+  a:['Eight','Five','Two'],
+  why:'The earliest limbs had seven or eight digits. Five became the usual number later.',
+  m:{walkM:1.12},bonus:'Sure-footed: walk +12%.'},
+ limbs:{q:'Where did legs with toes first evolve?',
+  a:['In the water, among weedy shallows','On dry land','Up in the trees'],
+  why:'The first legs were paddles for pushing through weeds and shallows. Walking on land came afterwards.',
+  m:{jumpM:1.12},bonus:'Springy legs: jump +12%.'},
+ g7:{q:'Why did the early four-legged animals still have to go back to the water?',
+  a:['Their soft eggs would dry out on land','They could not breathe air','They could not see on land'],
+  why:'Like frog spawn, their eggs had no shell and had to be laid in water.',
+  m:{hpM:1.1,walkM:1.05},bonus:'Strong frame: health +10%, walk +5%.'},
+ waterproof:{q:'What does waterproof, scaly skin protect a land animal from?',
+  a:['Drying out','Getting wet','The dark'],
+  why:'Skin sealed with tough keratin keeps the water inside the body, so the animal can live far from a pond.',
+  m:{armor:.05},bonus:'Tough scales: damage taken -5% more.'},
+ shell:{q:'Why can a shelled egg be laid on dry land?',
+  a:['It holds its own water and food inside','It is too hard to break','It can float'],
+  why:'Inside the shell, thin membranes wrap the embryo in fluid: a private pond.',
+  m:{pen:-.05},bonus:'Safe nest: dying costs 5% less of your points.'},
+ g8:{q:'Which animals alive today descend from the first amniotes?',
+  a:['Reptiles, birds and mammals','Frogs and newts','Sharks and rays'],
+  why:'Every reptile, bird and mammal, people included, descends from those small egg-layers.',
+  m:{hpM:1.1,biteM:1.1},bonus:'Fully adapted: health and bite +10%.'}
+};
+function isGradeId(id){return id[0]==='g'&&id.length===2;}
+function optById(id){return isGradeId(id)?GRADES[+id[1]]:TR[id];}
+function quizState(id){try{return(G.save.quiz&&G.save.quiz[id])|0;}catch(e){return 0;}}
+function quizWon(o){return!!QUIZ[o.id]&&quizState(o.id)===1;}
+// does this build have the thing the question is about?
+function ownsOpt(b,id){return isGradeId(id)?(+id[1]>0&&+id[1]<=b.g):!!b.t[id];}
+// a question can be asked now: you own the thing, have not mastered it, and are not waiting after a miss
+function quizReady(o){if(!QUIZ[o.id])return false;const sv=G.save,st=quizState(o.id);if(st===1||!ownsOpt(sv.build,o.id))return false;
+  return st!==2||sv.total>=((sv.quizAt&&sv.quizAt[o.id])||0)+QUIZ_RETRY;}
+// stable shuffle per question and per lineage, so the right answer is not always in the same place
+function quizOrder(id){const o=[0,1,2];let h=((G.save.seed||7)+quizState(id)*977)>>>0;for(let i=0;i<id.length;i++)h=(Math.imul(h,31)+id.charCodeAt(i))>>>0;
+  for(let i=2;i>0;i--){h=(Math.imul(h,1103515245)+12345)>>>0;const j=(h>>>9)%(i+1),t=o[i];o[i]=o[j];o[j]=t;}return o;}
+// mastered bonuses for a build, applied by calcStats
+function masteryMods(b){const out=[];for(const id in QUIZ){if(quizState(id)!==1||!ownsOpt(b,id))continue;if(!isGradeId(id)&&!traitActive(b,TR[id]))continue;out.push(QUIZ[id].m);}return out;}

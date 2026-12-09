@@ -1,0 +1,151 @@
+# Tidecrawl: build notes
+
+Deliverable: `dist/index.html` (one self-contained file, about 178 KB, no external requests).
+Rebuild with `node build.js` (concatenates `src/*.js` and `src/style.css` into `src/template.html`).
+
+Title: **Tidecrawl**
+
+`claude:search`: "Tidecrawl is a retro pixel-art side-scrolling evolution game. You begin as a tiny
+Cambrian sea creature, bite and eat real prehistoric animals to earn points, and spend them in an
+evolution menu on jaws, fins, lungs, limbs and whole new body plans until your lineage crawls out of
+the ocean and lays the first shelled egg. It plays like a 16-bit action game with a virtual stick and
+buttons on phones and keyboard controls on a computer, and includes a field guide to the species you meet."
+
+## Controls
+
+- Keyboard: arrows or WASD move; Space or Z bite (hold to keep biting); X or Shift dash in water and
+  jump on land; E or Enter opens the evolution menu; P or Esc pause; G field guide; M mute.
+  In menus: arrows move, Z/Space/Enter confirm, Esc/X back.
+- Touch: stick on the left; BITE, DASH/JUMP, EVOLVE and pause buttons (all at least 56 px). In
+  portrait the screen is on top and the controls sit beneath it like a handheld; in menus the stick
+  navigates and the buttons become OK/BACK. In landscape the controls overlay the screen edges during
+  play and are hidden in menus, where everything is tapped directly (tabs, rows, action button, BACK).
+- Whichever input was used last decides which hints are shown. The game pauses when the tab is hidden.
+
+## Rules (all in data tables: `05-traits.js`, `06*-species-*.js`, `07*-stages-*.js`)
+
+- **Points**: every creature you bite to death drops meat; eating it gives evolution points, refills
+  energy and heals. Drifting scraps give 1 point each (the start, before you have a real mouth).
+  Creatures respawn off-screen, and any unlocked stage can be replayed from the map.
+- **Meters**: HP; EN (energy: drains with upkeep, dashing costs some; at zero you are slowed and HP
+  sinks to 25%); O2 (breath: drains in dead water, or in air without lungs); H2 (skin moisture: drains
+  on land until you have waterproof skin). Environment damage never takes you below 1 HP.
+- **Evolution menu** (opens any time, game pauses): ten tabs: FORM, JAWS, HEAD, BODY, BACK, LIMB, TAIL,
+  SKIN, GUTS (insides), EGGS. 8 body-plan grades and 35 traits. Each option shows cost, a
+  tweak / new structure / new body plan tier, a "+" line, a "-" line, what it needs, what it replaces,
+  a before/after sprite preview and the exact stat changes (green better, red worse).
+- **Cost scales with the change**: tweaks 15 to 80, new structures 20 to 170, body plans 70 to 480.
+- **Plausible path** (grades need parts): jawless fish needs tail fold + eyes; jawed fish needs sturdy
+  gill arches; fishapod needs a gut air pouch; early tetrapod needs working lungs (which need the
+  pouch); first amniote needs waterproof skin (needs thicker skin) + shelled egg (needs yolky eggs).
+- **Trade-offs**: every trait has a stated downside (size: more food, slower turns, seen from farther,
+  cannot use tunnels; armour: slower, hungrier; fast metabolism: speed for food; limbs: worse swimming).
+  Exclusive pairs (sharp teeth / crushing plates, forked / paddle tail, scales / bony plates, slow /
+  fast metabolism, huge clutches / yolky eggs) can be swapped: the old part refunds half its cost.
+  Any optional trait can be given up for half its cost. Parts a new body plan cannot keep (dorsal fin,
+  head shield, bony plates, tail fin, lateral line) are lost with half refunded, and the menu says so first.
+- **Buying heals**: 30% for a trait, fully for a new body plan.
+- **Stages**: Cambrian Shallows, Ordovician Open Sea, Silurian Reef, Devonian Reef, Devonian Estuary |
+  Tidal Flats, Coal Swamp, Deep Swamp Forest, Drying Uplands. Reach the right-hand edge to cross.
+- **Apex animals**: Anomalocaris, Cameroceras, Pterygotus, Dunkleosteus, Hyneria (optional), then
+  Pulmonoscorpius and Proterogyrinus. All telegraph, attack, then rest (40% extra damage while resting).
+  Front armour (Dunkleosteus, Pterygotus, Pulmonoscorpius) or shell (Cameroceras) blunts bites unless you
+  have crushing plates or get behind. Every one can be passed without a fight: a tunnel under the arena
+  (too tight for a giant body), swimming under or walking over a log bridge, camouflage, or line of sight.
+- **Era gates**: the estuary exit needs the Fishapod form and working lungs, and says exactly which is
+  missing. The Drying Uplands need the First amniote form; the map lists the missing parts.
+- **Environment events** (announced on the map before you start): cooling seas (Ordovician: thin food,
+  energy drains 60% faster in the cold shelf); dead water (Devonian: breath drains unless you have a
+  lung, but the hollows hold free food); river current and a stagnant hollow (estuary); tide and drying
+  skin (tidal flats); wildfire (coal swamp: warned by lightning, shelter in pools, leaves roasted food);
+  no standing water (uplands).
+- **Death**: you return at the last spawning ground (checkpoint) of the stage with 80% HP and lose 15%
+  of unspent points. Huge clutches cut that to 8% (but 60% HP); yolky eggs return you at full HP.
+  Traits are never lost.
+- **Saving**: localStorage, after every purchase, death, stage, and every 30 s. Works without storage.
+- **Eyes**: before you buy eyes the screen is dark beyond a small circle. It is the first lesson that
+  evolving matters.
+
+## Design decisions worth knowing
+
+- View size adapts (256 to 432 wide, 176 to 264 tall) so pixels are always a whole number of device
+  pixels and text stays readable on a phone; 1280x720 gives 320x180.
+- All art is drawn in code by a small rasteriser (`02-spr.js`). One parametric vertebrate drawer
+  (`08-vert.js`) draws the player at every grade and 22 backboned species, so each trait is a layer.
+- Small land arthropods use group names (Springtail, Early millipede, Trigonotarbid, Early land
+  scorpion, Roachoid) with the real genus named in the guide text, to avoid over-claiming.
+- Stage dates are approximate and each stage blends animals a few million years apart (for example
+  Haikouichthys with Burgess Shale animals; Pederpes and Crassigyrinus in one swamp; Eryops slightly
+  early). Each field-guide entry gives the animal's own date. Springtails are drawn far larger than
+  life, and the entry says so.
+- `window.__game` is the test hook (state, grant, buy, start, tp, fast, run, bot, seed, perf).
+
+## Verified (headless Chrome 158 through Playwright)
+
+- No console or page errors in any run.
+- Sizes: 390x844 touch (DPR 3) gives 292x264 at 4 device px; 844x390 touch gives 422x195 at 6;
+  1280x720 gives 320x180 at 4.
+- Real input: keyboard (title, card, move, bite, evolve menu, pause); touch with a held stick plus a
+  second finger on BITE, EVOLVE, BACK, pause (`test/t3.js`).
+- Flow by key presses: estuary gate refuses without lungs/fishapod and names both; passes with them;
+  land card; map; walking to the nest; both ending cards; back to title (`test/t4.js`).
+- Bot playthrough, no cheats (same inputs as a player; it steers, bites, eats and buys its own
+  evolutions): title to ending on every seed of the final build that was tried: seeds 1 to 6 with the
+  render loop frozen (deterministic) and six more runs with the live loop stepping in between:
+  15 to 30 game-minutes, 0 to 4 deaths, 1,400 to 2,600 points left unspent (`test/bot.js`).
+  The bot is a much more efficient hunter than a person, so read those times as a lower bound.
+- Geometry check (`test/bridge.js`): small, bigger and giant bodies can all swim under both log
+  bridges, climb out of the pool at the far end and mount the bridge from the water. An earlier build
+  could trap a wide body under a bridge end; the bridges were shortened, and a general "unstick" step
+  now moves any body that overlaps terrain to the nearest free spot (also covers growing inside a tunnel).
+- Soak: 130 s real time at phone and desktop sizes: 60 fps (16.7 ms average frame), game logic +
+  drawing 0.4 to 0.5 ms per frame on this machine, heap flat (`test/soak.js`).
+- Screenshots in `shots/`: `{desk,phone,land}-1-title`, `-2-ocean`, `-3-evolve`, `-4-land`,
+  `-5-evolve-land`, `-6-ending`; `desk-sheet` (all nine stages); `sprites` (every sprite);
+  `desk-ui`, `phone-ui` (map, menus, guide, death, clear, cards).
+
+## Not verified / weak spots
+
+- No human has played it. Balance comes from the bot, which hunts more efficiently and less carefully
+  than a person. A first run could be shorter or longer than 30 to 60 minutes.
+- Sound and music were never heard, only checked not to throw. They may be too loud, too quiet or grating.
+- Not tested on a real phone or in Safari or Firefox.
+- All bosses share one telegraph / charge / rest brain, so they can feel alike.
+- Level shapes are simple (height map plus mounds, pillars, arches, tunnels, pools, bridges). Land
+  stages are mostly flat; jumping only matters in the last stage.
+- The game leans easy and generous: the bot ends with a third of its points unspent. The land era
+  is quicker than the ocean for the bot (about 8 of 22 minutes). The last stage is a short victory lap.
+- Sprites are procedural: readable, but some are generic (small Eurypterus, shark-like Dunkleosteus),
+  and sprites never tilt when swimming up or down.
+- Ears, lateral line and the sticky tongue have small effects. The field guide has no plant entries.
+- Portrait mode leaves empty space in the control panel. Movement needs a keyboard or touch.
+
+## Changes after first playtest (8 Dec)
+
+- **EVOLVE moved.** During play it now sits at the top right of the screen beside the points counter in every touch layout, far from BITE and DASH. In portrait menus it returns to the pad's bottom row as a shortcut. `placePad()` in `00-core.js` holds the positions.
+- **Tap control scheme** (`G.save.ctl`: `'pad'` or `'tap'`, kept across new games; switched from the title screen or pause menu on touch devices).
+  - Touch a spot to go there; the destination is kept after the finger lifts. Holding and dragging steers continuously.
+  - Double-tap (two touches within 340 ms and 60 px) dashes in water and jumps on land.
+  - Holding a finger on one creature for 0.28 s locks on: the player closes in and bites while the finger stays down. A quick tap on a creature only moves there.
+  - On land, walking into a ledge hops it automatically.
+  - Portrait: the screen sits mid-height with EVOLVE and pause above it; menus show a small stick and OK/BACK pad below it and also take direct taps.
+  - Code: `tapDown`/`tapReset` in `03-input.js`, `tapAxis`/`tapPick` in `11-player.js`, `drawTapMarks` in `13-game.js`. Test: `node test/shot.js phone test/tap.js` (and `land`).
+
+## Education, senses and saving (8 Dec, second round)
+
+- **Field guide fills in by study** (`06c-study.js`). Seeing an animal gives its first fact. Staying within about 84 px for 4 s (`STUDY_WATCH`) teaches its habits; the first bite either way teaches a play tip (`TIPS`, one per species, true to the game's rules). Each discovery pays `2 + stage` points and shows on screen; the tip itself appears as a banner. Guide rows carry two pips (watched, tasted). The guide opens on whatever was learned last. `G.save.study[id]` holds the bits.
+- **GUIDE button** on touch layouts beside EVOLVE at the top; it flashes when there is something new. Keyboard players get a "G: GUIDE +n" note.
+- **Bonus questions** (`05b-quiz.js`). Seventeen questions on the big innovations and body plans. The question comes up when you evolve the thing, or from the BONUS QUESTION button on anything you already own. A right answer masters it: a permanent stat bonus (`QUIZ[id].m`, applied in `calcStats` through `masteryMods`) that points cannot buy. A wrong answer costs nothing, shows the answer, and can be retried after earning `QUIZ_RETRY` more points. Nothing on the main path is locked by a question. An earlier draft gave a 20% discount instead; that was replaced because points are plentiful.
+- **Smell and food marks** (`kindOf`, `drawKindMarks`, `drawSmell`, `drawKeen` in `13-game.js`). Every animal on screen carries a mark: green arrowhead food, grey block too tough for your jaws, yellow dot fights only if bitten, red "!" danger. The class follows the real rules, so crushing plates turn armoured prey green. Before eyes, marks on the rim of the lit circle point to the nearest food and danger. Mastering Eyes adds green arrows at the screen edge for food beyond it.
+- **Saving made visible.** `saveGame()` reads the save back and reports failure. A small "saved" note shows at autosaves, the pause menu has a Save game row, the title shows what Continue will load, and a browser that refuses storage is called out.
+- **Tap scheme fix.** Holding a finger on a creature now locks on even when the view scrolls under the finger as you start to move (the creature under the finger at touch-down stays the candidate while the finger keeps still).
+- **Enter key.** Enter both confirms and toggles the evolve menu; the menu no longer closes on the press that opens a question.
+- Tests: `node test/shot.js <desk|phone|land> test/learn.js`; `test/tap.js` updated for the new pause rows.
+- **Field-guide paging.** Long entries no longer lose their end at 320 x 180: the tip comes right after the first fact, and entries that overflow turn over in pages (Z or a tap). Found by the Codex review on jsholmes/games pull request 39.
+
+## Tutorial and save slots (8 Dec, after the children played)
+
+- **Players.** Four save slots, one per player, chosen on the title screen (`Players`). Keys: `tidecrawl.slot<N>.v1` for each save and `tidecrawl.meta.v1` for the current slot and the sound setting. The single save from before slots (`tidecrawl.save.v1`) moves into slot 1 once, as "Player 1", and is left in place as a backup; `meta.moved` stops it coming back after an erase. Players can be renamed (NAME) and erased (X, with a question that defaults to keeping). Names are typed into a real text field (`#nm`, outside `#app`) so phone keyboards work; the game's key handler ignores keys typed there. Names are cut to 10 plain ASCII characters because the pixel font has nothing else.
+- **Tutorial** (`src/15-tutorial.js`). A new player's first stage runs six steps that each wait for the action: swim to a marker, eat a scrap, bite an animal until it drops meat, eat the meat, dash, evolve. The text follows the controls in use (keys, stick and buttons, or tap), the button being asked for flashes, markers are drawn over the darkness, the player cannot be hurt, other hints are held back, and the first purchase is topped up to 15 points once per player. "Skip tutorial" is in the pause menu while it runs; "How to play" on the title replays it. `save.tut` is 1 until it is finished or skipped.
+- **Controls choice.** On a touch screen a new player picks TAP ("easiest") or STICK ("more control") from a screen that explains both, before the first stage. The Controls row on the title and in the pause menu opens the same screen instead of flipping the setting blind.
+- Tests: `test/tut.js` (desk, phone, land: every step done with real keys or touches, both touch schemes), `test/slots.js` (desk: move of a save written by the previous build, two players, rename, erase, blocked storage). `tap.js`, `learn.js` and `t3.js` were updated for the new screens.

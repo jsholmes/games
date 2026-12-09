@@ -1,0 +1,62 @@
+# Source for Dad's games
+
+The two games under "Dad's games" on the home page are each published as one built file:
+
+| Game | Published file | Source |
+|---|---|---|
+| Tidecrawl (pixel art, side view) | `tidecrawl/index.html` | `source/tidecrawl/` |
+| Deep Time (3D, seen from above) | `deep-time/index.html` | `source/deep-time/` |
+
+**Never edit the published `index.html` of these two games by hand.** Change the source, build, and copy the result across. Building the source as committed gives exactly the published file.
+
+`PREMISE.md` and `TECH.md` are the shared brief both games were built from. Each game folder also has `BRIEF.md` (its own brief), `NOTES.md` (how it works, decisions, known weak points) and `PROGRESS.md`.
+
+## Build and publish
+
+Needs Node 18 or later.
+
+```sh
+cd source/tidecrawl        # or source/deep-time
+npm install                # once: Playwright for the tests (and three.js for Deep Time's)
+npx playwright install chromium   # once, unless CHROME_PATH points at a Chrome you already have
+npm run build              # writes dist/index.html
+npm run publish            # builds, then copies dist/index.html over the published file
+```
+
+- **Tidecrawl**: `build.js` joins `src/*.js` in name order inside one function, with `src/style.css` and `src/template.html`.
+- **Deep Time**: `build.js` joins `src/js/*.js` and `src/css/main.css`. three.js is loaded at run time from cdn.jsdelivr.net. Narration recordings, when there are any, go in `dist/audio/<id>.mp3` next to the page, one per line of `narration.json`; rebuild after adding them. Without recordings the lines show as subtitles only.
+
+## Tests
+
+The tests drive the built `dist/index.html` in headless Chrome, so build first. Screenshots go to `shots/` (not committed). Set `CHROME_PATH` to use an installed Chrome instead of Playwright's own.
+
+```sh
+npm test                   # the main set for that game
+```
+
+Tidecrawl tests take a screen size and a script: `node test/shot.js <desk|phone|land> test/<name>.js`.
+
+| Script | What it covers |
+|---|---|
+| `tut.js` | new player, name entry, controls choice, every tutorial step with real keys or touches |
+| `slots.js` | save slots: the move from the single save, two players, rename, erase, blocked storage |
+| `tap.js` | the tap control scheme |
+| `learn.js` | field guide study, bonus questions, saving, food and danger marks |
+| `bot.js` | an autopilot plays to the ending (`SEED=n` changes the run) |
+| `t3.js`, `t4.js`, `ui.js`, `soak.js` | smoke runs, menus at each size, a long run |
+
+Deep Time tests are run directly: `node test/<name>.js`. Deep Time needs WebGL; the tests run Chrome with software rendering, so they are slow but need no graphics card.
+
+| Script | What it covers |
+|---|---|
+| `full.js` | an autopilot plays from a new game to the ending |
+| `tut.js keys\|touch\|land\|small\|practice` | every tutorial step, the bite lesson, the practice game |
+| `slots.js`, `rename.js` | save slots, the move from the single save, rename, delete, blocked storage |
+| `resume_cross.js`, `rebuild.js`, `robust.js` | reload during a stage crossing, a quality change during the tutorial, missing WebGL or library, a soak run |
+| `r2a.js`, `r2b.js`, `r2c.js`, `narr.js`, `titles.js`, `layout3.js`, `bite3.js`, `ui.js` | questions, sibling choice, predictions, narration, title and phone layouts |
+
+## Not yet done or checked
+
+- Neither game has been tested on a real phone, only in Chrome's emulation.
+- Deep Time's narration is written (`narration.json`) but not recorded.
+- Both games lean easy, and nobody has listened to the sound.

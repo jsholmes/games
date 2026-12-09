@@ -1,0 +1,157 @@
+// Evolution data: grades (body plans) and traits. All rules live in these tables.
+// Cost tiers: 1 = tweak, 2 = new structure, 3 = new body plan. Cost grows with the size of the change.
+const GRADES=[
+ {id:'g0',n:'Early chordate',like:'like Pikaia',hp:10,bite:2,swim:50,walk:4,jump:0,up:.45,w:15,h:6,c:0,req:[],
+  plus:'A soft sliver of muscle with a stiff rod along the back.',minus:''},
+ {id:'g1',n:'Jawless fish',like:'like Haikouichthys',hp:16,bite:3,swim:62,walk:4,jump:0,up:.55,w:17,h:7,c:70,req:['tailfold','eyes'],
+  plus:'A true head: skull, brain and gills. Tougher, faster, better bite.',minus:'A bigger, busier body needs more food.'},
+ {id:'g2',n:'Jawed fish',like:'like an early acanthodian',hp:24,bite:7,swim:72,walk:4,jump:0,up:.65,w:17,h:8,c:130,req:['gills'],
+  plus:'The front gill arches become hinged jaws. Paired fins steer. Bite doubles.',minus:'Jaws replace the rasping mouth. Hungrier.'},
+ {id:'g3',n:'Bony fish',like:'like Cheirolepis',hp:32,bite:10,swim:80,walk:4,jump:0,up:.75,w:19,h:9,c:190,req:[],
+  plus:'A skeleton of true bone: stronger and faster. The gut can now grow an air pouch.',minus:'Bone is costly to build and carry: more food.'},
+ {id:'g4',n:'Lobe-finned fish',like:'like Eusthenopteron',hp:40,bite:12,swim:78,walk:9,jump:0,up:.85,w:21,h:9,c:260,req:[],
+  plus:'Fleshy fins with bones inside. They can push off the bottom.',minus:'Stout fins: a touch slower in open water.'},
+ {id:'g5',n:'Fishapod',like:'like Tiktaalik',hp:50,bite:14,swim:68,walk:28,jump:72,up:.95,w:23,h:8,c:340,req:['pouch'],
+  plus:'Flat head, a neck, and wrists. You can haul out and prop yourself up on mud.',minus:'Slower swimmer. In air your skin dries out.'},
+ {id:'g6',n:'Early tetrapod',like:'like Ichthyostega',hp:60,bite:16,swim:58,walk:46,jump:114,up:1.05,w:25,h:9,c:420,req:['lungs'],
+  plus:'Fins become limbs with digits. You walk on land.',minus:'Limbs drag in water. Still must stay damp and breed in water.'},
+ {id:'g7',n:'Amphibian-grade walker',like:'like Pederpes',hp:70,bite:19,swim:50,walk:60,jump:150,up:1.15,w:25,h:10,c:440,req:[],
+  plus:'Strong limbs and spine lift the belly clear of the ground. Faster, jumps higher.',minus:'Tail fin and lateral line are lost. Poorer swimmer.'},
+ {id:'g8',n:'First amniote',like:'like Hylonomus',hp:76,bite:22,swim:40,walk:78,jump:172,up:1.15,w:23,h:8,c:480,req:['waterproof','shell'],
+  plus:'Lays shelled eggs on dry land. Free of the water at last.',minus:'A land animal now: a weak swimmer.'}
+];
+const REGIONS=[{id:'form',n:'FORM'},{id:'jaws',n:'JAWS'},{id:'head',n:'HEAD'},{id:'body',n:'BODY'},{id:'back',n:'BACK'},
+ {id:'limbs',n:'LIMB'},{id:'tail',n:'TAIL'},{id:'skin',n:'SKIN'},{id:'guts',n:'GUTS'},{id:'eggs',n:'EGGS'}];
+const REGION_LONG={form:'Body plan',jaws:'Jaws',head:'Head',body:'Body',back:'Back',limbs:'Fins and limbs',tail:'Tail',skin:'Skin',guts:'Insides',eggs:'Eggs'};
+const TIER_NAME=['','TWEAK','NEW STRUCTURE','NEW BODY PLAN'];
+// m: stat mods. Keys ending in M multiply, others add. gx: last grade that can keep the part.
+const TRAITS=[
+ // jaws
+ {id:'rasp',r:'jaws',n:'Rasping mouth',c:25,tier:1,g:1,gx:1,ex:'mouth',m:{bite:2,bcd:.04},
+  plus:'Bite +2. Horny tooth-points scrape flesh.',minus:'Slow to chew. Replaced when jaws evolve.'},
+ {id:'teeth',r:'jaws',n:'Sharp teeth',c:60,tier:2,g:2,ex:'mouth',m:{bite:4,bcdM:.9,up:.04},
+  plus:'Bite +4 and quicker bites.',minus:'Slicing teeth skid off armoured prey. A little more food.'},
+ {id:'crush',r:'jaws',n:'Crushing plates',c:70,tier:2,g:2,ex:'mouth',m:{bite:3,pierce:.7,bcd:.14},
+  plus:'Bite +3 and cracks most armour.',minus:'Heavy jaws: slower bites.'},
+ {id:'jawmus',r:'jaws',n:'Strong jaw muscles',c:80,tier:2,g:2,m:{biteM:1.3,up:.12},
+  plus:'Bite +30%.',minus:'Big muscles burn energy: more food.'},
+ {id:'tongue',r:'jaws',n:'Sticky tongue',c:90,tier:2,g:7,m:{reachLand:10,biteWaterM:.9},
+  plus:'On land your bite reaches much farther.',minus:'Useless underwater: bite -10% there.'},
+ // head
+ {id:'eyes',r:'head',n:'Eyes',c:20,tier:2,g:0,m:{sight:1,up:.03},
+  plus:'You can see: the darkness lifts and threats are marked.',minus:'Eyes and nerves are hungry tissue.'},
+ {id:'shield',r:'head',n:'Bony head shield',c:70,tier:2,g:1,gx:4,m:{armor:.18,swimM:.93,up:.06},
+  plus:'Damage taken -18%.',minus:'Swim speed -7%. More food. Lost when you leave the water.'},
+ {id:'ears',r:'head',n:'Ears',c:80,tier:2,g:6,m:{hear:1,up:.03},
+  plus:'Hear lurking ambushers and swooping hunters on land.',minus:'A little more food.'},
+ // body
+ {id:'stream',r:'body',n:'Streamlined shape',c:40,tier:1,g:1,gx:4,m:{swimM:1.08,dashMul:.12,hpM:.92},
+  plus:'Swim +8%, stronger dash.',minus:'A slimmer body: health -8%. No use on land.'},
+ {id:'sizeM',r:'body',n:'Bigger body',c:60,tier:2,g:1,m:{hpM:1.3,biteM:1.15,upM:1.25,accM:.85,noticeM:1.15,size:1},
+  plus:'Health +30%, bite +15%.',minus:'Food +25%, slower turns, seen from farther away.'},
+ {id:'sizeL',r:'body',n:'Giant body',c:130,tier:2,g:3,req:['sizeM'],m:{hpM:1.27,biteM:1.17,upM:1.28,accM:.82,noticeM:1.17,size:1},
+  plus:'Health and bite up again (+65% / +35% in all).',minus:'Food +60% in all, sluggish turns, cannot fit narrow tunnels or hide.'},
+ // back
+ {id:'dorsal',r:'back',n:'Dorsal fin',c:35,tier:1,g:1,gx:4,m:{accM:1.25,swimM:.98},
+  plus:'Steadier: turn and stop 25% faster.',minus:'A little drag. Lost when you leave the water.'},
+ {id:'spines',r:'back',n:'Fin spines',c:70,tier:2,g:2,gx:4,req:['dorsal'],m:{thorns:.5,armor:.05,swimM:.94},
+  plus:'Whatever bites you gets hurt. Damage taken -5%.',minus:'Swim speed -6%. Lost when you leave the water.'},
+ {id:'backbone',r:'back',n:'Interlocking spine',c:90,tier:2,g:6,m:{walkM:1.15,jumpM:1.12,swimM:.9},
+  plus:'Walk +15%, jump +12%. The back carries your weight.',minus:'A stiff back: swim -10%.'},
+ // limbs
+ {id:'pecs',r:'limbs',n:'Broad pectoral fins',c:45,tier:1,g:2,gx:4,m:{accM:1.2,dashCdM:.85,swimM:.97},
+  plus:'Turn 20% faster, dash again sooner.',minus:'A little drag.'},
+ {id:'limbs',r:'limbs',n:'Sturdy limbs',c:100,tier:2,g:6,m:{walkM:1.2,jumpM:1.15,swimM:.9,up:.06},
+  plus:'Walk +20%, jump +15%.',minus:'Swim -10%. More food.'},
+ {id:'webbed',r:'limbs',n:'Webbed feet',c:50,tier:1,g:6,m:{swimM:1.18,walkM:.93},
+  plus:'Swim +18%.',minus:'Walk -7%.'},
+ // tail
+ {id:'tailfold',r:'tail',n:'Tail fin fold',c:15,tier:1,g:0,m:{swimM:1.12,up:.02},
+  plus:'Swim speed +12%.',minus:'A touch more food.'},
+ {id:'forktail',r:'tail',n:'Forked tail',c:60,tier:2,g:1,gx:6,req:['tailfold'],ex:'tail',m:{swimM:1.14,dashMul:.25,accM:.85,up:.06},
+  plus:'Swim +14%, much stronger dash. Built for open water.',minus:'Wide turns. More food. Lost by true land walkers.'},
+ {id:'paddletail',r:'tail',n:'Paddle tail',c:60,tier:2,g:1,gx:6,req:['tailfold'],ex:'tail',m:{accM:1.3,dashCdM:.7,swimM:.95},
+  plus:'Turn 30% faster, dash far more often. Built for reefs.',minus:'Top speed -5%. Lost by true land walkers.'},
+ {id:'fattail',r:'tail',n:'Fat-storing tail',c:70,tier:2,g:6,m:{emaxM:1.4,walkM:.94},
+  plus:'Energy reserve +40%: go longer between meals.',minus:'Walk -6%.'},
+ // skin
+ {id:'scales',r:'skin',n:'Scales',c:70,tier:2,g:2,ex:'armour',m:{armor:.14,swimM:.96},
+  plus:'Damage taken -14%.',minus:'Swim speed -4%.'},
+ {id:'plates',r:'skin',n:'Bony armour plates',c:110,tier:2,g:1,gx:4,ex:'armour',m:{armor:.32,swimM:.86,accM:.85,up:.1},
+  plus:'Damage taken -32%.',minus:'Swim -14%, slow turns, more food. Too heavy for land.'},
+ {id:'camo',r:'skin',n:'Camouflage',c:50,tier:1,g:1,m:{camo:1},
+  plus:'Hunters notice you from 35% less far.',minus:'Fails while you dash, and a giant body cannot hide.'},
+ {id:'thickskin',r:'skin',n:'Thicker skin',c:80,tier:2,g:5,m:{dryM:.5,up:.05},
+  plus:'On land you stay moist twice as long.',minus:'Less breathing through the skin: more food.'},
+ {id:'waterproof',r:'skin',n:'Waterproof scaly skin',c:160,tier:2,g:7,req:['thickskin'],m:{dryM:0,armor:.08,up:.1,swimM:.95},
+  plus:'Your skin never dries out. Damage taken -8%.',minus:'No skin breathing at all: lungs work harder. Swim -5%.'},
+ // insides
+ {id:'gills',r:'guts',n:'Sturdy gill arches',c:40,tier:2,g:1,m:{emaxM:1.25,accM:.95},
+  plus:'Energy reserve +25%. The arches jaws will one day form from.',minus:'A heavier head: turns -5%.'},
+ {id:'pouch',r:'guts',n:'Gut air pouch',c:80,tier:2,g:3,m:{lung:.6,up:.05},
+  plus:'A simple lung. Breath lasts far longer in dead water or air.',minus:'Upkeep: a little more food.'},
+ {id:'lungs',r:'guts',n:'Working lungs',c:140,tier:2,g:4,req:['pouch'],m:{lung:.4,up:.07},
+  plus:'Breathe air freely. Dead water cannot harm you.',minus:'Upkeep: more food.'},
+ {id:'latline',r:'guts',n:'Lateral line',c:40,tier:2,g:1,gx:6,m:{sense:1,up:.03},
+  plus:'Feel movement in water: reveals buried ambushers.',minus:'Works only in water. A little more food.'},
+ {id:'slowmet',r:'guts',n:'Slow metabolism',c:40,tier:1,g:0,ex:'met',m:{upM:.7,speedM:.92,dashCdM:1.25},
+  plus:'Food needed -30%.',minus:'Speed -8%, dash recovers slowly.'},
+ {id:'fastmet',r:'guts',n:'Fast metabolism',c:80,tier:1,g:1,ex:'met',m:{speedM:1.12,dashCdM:.75,regenM:1.6,upM:1.45},
+  plus:'Speed +12%, quick dashes, faster healing.',minus:'Food needed +45%.'},
+ // eggs
+ {id:'clutch',r:'eggs',n:'Huge clutches',c:50,tier:1,g:0,ex:'egg',m:{pen:-.07,rhp:-.2},
+  plus:'Thousands of tiny eggs: death costs only 8% of your points.',minus:'Small hatchlings: you return at 60% health.'},
+ {id:'yolk',r:'eggs',n:'Large yolky eggs',c:60,tier:1,g:0,ex:'egg',m:{rhp:.2,hpM:1.08,up:.05},
+  plus:'Well-fed hatchlings: return at full health. Health +8%.',minus:'Eggs are costly to make: more food.'},
+ {id:'shell',r:'eggs',n:'Shelled egg',c:170,tier:2,g:7,req:['yolk'],m:{landEgg:1,up:.08},
+  plus:'An egg with its own pond inside. You can breed on dry land.',minus:'Each egg is a big investment: more food.'}
+];
+const TR={};for(const t of TRAITS)TR[t.id]=t;
+function newBuild(){return{g:0,t:{}};}
+function nameOf(id){return id[0]==='g'&&id.length===2?GRADES[+id[1]].n:TR[id].n;}
+function traitActive(b,t){return b.t[t.id]&&(t.gx===undefined||b.g<=t.gx);}
+function calcStats(b){const g=GRADES[b.g];
+  const s={hp:g.hp,bite:g.bite,swim:g.swim,walk:g.walk,jump:g.jump,up:g.up,armor:0,acc:1,bcd:.38,emax:100,notice:1,dashCd:.9,dashMul:1,
+    regen:1,lung:0,dry:1,thorns:0,pierce:0,pen:.15,rhp:.8,size:0,speed:1,sight:0,sense:0,hear:0,reachLand:0,biteWater:1,landEgg:0,camo:0,keen:0,reachB:0};
+  for(const t of TRAITS){if(!traitActive(b,t))continue;for(const k in t.m){
+    if(k[k.length-1]==='M')s[k.slice(0,-1)]*=t.m[k];else s[k]+=t.m[k];}}
+  // mastered innovations (bonus questions answered correctly, 05b-quiz.js)
+  let mm=[];try{mm=masteryMods(b);}catch(e){}
+  for(const m of mm)for(const k in m){if(k[k.length-1]==='M')s[k.slice(0,-1)]*=m[k];else s[k]+=m[k];}
+  if(b.g>=1)s.sight=1;
+  s.swim*=s.speed;s.walk*=s.speed;s.armor=min(.6,s.armor);s.hp=round(s.hp);s.lung=min(1,s.lung);
+  s.bite=round(s.bite*10)/10;s.emax=round(s.emax);
+  const sm=[1,1.25,1.5][s.size];s.w=round(g.w*sm);s.h=s.size===2?17:round(g.h*(s.size?1.3:1));
+  s.reach=6+s.w*.2+s.reachB;s.pen=max(.02,s.pen);s.land=b.g>=5;s.grade=b.g;
+  return s;}
+// What stops an option from being bought. Returns list of human-readable needs (empty = available).
+function needsOf(b,o){const out=[];
+  if(o.id[0]==='g'&&o.id.length===2){const gi=+o.id[1];
+    if(gi>b.g+1)out.push(GRADES[gi-1].n+' form');
+    for(const r of o.req)if(!b.t[r])out.push(TR[r].n);return out;}
+  if(b.g<o.g)out.push(GRADES[o.g].n+' form');
+  for(const r of(o.req||[]))if(!b.t[r])out.push(TR[r].n);
+  return out;}
+function tooLate(b,o){return o.gx!==undefined&&b.g>o.gx;}
+function requiredBy(b,id){// owned things that depend on trait id
+  const out=[];for(const t of TRAITS)if(b.t[t.id]&&(t.req||[]).includes(id))out.push(t.n);
+  for(let i=1;i<=b.g;i++)if(GRADES[i].req.includes(id))out.push(GRADES[i].n);
+  return out;}
+function swapOut(b,o){// traits removed (half refunded) when buying o
+  const out=[];
+  if(o.id[0]==='g'&&o.id.length===2){const gi=+o.id[1];for(const t of TRAITS)if(b.t[t.id]&&t.gx!==undefined&&t.gx<gi)out.push(t);return out;}
+  if(o.ex)for(const t of TRAITS)if(t.ex===o.ex&&t.id!==o.id&&b.t[t.id])out.push(t);
+  return out;}
+function refundOf(t){return floor(t.c/2);}
+function netCost(b,o){let c=o.c;for(const t of swapOut(b,o))c-=refundOf(t);return c;}
+// state: 'own','cur' (current grade),'ok','poor','lock','late','blocked'
+function optState(b,o,ep){const isG=o.id[0]==='g'&&o.id.length===2;
+  if(isG){const gi=+o.id[1];if(gi<b.g)return'own';if(gi===b.g)return'cur';}
+  else{if(b.t[o.id])return'own';if(tooLate(b,o))return'late';}
+  if(needsOf(b,o).length)return'lock';
+  if(!isG)for(const t of swapOut(b,o))if(requiredBy(b,t.id).length)return'blocked';
+  return ep>=netCost(b,o)?'ok':'poor';}
+function applyBuy(b,o){for(const t of swapOut(b,o))delete b.t[t.id];
+  if(o.id[0]==='g'&&o.id.length===2)b.g=+o.id[1];else b.t[o.id]=1;}
+function canRegress(b,o){return!(o.id[0]==='g'&&o.id.length===2)&&b.t[o.id]&&requiredBy(b,o.id).length===0;}
+function optionsOf(region){return region==='form'?GRADES:TRAITS.filter(t=>t.r===region);}

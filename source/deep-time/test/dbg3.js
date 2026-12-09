@@ -1,0 +1,12 @@
+const { launch } = require('./lib');
+(async () => {
+  const T = await launch({ w: 800, h: 450 });
+  await T.ev(() => { __game.setQuality('low'); __game.lockScale(0.5); });
+  await T.page.click('#t-start'); await T.frames(1);
+  await T.ev(() => { const g = __game; const ge = { s: { size: 12, girth: 3, tail: 3, metab: 3, eyes: 4, fins: 6, jaw: 6, armour: 1 }, i: {}, hue: 2, pat: 2 }; ['cranium', 'jaws', 'pairedfins', 'bone', 'lung', 'lobefins', 'wrists', 'digits', 'ribcage', 'dryskin', 'amnion'].forEach(i => ge.i[i] = 1);
+    g.Player.genome = ge; g.Game.stageIdx = 6; g.Game.genInStage = 1; g.Game.buildWorld(false); g.Game.beginPlay(); document.getElementById('card').classList.add('hidden'); g.Game.tut = 9; g.bot(true); });
+  for (let i = 0; i < 14; i++) { const s = await T.ev(() => { const g = __game; g.step(900); const e = g.Player.e, R = g.World.ref; const kinds = {}; g.Foods.list.forEach(f => kinds[f.kind] = (kinds[f.kind] || 0) + 1); const f = g.Foods.nearest(e.x, e.z);
+    return { t: g.G.simTime | 0, gr: g.Player.growth.toFixed(2), en: g.Player.energy.toFixed(2), need: g.Player.need().toFixed(1), pos: [(e.x / R) | 0, (e.z / R) | 0], spd: (e.spd / R).toFixed(2), inW: e.inWater, dep: (e.depth / R).toFixed(2), fd: f ? [(Math.hypot(f.x - e.x, f.z - e.z) / R).toFixed(1), f.kind, (g.World.depthAt(f.x, f.z) / R).toFixed(2)] : null, auto: [g.Input.auto.x.toFixed(2), g.Input.auto.z.toFixed(2)], eaten: g.G.stats.eaten, bot: (() => { const b = g.Game._bot || {}; const f = b.lastF; return { stuckT: +(b.stuckT || 0).toFixed(1), sameT: +(b.sameT || 0).toFixed(1), tgt: f ? [f.kind, (Math.hypot(f.x - e.x, f.z - e.z) / R).toFixed(1), (g.World.depthAt(f.x, f.z) / R).toFixed(2)] : null, skipped: g.Foods.list.filter(f => f.skip).length, hp: (e.hp / e.maxHp).toFixed(2), moist: g.Player.moist.toFixed(2), top: (e.top / R).toFixed(2) }; })(), hz0: 0 && g.World.hazards.map(h => [h.type, (Math.hypot(h.x - e.x, h.z - e.z) / R).toFixed(0), (h.r / R).toFixed(0)]).sort((a, b) => a[1] - b[1]).slice(0, 2), thr: g.Sim.ents.filter(o => !o.isPlayer && g.Sim.dangerous(o, e)).map(o => [o.sp.id, (Math.hypot(o.x - e.x, o.z - e.z) / R).toFixed(0), o.state]).sort((a, b) => a[1] - b[1]).slice(0, 3), st: g.Player.stats.land.toFixed(2) + '/' + g.Player.stats.swim.toFixed(2) }; });
+    console.log(JSON.stringify(s)); }
+  await T.browser.close();
+})().catch(e => { console.error(e); process.exit(1); });

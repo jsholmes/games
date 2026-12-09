@@ -1,0 +1,16 @@
+{
+  "name": "deep-time",
+  "private": true,
+  "description": "Deep Time: a 3D top-down evolution game. Source, build script and browser tests.",
+  "scripts": {
+    "build": "node build.js",
+    "publish": "node build.js && cp dist/index.html ../../deep-time/index.html",
+    "test": "node test/full.js && node test/resume_cross.js && node test/tut.js keys && node test/tut.js touch && node test/slots.js && node test/rename.js && node test/rebuild.js"
+  },
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "playwright": "^1.63.0"
+  }
+}

@@ -1,0 +1,35 @@
+html,body{margin:0;height:100%;background:#0a0c12;overflow:hidden;touch-action:none;
+-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;
+-webkit-tap-highlight-color:transparent}
+#app{position:fixed;left:0;top:0;right:0;bottom:0;overflow:hidden;touch-action:none}
+canvas{image-rendering:crisp-edges;image-rendering:pixelated}
+#c{position:absolute;background:#000;touch-action:none;display:block}
+#pad{position:absolute;left:0;top:0;right:0;bottom:0;display:none;pointer-events:none;touch-action:none}
+body.touch #pad{display:block}
+body.touch.split #pad{background:linear-gradient(#252a3c,#171a28);border-top:3px solid #3b4260}
+#stk{position:absolute;border-radius:50%;background:rgba(20,24,40,.55);border:3px solid rgba(150,165,215,.55);box-sizing:border-box}
+#knob{position:absolute;border-radius:50%;background:rgba(175,190,235,.8);border:3px solid rgba(40,48,80,.9);box-sizing:border-box}
+.pb{position:absolute;opacity:.9}
+body.touch:not(.split):not(.tapp) #stk,body.touch:not(.split):not(.tapp) .pb{opacity:.55}
+body.touch.menu:not(.split):not(.tapp) #stk,body.touch.menu:not(.split):not(.tapp) .pb{display:none}
+body.touch.split:not(.menu) #bE{opacity:.8}
+body.touch.tap:not(.menu) #stk,body.touch.tap:not(.menu) #bA,body.touch.tap:not(.menu) #bB{display:none}
+body.touch.menu #bG{display:none}
+body.touch.split:not(.menu) #bG{opacity:.8}
+
+/* a new player's name: a real text field so phone keyboards work; sits near the top so a keyboard does not cover it */
+#nm{display:none;position:fixed;left:50%;top:max(8px,9%);transform:translateX(-50%);z-index:20;box-sizing:border-box;width:min(88vw,320px);
+padding:14px 14px 12px;background:#182040;border:3px solid #fff6b0;box-shadow:0 0 0 3px #0a0e1c,0 8px 0 3px rgba(0,0,0,.4);
+font:bold 17px/1.2 ui-monospace,Menlo,Consolas,monospace;color:#fff2c0;text-align:center;touch-action:manipulation}
+#nm.on{display:block}
+#nm label{display:block;margin-bottom:10px;letter-spacing:.06em;text-transform:uppercase}
+#nmi{display:block;box-sizing:border-box;width:100%;padding:9px 10px;font:bold 22px/1.2 ui-monospace,Menlo,Consolas,monospace;text-align:center;
+color:#fff;background:#0c1428;border:3px solid #3a6ab0;border-radius:0;outline:none;-webkit-user-select:text;user-select:text;touch-action:manipulation;-webkit-appearance:none;appearance:none}
+#nmi:focus{border-color:#fff6b0}
+#nmi::placeholder{color:#59638a}
+#nm .row{display:flex;gap:10px;margin-top:12px}
+#nm button{flex:1;min-height:46px;font:bold 17px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;text-transform:uppercase;color:#fff;
+background:#8a3838;border:3px solid #0a0e1c;border-radius:0;touch-action:manipulation;cursor:pointer}
+#nm #nmo{background:#2f8a5c;flex:1.6}
+#nm button:focus-visible{outline:3px solid #fff6b0}
+@media (max-height:430px){#nm{top:6px;padding:8px 12px}#nm label{display:inline-block;margin:0 0 6px}#nm .row{margin-top:8px}#nm button{min-height:40px}}

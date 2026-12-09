@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Deep Time: an evolution game</title>
+<meta name="claude:search" content="Deep Time is a real-time 3D evolution game seen from above. You steer one animal through living Paleozoic seas and coal swamps, eat to grow, breed, and reshape each new generation from a worm-like early chordate into a fish, a fishapod and finally the first reptile-grade animal. It is rendered with procedural, realism-minded graphics: caustic-lit seabeds, wet mudflats and real prehistoric species. Genre: evolution and survival game in the spirit of classic creature-evolving games, playable with touch or keyboard.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#071316">
+<style>
+/*__CSS__*/
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"}}</script>
+</head>
+<body>
+<div id="app">
+  <canvas id="gl"></canvas>
+  <div id="vig"></div>
+  <div id="ui"></div>
+  <div id="fatal" class="show"><div class="fatal-box"><h1>Deep Time</h1><p id="fatal-msg">Loading the 3D engine&hellip;</p><p id="fatal-sub"></p></div></div>
+</div>
+<script nomodule>
+document.getElementById('fatal-msg').textContent = 'This browser is too old to run Deep Time.';
+document.getElementById('fatal-sub').textContent = 'It needs a browser with JavaScript modules and WebGL 2 (any recent Chrome, Safari, Firefox or Edge).';
+</script>
+<script type="module">
+const __fatal = (msg, sub) => { const f = document.getElementById('fatal'); f.classList.add('show', 'err');
+  document.getElementById('fatal-msg').textContent = msg; document.getElementById('fatal-sub').textContent = sub || ''; };
+window.__fatal = __fatal;
+const __slow = setTimeout(() => { if (!window.__booted) document.getElementById('fatal-sub').textContent = 'Still fetching the three.js library from cdn.jsdelivr.net. If this never finishes, the network or a content blocker is stopping it.'; }, 6000);
+function __main(THREE) {
+/*__JS__*/
+}
+import('three').then(T => {
+  clearTimeout(__slow);
+  try { __main(T); } catch (e) { console.error(e); __fatal('Deep Time could not start.', String(e && e.message || e)); }
+}, e => {
+  clearTimeout(__slow);
+  __fatal('The 3D engine (three.js) could not be loaded.', 'Deep Time fetches three.js 0.187.0 from cdn.jsdelivr.net. Check the connection or any content blocker, then reload. (' + String(e && e.message || e).slice(0, 120) + ')');
+});
+</script>
+</body>
+</html>
