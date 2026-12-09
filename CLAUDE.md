@@ -11,6 +11,7 @@ A family collection of small browser games, published with GitHub Pages at https
 - Every other game is a single hand-written `index.html` and is edited directly.
 - The home page and each game here are installable apps that work offline. `sw.js` (one offline helper for the whole site) saves every page and file the games load, and `tools/make-apps.py` writes each game's `manifest.webmanifest`, its icons in `img/app/`, and an `<!-- app: -->` block in its `<head>`. Run that script after adding a game to `GAMES`. Don't hand-edit the app block.
 - Installed apps on iPhone and iPad each keep their own storage, so the home-page app and a separately installed game do not share saves.
+- `family/family.js` is the shared "Who's playing?" picker and save system, backed by the Brainblades family account. New saving should go through it: see `family/README.md`.
 
 ## Pull requests
 

@@ -100,13 +100,37 @@ function updatePlayer(){const P=G.P,S=G.S,st=G.st,dt=DT;
     const dmg=S.bite*(P.inWater?S.biteWater:1)*(starving?.8:1);
     for(const e of G.ents){if(e.dead||e.hidden||P.hits.includes(e))continue;
       if(e.x+e.w/2>bx0&&e.x-e.w/2<bx1&&e.y+e.h/2>by0&&e.y-e.h/2<by1){P.hits.push(e);hitEnemy(e,dmg,false);}}}
-  // animation
-  const mv=hypot(P.vx,P.vy);P.anim+=dt*(P.inWater?(3+mv*.09):(P.onGround?mv*.16:2));
+  // animation: a fast metabolism beats the tail quicker, a slow one lazier
+  const bt=G.save.build.t,met=bt.fastmet?1.5:bt.slowmet?.65:1;
+  const mv=hypot(P.vx,P.vy);P.anim+=dt*met*(P.inWater?(3+mv*.09):(P.onGround?mv*.16:2));
   if(P.inWater&&(G.tick%50)===0&&rnd()<.5)part(P.x+P.face*P.w*.4,P.y-2,rnd.r(-4,4),-14,1.2,'#d8f6ff',-6);
+  traitFx(mv);
 }
-function drawPlayer(){const P=G.P,cam=G.cam;if(P.dead)return;if(P.inv>0&&((G.tick>>2)&1)&&P.hp>0)return;
+// Things you can see your hidden traits doing. Looks only: none of this changes the rules.
+function traitFx(mv){const P=G.P,S=G.S,st=G.st,bt=G.save.build.t,mx=P.x+P.face*P.w*.45;
+  // lungs or an air pouch: gulp air at the surface; a trail of held-air bubbles in dead water
+  if(S.lung>0&&P.inWater){const top=waterTop(st,P.x);
+    if(P.y-top<P.h/2+5){P.gulpT=(P.gulpT||0)-DT;if(P.gulpT<=0){P.gulpT=1.6;for(let i=0;i<6;i++)part(mx+rnd.r(-4,4),top,rnd.r(-24,24),rnd.r(-60,-20),.45,'#e8fbff',260);for(let i=0;i<4;i++)part(mx+rnd.r(-2,2),P.y+2+i*2,rnd.r(-3,3),-22-i*4,.9,'#ffffff',-6);}}
+    else if(G.zone.dead&&(G.tick%24)===0)part(mx,P.y-1,rnd.r(-3,3),-18,1.4,'#c8ecff',-4);}
+  // fast metabolism: little speed streaks behind you when moving quickly
+  if(bt.fastmet&&mv>(P.inWater?S.swim:S.walk)*.6&&(G.tick%5)===0)part(P.x-P.face*P.w*.5,P.y+rnd.r(-P.h/3,P.h/3),-P.face*40,0,.25,'#ffd8a8');
+  // camouflage: fade into the background while keeping still (the rules already make you harder to notice)
+  const hide=S.camo&&S.size<2&&P.dashT<=0&&mv<10;P.camoA=approach(P.camoA===undefined?1:P.camoA,hide?.5:1,DT*1.5);
+  // hatching after a respawn
+  if(G.hatch){const h=G.hatch;
+    // moving straight away cracks the egg at once, so you never steer an animal you cannot see
+    if(h.t>.46&&hypot(P.x-h.x,P.y-h.y)>2){h.t=.46;h.x=P.x;h.y=P.y;}
+    const was=h.t;h.t-=DT;if(was>.45&&h.t<=.45){burst(h.x,h.y,h.k===1?'#ffd23a':'#fbf8ee',10);sfx('cp');pop(h.x,h.y-10,'Hatched!','#fff6c0');}if(h.t<=0)G.hatch=null;}
+  if(G.earT>0)G.earT-=DT;}
+function drawHatch(){const h=G.hatch;if(!h)return;const cam=G.cam,eg=ITEM.eggs[h.k];
+  if(h.t>.45){const wob=h.t<.9?((G.tick>>2)&1?1:-1):0;blit(eg,h.x-cam.x+wob,h.y-cam.y);}
+  else{ctx.fillStyle=h.k===1?'#ffd23a':'#fbf8ee';ctx.fillRect(round(h.x-cam.x-4),round(h.y-cam.y+2),3,2);ctx.fillRect(round(h.x-cam.x+2),round(h.y-cam.y+1),3,2);}}
+// sound waves by your head when your ears pick up a hidden or swooping hunter
+function drawEars(){const P=G.P,cam=G.cam;if(!(G.earT>0)||P.dead)return;const d=G.earDir||1,x=round(P.x-cam.x+d*(P.w/2+3)),y=round(P.y-cam.y-P.h/2-3);
+  ctx.fillStyle='#ffe060';for(let k=0;k<3;k++){if(((G.earT*6)|0)%3<k)continue;const r=2+k*2;for(let j=-r;j<=r;j++)ctx.fillRect(x+d*(r-abs(j)>>1)+d*k*2,y+j,1,1);}}
+function drawPlayer(){const P=G.P,cam=G.cam;if(P.dead)return;drawHatch();if(G.hatch&&G.hatch.t>.45)return;drawEars();if(P.inv>0&&((G.tick>>2)&1)&&P.hp>0&&!G.hatch)return;
   const f=floor(P.anim)&3,s=(P.biteT>0?G.spr.o:G.spr.f)[f];
   let y=P.y;if(!P.inWater&&s.feet)y=P.y+P.h/2-s.feet;
   const white=P.hurtFlash>0||(P.morph>0&&((G.tick>>1)&1));
-  blit(s,P.x-cam.x,y-cam.y,P.face<0,white);
+  if(P.camoA<1)ctx.globalAlpha=P.camoA;blit(s,P.x-cam.x,y-cam.y,P.face<0,white);ctx.globalAlpha=1;
   if(P.morph>0){ctx.fillStyle='#fff8c0';for(let i=0;i<6;i++){const a=G.time*6+i,rr=(1-P.morph)*26+6;ctx.fillRect(round(P.x-cam.x+cos(a)*rr),round(P.y-cam.y+sin(a)*rr),1,1);}}}

@@ -89,6 +89,7 @@
   </div>
   <p id="best" style="font-weight:800;margin:6px 0 0"></p>
   <div class="row"><button class="btn" id="playBtn">Play!</button></div>
+  <p id="who" style="font-weight:800;margin:4px 0 0;display:none">Playing as <span id="whoName"></span> · <a href="#" id="whoBtn">switch</a></p>
 </div></div>
 
 <div class="overlay" id="paused"><div class="card">
@@ -96,6 +97,7 @@
   <div class="row"><button class="btn green" id="resumeBtn">Keep going!</button><button class="btn blue" id="restartBtn">Start over</button></div>
 </div></div>
 
+<script src="../family/family.js"></script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
@@ -438,8 +440,12 @@ function drawDecor(c, d){
 // ---------- game state ----------
 let P, monkeys, bananas, parts, floaters, time, running = false, paused = false, wonShown = false, startTime = 0, balanceT = 0, cam = { x: 0, y: 0, z: 1 };
 const AI_COUNT = 24, BANANA_COUNT = 150;
+// Each player's biggest monkey is kept by family.js (on this device, and online when a grown-up signs in).
 let bestStage = 0;
-try { bestStage = +localStorage.getItem('gobananasBest') || 0; } catch(e){}
+function saveBest(){
+  if (window.Family) Family.save('go-bananas', { best: bestStage });
+  else try { localStorage.setItem('gobananasBest', bestStage); } catch(e){}
+}
 
 function makeMonkey(st, x, y){
   return { x, y, vx: 0, vy: 0, st, bananas: Math.floor(rand(3, 9)) + Math.min(st, 6)*3, fx: 0, anim: Math.random()*6, inv: 0, tagCool: 0,
@@ -613,7 +619,7 @@ function eat(m){
       sfx.grow();
       banner('You grew!<small>Now you\'re a ' + STAGES[m.st].name + '!</small>', 3);
       for (let k = 0; k < 30; k++){ const a = rand(0, Math.PI*2); parts.push({ x: m.x, y: m.y, vx: Math.cos(a)*rand(100,300), vy: Math.sin(a)*rand(100,300), life: 1, max: 1, col: ['#ffe14d','#ff7eb6','#4fa9ff','#3ddc5a'][k%4], r: rand(4,8), star: true }); }
-      if (m.st > bestStage){ bestStage = m.st; try { localStorage.setItem('gobananasBest', bestStage); } catch(e){} }
+      if (m.st > bestStage){ bestStage = m.st; saveBest(); }
       if (m.st === KING){ setTimeout(() => banner('👑 King of the Jungle! 👑<small>But wait... there are made-up monkeys too!</small>', 4), 3100); }
       else if (m.st === KING + 1) setTimeout(() => toast('Now you\'re a made-up monkey! How many can you find? 🌈'), 3200);
       else if (m.st === 3) setTimeout(() => toast('Apes like chimps have no tails! 🐒➡️🦍'), 3200);
@@ -824,6 +830,20 @@ function frame(now){
 }
 document.fonts && document.fonts.ready.then(showStart);
 showStart();
+const oldBest = () => { try { const b = +localStorage.getItem('gobananasBest') || 0; return b ? { best: b } : null; } catch(e){ return null; } };
+if (window.Family){
+  Family.hideBadge();
+  $('playBtn').disabled = true; // wait for this player's save, so a new game can't start from zero
+  $('playBtn').style.opacity = '.5';
+  Family.load('go-bananas', { legacy: oldBest }).then(save => {
+    bestStage = Math.max(bestStage, (save && save.best) || 0);
+    $('whoName').textContent = Family.player().name;
+    $('who').style.display = '';
+    $('playBtn').disabled = false; $('playBtn').style.opacity = '';
+    showStart();
+  });
+  $('whoBtn').onclick = e => { e.preventDefault(); Family.showPicker(); };
+} else { bestStage = (oldBest() || {}).best || 0; showStart(); }
 requestAnimationFrame(frame);
 // for testing
 window.__game = { get P(){ return P; }, get monkeys(){ return monkeys; }, ensureStages, get bananas(){ return bananas; }, keys, update, think, startGame, drawMonkey, drawBanana, STAGES };
