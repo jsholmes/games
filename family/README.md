@@ -39,7 +39,7 @@ If two devices save at once, the newer play wins and the other save is kept on t
 
 ## Turning on the cloud part
 
-`family.js` saves on the device only until `supabaseAnonKey` is filled in at the top of the file. That key is the Brainblades Supabase project's "anon public" key, which is meant to be public. In Supabase, the "Magic Link" email template must include `{{ .Token }}` so the email shows the 6-digit code.
+`supabaseAnonKey` at the top of `family.js` is filled in. Blank it to make every game save on the device only. That key is the Brainblades Supabase project's publishable key, which is meant to be public. In Supabase, the "Magic Link" email template must include `{{ .Token }}` so the email shows the 6-digit code.
 
 ## Tests
 
