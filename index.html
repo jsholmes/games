@@ -68,7 +68,7 @@ h2{font-weight:800;font-size:clamp(26px,5vw,38px);margin:0 4px 14px;line-height:
   font-family:"Press Start 2P",monospace;font-size:20px;text-shadow:none;box-shadow:0 4px 0 color-mix(in srgb,var(--c) 55%,#000)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:18px}
 /* Keep playing is one row that scrolls sideways, so it never pushes the games far down. */
-.recent .grid{display:grid;grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:clamp(130px,26vw,190px);overflow-x:auto;
+.recent .grid{display:grid;grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:clamp(150px,30vw,200px);overflow-x:auto;
   padding:4px 4px 12px;margin:-4px -4px 0;scroll-snap-type:x mandatory;scrollbar-width:thin}
 .recent a.game{scroll-snap-align:start}
 
@@ -91,7 +91,7 @@ a.game:focus-visible{outline:4px solid var(--c);outline-offset:4px}
 a.game:hover .screen img,a.game.demo .screen img{animation:demo 3.2s ease-in-out infinite alternate;filter:saturate(1.3) brightness(1.08)}
 @keyframes demo{0%{transform:scale(1.08) translate(0,0)}33%{transform:scale(1.25) translate(-6%,4%)}66%{transform:scale(1.2) translate(6%,-3%)}100%{transform:scale(1.12) translate(0,5%)}}
 .label{padding:10px 4px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px}
-.name{font-weight:800;font-size:23px;line-height:1.1}
+.name{font-weight:800;font-size:23px;line-height:1.1;min-width:0;overflow-wrap:anywhere;hyphens:auto}
 .play{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--bezel);background:var(--c);
   box-shadow:0 3px 0 color-mix(in srgb,var(--c) 55%,#000),0 0 12px color-mix(in srgb,var(--c) 60%,transparent)}
 .play svg{width:20px;height:20px;margin-left:3px}
