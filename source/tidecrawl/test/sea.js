@@ -44,5 +44,16 @@ module.exports=async(page,{shot,name,size,errors})=>{
   await tap();await wait(300);await tap();
   r=await ev(()=>{const G=window.__game.G;return{st:G.state,stage:G.save.stage,cl:G.save.cleared.length};});
   ok('then the map, pointing at the river mouth',r.st==='map'&&r.stage===4,r);
+  // TAP: after the finger lifts, a fish swimming at a tall wall towards a spot beyond it climbs all the way over
+  if(size.touch){
+    await ev(()=>{const g=window.__game;g.newGame();g.G.save.tut=0;g.setCtl('tap');g.G.save.build.g=4;g.start(9);});await wait(600);
+    r=await ev(async()=>{const g=window.__game,G=g.G,P=G.P,tp=g.Input.tap,T=8;
+      P.x=112*T;P.y=32*T;P.vx=P.vy=0;P.breath=100;P.en=100;
+      Object.assign(tp,{down:false,has:true,lock:null,tx:200*T,ty:32*T,best:1e9,stall:0,blockT:0});
+      for(let i=0;i<40;i++){await new Promise(r=>setTimeout(r,100));P.breath=100;}
+      return{tap:g.Lay.tap,col:Math.round(P.x/T),has:tp.has};});
+    ok('tap: the fish climbs over the wall after the finger lifts',r.tap&&r.col>125,r);
+    await ev(()=>window.__game.setCtl('pad'));
+  }
   console.log(out.join('\n'));
 };
