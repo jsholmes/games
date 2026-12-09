@@ -1,5 +1,5 @@
 // Input: keyboard and touch are both first-class. Whichever is used last decides the hints shown.
-const Input={mode:'',held:{},press:{},click:null,stick:{x:0,y:0,id:null,ox:0,oy:0},ptr:{},any:false};
+const Input={mode:'',held:{},press:{},click:null,scroll:0,tapUp:null,drag:null,stick:{x:0,y:0,id:null,ox:0,oy:0},ptr:{},any:false};
 const KEYMAP={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',
   Space:'bite',KeyZ:'bite',KeyX:'dash',ShiftLeft:'dash',ShiftRight:'dash',KeyE:'evo',Enter:'evo',KeyP:'pause',Escape:'pause',
   KeyM:'mute',KeyG:'guide',Backspace:'back'};
@@ -55,16 +55,20 @@ function ptDown(e){audioUnlock();const touch=e.pointerType==='touch'||e.pointerT
       stickSet(x,y);if(e.cancelable)e.preventDefault();return;}
   }
   if(x>=Lay.cx&&x<Lay.cx+Lay.cw&&y>=Lay.cy&&y<Lay.cy+Lay.ch)Input.click={x:(x-Lay.cx)/Lay.cw*W,y:(y-Lay.cy)/Lay.ch*H};
+  if(Input.click)Input.drag={id:e.pointerId,x0:x,y0:y,y:y,moved:false};
   if(e.cancelable&&touch)e.preventDefault();}
-function ptMove(e){if(Input.stick.id===e.pointerId){stickSet(e.clientX,e.clientY);if(e.cancelable)e.preventDefault();}
+function ptMove(e){const dg=Input.drag;if(dg&&dg.id===e.pointerId){if(abs(e.clientY-dg.y0)>8||abs(e.clientX-dg.x0)>8)dg.moved=true;if(dg.moved)Input.scroll-=(e.clientY-dg.y)/Lay.ch*H;dg.y=e.clientY;}
+  if(Input.stick.id===e.pointerId){stickSet(e.clientX,e.clientY);if(e.cancelable)e.preventDefault();}
   if(Input.tap.id===e.pointerId){Input.tap.sx=e.clientX;Input.tap.sy=e.clientY;if(e.cancelable)e.preventDefault();}}
-function ptUp(e){const a=Input.ptr[e.pointerId];
+function ptUp(e){const dg=Input.drag;if(dg&&dg.id===e.pointerId){if(!dg.moved)Input.tapUp={x:(dg.x0-Lay.cx)/Lay.cw*W,y:(dg.y0-Lay.cy)/Lay.ch*H};Input.drag=null;}
+  const a=Input.ptr[e.pointerId];
   if(a){delete Input.ptr[e.pointerId];Input.held[a]=0;for(const id in PBTN)if(PBTN[id]===a)$(id).style.transform='';}
   if(Input.tap.id===e.pointerId){const tp=Input.tap;tp.id=null;tp.down=false;tp.lock=null;tp.overE=null;tp.overT=0;}
   if(Input.stick.id===e.pointerId){const s=Input.stick;s.id=null;s.x=0;s.y=0;
     if(!Lay.low){const el=$('stk'),r=el._r;el.style.left=round(r.x)+'px';el.style.top=round(r.y)+'px';}moveKnob(0,0);}}
 const appEl=$('app');
 appEl.addEventListener('pointerdown',ptDown,{passive:false});
+window.addEventListener('wheel',e=>{Input.scroll+=e.deltaY/Lay.ch*H;},{passive:true});
 window.addEventListener('pointermove',ptMove,{passive:false});
 window.addEventListener('pointerup',ptUp);window.addEventListener('pointercancel',ptUp);
 appEl.addEventListener('touchstart',e=>{if(e.cancelable)e.preventDefault();},{passive:false});
