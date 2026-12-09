@@ -16,10 +16,11 @@
 // packed into the part of the link after "#". That part never leaves the browser.
 // We copy each save in, but never over one that is already here, then open the game.
 // Saves are only taken from a link that the old address itself opened: a link from
-// anywhere else could carry made-up "saves", so then we just open the game.
+// anywhere else could carry made-up "saves", so then we copy nothing and offer the old
+// address (where the real saves are safe) or a fresh start here.
 (function () {
   var OLD_SITE = 'https://jsholmes.github.io';
-  var to = '/', failed = 0;
+  var to = '/', failed = 0, unchecked = false, from = '/';
   try {
     var raw = location.hash.slice(1);
     // Forget the packed saves from the address bar and history straight away.
@@ -33,6 +34,8 @@
     var fromOldSite = false;
     try { fromOldSite = new URL(document.referrer).origin === OLD_SITE; } catch (e) {}
     var data = pack && pack.data;
+    if (typeof pack.to === 'string' && pack.to.charAt(0) === '/') from = pack.to;
+    if (!fromOldSite && data && typeof data === 'object' && Object.keys(data).length) unchecked = true;
     if (fromOldSite && data && typeof data === 'object') {
       Object.keys(data).forEach(function (key) {
         var value = data[key];
@@ -43,17 +46,31 @@
       });
     }
   } catch (e) { /* nothing usable to bring over */ }
-  if (!failed) return location.replace(to);
+  if (!failed && !unchecked) return location.replace(to);
+  var msg = document.getElementById('msg');
+  function button(text, href) {
+    var a = document.createElement('a');
+    a.href = href;
+    a.textContent = text;
+    a.style.cssText = 'display:inline-block;margin:1em .5em 0;padding:.5em 1em;background:#3a2a1a;color:#fff8ec;border-radius:.5em;text-decoration:none';
+    msg.parentNode.appendChild(a);
+  }
+  if (unchecked) {
+    // This browser hid where the link came from, so we can't be sure these are really
+    // your saves. Don't copy them; offer the old address, where they are safe.
+    var old = new URL(OLD_SITE + '/games' + from);
+    old.searchParams.set('stay', '1');
+    msg.textContent = 'This browser kept us from checking your saved games, so we left them safe on the old address. ' +
+      'You can keep playing there, or start here without them.';
+    button('Keep playing with my saves', old.href);
+    button('Start here', to);
+    return;
+  }
   // Some saves would not fit. They are still safe on the old address, so say so
   // instead of quietly opening the game without them.
-  var msg = document.getElementById('msg');
   msg.textContent = 'Some saved games could not be copied here because this browser is out of room. ' +
     'They are still safe on the old address. Ask a grown-up to free up space, then open the old link again.';
-  var go = document.createElement('a');
-  go.href = to;
-  go.textContent = 'Play anyway';
-  go.style.cssText = 'display:inline-block;margin-top:1em;padding:.5em 1em;background:#3a2a1a;color:#fff8ec;border-radius:.5em;text-decoration:none';
-  msg.parentNode.appendChild(go);
+  button('Play anyway', to);
 })();
 </script>
 <noscript>Your games now live at <a href="/">this new address</a>.</noscript>
