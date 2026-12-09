@@ -61,20 +61,23 @@ function drawVert(L,f,open){
   if(L.scales)S.dots(mixHex(L.body,'#fff6d8',.5),(x,y)=>(x+y*2)%4===0&&U(x)<.78&&U(x)>.06&&y<=mid(x));
   if(L.camo)S.dots(mixHex(L.body,'#2c4a3a',.55),(x,y)=>hash2(x>>1,(y>>1)+7)<.36&&y<=mid(x)+1);
   if(L.spots)S.dots(dark,(x,y)=>hash2(x*3,y*5)<.09&&y<mid(x));
-  if(L.thick)S.dots(dark,(x,y)=>hash2(x*7,y*3)<.1&&y<=mid(x));
+  if(L.thick)S.dots(dark,(x,y)=>hash2(x*7,y*3)<.18&&y<=mid(x));
   if(L.waterproof)S.dots(mixHex(L.body,'#40200c',.3),(x,y)=>(x+y)%2===0&&y<=mid(x)&&U(x)<.84);
-  if(L.latline)S.dots('#fff3c8',(x,y)=>y===mid(x)&&x%2===0&&U(x)>.1&&U(x)<.74);
+  if(L.latline)S.dots('#fff8d8',(x,y)=>y===mid(x)&&U(x)>.1&&U(x)<.74);
   if(L.myo)S.dots(mixHex(L.body,'#7a3050',.35),(x,y)=>(x-x0)%3===0&&U(x)>.15&&U(x)<.85&&y>topY(U(x)));
-  if(L.eggs==='clutch')S.dots('#fff6e0',(x,y)=>U(x)>.3&&U(x)<.55&&y>mid(x)&&(x+y)%2===0);
-  if(L.eggs==='yolk')S.dots('#ffd23a',(x,y)=>U(x)>.34&&U(x)<.52&&y>mid(x));
-  if(L.eggs==='shell')S.dots('#ffffff',(x,y)=>U(x)>.34&&U(x)<.52&&y>mid(x));
+  // eggs show as a small window in the belly: speckled roe, one yolky egg, or a white shelled egg
+  if(L.eggs){const ex=X(.44),ey=yc(.44)+hh(.44)*.28,r=max(1.3,ht*.2),ry=max(1,r*.8);
+    S.ell(ex,ey,r+.9,ry+.8).fill(L.eggs==='clutch'?'#8a3040':L.eggs==='yolk'?'#9a5414':'#5e584c');
+    S.ell(ex,ey,r,ry).fill(L.eggs==='clutch'?'#ffe8c8':L.eggs==='yolk'?'#ffd23a':'#fbf8ee');
+    if(L.eggs==='clutch')S.dots('#ff8a3a',(x,y)=>(x+y)%2===0);else S.px(ex,ey,L.eggs==='yolk'?'#ff8a1a':'#cfc6b2');}
   if(L.backbone)for(let x=round(X(.38));x<X(.8);x+=2)S.px(x,topY(U(x))-1,L.body);
   // --- armour ---
   if(L.plates){S.cols(X(.36),X(.72),x=>[topY(U(x)),mid(x)+1]).fill(bone);S.dots(mixHex(bone.hex,'#201828',.5),(x,y)=>(x-x0)%4===0||y===mid(x)+1);}
   const ah=L.armhead||(L.shield?.3:0);
   if(ah){S.cols(X(1-ah),x1,x=>[topY(U(x)),L.armhead?botY(U(x))-(U(x)>.9?0:1):mid(x)]).fill(bone);
     S.dots(mixHex(bone.hex,'#201828',.5),(x,y)=>x===round(X(1-ah))||(L.armhead&&x===round(X(1-ah*.45))&&y>mid(x)-2));}
-  if(L.pouch||L.lungs){S.ell(X(.7),botY(.7)-.2,ht*.2+1.2,L.lungs?2.3:1.5).fill(L.lungs?'#ffe9cf':'#f7d6b0');}
+  // air pouch / lungs: a pale blue air sac with a dark rim, bigger for working lungs
+  if(L.pouch||L.lungs){const ax=X(.7),ay=botY(.7)-.6,rx=ht*.2+1.2,ry=L.lungs?2.3:1.5;S.ell(ax,ay,rx+.8,ry+.7).fill('#2c5480');S.ell(ax,ay,rx,ry).fill(L.lungs?'#b8e4ff':'#d4eefc');S.px(ax-1,ay-1,'#ffffff');}
   // --- gills / operculum ---
   if(plan===1){const n=L.gills?4:3;for(let i=0;i<n;i++)S.px(X(.82)-i*2,mid(X(.8))+(ht>7?1:0),L.gills?'#b02a40':ink);}
   else if(plan>=2&&plan<=4&&!L.armhead){const gx=round(X(.8));for(let y=mid(gx)-round(hh(.8)*.45);y<=mid(gx)+round(hh(.8)*.45);y++)S.px(gx-(abs(y-mid(gx))>1?1:0),y,dark);
@@ -95,7 +98,7 @@ function drawVert(L,f,open){
     if(r===0)S.px(ex,ey,'#141018');
     else{for(let j=0;j<=r;j++)for(let i=0;i<=r;i++)S.px(ex-i,ey+j,(i===r&&j===0)?'#ffffff':'#141018');
       if(r>=2)S.px(ex-r+1,ey+1,'#ffffff');}
-    if(L.ears)S.px(ex-r-3,ey+1,ink);}
+    if(L.ears){const kx=ex-r-3;S.px(kx,ey,ink);S.px(kx-1,ey,ink);S.px(kx,ey+1,ink);S.px(kx-1,ey+1,'#e8c8a8');}}
   // --- mouth ---
   const my=round(yc(.97)+hh(.95)*.4),ml=max(2,round(len*.13*(L.jawmus?1.25:1)*(L.bighead?1.5:1)));
   if(plan===0){if(open){S.px(x1+1,my-1,L.body);S.px(x1+1,my+1,L.body);}}
@@ -113,7 +116,7 @@ function drawVert(L,f,open){
 const P_DIMS=[[15,5],[17,7],[17,8],[19,9],[21,9],[25,7],[27,8],[28,9],[29,7]];
 const P_COL=['#f09aa8','#ee8a5c','#ee763a','#ee763a','#e36f36','#d5743a','#cb6c38','#c26236','#c45a2e'];
 function lookOf(b){const g=b.g,t={};for(const tr of TRAITS)if(traitActive(b,tr))t[tr.id]=1;
-  let body=P_COL[g];if(t.slowmet)body=mixHex(body,'#7f88ad',.38);if(t.fastmet)body=mixHex(body,'#ff2a1a',.3);
+  let body=P_COL[g];if(t.slowmet)body=mixHex(body,'#7f88ad',.5);if(t.fastmet)body=mixHex(body,'#ff2a1a',.42);
   if(t.waterproof&&g<8)body=mixHex(body,'#a8923a',.3);
   const d=P_DIMS[g],L={plan:g,len:d[0],ht:d[1]-(t.stream?1:0),sz:[1,1.25,1.55][(t.sizeM?1:0)+(t.sizeL?1:0)],body,belly:'#fbe6b8',fin:'#ffc246',
     eye:g>=1||t.eyes,myo:g===0,bigeye:0};

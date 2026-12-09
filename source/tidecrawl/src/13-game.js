@@ -106,6 +106,7 @@ function affordable(){const b=G.save.build,ep=G.save.ep,o=[];if(b.g<8&&optState(
 function anyAffordable(){const seen=G.seenOk||{};return affordable().some(id=>!seen[id]);}
 function killPlayer(){const P=G.P,sv=G.save;P.dead=true;P.hp=0;G.pen=floor(sv.ep*G.S.pen);sv.ep-=G.pen;sv.deaths++;G.state='dead';G.deadT=0;sfx('die');burst(P.x,P.y,'#ffffff',16);G.cam.shake=8;saveGame();}
 function respawn(){const S=G.S;const P=G.P=newPlayer();refreshPlayer();P.hp=max(1,round(S.hp*S.rhp));P.en=S.emax*.8;P.inv=2.2;placePlayer(G.cp);
+  G.hatch={x:P.x,y:P.y,t:1.3,k:G.S.landEgg?2:G.save.build.t.yolk?1:0};
   if(G.boss&&!G.boss.dead){const b=G.boss;b.hp=b.mhp;b.x=b.hx;b.y=b.hy;b.st=b.sp.boss.lurk?'lurk':'idle';b.hidden=!!b.sp.boss.lurk;b.vx=b.vy=0;b.t=1;}G.bossSeen=false;
   if(G.fire&&!G.fire.done){G.fire.on=false;G.fire.warned=false;}
   G.state='play';music(G.st.def.music);drawPadButtons();}

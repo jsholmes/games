@@ -998,20 +998,23 @@ function drawVert(L,f,open){
   if(L.scales)S.dots(mixHex(L.body,'#fff6d8',.5),(x,y)=>(x+y*2)%4===0&&U(x)<.78&&U(x)>.06&&y<=mid(x));
   if(L.camo)S.dots(mixHex(L.body,'#2c4a3a',.55),(x,y)=>hash2(x>>1,(y>>1)+7)<.36&&y<=mid(x)+1);
   if(L.spots)S.dots(dark,(x,y)=>hash2(x*3,y*5)<.09&&y<mid(x));
-  if(L.thick)S.dots(dark,(x,y)=>hash2(x*7,y*3)<.1&&y<=mid(x));
+  if(L.thick)S.dots(dark,(x,y)=>hash2(x*7,y*3)<.18&&y<=mid(x));
   if(L.waterproof)S.dots(mixHex(L.body,'#40200c',.3),(x,y)=>(x+y)%2===0&&y<=mid(x)&&U(x)<.84);
-  if(L.latline)S.dots('#fff3c8',(x,y)=>y===mid(x)&&x%2===0&&U(x)>.1&&U(x)<.74);
+  if(L.latline)S.dots('#fff8d8',(x,y)=>y===mid(x)&&U(x)>.1&&U(x)<.74);
   if(L.myo)S.dots(mixHex(L.body,'#7a3050',.35),(x,y)=>(x-x0)%3===0&&U(x)>.15&&U(x)<.85&&y>topY(U(x)));
-  if(L.eggs==='clutch')S.dots('#fff6e0',(x,y)=>U(x)>.3&&U(x)<.55&&y>mid(x)&&(x+y)%2===0);
-  if(L.eggs==='yolk')S.dots('#ffd23a',(x,y)=>U(x)>.34&&U(x)<.52&&y>mid(x));
-  if(L.eggs==='shell')S.dots('#ffffff',(x,y)=>U(x)>.34&&U(x)<.52&&y>mid(x));
+  // eggs show as a small window in the belly: speckled roe, one yolky egg, or a white shelled egg
+  if(L.eggs){const ex=X(.44),ey=yc(.44)+hh(.44)*.28,r=max(1.3,ht*.2),ry=max(1,r*.8);
+    S.ell(ex,ey,r+.9,ry+.8).fill(L.eggs==='clutch'?'#8a3040':L.eggs==='yolk'?'#9a5414':'#5e584c');
+    S.ell(ex,ey,r,ry).fill(L.eggs==='clutch'?'#ffe8c8':L.eggs==='yolk'?'#ffd23a':'#fbf8ee');
+    if(L.eggs==='clutch')S.dots('#ff8a3a',(x,y)=>(x+y)%2===0);else S.px(ex,ey,L.eggs==='yolk'?'#ff8a1a':'#cfc6b2');}
   if(L.backbone)for(let x=round(X(.38));x<X(.8);x+=2)S.px(x,topY(U(x))-1,L.body);
   // --- armour ---
   if(L.plates){S.cols(X(.36),X(.72),x=>[topY(U(x)),mid(x)+1]).fill(bone);S.dots(mixHex(bone.hex,'#201828',.5),(x,y)=>(x-x0)%4===0||y===mid(x)+1);}
   const ah=L.armhead||(L.shield?.3:0);
   if(ah){S.cols(X(1-ah),x1,x=>[topY(U(x)),L.armhead?botY(U(x))-(U(x)>.9?0:1):mid(x)]).fill(bone);
     S.dots(mixHex(bone.hex,'#201828',.5),(x,y)=>x===round(X(1-ah))||(L.armhead&&x===round(X(1-ah*.45))&&y>mid(x)-2));}
-  if(L.pouch||L.lungs){S.ell(X(.7),botY(.7)-.2,ht*.2+1.2,L.lungs?2.3:1.5).fill(L.lungs?'#ffe9cf':'#f7d6b0');}
+  // air pouch / lungs: a pale blue air sac with a dark rim, bigger for working lungs
+  if(L.pouch||L.lungs){const ax=X(.7),ay=botY(.7)-.6,rx=ht*.2+1.2,ry=L.lungs?2.3:1.5;S.ell(ax,ay,rx+.8,ry+.7).fill('#2c5480');S.ell(ax,ay,rx,ry).fill(L.lungs?'#b8e4ff':'#d4eefc');S.px(ax-1,ay-1,'#ffffff');}
   // --- gills / operculum ---
   if(plan===1){const n=L.gills?4:3;for(let i=0;i<n;i++)S.px(X(.82)-i*2,mid(X(.8))+(ht>7?1:0),L.gills?'#b02a40':ink);}
   else if(plan>=2&&plan<=4&&!L.armhead){const gx=round(X(.8));for(let y=mid(gx)-round(hh(.8)*.45);y<=mid(gx)+round(hh(.8)*.45);y++)S.px(gx-(abs(y-mid(gx))>1?1:0),y,dark);
@@ -1032,7 +1035,7 @@ function drawVert(L,f,open){
     if(r===0)S.px(ex,ey,'#141018');
     else{for(let j=0;j<=r;j++)for(let i=0;i<=r;i++)S.px(ex-i,ey+j,(i===r&&j===0)?'#ffffff':'#141018');
       if(r>=2)S.px(ex-r+1,ey+1,'#ffffff');}
-    if(L.ears)S.px(ex-r-3,ey+1,ink);}
+    if(L.ears){const kx=ex-r-3;S.px(kx,ey,ink);S.px(kx-1,ey,ink);S.px(kx,ey+1,ink);S.px(kx-1,ey+1,'#e8c8a8');}}
   // --- mouth ---
   const my=round(yc(.97)+hh(.95)*.4),ml=max(2,round(len*.13*(L.jawmus?1.25:1)*(L.bighead?1.5:1)));
   if(plan===0){if(open){S.px(x1+1,my-1,L.body);S.px(x1+1,my+1,L.body);}}
@@ -1050,7 +1053,7 @@ function drawVert(L,f,open){
 const P_DIMS=[[15,5],[17,7],[17,8],[19,9],[21,9],[25,7],[27,8],[28,9],[29,7]];
 const P_COL=['#f09aa8','#ee8a5c','#ee763a','#ee763a','#e36f36','#d5743a','#cb6c38','#c26236','#c45a2e'];
 function lookOf(b){const g=b.g,t={};for(const tr of TRAITS)if(traitActive(b,tr))t[tr.id]=1;
-  let body=P_COL[g];if(t.slowmet)body=mixHex(body,'#7f88ad',.38);if(t.fastmet)body=mixHex(body,'#ff2a1a',.3);
+  let body=P_COL[g];if(t.slowmet)body=mixHex(body,'#7f88ad',.5);if(t.fastmet)body=mixHex(body,'#ff2a1a',.42);
   if(t.waterproof&&g<8)body=mixHex(body,'#a8923a',.3);
   const d=P_DIMS[g],L={plan:g,len:d[0],ht:d[1]-(t.stream?1:0),sz:[1,1.25,1.55][(t.sizeM?1:0)+(t.sizeL?1:0)],body,belly:'#fbe6b8',fin:'#ffc246',
     eye:g>=1||t.eyes,myo:g===0,bigeye:0};
@@ -1448,15 +1451,36 @@ function updatePlayer(){const P=G.P,S=G.S,st=G.st,dt=DT;
     const dmg=S.bite*(P.inWater?S.biteWater:1)*(starving?.8:1);
     for(const e of G.ents){if(e.dead||e.hidden||P.hits.includes(e))continue;
       if(e.x+e.w/2>bx0&&e.x-e.w/2<bx1&&e.y+e.h/2>by0&&e.y-e.h/2<by1){P.hits.push(e);hitEnemy(e,dmg,false);}}}
-  // animation
-  const mv=hypot(P.vx,P.vy);P.anim+=dt*(P.inWater?(3+mv*.09):(P.onGround?mv*.16:2));
+  // animation: a fast metabolism beats the tail quicker, a slow one lazier
+  const bt=G.save.build.t,met=bt.fastmet?1.5:bt.slowmet?.65:1;
+  const mv=hypot(P.vx,P.vy);P.anim+=dt*met*(P.inWater?(3+mv*.09):(P.onGround?mv*.16:2));
   if(P.inWater&&(G.tick%50)===0&&rnd()<.5)part(P.x+P.face*P.w*.4,P.y-2,rnd.r(-4,4),-14,1.2,'#d8f6ff',-6);
+  traitFx(mv);
 }
-function drawPlayer(){const P=G.P,cam=G.cam;if(P.dead)return;if(P.inv>0&&((G.tick>>2)&1)&&P.hp>0)return;
+// Things you can see your hidden traits doing. Looks only: none of this changes the rules.
+function traitFx(mv){const P=G.P,S=G.S,st=G.st,bt=G.save.build.t,mx=P.x+P.face*P.w*.45;
+  // lungs or an air pouch: gulp air at the surface; a trail of held-air bubbles in dead water
+  if(S.lung>0&&P.inWater){const top=waterTop(st,P.x);
+    if(P.y-top<P.h/2+5){P.gulpT=(P.gulpT||0)-DT;if(P.gulpT<=0){P.gulpT=1.6;for(let i=0;i<6;i++)part(mx+rnd.r(-4,4),top,rnd.r(-24,24),rnd.r(-60,-20),.45,'#e8fbff',260);for(let i=0;i<4;i++)part(mx+rnd.r(-2,2),P.y+2+i*2,rnd.r(-3,3),-22-i*4,.9,'#ffffff',-6);}}
+    else if(G.zone.dead&&(G.tick%24)===0)part(mx,P.y-1,rnd.r(-3,3),-18,1.4,'#c8ecff',-4);}
+  // fast metabolism: little speed streaks behind you when moving quickly
+  if(bt.fastmet&&mv>(P.inWater?S.swim:S.walk)*.6&&(G.tick%5)===0)part(P.x-P.face*P.w*.5,P.y+rnd.r(-P.h/3,P.h/3),-P.face*40,0,.25,'#ffd8a8');
+  // camouflage: fade into the background while keeping still (the rules already make you harder to notice)
+  const hide=S.camo&&S.size<2&&P.dashT<=0&&mv<10;P.camoA=approach(P.camoA===undefined?1:P.camoA,hide?.5:1,DT*1.5);
+  // hatching after a respawn
+  if(G.hatch){const h=G.hatch,was=h.t;h.t-=DT;if(was>.45&&h.t<=.45){burst(h.x,h.y,h.k===1?'#ffd23a':'#fbf8ee',10);sfx('cp');pop(h.x,h.y-10,'Hatched!','#fff6c0');}if(h.t<=0)G.hatch=null;}
+  if(G.earT>0)G.earT-=DT;}
+function drawHatch(){const h=G.hatch;if(!h)return;const cam=G.cam,eg=ITEM.eggs[h.k];
+  if(h.t>.45){const wob=h.t<.9?((G.tick>>2)&1?1:-1):0;blit(eg,h.x-cam.x+wob,h.y-cam.y);}
+  else{ctx.fillStyle=h.k===1?'#ffd23a':'#fbf8ee';ctx.fillRect(round(h.x-cam.x-4),round(h.y-cam.y+2),3,2);ctx.fillRect(round(h.x-cam.x+2),round(h.y-cam.y+1),3,2);}}
+// sound waves by your head when your ears pick up a hidden or swooping hunter
+function drawEars(){const P=G.P,cam=G.cam;if(!(G.earT>0)||P.dead)return;const d=G.earDir||1,x=round(P.x-cam.x+d*(P.w/2+3)),y=round(P.y-cam.y-P.h/2-3);
+  ctx.fillStyle='#ffe060';for(let k=0;k<3;k++){if(((G.earT*6)|0)%3<k)continue;const r=2+k*2;for(let j=-r;j<=r;j++)ctx.fillRect(x+d*(r-abs(j)>>1)+d*k*2,y+j,1,1);}}
+function drawPlayer(){const P=G.P,cam=G.cam;if(P.dead)return;drawHatch();if(G.hatch&&G.hatch.t>.45)return;drawEars();if(P.inv>0&&((G.tick>>2)&1)&&P.hp>0&&!G.hatch)return;
   const f=floor(P.anim)&3,s=(P.biteT>0?G.spr.o:G.spr.f)[f];
   let y=P.y;if(!P.inWater&&s.feet)y=P.y+P.h/2-s.feet;
   const white=P.hurtFlash>0||(P.morph>0&&((G.tick>>1)&1));
-  blit(s,P.x-cam.x,y-cam.y,P.face<0,white);
+  if(P.camoA<1)ctx.globalAlpha=P.camoA;blit(s,P.x-cam.x,y-cam.y,P.face<0,white);ctx.globalAlpha=1;
   if(P.morph>0){ctx.fillStyle='#fff8c0';for(let i=0;i<6;i++){const a=G.time*6+i,rr=(1-P.morph)*26+6;ctx.fillRect(round(P.x-cam.x+cos(a)*rr),round(P.y-cam.y+sin(a)*rr),1,1);}}}
 
 // ---- 12-enemy.js ----
@@ -1555,7 +1579,7 @@ function updateEnemy(e){const sp=e.sp,P=G.P,st=G.st,dt=DT,ai=sp.ai;
       if(e.t<=0){e.st='hide';e.cd=2.4;}}
   }else if(ai==='fly'){
     if(e.st==='idle'){e.ph+=dt;const tx=e.hx+sin(e.ph*.5)*60,ty=e.hy+sin(e.ph*1.3)*8;e.vx=approach(e.vx,(tx-e.x)*1.5,140*dt);e.vy=approach(e.vy,(ty-e.y)*2,140*dt);
-      if(e.cd<=0&&sp.dmg&&detects(e,sp.aggro)){e.st='tele';e.t=.45;e.flash=.1;if(G.S.hear)pop(e.x,e.y-10,'!','#ffe060');}}
+      if(e.cd<=0&&sp.dmg&&detects(e,sp.aggro)){e.st='tele';e.t=.45;e.flash=.1;if(G.S.hear){pop(e.x,e.y-10,'!','#ffe060');G.earT=1;G.earDir=sgn(e.x-G.P.x)||1;}}}
     else if(e.st==='tele'){e.t-=dt;e.vx*=.85;e.vy*=.85;if(e.t<=0){e.st='swoop';e.t=1;e.tx=P.x+P.vx*.3;e.ty=P.y-2;e.pose=sp.poses>1?1:0;}}
     else if(e.st==='swoop'){e.t-=dt;const d=hypot(e.tx-e.x,e.ty-e.y)||1;e.vx=(e.tx-e.x)/d*sp.spd*2.6;e.vy=(e.ty-e.y)/d*sp.spd*2.6;
       if(touching(e)&&hurtPlayer(sp.dmg,e.x,e))e.t=0;if(d<6||e.t<=0||solidAt(st,e.x,e.y+e.h/2+2)){e.st='rise';e.t=1.4;e.pose=0;}}
@@ -1569,7 +1593,7 @@ function updateBoss(e,dx,dy,dist){const sp=e.sp,B=sp.boss,P=G.P,st=G.st,dt=DT,A=
   const see=inArena&&detects(e,sp.aggro);
   if(see&&!G.bossSeen){G.bossSeen=true;sfx('boss');music('boss');banner(sp.n,sp.size,2.6);}
   if(e.st==='lurk'){e.hidden=true;e.vx=e.vy=0;if(see&&dist<(sp.aggro*.62)){e.st='tele';e.t=B.tele;e.hidden=false;sfx('warn');}
-    else if((G.S.hear||G.S.sense)&&dist<(G.S.sense>1?210:120)&&(G.tick%70)===0)pop(e.x,e.y-12,'!','#ffe060');return;}
+    else if((G.S.hear||G.S.sense)&&dist<(G.S.sense>1?210:120)&&(G.tick%70)===0){pop(e.x,e.y-12,'!','#ffe060');if(G.S.hear){G.earT=1;G.earDir=sgn(e.x-G.P.x)||1;}}return;}
   if(e.st==='idle'){e.pose=0;e.t-=dt;
     if(e.t<=0||abs(e.tx-e.x)<8){e.t=rnd.r(2,4);e.tx=rnd.r(a0,a1);e.ty=e.hy+rnd.r(-26,26);}
     if(see){e.tx=P.x-sgn(dx)*((e.w+P.w)/2+30);e.ty=P.y;}
@@ -1601,7 +1625,9 @@ function drawEnemy(e){const cam=G.cam,sx=e.x-cam.x,sy=e.y-cam.y;if(sx<-120||sx>W
   if(s.feet&&(ai==='walk'||(e.sp.boss&&e.sp.boss.gnd)))y=sy+e.h/2-s.feet;
   let ox=0;if(e.st==='tele'&&e.sp.boss)ox=((G.tick>>1)&1)?1:-1;
   blit(s,sx+ox,y,e.face<0,e.flash>0);
-  if(e.hidden&&ai==='ambush'&&G.S.sense&&G.P.inWater&&abs(e.x-G.P.x)<(G.S.sense>1?200:110))txt('!',sx,sy-e.h/2-2+sin(G.time*6)*1.5,'#ffe060',1,'#402000');}
+  if(e.hidden&&ai==='ambush'&&G.S.sense&&G.P.inWater&&abs(e.x-G.P.x)<(G.S.sense>1?200:110)){txt('!',sx,sy-e.h/2-2+sin(G.time*6)*1.5,'#ffe060',1,'#402000');
+    // lateral line: ripple rings spreading from the hidden animal
+    for(let j=0;j<2;j++){const rr=5+(G.time*12+j*9)%18;ctx.fillStyle='rgba(255,224,96,'+(.95-(rr-5)/20).toFixed(2)+')';for(let k=0;k<20;k++){const a=k/20*PI*2;ctx.fillRect(round(sx+cos(a)*rr),round(sy+sin(a)*rr*.55),1,1);}}}}
 
 // ---- 13-game.js ----
 // Game state, stage flow, pickups, particles, zones, camera, HUD and world drawing.
@@ -1712,6 +1738,7 @@ function affordable(){const b=G.save.build,ep=G.save.ep,o=[];if(b.g<8&&optState(
 function anyAffordable(){const seen=G.seenOk||{};return affordable().some(id=>!seen[id]);}
 function killPlayer(){const P=G.P,sv=G.save;P.dead=true;P.hp=0;G.pen=floor(sv.ep*G.S.pen);sv.ep-=G.pen;sv.deaths++;G.state='dead';G.deadT=0;sfx('die');burst(P.x,P.y,'#ffffff',16);G.cam.shake=8;saveGame();}
 function respawn(){const S=G.S;const P=G.P=newPlayer();refreshPlayer();P.hp=max(1,round(S.hp*S.rhp));P.en=S.emax*.8;P.inv=2.2;placePlayer(G.cp);
+  G.hatch={x:P.x,y:P.y,t:1.3,k:G.S.landEgg?2:G.save.build.t.yolk?1:0};
   if(G.boss&&!G.boss.dead){const b=G.boss;b.hp=b.mhp;b.x=b.hx;b.y=b.hy;b.st=b.sp.boss.lurk?'lurk':'idle';b.hidden=!!b.sp.boss.lurk;b.vx=b.vy=0;b.t=1;}G.bossSeen=false;
   if(G.fire&&!G.fire.done){G.fire.on=false;G.fire.warned=false;}
   G.state='play';music(G.st.def.music);drawPadButtons();}
@@ -2058,13 +2085,15 @@ function drawEvolve(dt){uiBegin(dt);const sv=G.save,b=sv.build,ep=sv.ep;
   const o=opts[EV.sel],isG=reg.id==='form',s=optState(b,o,ep),dx=LW+4,dw=W-dx-2,dy=ly;panel(dx,dy,dw,H-dy-2,'#121a34');
   const pk=o.id+'|'+b.g+'|'+Object.keys(b.t).join(',');
   if(EV.pk!==pk){EV.pk=pk;const nb={g:b.g,t:Object.assign({},b.t)};if(s!=='own'&&s!=='cur'&&!(isG&&+o.id[1]<b.g)){for(const t of swapOut(nb,o))delete nb.t[t.id];if(isG)nb.g=+o.id[1];else nb.t[o.id]=1;
-      if(isG)for(const r of o.req)nb.t[r]=1;}EV.pv=(s==='own'||s==='cur')?null:playerSprites(nb);EV.diff=EV.pv?statDiff(G.S,calcStats(nb)):[];}
+      if(isG)for(const r of o.req)nb.t[r]=1;}EV.pv=(s==='own'||s==='cur')?null:playerSprites(nb);EV.diff=EV.pv?statDiff(G.S,calcStats(nb)):[];EV.dif=[];}
   const tall=H>=200,pvh=tall?34:26,f=floor(G.time*5)&3,cur=G.spr.f[f];
   ctx.fillStyle='#1c2c50';ctx.fillRect(dx+2,dy+2,dw-4,pvh);
   const big=(s2,x,y,k)=>{ctx.drawImage(s2.c,round(x-s2.w*k/2),round(y-s2.h*k/2),s2.w*k,s2.h*k);};
-  if(EV.pv){const nx=EV.pv.f[f],k=((cur.w+nx.w)*2+18<dw-4&&max(cur.h,nx.h)*2<=pvh)?2:1;
-    if((cur.w+nx.w)*k+16<dw-4){big(cur,dx+2+(dw-4)*.25,dy+2+pvh/2,k);txt(IC.r,dx+dw/2-2,dy+pvh/2-2,'#fff6b0');big(nx,dx+2+(dw-4)*.75,dy+2+pvh/2,k);}
-    else big(nx,dx+dw/2,dy+2+pvh/2,1);}else big(cur,dx+dw/2,dy+2+pvh/2,(cur.w*2<dw-8&&cur.h*2<=pvh)?2:1);
+  if(EV.pv){const nx=EV.pv.f[f],fits=k=>(cur.w+nx.w)*k+18<dw-4&&max(cur.h,nx.h)*k<=pvh,k=fits(3)?3:fits(2)?2:1;
+    // the part that changes blinks on the new picture, so even a small change is easy to spot
+    if(!EV.dif)EV.dif=[];if(EV.dif[f]===undefined)EV.dif[f]=diffSpr(cur,nx);const dm=EV.dif[f],blink=dm&&((G.time*3)|0)%2===0;
+    if((cur.w+nx.w)*k+16<dw-4){big(cur,dx+2+(dw-4)*.25,dy+2+pvh/2,k);txt(IC.r,dx+dw/2-2,dy+pvh/2-2,'#fff6b0');big(nx,dx+2+(dw-4)*.75,dy+2+pvh/2,k);if(blink)big(dm,dx+2+(dw-4)*.75,dy+2+pvh/2,k);}
+    else{big(nx,dx+dw/2,dy+2+pvh/2,1);if(blink)big(dm,dx+dw/2,dy+2+pvh/2,1);}}else big(cur,dx+dw/2,dy+2+pvh/2,(cur.w*2<dw-8&&cur.h*2<=pvh)?2:1);
   let y=dy+pvh+5;const tx=dx+4,tw2=dw-8,tier=isG?3:o.tier;
   txt(fitTxt(o.n+(quizWon(o)&&ownsOpt(b,o.id)?' +':''),tw2),tx,y,quizWon(o)&&ownsOpt(b,o.id)?'#ffd860':'#ffffff');y+=9;
   txt((IC.pip.repeat(tier)+IC.pip0.repeat(3-tier))+' '+TIER_NAME[tier],tx,y,['','#90d8f0','#f0c060','#f08060'][tier]);y+=9;
@@ -2200,6 +2229,13 @@ function drawClear(dt){uiBegin(dt);G.cardT+=dt;drawWorld();dim(min(.78,G.cardT))
   if(G.cardT>1.4){if(((G.tick>>4)&1))txt(Input.mode==='touch'?'tap to go on':'press Z or ENTER',W/2,H-18,'#90f090',1);
     if(UI.ok||UI.click){if(i===4&&!G.save.landCard){G.save.landCard=1;saveGame();showCard({title:'OUT OF THE WATER',lines:['You haul yourself onto the mud and breathe.','The land is quiet. There are no footprints here but those of insects and their kin.','Your skin still dries in the sun, and your eggs still need a pond. The shore is only the beginning.'],art:'shore',music:'land',next:()=>{G.state='map';MAP.sel=5;}});}
       else if(i===STAGES.length-1)ending();else{G.state='map';MAP.sel=min(STAGES.length-1,i+1);music('ocean');drawPadButtons();}}}}
+// Pixels of b that differ from a (both drawn centred), as a bright overlay. Null when nothing small changed.
+function diffSpr(a,b){try{const ga=a.c.getContext('2d').getImageData(0,0,a.w,a.h).data,gb=b.c.getContext('2d').getImageData(0,0,b.w,b.h).data;
+  const ox=(b.w-a.w)>>1,oy=(b.h-a.h)>>1,c=mkCanvas(b.w,b.h),g=c.getContext('2d'),id=g.createImageData(b.w,b.h),o=id.data;let n=0,all=0;
+  for(let y=0;y<b.h;y++)for(let x=0;x<b.w;x++){const i=(y*b.w+x)*4;if(!gb[i+3])continue;all++;const ax=x-ox,ay=y-oy;
+    const j=(ax>=0&&ay>=0&&ax<a.w&&ay<a.h)?(ay*a.w+ax)*4:-1;
+    if(j<0||ga[j+3]!==gb[i+3]||ga[j]!==gb[i]||ga[j+1]!==gb[i+1]||ga[j+2]!==gb[i+2]){o[i]=255;o[i+1]=250;o[i+2]=170;o[i+3]=235;n++;}}
+  if(!n||n>all*.6)return null;g.putImageData(id,0,0);return{c,w:b.w,h:b.h};}catch(e){return null;}}
 function ending(){const sv=G.save;sv.done=1;saveGame();const mins=max(1,round(sv.playT/60));
   showCard({title:'THE FIRST EGG ON DRY LAND',lines:['Inside a hollow stump, far from any pond, you lay a clutch of shelled eggs.','Each one holds its own small sea. Your young will hatch as tiny copies of you and never need the water.','It took 200 million years to get here from the Cambrian shallows.'],art:'nest',music:'land',next:()=>{
     showCard({title:'NEXT: THE PERMIAN',lines:['The swamps are drying into red plains. Something with a sail on its back is watching from the ridge.','To be continued.','Your run: about '+mins+' min, '+sv.deaths+' deaths, '+Object.keys(sv.seen).length+' species met.'],art:'permian',music:'boss',next:()=>{G.state='title';TI.sel=0;TI.scanAt=-9;music('ocean');drawPadButtons();}});}});}
