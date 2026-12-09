@@ -318,6 +318,7 @@ function setStars(n) {
   sendBtn.disabled = !n;
 }
 async function openRating(g) {
+  await Family.whenPlayer();   // "Who's playing?" first: the picker can't be used on top of an open dialog
   rating = g;
   document.getElementById("rate-img").src = g.img;
   document.getElementById("rate-name").textContent = g.name.replace(/\u00ad/g, "");
@@ -335,7 +336,7 @@ sendBtn.onclick = async () => {
   Family.save(FEEDBACK, { ratings });
   const p = Family.player();
   document.getElementById("rate-who").textContent = p.guest || !Family.signedIn()
-    ? "It's saved on this device. Ask a grown-up to sign in (tap your name in the corner) so Dad can read it."
+    ? "It's saved on this device only, so Dad can't see it yet. Ask a grown-up to sign in (tap the name in the corner), then rate it again as you."
     : `Dad will see it. Rated by ${p.name}.`;
   document.getElementById("rate-ask").hidden = true; document.getElementById("rate-done").hidden = false;
   showRecent();

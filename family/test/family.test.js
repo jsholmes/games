@@ -419,6 +419,30 @@ const kidButtons = (page) => page.$$eval('.fam-kid', (bs) => bs.map((b) => b.tex
     await context.close();
   });
 
+  await test('with nobody picked yet, Rate it asks who is playing first', async () => {
+    const { context, page } = await device(browser, cloud, { before: { 'pandafox.recent': JSON.stringify(['go-bananas/']) } });
+    await page.goto(home);
+    await page.click('.slot button.rate');
+    await page.click('.fam-kid >> text=Just play');
+    await page.click('#rate .stars button:nth-child(2)');
+    await page.click('#rate-send');
+    await page.waitForSelector('#rate-who >> text=saved on this device only');
+    await context.close();
+  });
+
+  await test("the grown-ups' page hides the notes again when you leave it", async () => {
+    const { context, page } = await device(browser, cloud);
+    await page.goto(home + 'feedback/');
+    await page.fill('#email', 'parent@example.com');
+    await page.click('#send');
+    await page.fill('#code', '123456');
+    await page.waitForSelector('#results:not([hidden])');
+    await page.evaluate(() => dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true })));
+    assert.equal(await page.isVisible('#results'), false);
+    assert.equal(await page.textContent('#games'), '');
+    await context.close();
+  });
+
   await test("a kid's own account can't open the grown-ups' page", async () => {
     const kidCloud = fakeCloud();
     const { context, page } = await device(browser, kidCloud);

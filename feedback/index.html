@@ -115,6 +115,15 @@ $("signin").onsubmit = async (e) => {
 };
 $("code").oninput = () => { if ($("code").value.replace(/\D/g, "").length === 6) $("signin").requestSubmit(); };
 
+// Leaving the page hides the notes again, so Back then Forward can't show them without a new code.
+function lock() {
+  $("games").replaceChildren(); $("summary").replaceChildren();
+  $("results").hidden = true; $("signin").hidden = false;
+  $("step-email").hidden = false; $("step-code").hidden = true; $("code").value = ""; $("err").textContent = "";
+}
+addEventListener("pagehide", lock);
+addEventListener("pageshow", (e) => { if (e.persisted) lock(); });
+
 const starCount = (n) => Math.max(1, Math.min(5, Math.round(Number(n) || 1)));
 const starText = (n) => "★".repeat(starCount(n)) + "☆".repeat(5 - starCount(n));
 const when = (t) => new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric" });
