@@ -164,3 +164,14 @@ Looks only: nothing here changes the rules.
 
 - **Body plans cost more**, climbing faster at each step: 70, 140, 220, 320, 440, 560, 680, 800 (were 70 to 480). Over six autopilot runs (seeds 1 to 6) every run still reached the ending, in 18 to 28 game-minutes; the first amniote now arrives in the Coal Swamp or later instead of on the Tidal Flats, and 800 to 1,700 points are left unspent instead of 1,400 to 2,600. Cutting land-animal points by a fifth as well was tried and dropped: at the Amphibian-grade walker the autopilot got stuck dying in the Deep Swamp Forest.
 - **A purchase can no longer be undone by mashing.** For 1.5 s after a purchase the button shows OWNED and ignores presses, and the GIVE UP confirmation only counts a second press made at least 0.4 s after the first. Test: `test/mash.js`.
+
+## Evolve menu: saying how to get a locked thing (December 2026)
+
+- **Needs come first.** In the detail panel the NEEDS list is drawn straight after the name, before the plus and minus lines and the bonus question text. Before this, the single "Needs:" line was last and was cut off on the desktop-sized layout.
+- **One row per step** (`needRows` in `05-traits.js`): the form before it, then each part, with the parts it is built on listed first. A row shows a tick or a padlock, the tab it is in and its cost. An arrow in front of a name means "built on the row above".
+- **Rows are the links.** Tapping or clicking a missing step jumps to it (`evoGoto`). With keys or the OK button, Z or OK on a locked thing goes to the first missing step, which blinks. BACK returns to where you came from (`EV.hist`) before it closes the menu. There is no button under a locked thing.
+- **Tabs that hold a missing step get a gold frame** (`EV.need`).
+- **The panel scrolls** when its text is too long: finger drag or mouse wheel (`Input.scroll`), with a bar at the right and a blinking "more". A tap only counts as a tap if the finger did not move (`Input.tapUp`). On a keyboard, ] or Page Down scrolls down and [ or Page Up scrolls up.
+- **"Show me".** On the map, a level that is waiting on a body plan shows SHOW ME instead of LOCKED and opens the menu on that body plan. At the estuary exit the banner ends with "Press E to see how" and the menu opens on the missing thing (`G.evoGo`).
+- John's rule for this menu: explain, do not steer. No recommended path, no goal tracker.
+- Checked at iMac, iPad and iPhone sizes, upright and sideways.
