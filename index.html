@@ -4,54 +4,129 @@
 <!-- moved --><script>/* The games moved to https://pandafox.games. On the old address, bring the saved games along. */(function(){var L=location;if(L.hostname!=='jsholmes.github.io')return;var p=L.pathname,b='/games';if(p.indexOf(b)!==0||/[?&]stay(=|&|$)/.test(L.search))return;var to=(p.slice(b.length)||'/')+L.search+L.hash,d={},n=0;try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k==='family.session')continue;d[k]=localStorage.getItem(k);n++;}}catch(e){}var u='https://pandafox.games'+(n?'/move/#'+encodeURIComponent(JSON.stringify({to:to,data:d})):to);if(u.length<1500000)L.replace(u);})();</script><!-- /moved -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#fff8ec">
-<link rel="icon" href="img/cat-attack.png">
-<title>Kit &amp; Addie's Games</title>
+<meta name="theme-color" content="#1b1033">
+<link rel="icon" href="img/pandafox.svg" type="image/svg+xml">
+<link rel="icon" href="img/app/favicon-64.png" type="image/png" sizes="64x64">
+<title>PandaFox Games</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Press+Start+2P&display=swap">
 <style>
-/* One bright, paper-like look for both themes: this is a kids' page, not an app chrome. */
+/* An arcade at night: a starry sky, glowing game cabinets, and the PandaFox mascot on top. */
 :root{
-  --bg:#fff8ec; --ink:#2f2622; --soft:#6d5d55; --card:#ffffff; --line:#f0e0cc;
-  --kit:#d8304f; --kit-bg:#ffe9ec; --addie:#7b4fd6; --addie-bg:#efe8ff; --dad:#12806a; --dad-bg:#e0f4ee;
-  color-scheme:light;
+  --night:#1b1033; --night2:#2b1757; --ink:#fff7ec; --soft:#cbb9f5; --cab:#3a2770; --cab2:#24164a; --bezel:#0d0720;
+  --fox:#ff8a3d; --gold:#ffd23f;
+  --kit:#ff4d73; --addie:#b58cff; --dad:#2fe0b4; --recent:#ffd23f;
+  color-scheme:dark;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--ink)}
-body{font-family:"Baloo 2","Trebuchet MS",system-ui,sans-serif;padding:
-  calc(20px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px))
-  calc(40px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
-main{max-width:1000px;margin:0 auto}
-h1{font-weight:800;font-size:clamp(34px,7vw,56px);line-height:1.05;margin:4px 0 24px;text-align:center}
-h1 .k{color:var(--kit)} h1 .a{color:var(--addie)}
-section{border-radius:28px;padding:18px 18px 22px;margin:0 0 24px}
-section.kit{background:var(--kit-bg)} section.addie{background:var(--addie-bg)} section.dad{background:var(--dad-bg)}
-h2{font-weight:800;font-size:clamp(28px,5vw,40px);margin:0 4px 14px;line-height:1.1;display:flex;align-items:center;gap:12px}
-.kit h2{color:var(--kit)} .addie h2{color:var(--addie)} .dad h2{color:var(--dad)}
-.badge{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:28px;flex:none}
-.kit .badge{background:var(--kit)} .addie .badge{background:var(--addie)} .dad .badge{background:var(--dad)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}
-a.game{display:block;text-decoration:none;color:inherit;background:var(--card);border-radius:22px;overflow:hidden;
-  border:3px solid var(--line);transition:transform .12s ease,box-shadow .12s ease;box-shadow:0 4px 0 var(--line)}
-a.game:hover{transform:translateY(-3px);box-shadow:0 8px 0 var(--line)}
-a.game:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
-.kit a.game:focus-visible{outline:4px solid var(--kit);outline-offset:3px}
-.addie a.game:focus-visible{outline:4px solid var(--addie);outline-offset:3px}
-.dad a.game:focus-visible{outline:4px solid var(--dad);outline-offset:3px}
-a.game img{display:block;width:100%;aspect-ratio:1;object-fit:cover;background:#eee}
-.label{padding:10px 14px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px}
-.name{font-weight:800;font-size:24px;line-height:1.1}
-.play{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#fff}
-.kit .play{background:var(--kit)} .addie .play{background:var(--addie)} .dad .play{background:var(--dad)}
+html{background:var(--night)}
+body{margin:0;color:var(--ink);font-family:"Baloo 2","Trebuchet MS",system-ui,sans-serif;min-height:100vh;
+  background:
+    radial-gradient(2px 2px at 20px 30px,#fff8 50%,transparent 51%),
+    radial-gradient(2px 2px at 140px 90px,#ffe27a 50%,transparent 51%),
+    radial-gradient(1.5px 1.5px at 90px 160px,#fff6 50%,transparent 51%),
+    radial-gradient(2px 2px at 220px 200px,#fff8 50%,transparent 51%),
+    radial-gradient(1.5px 1.5px at 260px 40px,#b58cff 50%,transparent 51%),
+    linear-gradient(var(--night),var(--night2) 900px,var(--night2));
+  background-size:280px 240px,280px 240px,280px 240px,280px 240px,280px 240px,100% 100%;
+  padding:calc(16px + env(safe-area-inset-top,0px)) max(14px,env(safe-area-inset-right,0px))
+    calc(40px + env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px))}
+main{max-width:1100px;margin:0 auto}
+@media (min-width:1600px){main{max-width:1400px}}
+
+/* ---- The logo ---- */
+header{text-align:center;margin:0 0 22px}
+.logo{display:flex;align-items:center;justify-content:center;gap:clamp(10px,3vw,24px);flex-wrap:wrap}
+.mascot{width:clamp(84px,18vw,150px);height:auto;image-rendering:pixelated;filter:drop-shadow(0 0 18px #ff8a3d55);
+  animation:hop .9s cubic-bezier(.3,1.6,.5,1) both, bob 3s ease-in-out .9s infinite}
+@keyframes hop{0%{transform:translateY(-60px) scale(.6);opacity:0}60%{opacity:1}100%{transform:none}}
+@keyframes bob{50%{transform:translateY(-6px)}}
+.mascot:active{animation:spin .5s}
+@keyframes spin{to{transform:rotate(360deg)}}
+h1{margin:0;font-family:"Press Start 2P",monospace;font-weight:400;line-height:1.15;text-align:left}
+h1 .big{display:block;font-size:clamp(28px,7.4vw,68px);color:var(--fox);letter-spacing:.02em;
+  text-shadow:4px 4px 0 #b8371a,8px 8px 0 var(--bezel)}
+h1 .small{display:block;margin-top:10px;font-size:clamp(14px,3vw,26px);color:var(--ink);letter-spacing:.45em;
+  text-shadow:3px 3px 0 var(--bezel)}
+.tagline{margin:14px 0 0;font-size:clamp(18px,3.2vw,24px);font-weight:600;color:var(--soft)}
+.tagline b{font-weight:800} .tagline .k{color:var(--kit)} .tagline .a{color:var(--addie)} .tagline .d{color:var(--dad)}
+#surprise{margin:18px auto 0;display:inline-flex;align-items:center;gap:10px;font:inherit;font-size:clamp(22px,4vw,28px);font-weight:800;
+  color:#3a1d00;background:linear-gradient(#ffe680,var(--gold));border:0;border-radius:999px;padding:10px 30px 8px;cursor:pointer;
+  box-shadow:0 6px 0 #c98a00,0 0 30px #ffd23f55}
+#surprise:hover{filter:brightness(1.08)}
+#surprise:active{transform:translateY(4px);box-shadow:0 2px 0 #c98a00}
+#surprise .die{display:inline-block;font-size:1.1em}
+#surprise:hover .die{animation:spin .6s}
+
+/* ---- Each kid's row of cabinets ---- */
+section{--c:var(--dad);border-radius:26px;padding:16px 16px 20px;margin:0 0 26px;background:#ffffff08;
+  border:3px solid color-mix(in srgb,var(--c) 70%,transparent);box-shadow:0 0 24px color-mix(in srgb,var(--c) 30%,transparent),inset 0 0 30px color-mix(in srgb,var(--c) 10%,transparent)}
+section.kit{--c:var(--kit)} section.addie{--c:var(--addie)} section.recent{--c:var(--recent)}
+h2{font-weight:800;font-size:clamp(26px,5vw,38px);margin:0 4px 14px;line-height:1.1;display:flex;align-items:center;gap:12px;
+  color:var(--c);text-shadow:0 0 14px color-mix(in srgb,var(--c) 60%,transparent)}
+.badge{width:46px;height:46px;border-radius:10px;display:grid;place-items:center;color:var(--bezel);background:var(--c);flex:none;
+  font-family:"Press Start 2P",monospace;font-size:20px;text-shadow:none;box-shadow:0 4px 0 color-mix(in srgb,var(--c) 55%,#000)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:18px}
+/* Keep playing is one row that scrolls sideways, so it never pushes the games far down. */
+.recent .grid{display:grid;grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:clamp(130px,26vw,190px);overflow-x:auto;
+  padding:4px 4px 12px;margin:-4px -4px 0;scroll-snap-type:x mandatory;scrollbar-width:thin}
+.recent a.game{scroll-snap-align:start}
+
+/* A game card is a little arcade cabinet: a coloured marquee, a glowing screen, and a play button. */
+a.game{position:relative;display:block;text-decoration:none;color:inherit;border-radius:18px 18px 14px 14px;
+  background:linear-gradient(var(--cab),var(--cab2));border:3px solid var(--bezel);padding:12px 10px 0;
+  box-shadow:0 6px 0 var(--bezel);transition:transform .12s ease,box-shadow .12s ease}
+a.game::before{content:"";position:absolute;left:0;right:0;top:0;height:7px;border-radius:15px 15px 0 0;background:var(--c);
+  box-shadow:0 0 12px var(--c)}
+a.game:hover,a.game.demo{transform:translateY(-4px);box-shadow:0 10px 0 var(--bezel),0 0 0 3px var(--c),0 0 28px color-mix(in srgb,var(--c) 70%,transparent)}
+a.game:active{transform:translateY(3px);box-shadow:0 2px 0 var(--bezel)}
+a.game:focus-visible{outline:4px solid var(--c);outline-offset:4px}
+.screen{position:relative;border-radius:12px;overflow:hidden;border:4px solid var(--bezel);background:#000;aspect-ratio:1;
+  box-shadow:0 0 0 2px #ffffff14}
+.screen img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .4s ease,filter .4s ease;filter:saturate(1.05)}
+.screen::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:repeating-linear-gradient(transparent 0 2px,#0000001f 2px 4px),radial-gradient(ellipse at center,transparent 60%,#0008);
+  box-shadow:inset 0 0 18px #0009}
+/* The "preview": while you point at a cabinet (or when it lights up on its own), its picture pans like a game demo. */
+a.game:hover .screen img,a.game.demo .screen img{animation:demo 3.2s ease-in-out infinite alternate;filter:saturate(1.3) brightness(1.08)}
+@keyframes demo{0%{transform:scale(1.08) translate(0,0)}33%{transform:scale(1.25) translate(-6%,4%)}66%{transform:scale(1.2) translate(6%,-3%)}100%{transform:scale(1.12) translate(0,5%)}}
+.label{padding:10px 4px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.name{font-weight:800;font-size:23px;line-height:1.1}
+.play{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--bezel);background:var(--c);
+  box-shadow:0 3px 0 color-mix(in srgb,var(--c) 55%,#000),0 0 12px color-mix(in srgb,var(--c) 60%,transparent)}
 .play svg{width:20px;height:20px;margin-left:3px}
-@media (max-width:560px){.grid{grid-template-columns:repeat(2,1fr)}.name{font-size:19px}}
+.recent .name{font-size:19px} .recent .play{width:36px;height:36px} .recent .play svg{width:16px;height:16px}
+@media (max-width:560px){.grid{grid-template-columns:repeat(2,1fr);gap:12px}.recent .grid{gap:12px}.name{font-size:18px}.recent .name{font-size:16px}
+  a.game{padding:10px 7px 0}.play{width:36px;height:36px}.play svg{width:16px;height:16px}section{padding:14px 10px 16px}}
 .empty{font-size:22px;color:var(--soft);margin:4px 6px;font-weight:600}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ---- Surprise me! A slot machine that lands on a game ---- */
+#spin{border:0;padding:0;background:none;color:var(--ink);max-width:min(92vw,420px);width:100%;overflow:visible}
+#spin::backdrop{background:#0d0720cc;backdrop-filter:blur(3px)}
+.machine{position:relative;background:linear-gradient(#ff6b9a,#c2185b);border:4px solid var(--bezel);border-radius:28px;padding:18px 18px 20px;
+  box-shadow:0 10px 0 var(--bezel),0 0 50px #ff4d7366;text-align:center}
+.machine h3{margin:0 0 12px;font-family:"Press Start 2P",monospace;font-weight:400;font-size:clamp(14px,4vw,18px);color:var(--gold);text-shadow:3px 3px 0 var(--bezel)}
+.reel{position:relative;width:min(70vw,260px);margin:0 auto;aspect-ratio:1;border-radius:16px;overflow:hidden;border:5px solid var(--bezel);background:#000}
+.reel img{display:block;width:100%;height:100%;object-fit:cover}
+.reel.rolling img{filter:blur(1.5px) brightness(1.1)}
+.reel::after{content:"";position:absolute;inset:0;background:linear-gradient(#0007,transparent 25%,transparent 75%,#0007)}
+#spin-name{margin:12px 0 0;min-height:1.2em;font-size:clamp(24px,6vw,30px);font-weight:800;line-height:1.1;color:#fff;text-shadow:0 3px 0 var(--bezel)}
+.machine .buttons{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.machine .buttons a,.machine .buttons button{font:inherit;font-size:22px;font-weight:800;border:0;border-radius:999px;padding:8px 22px 6px;cursor:pointer;text-decoration:none}
+#spin-go{color:var(--bezel);background:var(--gold);box-shadow:0 5px 0 #c98a00}
+#spin-again{color:#fff;background:#0d072055;box-shadow:inset 0 0 0 3px #fff8}
+#spin-close{position:absolute;top:-14px;right:-14px;width:44px;height:44px;border-radius:50%;border:3px solid var(--bezel);background:#fff;color:var(--bezel);
+  font:800 26px/1 system-ui,sans-serif;cursor:pointer;display:grid;place-items:center}
+.landed .reel{animation:flash .5s 2}
+@keyframes flash{50%{box-shadow:0 0 0 6px var(--gold),0 0 40px var(--gold)}}
+
 /* Installing the app, and whether the games are saved for playing without internet */
 #app{text-align:center;color:var(--soft);font-size:18px;font-weight:600;margin:8px 0 0}
 #app p{margin:6px 0}
-#install{font:inherit;font-size:22px;font-weight:800;color:#fff;background:var(--dad);border:0;border-radius:999px;
-  padding:10px 26px;box-shadow:0 4px 0 #0b5a4a;cursor:pointer}
-#install:active{transform:translateY(2px);box-shadow:0 2px 0 #0b5a4a}
+#install{font:inherit;font-size:22px;font-weight:800;color:var(--bezel);background:var(--dad);border:0;border-radius:999px;
+  padding:10px 26px;box-shadow:0 4px 0 #128a6c;cursor:pointer}
+#install:active{transform:translateY(2px);box-shadow:0 2px 0 #128a6c}
 [hidden]{display:none!important}
 </style>
 <!-- app: lets this be installed and played offline. Made by tools/make-apps.py -->
@@ -59,13 +134,21 @@ a.game img{display:block;width:100%;aspect-ratio:1;object-fit:cover;background:#
 <link rel="apple-touch-icon" href="img/app/launcher-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Our Games">
+<meta name="apple-mobile-web-app-title" content="PandaFox">
 <script>if("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js", { scope: "./", updateViaCache: "none" }).then(() => navigator.serviceWorker.ready).then((r) => r.active && r.active.postMessage({ type: "save-everything" })).catch(() => {});</script>
 <!-- /app -->
 </head>
 <body>
 <main>
-  <h1><span class="k">Kit</span> &amp; <span class="a">Addie</span>'s Games</h1>
+  <header>
+    <div class="logo">
+      <img class="mascot" src="img/pandafox.svg" alt="The PandaFox: a fox with panda eye patches" width="150" height="150">
+      <h1><span class="big">PANDAFOX</span><span class="small">GAMES</span></h1>
+    </div>
+    <p class="tagline">Made by <b class="k">Kit</b>, <b class="a">Addie</b> &amp; <b class="d">Dad</b></p>
+    <button id="surprise" type="button"><span class="die" aria-hidden="true">🎲</span> Surprise me!</button>
+  </header>
+  <section class="recent" aria-labelledby="recent-h" hidden><h2 id="recent-h"><span class="badge" aria-hidden="true">▶</span>Keep playing</h2><div class="grid" id="recent"></div></section>
   <section class="kit" aria-labelledby="kit-h"><h2 id="kit-h"><span class="badge" aria-hidden="true">K</span>Kit's games</h2><div class="grid" id="kit"></div></section>
   <section class="addie" aria-labelledby="addie-h"><h2 id="addie-h"><span class="badge" aria-hidden="true">A</span>Addie's games</h2><div class="grid" id="addie"></div></section>
   <section class="dad" aria-labelledby="dad-h"><h2 id="dad-h"><span class="badge" aria-hidden="true">D</span>Daddy's apps</h2><div class="grid" id="dad"></div></section>
@@ -75,6 +158,15 @@ a.game img{display:block;width:100%;aspect-ratio:1;object-fit:cover;background:#
     <p id="offline"></p>
   </footer>
 </main>
+<dialog id="spin" aria-labelledby="spin-title">
+  <div class="machine">
+    <button id="spin-close" type="button" aria-label="Close">×</button>
+    <h3 id="spin-title">SURPRISE!</h3>
+    <div class="reel"><img id="spin-img" alt=""></div>
+    <p id="spin-name" aria-live="polite"></p>
+    <div class="buttons"><a id="spin-go" href="#" hidden>Play!</a><button id="spin-again" type="button" hidden>Spin again</button></div>
+  </div>
+</dialog>
 <script>
 // To add a game: add a line to the right list. "url" is where the game lives, "img" is a square picture.
 // "short" (optional) is a shorter name for under the app icon. For a game in this repo, then run
@@ -108,17 +200,86 @@ const GAMES = {
   ],
 };
 const PLAY = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 2.5v15l13-7.5z" fill="currentColor"/></svg>';
+const ALL = Object.values(GAMES).flat();
+const OWNER = new Map(Object.entries(GAMES).flatMap(([who, list]) => list.map((g) => [g.url, who])));
+function card(g) {
+  const a = document.createElement("a");
+  a.className = "game"; a.href = g.url;
+  a.style.setProperty("--c", `var(--${OWNER.get(g.url)})`);   // each cabinet glows in its maker's colour
+  a.innerHTML = `<div class="screen"><img alt="" src="${g.img}" loading="lazy"></div><div class="label"><span class="name"></span><span class="play">${PLAY}</span></div>`;
+  a.querySelector(".name").textContent = g.name;
+  return a;
+}
 for (const who of Object.keys(GAMES)) {
   const box = document.getElementById(who);
   if (!GAMES[who].length) { box.outerHTML = '<p class="empty">Games coming soon!</p>'; continue; }
-  for (const g of GAMES[who]) {
-    const a = document.createElement("a");
-    a.className = "game"; a.href = g.url;
-    a.innerHTML = `<img alt="" src="${g.img}"><div class="label"><span class="name"></span><span class="play">${PLAY}</span></div>`;
-    a.querySelector(".name").textContent = g.name;
-    box.appendChild(a);
-  }
+  for (const g of GAMES[who]) box.appendChild(card(g));
 }
+
+// ---- Keep playing: the last few games opened from this page, on this device ----
+const RECENT = "pandafox.recent";
+function recent() {
+  try { return JSON.parse(localStorage.getItem(RECENT)) || []; } catch { return []; }
+}
+function remember(url) {
+  try { localStorage.setItem(RECENT, JSON.stringify([url, ...recent().filter((u) => u !== url)].slice(0, 8))); } catch {}
+}
+function showRecent() {
+  const list = recent().map((u) => ALL.find((g) => g.url === u)).filter(Boolean).slice(0, 4);
+  const box = document.getElementById("recent");
+  box.replaceChildren(...list.map(card));
+  box.parentElement.hidden = !list.length;
+}
+showRecent();
+document.addEventListener("click", (e) => {
+  const a = e.target.closest("a.game, #spin-go");
+  if (a) remember(a.getAttribute("href"));
+});
+addEventListener("pageshow", (e) => { if (e.persisted) showRecent(); });   // coming Back to this page
+
+// ---- Attract mode: like an arcade, a cabinet lights up and plays its demo now and then ----
+const still = matchMedia("(prefers-reduced-motion: reduce)");
+setInterval(() => {
+  if (still.matches || document.hidden) return;
+  document.querySelectorAll("a.game.demo").forEach((a) => a.classList.remove("demo"));
+  const onScreen = [...document.querySelectorAll("a.game")].filter((a) => {
+    const r = a.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight;
+  });
+  if (onScreen.length) onScreen[Math.floor(Math.random() * onScreen.length)].classList.add("demo");
+}, 3500);
+
+// ---- Surprise me! ----
+const dlg = document.getElementById("spin"), reel = dlg.querySelector(".reel"), spinImg = document.getElementById("spin-img");
+const spinName = document.getElementById("spin-name"), go = document.getElementById("spin-go"), again = document.getElementById("spin-again");
+for (const g of ALL) new Image().src = g.img;    // load the pictures now so the reel doesn't flicker
+let lastPick = null, spinning = false;
+async function spin() {
+  if (spinning) return;
+  spinning = true;
+  dlg.classList.remove("landed"); go.hidden = again.hidden = true; spinName.textContent = "";
+  const choices = ALL.filter((g) => g !== lastPick);
+  const pick = choices[Math.floor(Math.random() * choices.length)];
+  if (!still.matches) {
+    reel.classList.add("rolling");
+    let i = Math.floor(Math.random() * ALL.length);
+    for (let step = 0, wait = 45; step < 18; step++, wait *= 1.12) {   // fast at first, then slowing down
+      i = (i + 1) % ALL.length;
+      spinImg.src = ALL[i].img;
+      await new Promise((r) => setTimeout(r, wait));
+    }
+    reel.classList.remove("rolling");
+  }
+  spinImg.src = pick.img;
+  spinName.textContent = pick.name;
+  go.href = pick.url; go.hidden = again.hidden = false;
+  dlg.classList.add("landed");
+  go.focus();
+  lastPick = pick; spinning = false;
+}
+document.getElementById("surprise").onclick = () => { dlg.showModal(); spin(); };
+again.onclick = spin;
+document.getElementById("spin-close").onclick = () => dlg.close();
+dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });   // tapping outside the machine
 
 // ---- The app: installing it, and saving every game for playing without internet (see sw.js) ----
 // (A "Who's playing?" sign-in for saves shared across games can go here later.)
