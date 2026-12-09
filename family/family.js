@@ -25,9 +25,9 @@
   const CONFIG = Object.assign(
     {
       supabaseUrl: 'https://ewyrannakvccsvuuvtpy.supabase.co',
-      // The Brainblades Supabase "anon public" key. It is meant to be public: it is
-      // already inside the Brainblades web page. Blank means saves stay on the device.
-      supabaseAnonKey: '',
+      // The Brainblades Supabase "publishable" key. It is meant to be public (it is the
+      // key web pages use). Blank means saves stay on the device.
+      supabaseAnonKey: 'sb_publishable_jwRAxKNxaDfuDMI1ouWhRQ_o3hhMXVY',
       apiBase: 'https://brainblades-api.prue-starfield-cloudflare.workers.dev',
     },
     window.FAMILY_CONFIG || {},
