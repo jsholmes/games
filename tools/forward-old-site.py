@@ -5,7 +5,8 @@ The games moved from https://jsholmes.github.io/games/ to Cloudflare Pages. GitH
 still publishes this repository, so every page carries a tiny script (between the
 `<!-- moved -->` markers) that only runs on the old address. It packs up the saved games
 kept in the browser there and hands them to move/index.html on the new address, which
-copies them in and opens the same game.
+copies them in and opens the same game. If the saves are too big to fit in a link,
+the player simply stays on the old address, where everything still works.
 
 Run this after changing NEW_SITE, or after adding a game page:
     python3 tools/forward-old-site.py
@@ -28,7 +29,9 @@ SNIPPET = (
     "var p=L.pathname,b='" + OLD_BASE + "';if(p.indexOf(b)!==0)return;"
     "var to=(p.slice(b.length)||'/')+L.search+L.hash,d={},n=0;"
     "try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);d[k]=localStorage.getItem(k);n++;}}catch(e){}"
-    "L.replace('" + NEW_SITE + "'+(n?'/move/#'+encodeURIComponent(JSON.stringify({to:to,data:d})):to));"
+    "var u='" + NEW_SITE + "'+(n?'/move/#'+encodeURIComponent(JSON.stringify({to:to,data:d})):to);"
+    # Browsers refuse very long links; then stay here rather than arrive without the saves.
+    "if(u.length<1500000)L.replace(u);"
     "})();</script>" + END
 )
 
