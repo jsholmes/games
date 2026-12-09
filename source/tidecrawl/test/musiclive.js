@@ -12,6 +12,10 @@ module.exports=async(page,{errors})=>{
   await g(`__game.music('boss')`);await wait(800);const b=await g('__game.audio()');if(b.tune!=='boss')errors.push('boss song did not start');
   await g(`__game.music('swamp')`);await wait(400);const c=await g('__game.audio()');console.log('after boss',JSON.stringify(c));
   if(c.pos!==a1.pos)errors.push('swamp song did not pick up where it was ('+a1.pos+' then '+c.pos+')');
+  // leaving a boss fight for the map, then starting a stage with the same song, starts that song afresh
+  await g(`__game.music('boss')`);await wait(400);await g(`__game.music('title')`);await wait(400);
+  await g(`__game.newGame();__game.start(6)`);await wait(400);const f=await g('__game.audio()');
+  if(f.order!=='I A')errors.push('after leaving a boss for the map, the next stage did not start its song afresh: '+f.order);
   // the first sea's song grows with each evolution: the original tune alone, then one small step per evolution
   await g(`__game.newGame();__game.start(0)`);await wait(600);let s=await g('__game.audio()');console.log('no evolutions',JSON.stringify(s));
   if(s.order!=='O')errors.push('before evolving, expected only the original tune, got '+s.order);

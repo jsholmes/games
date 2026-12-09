@@ -173,9 +173,10 @@ function musicTick(){const a=Snd.ac;if(!a||a.state!=='running')return;
   if(Snd.want!==Snd.tune){
     if(M.out){const g=M.out;g.gain.setTargetAtTime(0,a.currentTime,.06);setTimeout(()=>{try{g.disconnect();}catch(e){}},1500);}
     // after a boss, the stage song picks up again at the section it had reached
-    if(Snd.want==='boss'&&M.song)MUS.back={name:Snd.tune,pos:M.pos,order:M.order,loop:M.loop};
+    const prev=Snd.tune;if(Snd.want==='boss'&&M.song)MUS.back={name:Snd.tune,pos:M.pos,order:M.order,loop:M.loop};
     Snd.tune=Snd.want;M.song=songC(Snd.tune);M.pos=0;M.step=0;if(M.song){const w=musOrder(M.song,MUS.tier);M.order=w.order;M.loop=w.loop;}
-    if(MUS.back&&MUS.back.name===Snd.tune&&M.song){M.pos=MUS.back.pos;M.order=MUS.back.order;M.loop=MUS.back.loop;MUS.back=null;}
+    if(prev==='boss'&&MUS.back&&MUS.back.name===Snd.tune&&M.song){M.pos=MUS.back.pos;M.order=MUS.back.order;M.loop=MUS.back.loop;}
+    if(Snd.tune!=='boss')MUS.back=null; // only a direct return from the boss picks up the old place
     M.out=a.createGain();M.out.connect(Snd.mg);if(M.song)M.echo.delayTime.setValueAtTime(M.song.sd*3,a.currentTime);
     M.next=a.currentTime+.08;}
   if(!M.song||Snd.mute)return;
