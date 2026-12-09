@@ -21,6 +21,8 @@ import sys
 
 from PIL import Image, ImageDraw
 
+import pandafox
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 APP_IMG = ROOT / 'img' / 'app'
 BUILT_FROM_SOURCE = {
@@ -98,31 +100,38 @@ def add_head_block(page, prefix, stem, short, manifest_href):
     page.write_text(html)
 
 
-def make_launcher_icon(games):
-    """Four game pictures in a rounded grid on the home page's cream colour."""
-    picks = ['img/go-bananas.png', 'img/starlight-stables.png', 'img/tidecrawl.png', 'img/best-tree-friends.png']
-    size, pad, gap = 512, 64, 16           # pictures stay inside the middle 75%, so round masks don't cut them
-    cell = (size - 2 * pad - gap) // 2
-    icon = Image.new('RGB', (size, size), '#fff8ec')
-    for i, rel in enumerate(picks):
-        pic = Image.open(ROOT / rel).convert('RGB').resize((cell, cell), Image.LANCZOS)
-        mask = Image.new('L', (cell, cell), 0)
-        ImageDraw.Draw(mask).rounded_rectangle((0, 0, cell - 1, cell - 1), radius=cell // 6, fill=255)
-        icon.paste(pic, (pad + (i % 2) * (cell + gap), pad + (i // 2) * (cell + gap)), mask)
+NIGHT = '#1b1033'   # the home page's night-sky colour
+
+
+def make_launcher_icon():
+    """The PandaFox mascot on the night sky, for the home page's app icon and browser tab."""
+    (ROOT / 'img' / 'pandafox.svg').write_text(pandafox.svg())
+    size = 512
+    icon = Image.new('RGB', (size, size), NIGHT)
+    draw = ImageDraw.Draw(icon)
+    for x, y, s in [(70, 80, 10), (430, 60, 8), (450, 400, 10), (60, 420, 8), (250, 40, 6), (120, 250, 6), (400, 240, 6)]:
+        draw.rectangle((x, y, x + s - 1, y + s - 1), fill='#ffe27a')   # pixel stars
+    draw.ellipse((56, 56, size - 56, size - 56), fill='#3a2472')        # a glow, so the dark outline shows
+    fox = pandafox.image(16)                 # 320 x 304: stays inside the middle 75%, so round masks don't cut it
+    icon.paste(fox, ((size - fox.width) // 2, (size - fox.height) // 2 + 8), fox)
     save_icons(icon, 'launcher')
+    tab = Image.new('RGBA', (64, 64), (0, 0, 0, 0))   # browser-tab icon for browsers that can't show the SVG
+    fox = pandafox.image(3)
+    tab.paste(fox, ((64 - fox.width) // 2, (64 - fox.height) // 2), fox)
+    tab.save(APP_IMG / 'favicon-64.png', optimize=True)
 
 
 def main():
     games = read_games()
-    make_launcher_icon(games)
+    make_launcher_icon()
     write_manifest(ROOT / 'manifest.webmanifest', {
-        'name': "Kit & Addie's Games", 'short_name': 'Our Games',
+        'name': 'PandaFox Games', 'short_name': 'PandaFox',
         'description': 'All of Kit and Addie\'s games (and a few of Dad\'s) in one app.',
         'start_url': './', 'scope': './', 'display': 'standalone',
-        'background_color': '#fff8ec', 'theme_color': '#fff8ec',
+        'background_color': NIGHT, 'theme_color': NIGHT,
         'icons': icon_list('', 'launcher'),
     })
-    add_head_block(ROOT / 'index.html', '', 'launcher', 'Our Games', 'manifest.webmanifest')
+    add_head_block(ROOT / 'index.html', '', 'launcher', 'PandaFox', 'manifest.webmanifest')
 
     for g in games:
         folder = ROOT / g['folder']

@@ -5,9 +5,9 @@ const GRADES=[
   plus:'A soft sliver of muscle with a stiff rod along the back.',minus:''},
  {id:'g1',from:0,n:'Jawless fish',like:'like Haikouichthys',hp:16,bite:3,swim:62,walk:4,jump:0,up:.55,w:17,h:7,c:70,req:['tailfold','eyes'],
   plus:'A true head: skull, brain and gills. Tougher, faster, better bite.',minus:'A bigger, busier body needs more food.'},
- {id:'g2',from:1,n:'Jawed fish',like:'like an early acanthodian',hp:24,bite:7,swim:72,walk:4,jump:0,up:.65,w:17,h:8,c:140,req:['gills'],
+ {id:'g2',from:1,n:'Jawed fish',like:'like Entelognathus',hp:24,bite:7,swim:72,walk:4,jump:0,up:.65,w:17,h:8,c:140,req:['gills'],
   plus:'The front gill arches become hinged jaws. Paired fins steer. Bite doubles.',minus:'Jaws replace the rasping mouth. Hungrier.'},
- {id:'g3',from:2,n:'Bony fish',like:'like Cheirolepis',hp:32,bite:10,swim:80,walk:4,jump:0,up:.75,w:19,h:9,c:220,req:[],
+ {id:'g3',from:2,n:'Bony fish',like:'like Guiyu',hp:32,bite:10,swim:80,walk:4,jump:0,up:.75,w:19,h:9,c:220,req:[],
   plus:'A skeleton of true bone: stronger and faster. The gut can now grow an air pouch.',minus:'Bone is costly to build and carry: more food.'},
  {id:'g4',from:3,n:'Lobe-finned fish',like:'like Eusthenopteron',hp:40,bite:12,swim:78,walk:9,jump:0,up:.85,w:21,h:9,c:320,req:[],
   plus:'Fleshy fins with bones inside. They can push off the bottom.',minus:'Stout fins: a touch slower in open water.'},
@@ -42,8 +42,8 @@ const TRAITS=[
   plus:'You can see: the darkness lifts and threats are marked.',minus:'Eyes and nerves are hungry tissue.'},
  {id:'shield',r:'head',n:'Bony head shield',c:70,tier:2,g:1,gx:4,m:{armor:.18,swimM:.93,up:.06},
   plus:'Damage taken -18%.',minus:'Swim speed -7%. More food. Lost when you leave the water.'},
- {id:'ears',r:'head',n:'Ears',c:80,tier:2,g:6,m:{hear:1,up:.03},
-  plus:'Hear lurking ambushers and swooping hunters on land.',minus:'A little more food.'},
+ {id:'ears',r:'head',n:'Hearing bone',c:80,tier:2,g:6,m:{hear:1,up:.03},
+  plus:'A bone that once braced the gills now carries tremors to your inner ear. Sense lurking ambushers and swooping hunters on land.',minus:'A little more food.'},
  // body
  {id:'stream',r:'body',n:'Streamlined shape',c:40,tier:1,g:1,gx:4,m:{swimM:1.08,dashMul:.12,hpM:.92},
   plus:'Swim +8%, stronger dash.',minus:'A slimmer body: health -8%. No use on land.'},
@@ -153,6 +153,16 @@ function needsOf(b,o){const out=[];
 // too late: a part your body plan has dropped, or a body plan on a branch your lineage did not take
 function reachable(b,gi){return hasForm(b,gi)||lineOf(gi).includes(b.g);}
 function tooLate(b,o){if(isGradeId(o.id))return!reachable(b,o.i);return traitLost(b,o)||!reachable(b,o.g);}
+// The steps still between the player and option o, in the order to do them: the form before it, then each
+// part with the parts it is built on first. Rows: {id,n,tab,cost,done,then} (then = built on the row above).
+function needRows(b,o){const rows=[],seen={};
+  const form=gi=>{const g=GRADES[gi];rows.push({id:g.id,n:g.n+' form',tab:'form',cost:netCost(b,g),done:hasForm(b,gi),then:false});};
+  const part=(id,then)=>{if(seen[id])return;seen[id]=1;const t=TR[id],done=!!b.t[id];let sub=false;
+    if(!done)for(const r of t.from)if(!b.t[r]){part(r,false);sub=true;}
+    rows.push({id,n:t.n,tab:t.r,cost:netCost(b,t),done,then:sub});};
+  if(isGradeId(o.id)){if(o.from!==undefined)form(o.from);for(const r of o.req)part(r,false);}
+  else{if(o.g>0)form(o.g);for(const r of o.from)part(r,false);}
+  return rows;}
 function requiredBy(b,id){// owned things that depend on trait id
   const out=[];for(const t of TRAITS)if(b.t[t.id]&&t.from.includes(id))out.push(t.n);
   for(const i of lineOf(b.g))if(GRADES[i].req.includes(id))out.push(GRADES[i].n);
@@ -174,6 +184,8 @@ function optState(b,o,ep){const isG=isGradeId(o.id);
 function applyBuy(b,o){for(const t of swapOut(b,o))delete b.t[t.id];
   if(isGradeId(o.id))b.g=o.i;else b.t[o.id]=1;}
 function canRegress(b,o){return!isGradeId(o.id)&&b.t[o.id]&&requiredBy(b,o.id).length===0;}
-// The FORM tab lists your own line, then the body plans you could become next.
+// The FORM tab lists your own line, then every body plan you could still become (nearest first).
+// Branches your lineage did not take are left out.
 function optionsOf(region){if(region!=='form')return TRAITS.filter(t=>t.r===region);
-  const b=G.save.build,line=lineOf(b.g);return line.map(i=>GRADES[i]).concat(childrenOf(b.g));}
+  const b=G.save.build,line=lineOf(b.g);
+  return line.map(i=>GRADES[i]).concat(GRADES.filter(g=>!hasForm(b,g.i)&&reachable(b,g.i)).sort((x,y)=>x.lvl-y.lvl||x.i-y.i));}
