@@ -861,7 +861,7 @@ function goSleep(){closePop();sleeping=true;clearSel();P.tx=null;P.sit=null;}
 function pauseGame(){paused=true;showPop(`<h2>⏸ Paused</h2><button class="big green" onclick="closePop()">▶ Keep playing</button><br><button class="big blue" onclick="closePop();showLevels()">⭐ My farm level</button><br><button class="big gray" onclick="exitWorld()">🚪 Exit to start</button>`);}
 function showPop(h){$('popIn').innerHTML=h;$('pop').classList.add('on');}
 function closePop(){$('pop').classList.remove('on');paused=false;}
-function exitWorld(){save();inside=false;closePop();running=false;W=null;cur=-1;clearSel();$('hud').classList.remove('on');showStart();}
+function exitWorld(){save();if(inside)W.onTractor=wasTractor;inside=false;P.sit=null;P.stand=null;closePop();running=false;W=null;cur=-1;clearSel();$('hud').classList.remove('on');showStart();}
 function showLevels(){let h='<h2>⭐ Farm levels</h2><p>Earn coins to make your farm grow!</p>';LV.forEach((v,i)=>{const l=i+1,got=W.lvl>=l;const nw=[];for(const k in ANIM)if(ANIM[k].lvl===l)nw.push(ANIM[k].n);
  h+=`<div class="srow" style="${got?'background:#dff3cf':''}"><span class="em">${got?'⭐':'🔒'}</span><span class="grow"><b>Level ${l}: ${LVNAME[i]}</b><br><small>${v?'Earn 🪙'+v+' total':'Start'}${nw.length?' · '+nw.join(', '):''}</small></span></div>`;});
  h+=`<p>You've earned 🪙 ${W.earned} so far!</p><button class="big green" onclick="closePop()">OK</button>`;showPop(h);}
@@ -910,7 +910,7 @@ function doneSetup(){$('setup').classList.remove('on');
 function playWorld(i){cur=i;W=worlds[i];
  W.animals.forEach(a=>{a.tx=null;a.mv=false;a.joy=0;a.sleep=false;});(W.decor||[]).forEach(d=>d.wig=0);
  startGame(false);}
-function startGame(first){inside=false;$('start').classList.remove('on');P.x=W.px||760;P.y=W.py||560;P.tx=null;running=true;paused=false;sleeping=false;SEL=null;parts=[];
+function startGame(first){inside=false;P.sit=null;P.stand=null;$('start').classList.remove('on');P.x=W.px||760;P.y=W.py||560;P.tx=null;running=true;paused=false;sleeping=false;SEL=null;parts=[];
  $('hud').classList.add('on');hud();
  if(first)showPop(`<h1>Welcome to ${W.farm}! 🌻</h1><p>Hi ${W.f.name||'farmer'}! Here are two chickens, <b>Clucky</b> and <b>Pip</b>, and some carrot seeds 🥕</p>
  <p>👆 Tap the ground to walk.<br>🐔 Tap an animal to feed it, pet it and brush it.<br>🥚 Happy animals give you goodies!<br>🥕 Tap the brown garden to plant seeds.<br>🏪 Sell your goodies at the store for coins.<br>🏡 Go inside your house to cook and sleep.<br>⭐ Earn coins to unlock fancier stuff!</p><button class="big green" onclick="closePop()">Let's go!</button>`);
