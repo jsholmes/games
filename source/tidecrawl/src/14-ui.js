@@ -227,13 +227,15 @@ function drawEvolve(dt){uiBegin(dt);const sv=G.save,b=sv.build,ep=sv.ep;
   const o=opts[EV.sel],isG=reg.id==='form',s=optState(b,o,ep),dx=LW+4,dw=W-dx-2,dy=ly;panel(dx,dy,dw,H-dy-2,'#121a34');
   const pk=o.id+'|'+b.g+'|'+Object.keys(b.t).join(',');
   if(EV.pk!==pk){EV.pk=pk;const nb={g:b.g,t:Object.assign({},b.t)};if(s!=='own'&&s!=='cur'&&!(isG&&+o.id[1]<b.g)){for(const t of swapOut(nb,o))delete nb.t[t.id];if(isG)nb.g=+o.id[1];else nb.t[o.id]=1;
-      if(isG)for(const r of o.req)nb.t[r]=1;}EV.pv=(s==='own'||s==='cur')?null:playerSprites(nb);EV.diff=EV.pv?statDiff(G.S,calcStats(nb)):[];}
+      if(isG)for(const r of o.req)nb.t[r]=1;}EV.pv=(s==='own'||s==='cur')?null:playerSprites(nb);EV.diff=EV.pv?statDiff(G.S,calcStats(nb)):[];EV.dif=[];}
   const tall=H>=200,pvh=tall?34:26,f=floor(G.time*5)&3,cur=G.spr.f[f];
   ctx.fillStyle='#1c2c50';ctx.fillRect(dx+2,dy+2,dw-4,pvh);
   const big=(s2,x,y,k)=>{ctx.drawImage(s2.c,round(x-s2.w*k/2),round(y-s2.h*k/2),s2.w*k,s2.h*k);};
-  if(EV.pv){const nx=EV.pv.f[f],k=((cur.w+nx.w)*2+18<dw-4&&max(cur.h,nx.h)*2<=pvh)?2:1;
-    if((cur.w+nx.w)*k+16<dw-4){big(cur,dx+2+(dw-4)*.25,dy+2+pvh/2,k);txt(IC.r,dx+dw/2-2,dy+pvh/2-2,'#fff6b0');big(nx,dx+2+(dw-4)*.75,dy+2+pvh/2,k);}
-    else big(nx,dx+dw/2,dy+2+pvh/2,1);}else big(cur,dx+dw/2,dy+2+pvh/2,(cur.w*2<dw-8&&cur.h*2<=pvh)?2:1);
+  if(EV.pv){const nx=EV.pv.f[f],fits=k=>(cur.w+nx.w)*k+18<dw-4&&max(cur.h,nx.h)*k<=pvh,k=fits(3)?3:fits(2)?2:1;
+    // the part that changes blinks on the new picture, so even a small change is easy to spot
+    if(!EV.dif)EV.dif=[];if(EV.dif[f]===undefined)EV.dif[f]=diffSpr(cur,nx);const dm=EV.dif[f],blink=dm&&((G.time*3)|0)%2===0;
+    if((cur.w+nx.w)*k+16<dw-4){big(cur,dx+2+(dw-4)*.25,dy+2+pvh/2,k);txt(IC.r,dx+dw/2-2,dy+pvh/2-2,'#fff6b0');big(nx,dx+2+(dw-4)*.75,dy+2+pvh/2,k);if(blink)big(dm,dx+2+(dw-4)*.75,dy+2+pvh/2,k);}
+    else{big(nx,dx+dw/2,dy+2+pvh/2,1);if(blink)big(dm,dx+dw/2,dy+2+pvh/2,1);}}else big(cur,dx+dw/2,dy+2+pvh/2,(cur.w*2<dw-8&&cur.h*2<=pvh)?2:1);
   let y=dy+pvh+5;const tx=dx+4,tw2=dw-8,tier=isG?3:o.tier;
   txt(fitTxt(o.n+(quizWon(o)&&ownsOpt(b,o.id)?' +':''),tw2),tx,y,quizWon(o)&&ownsOpt(b,o.id)?'#ffd860':'#ffffff');y+=9;
   txt((IC.pip.repeat(tier)+IC.pip0.repeat(3-tier))+' '+TIER_NAME[tier],tx,y,['','#90d8f0','#f0c060','#f08060'][tier]);y+=9;
@@ -369,6 +371,13 @@ function drawClear(dt){uiBegin(dt);G.cardT+=dt;drawWorld();dim(min(.78,G.cardT))
   if(G.cardT>1.4){if(((G.tick>>4)&1))txt(Input.mode==='touch'?'tap to go on':'press Z or ENTER',W/2,H-18,'#90f090',1);
     if(UI.ok||UI.click){if(i===4&&!G.save.landCard){G.save.landCard=1;saveGame();showCard({title:'OUT OF THE WATER',lines:['You haul yourself onto the mud and breathe.','The land is quiet. There are no footprints here but those of insects and their kin.','Your skin still dries in the sun, and your eggs still need a pond. The shore is only the beginning.'],art:'shore',music:'land',next:()=>{G.state='map';MAP.sel=5;}});}
       else if(i===STAGES.length-1)ending();else{G.state='map';MAP.sel=min(STAGES.length-1,i+1);music('title');drawPadButtons();}}}}
+// Pixels of b that differ from a (both drawn centred), as a bright overlay. Null when nothing small changed.
+function diffSpr(a,b){try{const ga=a.c.getContext('2d').getImageData(0,0,a.w,a.h).data,gb=b.c.getContext('2d').getImageData(0,0,b.w,b.h).data;
+  const ox=(b.w-a.w)>>1,oy=(b.h-a.h)>>1,c=mkCanvas(b.w,b.h),g=c.getContext('2d'),id=g.createImageData(b.w,b.h),o=id.data;let n=0,all=0;
+  for(let y=0;y<b.h;y++)for(let x=0;x<b.w;x++){const i=(y*b.w+x)*4;if(!gb[i+3])continue;all++;const ax=x-ox,ay=y-oy;
+    const j=(ax>=0&&ay>=0&&ax<a.w&&ay<a.h)?(ay*a.w+ax)*4:-1;
+    if(j<0||ga[j+3]!==gb[i+3]||ga[j]!==gb[i]||ga[j+1]!==gb[i+1]||ga[j+2]!==gb[i+2]){o[i]=255;o[i+1]=250;o[i+2]=170;o[i+3]=235;n++;}}
+  if(!n||n>all*.6)return null;g.putImageData(id,0,0);return{c,w:b.w,h:b.h};}catch(e){return null;}}
 function ending(){const sv=G.save;sv.done=1;saveGame();const mins=max(1,round(sv.playT/60));
   showCard({title:'THE FIRST EGG ON DRY LAND',lines:['Inside a hollow stump, far from any pond, you lay a clutch of shelled eggs.','Each one holds its own small sea. Your young will hatch as tiny copies of you and never need the water.','It took 200 million years to get here from the Cambrian shallows.'],art:'nest',music:'land',next:()=>{
     showCard({title:'NEXT: THE PERMIAN',lines:['The swamps are drying into red plains. Something with a sail on its back is watching from the ridge.','To be continued.','Your run: about '+mins+' min, '+sv.deaths+' deaths, '+Object.keys(sv.seen).length+' species met.'],art:'permian',music:'boss',next:()=>{G.state='title';TI.sel=0;TI.scanAt=-9;music('title');drawPadButtons();}});}});}
