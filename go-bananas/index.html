@@ -74,7 +74,7 @@
 
 <div class="overlay show" id="start"><div class="card">
   <h1>Go Bananas!</h1>
-  <p class="sub">You're a little monkey in a big jungle. Grab bananas, chase other monkeys, and grow all the way up to the <b>Silverback King</b>!</p>
+  <p class="sub">You're a little monkey in a big jungle. Grab bananas, chase other monkeys, and grow into bigger and bigger monkeys: apes, gorillas, and then <b>made-up monkeys</b> nobody has ever seen! It never ends. How far can you go?</p>
   <canvas id="lineup" width="1280" height="380"></canvas>
   <div class="how">
     🍌 Run into bananas to grab them. Golden ones are worth 5!<br>
@@ -89,13 +89,6 @@
 <div class="overlay" id="paused"><div class="card">
   <h2>Paused</h2>
   <div class="row"><button class="btn green" id="resumeBtn">Keep going!</button><button class="btn blue" id="restartBtn">Start over</button></div>
-</div></div>
-
-<div class="overlay" id="win"><div class="card">
-  <h2>👑 King of the Jungle! 👑</h2>
-  <canvas id="winPic" width="440" height="360" style="width:220px;height:180px"></canvas>
-  <p class="sub">You grew from a Baby Monkey all the way to the Silverback King! Time: <span id="winTime"></span></p>
-  <div class="row"><button class="btn green" id="keepBtn">Keep playing</button><button class="btn blue" id="againBtn">Play again</button></div>
 </div></div>
 
 <script>
@@ -115,7 +108,36 @@ const STAGES = [
   { name:'Silverback King', need:300, r:52, fur:'#2a2a30', belly:'#404048', face:'#55555f', brow:true, silver:true, crown:true },
 ];
 const KING = STAGES.length - 1;
-const speedOf = st => 250 - st * 6;
+// After the Silverback King it never ends: made-up monkeys, then Super / Mega / Giga versions of them, forever!
+const MADE_UP = [
+  { name:'Rainbow Monkey',    fur:'#ff6fae', belly:'#fff2a8', face:'#ffd9ec', tail:true, rainbow:true },
+  { name:'Ninja Monkey',      fur:'#2b2b38', belly:'#3d3d4f', face:'#f3c99a', tail:true, band:'#ff3b3b' },
+  { name:'Space Monkey',      fur:'#8fb7ff', belly:'#dfe9ff', face:'#f6d2a6', tail:true, helmet:true },
+  { name:'Lava Gorilla',      fur:'#7a1d12', belly:'#ff8a1f', face:'#3a2420', brow:true, glow:'#ffb02e' },
+  { name:'Cloud Ape',         fur:'#f4f7ff', belly:'#ffffff', face:'#b9d4ff', bigEars:true, fluffy:true },
+  { name:'Wizard Ape',        fur:'#6b3fb5', belly:'#9b74e0', face:'#e8c39e', bigEars:true, hat:'#3b2a8a' },
+  { name:'Robo Monkey',       fur:'#9aa3ad', belly:'#c9d0d8', face:'#dfe5ea', tail:true, antenna:true },
+  { name:'Crystal Gorilla',   fur:'#46c9d6', belly:'#b8f4ff', face:'#2a7f8a', brow:true, sparkle:true },
+  { name:'Dragon Monkey',     fur:'#3aa655', belly:'#c6ef7a', face:'#ffe0a8', tail:true, wings:'#ff7a3a' },
+  { name:'Golden Banana Ape', fur:'#f2b705', belly:'#ffe25c', face:'#fff0b0', bigEars:true, crown:true, sparkle:true },
+];
+const PREFIX = ['Super', 'Mega', 'Giga', 'Ultra', 'Cosmic', 'Galaxy', 'Legendary'];
+function makeStage(i){
+  const k = i - STAGES.length >= 0 ? i - (KING + 1) : 0;
+  const base = MADE_UP[k % MADE_UP.length], lap = Math.floor(k / MADE_UP.length);
+  const prev = STAGES[i-1];
+  const S = Object.assign({}, base);
+  S.name = (lap ? (lap <= PREFIX.length ? PREFIX[lap-1] : 'Super ×' + lap) + ' ' : '') + base.name;
+  S.need = prev.need + 100 + Math.min(i - KING, 20) * 5;
+  if (lap >= 1) S.sparkle = true;
+  if (lap >= 2 && !S.glow) S.glow = ['#ffe14d','#ff7eb6','#4fa9ff','#3ddc5a','#b48cff'][lap % 5];
+  S.r = Math.min(70, prev.r + 2);
+  S.madeUp = true;
+  return S;
+}
+function ensureStages(i){ while (STAGES.length <= i + 2) STAGES.push(makeStage(STAGES.length)); }
+ensureStages(KING + 2);
+const speedOf = st => 250 - Math.min(st, 8) * 6;
 function stageFor(n){ let s = 0; for (let i = 0; i < STAGES.length; i++) if (n >= STAGES[i].need) s = i; return s; }
 
 // ---------- sound ----------
@@ -185,6 +207,7 @@ function drawMonkey(c, x, y, r, st, fx, anim, opts){
   c.save(); c.translate(x, y);
   if (opts.blink) c.globalAlpha = .45;
   const swing = Math.sin(anim) * 4 * s;
+  if (S.glow){ const g = c.createRadialGradient(0, 0, 4*s, 0, 0, 34*s); g.addColorStop(0, S.glow + 'aa'); g.addColorStop(1, S.glow + '00'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, 34*s, 0, Math.PI*2); c.fill(); }
   // shadow
   c.fillStyle = 'rgba(0,0,0,.18)'; c.beginPath(); c.ellipse(0, 22*s, 17*s, 5*s, 0, 0, Math.PI*2); c.fill();
   // tail (monkeys have tails, apes don't!)
@@ -195,6 +218,13 @@ function drawMonkey(c, x, y, r, st, fx, anim, opts){
     c.bezierCurveTo(side*24*s, 22*s, side*30*s, 0, side*22*s, -6*s + swing*.3);
     c.bezierCurveTo(side*17*s, -12*s, side*12*s, -4*s, side*17*s, -2*s);
     c.stroke();
+  }
+  if (S.wings){
+    c.fillStyle = S.wings;
+    for (const sx of [-1, 1]){
+      const f = Math.sin(anim*1.5)*3*s;
+      c.beginPath(); c.moveTo(sx*8*s, 0); c.lineTo(sx*34*s, -16*s - f); c.lineTo(sx*28*s, -2*s); c.lineTo(sx*36*s, 4*s - f); c.lineTo(sx*26*s, 8*s); c.lineTo(sx*30*s, 16*s - f); c.closePath(); c.fill();
+    }
   }
   // legs
   c.fillStyle = S.fur;
@@ -210,6 +240,10 @@ function drawMonkey(c, x, y, r, st, fx, anim, opts){
   // body
   c.fillStyle = S.fur; c.beginPath(); c.ellipse(0, 6*s, S.brow ? 17*s : 14*s, 14*s, 0, 0, Math.PI*2); c.fill();
   c.fillStyle = S.belly; c.beginPath(); c.ellipse(0, 9*s, 9*s, 9*s, 0, 0, Math.PI*2); c.fill();
+  if (S.rainbow){
+    ['#ff4b4b','#ff9f1a','#ffe14d','#3ddc5a','#4fa9ff','#9b5cff'].forEach((col, i) => { c.strokeStyle = col; c.lineWidth = 1.6*s; c.beginPath(); c.arc(0, 14*s, (8 - i*1.3)*s, Math.PI*1.08, Math.PI*1.92); c.stroke(); });
+  }
+  if (S.fluffy){ c.fillStyle = S.fur; for (let i = 0; i < 9; i++){ const a = i/9*Math.PI*2; c.beginPath(); c.arc(Math.cos(a)*14*s, 6*s + Math.sin(a)*13*s, 4.5*s, 0, Math.PI*2); c.fill(); } c.fillStyle = S.belly; c.beginPath(); c.ellipse(0, 9*s, 8*s, 8*s, 0, 0, Math.PI*2); c.fill(); }
   if (S.silver){ c.fillStyle = '#b9bcc6'; c.beginPath(); c.ellipse(0, -2*s, 14*s, 5*s, 0, Math.PI, Math.PI*2); c.fill(); }
   // mane / hair
   if (S.mane){ c.fillStyle = S.mane; c.beginPath(); c.arc(0, -8*s, 16*s, 0, Math.PI*2); c.fill(); }
@@ -247,6 +281,24 @@ function drawMonkey(c, x, y, r, st, fx, anim, opts){
   if (opts.dizzy) { c.arc(fxo, -2*s, 2*s, 0, Math.PI*2); }
   else c.arc(fxo, -4.5*s, 3.5*s, .25*Math.PI, .75*Math.PI);
   c.stroke();
+  if (S.band){
+    c.fillStyle = S.band; c.fillRect(hx - 13*s, -19*s, 26*s, 4*s);
+    c.beginPath(); c.moveTo(hx + 12*s, -18*s); c.lineTo(hx + 20*s, -22*s + Math.sin(anim)*2*s); c.lineTo(hx + 19*s, -15*s); c.closePath(); c.fill();
+  }
+  if (S.antenna){
+    c.strokeStyle = '#5b636c'; c.lineWidth = 1.5*s; c.beginPath(); c.moveTo(hx, -22*s); c.lineTo(hx, -30*s); c.stroke();
+    c.fillStyle = Math.sin(anim*2) > 0 ? '#ff4b4b' : '#ffe14d'; c.beginPath(); c.arc(hx, -31*s, 2.4*s, 0, Math.PI*2); c.fill();
+  }
+  if (S.hat){
+    c.fillStyle = S.hat; c.beginPath(); c.moveTo(hx - 14*s, -19*s); c.lineTo(hx + 14*s, -19*s); c.lineTo(hx + 3*s, -40*s); c.closePath(); c.fill();
+    c.fillStyle = '#ffe14d'; star(c, hx, -27*s, 3*s);
+  }
+  if (S.helmet){
+    c.fillStyle = 'rgba(200,230,255,.28)'; c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 1.5*s;
+    c.beginPath(); c.arc(hx, -10*s, 18*s, 0, Math.PI*2); c.fill(); c.stroke();
+    c.fillStyle = 'rgba(255,255,255,.7)'; c.beginPath(); c.ellipse(hx - 9*s, -19*s, 3*s, 1.6*s, -.6, 0, Math.PI*2); c.fill();
+  }
+  if (S.sparkle){ c.fillStyle = '#ffffff'; for (let i = 0; i < 3; i++){ const a = anim*.8 + i*2.1; c.globalAlpha = (opts.blink ? .45 : 1) * (.5 + .5*Math.sin(anim*3 + i)); star(c, Math.cos(a)*24*s, -4*s + Math.sin(a)*18*s, 3*s); } c.globalAlpha = opts.blink ? .45 : 1; }
   // crown
   if (S.crown){
     c.fillStyle = '#ffcc1a'; c.strokeStyle = '#a87900'; c.lineWidth = 1.2*s;
@@ -310,8 +362,8 @@ let bestStage = 0;
 try { bestStage = +localStorage.getItem('gobananasBest') || 0; } catch(e){}
 
 function makeMonkey(st, x, y){
-  return { x, y, vx: 0, vy: 0, st, bananas: Math.floor(rand(3, 9)) + st*3, fx: 0, anim: Math.random()*6, inv: 0, tagCool: 0,
-    mode: 'wander', modeT: 0, tired: 0, wx: rand(0, WORLD), wy: rand(0, WORLD), knock: 0, maxSt: Math.min(KING - 1, st + 2) };
+  return { x, y, vx: 0, vy: 0, st, bananas: Math.floor(rand(3, 9)) + Math.min(st, 6)*3, fx: 0, anim: Math.random()*6, inv: 0, tagCool: 0,
+    mode: 'wander', modeT: 0, tired: 0, wx: rand(0, WORLD), wy: rand(0, WORLD), knock: 0, maxSt: st + 1 };
 }
 function spawnBanana(x, y, kind){
   if (x === undefined){
@@ -364,7 +416,7 @@ function banner(html, secs){ const b = $('banner'); b.innerHTML = html; b.style.
 let lastHud = '';
 function updateHUD(force){
   const st = P.st, S = STAGES[st];
-  const next = STAGES[st+1];
+  ensureStages(st); const next = STAGES[st+1];
   const key = st + '|' + P.bananas;
   if (!force && key === lastHud) return; lastHud = key;
   $('meName').textContent = S.name;
@@ -372,8 +424,8 @@ function updateHUD(force){
   if (next){
     const pct = clamp((P.bananas - S.need) / (next.need - S.need), 0, 1);
     $('meBar').style.width = (pct*100) + '%';
-    $('meNext').textContent = (next.need - P.bananas) + ' more 🍌 to become a ' + next.name + '!';
-  } else { $('meBar').style.width = '100%'; $('meNext').textContent = 'You are the King of the Jungle! 👑'; }
+    $('meNext').textContent = (next.need - P.bananas) + ' more 🍌 to become a' + (/^[AEIOU]/.test(next.name) ? 'n ' : ' ') + next.name + '!';
+  }
 }
 
 // ---------- tagging ----------
@@ -390,7 +442,7 @@ function dropBananas(m, n){
   return n;
 }
 function tag(big, small){
-  const n = Math.max(small.isPlayer ? 3 : 4, Math.floor(small.bananas * (small.isPlayer ? .2 : .35)));
+  const n = Math.min(small.isPlayer ? 15 : 25, Math.max(small.isPlayer ? 3 : 4, Math.floor(small.bananas * (small.isPlayer ? .2 : .35))));
   const lost = dropBananas(small, n);
   small.inv = small.isPlayer ? 2.5 : 3;
   const a = Math.atan2(small.y - big.y, small.x - big.x);
@@ -476,13 +528,14 @@ function eat(m){
   // grow!
   const target = m.isPlayer ? stageFor(m.bananas) : Math.min(Math.max(m.st, stageFor(STAGES[m.st].need + (m.ate||0)/1.5)), m.maxSt);
   if (target > m.st){
-    m.st = target;
+    m.st = target; ensureStages(m.st);
     if (m.isPlayer){
       sfx.grow();
       banner('You grew!<small>Now you\'re a ' + STAGES[m.st].name + '!</small>', 3);
       for (let k = 0; k < 30; k++){ const a = rand(0, Math.PI*2); parts.push({ x: m.x, y: m.y, vx: Math.cos(a)*rand(100,300), vy: Math.sin(a)*rand(100,300), life: 1, max: 1, col: ['#ffe14d','#ff7eb6','#4fa9ff','#3ddc5a'][k%4], r: rand(4,8), star: true }); }
       if (m.st > bestStage){ bestStage = m.st; try { localStorage.setItem('gobananasBest', bestStage); } catch(e){} }
-      if (m.st === KING && !wonShown){ wonShown = true; setTimeout(showWin, 1600); }
+      if (m.st === KING){ setTimeout(() => banner('👑 King of the Jungle! 👑<small>But wait... there are made-up monkeys too!</small>', 4), 3100); }
+      else if (m.st === KING + 1) setTimeout(() => toast('Now you\'re a made-up monkey! How many can you find? 🌈'), 3200);
       else if (m.st === 3) setTimeout(() => toast('Apes like chimps have no tails! 🐒➡️🦍'), 3200);
     }
   }
@@ -496,9 +549,9 @@ function balance(){
     const pool = monkeys.filter(m => m.st >= P.st && offscreen(m));
     if (pool.length){ const m = pool[Math.floor(Math.random()*pool.length)]; Object.assign(m, makeMonkey(Math.floor(rand(0, P.st)), m.x, m.y)); }
   }
-  if (P.st < KING - 1 && bigger < 4){
+  if (bigger < 4){
     const pool = monkeys.filter(m => m.st <= P.st && offscreen(m));
-    if (pool.length){ const m = pool[Math.floor(Math.random()*pool.length)]; Object.assign(m, makeMonkey(Math.min(KING - 1, P.st + 1 + Math.floor(rand(0, 2))), m.x, m.y)); }
+    if (pool.length){ const m = pool[Math.floor(Math.random()*pool.length)]; Object.assign(m, makeMonkey(P.st + 1 + Math.floor(rand(0, 2)), m.x, m.y)); }
   }
 }
 
@@ -555,7 +608,7 @@ function update(dt){
   floaters = floaters.filter(f => f.life > 0);
 
   // camera zooms out as you get bigger
-  const wantZ = Math.sqrt(innerWidth*innerHeight) / (680 + P.st*75);
+  const wantZ = Math.sqrt(innerWidth*innerHeight) / (470 + STAGES[P.st].r*13);
   cam.z += (clamp(wantZ, .45, 1.4) - cam.z) * Math.min(1, dt*2);
   cam.x += (P.x - cam.x) * Math.min(1, dt*6); cam.y += (P.y - cam.y) * Math.min(1, dt*6);
 
@@ -629,7 +682,7 @@ function drawMinimap(W, H){
   for (const b of bananas) if (b.kind === 'gold'){ ctx.beginPath(); ctx.arc(x0 + b.x*k, y0 + b.y*k, 2.5, 0, Math.PI*2); ctx.fill(); }
   for (const m of monkeys){
     if (m.st === P.st) ctx.fillStyle = '#8a7a6a'; else ctx.fillStyle = m.st < P.st ? '#22b33f' : '#ff3b3b';
-    ctx.beginPath(); ctx.arc(x0 + m.x*k, y0 + m.y*k, 2 + m.st*.5, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(x0 + m.x*k, y0 + m.y*k, 2 + Math.min(m.st, 8)*.5, 0, Math.PI*2); ctx.fill();
   }
   ctx.fillStyle = '#ffe14d'; ctx.strokeStyle = '#3a2a1a'; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.arc(x0 + P.x*k, y0 + P.y*k, 5, 0, Math.PI*2); ctx.fill(); ctx.stroke();
@@ -638,23 +691,27 @@ function drawMinimap(W, H){
 // ---------- screens ----------
 function drawLineup(){
   const c = $('lineup').getContext('2d'); c.clearRect(0, 0, 1280, 380);
-  let x = 92;
-  STAGES.forEach((S, i) => {
-    const r = S.r * 2.15;
-    drawMonkey(c, x, 300 - r*1.1, r, i, 0, 0);
-    c.fillStyle = '#3a2a1a'; c.font = '800 23px Nunito, sans-serif'; c.textAlign = 'center';
-    c.fillText(S.name.replace(' King', ''), x, 365);
-    if (i < STAGES.length - 1){ c.fillStyle = '#f2a516'; c.font = '800 34px Sniglet, sans-serif'; c.fillText('›', x + r*.6 + 52, 260); }
-    x += STAGES[i].r*2.15*.6 + (STAGES[i+1] ? STAGES[i+1].r*2.15*.6 : 0) + 58;
+  const list = STAGES.slice(0, KING + 2);
+  const w = list.map(S => Math.max(165, S.r*2.15*1.2 + 30)), total = w.reduce((a, b) => a + b, 0), k = Math.min(1, 1240/total);
+  c.save(); c.translate((1280 - total*k)/2, 0); c.scale(k, k);
+  let x = 0;
+  list.forEach((S, i) => {
+    const r = S.r * 2.15; x += w[i]/2;
+    drawMonkey(c, x, 300/k - r*1.1, r, i, 0, i*.7);
+    c.fillStyle = '#3a2a1a'; c.font = '800 25px Nunito, sans-serif'; c.textAlign = 'center';
+    c.fillText(i > KING ? '??? and more!' : S.name.replace(' King', ''), x, 300/k + 55);
+    x += w[i]/2;
   });
+  c.restore();
 }
 function showStart(){
   drawLineup();
-  $('best').textContent = bestStage > 0 ? 'Your biggest so far: ' + STAGES[bestStage].name + (bestStage === KING ? ' 👑' : '') : '';
+  ensureStages(bestStage);
+  $('best').textContent = bestStage > 0 ? 'Your biggest so far: ' + STAGES[bestStage].name + (bestStage >= KING ? ' 👑' : '') : '';
 }
 function startGame(){
   unlockAudio(); newGame();
-  $('start').classList.remove('show'); $('win').classList.remove('show'); $('paused').classList.remove('show');
+  $('start').classList.remove('show'); $('paused').classList.remove('show');
   $('hud').style.display = 'flex'; $('dashBtn').style.display = 'block';
   running = true; paused = false; startTime = performance.now();
   banner('Go Bananas!<small>Grab 15 bananas to grow</small>', 2.6);
@@ -663,24 +720,13 @@ function togglePause(){
   if (!running) return;
   paused = !paused; $('paused').classList.toggle('show', paused);
 }
-function showWin(){
-  paused = true;
-  const s = Math.round((performance.now() - startTime)/1000);
-  $('winTime').textContent = Math.floor(s/60) + ' min ' + (s % 60) + ' sec';
-  const c = $('winPic').getContext('2d'); c.clearRect(0, 0, 440, 360);
-  for (let i = 0; i < 9; i++) drawBanana(c, 40 + i*45, 330 - (i%2)*20, 2, i === 4 ? 'gold' : 'bunch', 0);
-  drawMonkey(c, 220, 190, 110, KING, 0, 0);
-  $('win').classList.add('show'); sfx.grow();
-}
 $('playBtn').onclick = startGame;
-$('againBtn').onclick = startGame;
 $('restartBtn').onclick = startGame;
-$('keepBtn').onclick = () => { $('win').classList.remove('show'); paused = false; };
 $('resumeBtn').onclick = togglePause;
 $('pauseBtn').onclick = togglePause;
 $('soundBtn').onclick = () => { muted = !muted; try { localStorage.setItem('gobananasMute', muted ? '1' : '0'); } catch(e){} unlockAudio(); $('soundBtn').textContent = muted ? '🔇' : '🔊'; };
 $('soundBtn').textContent = muted ? '🔇' : '🔊';
-addEventListener('blur', () => { if (running && !paused && !$('win').classList.contains('show')) togglePause(); });
+addEventListener('blur', () => { if (running && !paused) togglePause(); });
 
 // ---------- main loop ----------
 let last = performance.now();
@@ -700,7 +746,7 @@ document.fonts && document.fonts.ready.then(showStart);
 showStart();
 requestAnimationFrame(frame);
 // for testing
-window.__game = { get P(){ return P; }, get monkeys(){ return monkeys; }, get bananas(){ return bananas; }, keys, update, think, startGame, drawMonkey, drawBanana, STAGES };
+window.__game = { get P(){ return P; }, get monkeys(){ return monkeys; }, ensureStages, get bananas(){ return bananas; }, keys, update, think, startGame, drawMonkey, drawBanana, STAGES };
 </script>
 </body>
 </html>
