@@ -15,14 +15,20 @@ const ADDIE = '22222222-2222-2222-2222-222222222222';
 function serve() {
   const types = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png' };
   const server = http.createServer((req, res) => {
-    let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    let p;
+    try {
+      p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    } catch (e) {
+      return res.writeHead(400).end();
+    }
     if (p.endsWith('/')) p += 'index.html';
     const f = path.join(ROOT, p);
-    if (!f.startsWith(ROOT) || !fs.existsSync(f)) return res.writeHead(404).end();
+    const rel = path.relative(ROOT, f);
+    if (rel.startsWith('..') || path.isAbsolute(rel) || !fs.existsSync(f)) return res.writeHead(404).end();
     res.writeHead(200, { 'Content-Type': types[path.extname(f)] || 'application/octet-stream' });
     fs.createReadStream(f).pipe(res);
   });
-  return new Promise((r) => server.listen(0, () => r(server)));
+  return new Promise((r) => server.listen(0, '127.0.0.1', () => r(server)));
 }
 
 // A pretend Supabase + Brainblades server, shared by every "device" in a test.
@@ -108,7 +114,7 @@ const kidButtons = (page) => page.$$eval('.fam-kid', (bs) => bs.map((b) => b.tex
 
 (async () => {
   const server = await serve();
-  const base = `http://localhost:${server.address().port}/go-bananas/`;
+  const base = `http://127.0.0.1:${server.address().port}/go-bananas/`;
   const browser = await chromium.launch();
   let passed = 0;
   const test = async (name, fn) => { await fn(); passed++; console.log('ok -', name); };
