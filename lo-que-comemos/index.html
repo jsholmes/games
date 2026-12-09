@@ -58,6 +58,7 @@ h2 { font-family:'Sniglet',cursive; font-size:clamp(24px,5vw,36px); margin:0 0 1
 .food-card.correct { border-color:var(--green); background:#e8ffe8; animation:bounce .5s; }
 .food-card.wrong { border-color:#ff5a5a; background:#ffe8e8; animation:shake .4s; }
 .food-emoji { font-size:clamp(48px,10vw,72px); line-height:1; display:block; margin-bottom:8px; }
+.food-img { width:clamp(80px,15vw,120px); height:clamp(80px,15vw,120px); object-fit:contain; display:block; margin:0 auto 8px; }
 .food-label { font-family:'Sniglet',cursive; font-size:clamp(16px,3.5vw,20px); font-weight:800; }
 .phrase-bubble { background:#fff; border:4px solid var(--blue); border-radius:24px; padding:20px; margin:12px 0;
   font-family:'Sniglet',cursive; font-size:clamp(22px,5vw,32px); text-align:center; min-height:80px;
@@ -156,6 +157,28 @@ h2 { font-family:'Sniglet',cursive; font-size:clamp(24px,5vw,36px); margin:0 0 1
 
 <script>
 'use strict';
+
+// Image mapping for items with illustrations
+const FOOD_IMAGES = {
+  'el aguacate': 'aguacate.webp',
+  'las cerezas': 'cerezas.webp',
+  'las frambuesas': 'frambuesas.webp',
+  'las fresas': 'fresas.webp',
+  'la manzana': 'manzana.webp',
+  'el brócoli': 'brocoli.webp',
+  'el pollo': 'pollo.webp',
+  'el pan': 'pan.webp',
+  'la leche': 'leche.webp',
+  'el helado': 'helado.webp'
+};
+
+// Helper to get image or emoji
+function getFoodVisual(item) {
+  if (FOOD_IMAGES[item.es]) {
+    return `<img src="images/${FOOD_IMAGES[item.es]}" alt="${item.en}" class="food-img">`;
+  }
+  return `<span class="food-emoji">${item.emoji}</span>`;
+}
 
 // Vocabulary from the handout - organized by category
 const VOCAB = {
@@ -536,7 +559,7 @@ function nextMatchQuestion() {
   area.innerHTML = `
     <div class="phrase-bubble">
       <div>
-        <div class="food-emoji">${correct.emoji}</div>
+        ${getFoodVisual(correct)}
         <div style="font-size:18px;color:#666;margin-top:8px">${correct.en}</div>
       </div>
     </div>
@@ -628,7 +651,7 @@ function nextListenQuestion() {
     const card = document.createElement('div');
     card.className = 'food-card';
     card.innerHTML = `
-      <span class="food-emoji">${item.emoji}</span>
+      ${getFoodVisual(item)}
       <div class="food-label">${item.en}</div>
     `;
     card.onclick = () => checkListenAnswer(item, card);
@@ -697,7 +720,7 @@ function nextRestaurantQuestion() {
   const area = document.getElementById('gameArea');
   area.innerHTML = `
     <div style="text-align:center;margin:20px 0">
-      <div class="food-emoji" style="font-size:clamp(80px,15vw,120px)">${food.emoji}</div>
+      <div style="display:flex;justify-content:center;margin-bottom:12px">${getFoodVisual(food).replace('class="food-img"', 'class="food-img" style="width:clamp(100px,20vw,150px);height:clamp(100px,20vw,150px)"')}</div>
       <div style="font-family:'Sniglet',cursive;font-size:clamp(24px,5vw,36px);font-weight:800;margin:12px 0">${food.es}</div>
       <div style="font-size:18px;color:#666">${food.en}</div>
     </div>
@@ -764,7 +787,7 @@ function nextSortQuestion() {
   const area = document.getElementById('gameArea');
   area.innerHTML = `
     <div style="text-align:center;margin:20px 0">
-      <div class="food-emoji" style="font-size:clamp(80px,15vw,120px)">${food.emoji}</div>
+      <div style="display:flex;justify-content:center;margin-bottom:12px">${getFoodVisual(food).replace('class="food-img"', 'class="food-img" style="width:clamp(100px,20vw,150px);height:clamp(100px,20vw,150px)"')}</div>
       <div style="font-family:'Sniglet',cursive;font-size:clamp(28px,6vw,42px);font-weight:800;margin:12px 0">${food.es}</div>
       <div style="font-size:18px;color:#666">${food.en}</div>
     </div>
