@@ -324,16 +324,29 @@
       busy[id] = false;
     }
   }
+  const kidFromKey = (key) => ({ key, id: key.slice(4) });
+  // Upload waiting saves for every player, not just the one playing now.
   function flushAll() {
-    if (!current || !usesCloud(current)) return;
+    if (!cloudOn()) return;
     for (const id of Object.keys(timers)) {
       const [key, gameId] = id.split('|');
-      if (key === current.key) {
-        clearTimeout(timers[id]);
-        push(current, gameId, true);
-      }
+      clearTimeout(timers[id]);
+      push(kidFromKey(key), gameId, true);
     }
   }
+  // After a reload or a player switch, pick up saves that never reached the cloud.
+  function resumePending() {
+    if (!cloudOn() || !store.get('session')) return;
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const m = /^family\.save\.(kid:[^.]+)\.([a-z0-9-]+)$/.exec(localStorage.key(i) || '');
+        if (!m) continue;
+        const rec = store.get('save.' + m[1] + '.' + m[2]);
+        if (rec && rec.dirty) schedule(kidFromKey(m[1]), m[2], 2000);
+      }
+    } catch (e) {}
+  }
+  setTimeout(resumePending, 0);
   addEventListener('pagehide', flushAll);
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') flushAll();

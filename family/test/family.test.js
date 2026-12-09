@@ -308,6 +308,26 @@ const kidButtons = (page) => page.$$eval('.fam-kid', (bs) => bs.map((b) => b.tex
     await context.close();
   });
 
+  await test("switching player still uploads the last player's waiting save", async () => {
+    const { context, page } = await device(browser, cloud, {
+      before: {
+        'family.session': JSON.stringify({ access_token: 'tok', refresh_token: 'ref', expires_at: Date.now() / 1000 + 3600 }),
+        'family.kids': JSON.stringify([{ key: 'kid:' + KIT, id: KIT, name: 'Kit' }, { key: 'kid:' + ADDIE, id: ADDIE, name: 'Addie' }]),
+        'family.player': JSON.stringify({ key: 'kid:' + KIT, id: KIT, name: 'Kit' }),
+      },
+    });
+    await page.goto(base);
+    await page.waitForFunction(() => document.getElementById('whoName').textContent === 'Kit');
+    const before = cloud.saves[KIT + '/go-bananas'].revision;
+    await page.evaluate(() => Family.save('go-bananas', { best: 33 }));
+    await page.click('#whoBtn');
+    await Promise.all([page.waitForNavigation(), page.click('.fam-kid >> text=Addie')]);
+    await page.waitForFunction(() => !JSON.parse(localStorage.getItem('family.save.kid:11111111-1111-1111-1111-111111111111.go-bananas')).dirty, null, { timeout: 6000 });
+    assert.equal(cloud.saves[KIT + '/go-bananas'].state.data.best, 33);
+    assert(cloud.saves[KIT + '/go-bananas'].revision > before);
+    await context.close();
+  });
+
   await test('offline: saves stay on the device and the game still works', async () => {
     const { context, page } = await device(browser, null, {
       before: {
