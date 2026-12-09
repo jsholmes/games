@@ -99,7 +99,7 @@ const WORLD = 3000;
 
 // ---------- the forms you grow into ----------
 const STAGES = [
-  { name:'Baby Monkey',     need:0,   r:16, fur:'#b9834d', belly:'#e8bf8c', face:'#f7d6ac', tail:true },
+  { name:'Baby Monkey',     need:0,   r:16, fur:'#c9935a', belly:'#f0cc9c', face:'#f7d6ac', tail:true, tuft:true },
   { name:'Monkey',          need:15,  r:21, fur:'#8e5a2b', belly:'#d9a46c', face:'#f3c99a', tail:true },
   { name:'Baboon',          need:40,  r:26, fur:'#a08f5c', belly:'#c9b98a', face:'#ef8f8f', tail:true, mane:'#bba86e' },
   { name:'Chimpanzee',      need:80,  r:31, fur:'#3f2c22', belly:'#5a4234', face:'#e8c39e', bigEars:true },
@@ -121,16 +121,40 @@ const MADE_UP = [
   { name:'Dragon Monkey',     fur:'#3aa655', belly:'#c6ef7a', face:'#ffe0a8', tail:true, wings:'#ff7a3a' },
   { name:'Golden Banana Ape', fur:'#f2b705', belly:'#ffe25c', face:'#fff0b0', bigEars:true, crown:true, sparkle:true },
 ];
-const PREFIX = ['Super', 'Mega', 'Giga', 'Ultra', 'Cosmic', 'Galaxy', 'Legendary'];
+// After the made-up list, every new monkey is built from a mix of colors, patterns, hats, extras and tails.
+// The mix is a shuffle of all 13,824 combinations, so no two monkeys ever look the same.
+const PALETTE = [
+  ['Cherry','#e0384f','#ffb3bf','#ffd9de'], ['Tangerine','#ff8a1f','#ffd29a','#ffe6c7'], ['Lemon','#f5c400','#fff3a8','#fff8d6'],
+  ['Mint','#3cc893','#c8f7e4','#f1fff9'], ['Ocean','#2f6fd6','#9cc2ff','#e6f0ff'], ['Grape','#7b3fc4','#c9a4ff','#f0e4ff'],
+  ['Bubblegum','#ff7ec8','#ffd0ec','#fff0f8'], ['Cocoa','#6b4226','#b07a52','#f0c9a0'], ['Snowy','#dfe6f0','#ffffff','#c7d6ea'],
+  ['Midnight','#1d2340','#3a4370','#9fb0e8'], ['Sky','#6cc9ff','#d6f2ff','#ffffff'], ['Lime','#7cc72e','#dcf7a8','#f5ffe0'],
+];
+const PATTERNS = [[null,''], ['spots','Spotty'], ['stripes','Stripy'], ['stars','Starry'], ['hearts','Lovey'], ['zigzag','Zigzag']];
+const HEADS = [['horns','Horned'], ['flowers','Flower'], ['bow','Bow'], ['halo','Angel'], ['cap','Sporty'], ['tophat','Fancy'], ['bunny','Bunny'], ['mohawk','Punk']];
+const EXTRAS = [[null,''], ['cape','Super'], ['glasses','Brainy'], ['mustache','Mustache'], ['scarf','Cozy'], ['butterfly','Fluttery']];
+const TAILS = ['curly', 'bolt', 'fluffy', null];
+const EXTRA_COLS = ['#ff3b3b','#3b7bff','#22b35a','#ff9f1a','#b14bff','#ff4b8b'];
 function makeStage(i){
-  const k = i - STAGES.length >= 0 ? i - (KING + 1) : 0;
-  const base = MADE_UP[k % MADE_UP.length], lap = Math.floor(k / MADE_UP.length);
   const prev = STAGES[i-1];
-  const S = Object.assign({}, base);
-  S.name = (lap ? (lap <= PREFIX.length ? PREFIX[lap-1] : 'Super ×' + lap) + ' ' : '') + base.name;
+  const k0 = i - (KING + 1);
+  let S;
+  if (k0 < MADE_UP.length) S = Object.assign({}, MADE_UP[k0]);
+  else {
+    const N = 12*6*8*6*4, j = k0 - MADE_UP.length;
+    let k = (j*4265 + 7) % N;
+    const col = PALETTE[k % 12]; k = Math.floor(k/12);
+    const pat = PATTERNS[k % 6]; k = Math.floor(k/6);
+    const head = HEADS[k % 8]; k = Math.floor(k/8);
+    const ex = EXTRAS[k % 6]; k = Math.floor(k/6);
+    const tail = TAILS[k % 4];
+    S = { fur: col[1], belly: col[2], face: col[3], pattern: pat[0], head: head[0], extra: ex[0], tailType: tail,
+          extraCol: EXTRA_COLS[(j*5) % EXTRA_COLS.length], bigEars: !tail && j % 2 === 0, brow: !tail && j % 2 === 1 };
+    const kind = tail === 'curly' ? 'Monkey' : tail === 'bolt' ? 'Zap Monkey' : tail === 'fluffy' ? 'Fluffball Monkey' : S.brow ? 'Gorilla' : 'Ape';
+    S.name = [ex[1], pat[1], col[0], head[1], kind].filter(Boolean).join(' ');
+    if (j % 7 === 6) S.sparkle = true;
+    if (j % 11 === 10) S.glow = ['#ffe14d','#ff7eb6','#4fa9ff','#3ddc5a','#b48cff'][j % 5];
+  }
   S.need = prev.need + 100 + Math.min(i - KING, 20) * 5;
-  if (lap >= 1) S.sparkle = true;
-  if (lap >= 2 && !S.glow) S.glow = ['#ffe14d','#ff7eb6','#4fa9ff','#3ddc5a','#b48cff'][lap % 5];
   S.r = Math.min(70, prev.r + 2);
   S.madeUp = true;
   return S;
@@ -211,13 +235,31 @@ function drawMonkey(c, x, y, r, st, fx, anim, opts){
   // shadow
   c.fillStyle = 'rgba(0,0,0,.18)'; c.beginPath(); c.ellipse(0, 22*s, 17*s, 5*s, 0, 0, Math.PI*2); c.fill();
   // tail (monkeys have tails, apes don't!)
-  if (S.tail){
+  if (S.tailType === 'bolt'){
+    const side = fx >= 0 ? -1 : 1;
+    c.strokeStyle = S.fur; c.lineWidth = 3.4*s; c.lineCap = 'round'; c.lineJoin = 'round';
+    c.beginPath(); c.moveTo(side*8*s, 14*s); c.lineTo(side*22*s, 10*s); c.lineTo(side*16*s, 2*s); c.lineTo(side*30*s, -4*s + swing*.3); c.lineTo(side*24*s, -12*s); c.stroke();
+  }
+  if (S.tail || S.tailType === 'curly' || S.tailType === 'fluffy'){
     c.strokeStyle = S.fur; c.lineWidth = 3.4*s; c.lineCap = 'round';
     c.beginPath(); c.moveTo(-8*s*(fx>=0?1:-1), 14*s);
     const side = fx >= 0 ? -1 : 1;
     c.bezierCurveTo(side*24*s, 22*s, side*30*s, 0, side*22*s, -6*s + swing*.3);
     c.bezierCurveTo(side*17*s, -12*s, side*12*s, -4*s, side*17*s, -2*s);
     c.stroke();
+    if (S.tailType === 'fluffy'){ c.fillStyle = S.belly; c.beginPath(); c.arc(side*22*s, -7*s + swing*.3, 6*s, 0, Math.PI*2); c.fill(); }
+  }
+  if (S.extra === 'cape'){
+    c.fillStyle = S.extraCol; c.beginPath(); c.moveTo(-11*s, -2*s); c.lineTo(11*s, -2*s);
+    c.lineTo(19*s, 22*s + swing*.4); c.quadraticCurveTo(0, 26*s, -19*s, 22*s - swing*.4); c.closePath(); c.fill();
+  }
+  if (S.extra === 'butterfly'){
+    for (const sx of [-1, 1]){
+      const f = 1 + Math.sin(anim*2)*.08;
+      c.fillStyle = S.extraCol; c.beginPath(); c.ellipse(sx*20*s*f, -4*s, 12*s*f, 9*s, sx*.5, 0, Math.PI*2); c.fill();
+      c.fillStyle = '#ffffffaa'; c.beginPath(); c.ellipse(sx*16*s*f, 10*s, 7*s*f, 6*s, -sx*.4, 0, Math.PI*2); c.fill();
+      c.fillStyle = '#ffffff'; c.beginPath(); c.arc(sx*22*s*f, -5*s, 3*s, 0, Math.PI*2); c.fill();
+    }
   }
   if (S.wings){
     c.fillStyle = S.wings;
@@ -240,6 +282,21 @@ function drawMonkey(c, x, y, r, st, fx, anim, opts){
   // body
   c.fillStyle = S.fur; c.beginPath(); c.ellipse(0, 6*s, S.brow ? 17*s : 14*s, 14*s, 0, 0, Math.PI*2); c.fill();
   c.fillStyle = S.belly; c.beginPath(); c.ellipse(0, 9*s, 9*s, 9*s, 0, 0, Math.PI*2); c.fill();
+  if (S.pattern){
+    c.save(); c.beginPath(); c.ellipse(0, 6*s, S.brow ? 17*s : 14*s, 14*s, 0, 0, Math.PI*2); c.clip();
+    const pc = S.pattern === 'stars' ? '#ffe14d' : S.pattern === 'hearts' ? '#ff4b8b' : S.belly;
+    c.fillStyle = pc; c.strokeStyle = S.fur; c.lineWidth = 2.2*s;
+    if (S.pattern === 'spots') for (const [px, py, pr] of [[-9,0,3],[8,-2,2.5],[-4,14,2.5],[10,12,3],[2,5,2],[-12,10,2]]){ c.beginPath(); c.arc(px*s, py*s, pr*s, 0, Math.PI*2); c.fill(); }
+    if (S.pattern === 'stripes'){ c.strokeStyle = S.fur; c.globalAlpha = .55; c.fillStyle = '#000'; for (let y = -6; y < 22; y += 6){ c.fillRect(-18*s, y*s, 36*s, 2.2*s); } c.globalAlpha = 1; }
+    if (S.pattern === 'stars') for (const [px, py] of [[-9,1],[8,-1],[0,14],[-6,9],[9,11]]) star(c, px*s, py*s, 3*s);
+    if (S.pattern === 'hearts') for (const [px, py] of [[-8,2],[8,0],[0,12],[-9,13],[9,12]]){ c.beginPath(); c.arc((px-1.2)*s, py*s, 1.6*s, 0, Math.PI*2); c.arc((px+1.2)*s, py*s, 1.6*s, 0, Math.PI*2); c.fill(); c.beginPath(); c.moveTo((px-2.7)*s, (py+.6)*s); c.lineTo(px*s, (py+3.6)*s); c.lineTo((px+2.7)*s, (py+.6)*s); c.fill(); }
+    if (S.pattern === 'zigzag'){ c.strokeStyle = '#ffffffcc'; for (const y of [0, 10]){ c.beginPath(); for (let x = -18; x <= 18; x += 4) c.lineTo(x*s, (y + ((x/4)%2 ? 2 : -2))*s); c.stroke(); } }
+    c.restore();
+  }
+  if (S.extra === 'scarf'){
+    c.fillStyle = S.extraCol; c.beginPath(); c.ellipse(0, -1*s, 12*s, 3.5*s, 0, 0, Math.PI*2); c.fill();
+    c.fillRect(4*s, -1*s, 4.5*s, 12*s);
+  }
   if (S.rainbow){
     ['#ff4b4b','#ff9f1a','#ffe14d','#3ddc5a','#4fa9ff','#9b5cff'].forEach((col, i) => { c.strokeStyle = col; c.lineWidth = 1.6*s; c.beginPath(); c.arc(0, 14*s, (8 - i*1.3)*s, Math.PI*1.08, Math.PI*1.92); c.stroke(); });
   }
@@ -281,6 +338,24 @@ function drawMonkey(c, x, y, r, st, fx, anim, opts){
   if (opts.dizzy) { c.arc(fxo, -2*s, 2*s, 0, Math.PI*2); }
   else c.arc(fxo, -4.5*s, 3.5*s, .25*Math.PI, .75*Math.PI);
   c.stroke();
+  if (S.extra === 'glasses'){
+    c.strokeStyle = '#222'; c.lineWidth = 1.2*s; c.fillStyle = 'rgba(200,230,255,.3)';
+    for (const sx of [-1, 1]){ c.beginPath(); c.arc(fxo + sx*4.8*s, -11*s, 4*s, 0, Math.PI*2); c.fill(); c.stroke(); }
+    c.beginPath(); c.moveTo(fxo - .8*s, -11.5*s); c.lineTo(fxo + .8*s, -11.5*s); c.stroke();
+  }
+  if (S.extra === 'mustache'){
+    c.fillStyle = '#3a2516';
+    for (const sx of [-1, 1]){ c.beginPath(); c.ellipse(fxo + sx*3*s, -5*s, 3.4*s, 1.5*s, sx*-.3, 0, Math.PI*2); c.fill(); c.beginPath(); c.arc(fxo + sx*6.2*s, -6*s, 1.2*s, 0, Math.PI*2); c.fill(); }
+  }
+  if (S.tuft){ c.strokeStyle = S.fur; c.lineWidth = 2*s; c.lineCap = 'round'; c.beginPath(); c.moveTo(hx, -22*s); c.quadraticCurveTo(hx - 3*s, -28*s, hx + 2*s, -29*s); c.moveTo(hx + 2*s, -22*s); c.quadraticCurveTo(hx + 5*s, -27*s, hx + 7*s, -25*s); c.stroke(); }
+  if (S.head === 'horns'){ c.fillStyle = '#f3e3c3'; c.strokeStyle = '#b8a27a'; c.lineWidth = 1*s; for (const sx of [-1, 1]){ c.beginPath(); c.moveTo(hx + sx*5*s, -20*s); c.quadraticCurveTo(hx + sx*13*s, -26*s, hx + sx*11*s, -33*s); c.quadraticCurveTo(hx + sx*8*s, -26*s, hx + sx*1*s, -22*s); c.closePath(); c.fill(); c.stroke(); } }
+  if (S.head === 'flowers'){ ['#ff7eb6','#fff36b','#ffffff','#b48cff','#ff9f43'].forEach((fc, i) => { const a = Math.PI*(1.15 + i*.175), px = hx + Math.cos(a)*12*s, py = -10*s + Math.sin(a)*12*s; c.fillStyle = fc; for (let p = 0; p < 5; p++){ const b = p*1.2566; c.beginPath(); c.arc(px + Math.cos(b)*2*s, py + Math.sin(b)*2*s, 1.6*s, 0, Math.PI*2); c.fill(); } c.fillStyle = '#ffd23f'; c.beginPath(); c.arc(px, py, 1.2*s, 0, Math.PI*2); c.fill(); }); }
+  if (S.head === 'bow'){ c.fillStyle = '#ff4b8b'; const bx = hx + 8*s, by = -21*s; c.beginPath(); c.moveTo(bx, by); c.lineTo(bx - 7*s, by - 5*s); c.lineTo(bx - 7*s, by + 5*s); c.closePath(); c.fill(); c.beginPath(); c.moveTo(bx, by); c.lineTo(bx + 7*s, by - 5*s); c.lineTo(bx + 7*s, by + 5*s); c.closePath(); c.fill(); c.beginPath(); c.arc(bx, by, 2.2*s, 0, Math.PI*2); c.fill(); }
+  if (S.head === 'halo'){ c.strokeStyle = '#ffd23f'; c.lineWidth = 2.2*s; c.beginPath(); c.ellipse(hx, -29*s + Math.sin(anim)*1*s, 9*s, 3*s, 0, 0, Math.PI*2); c.stroke(); }
+  if (S.head === 'cap'){ c.fillStyle = S.extraCol; c.beginPath(); c.arc(hx, -17*s, 10.5*s, Math.PI, Math.PI*2); c.fill(); c.beginPath(); c.ellipse(hx + fx*6*s + 6*s, -17*s, 9*s, 2.4*s, 0, 0, Math.PI*2); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(hx, -27.5*s, 1.6*s, 0, Math.PI*2); c.fill(); }
+  if (S.head === 'tophat'){ c.fillStyle = '#222'; c.fillRect(hx - 7*s, -38*s, 14*s, 16*s); c.beginPath(); c.ellipse(hx, -22*s, 13*s, 2.8*s, 0, 0, Math.PI*2); c.fill(); c.fillStyle = S.extraCol; c.fillRect(hx - 7*s, -27*s, 14*s, 3*s); }
+  if (S.head === 'bunny'){ for (const sx of [-1, 1]){ c.fillStyle = S.fur; c.beginPath(); c.ellipse(hx + sx*6*s, -31*s, 3.6*s, 10*s, sx*.2, 0, Math.PI*2); c.fill(); c.fillStyle = '#ffb3d1'; c.beginPath(); c.ellipse(hx + sx*6*s, -31*s, 1.8*s, 7*s, sx*.2, 0, Math.PI*2); c.fill(); } }
+  if (S.head === 'mohawk'){ c.fillStyle = S.extraCol; for (let m = -2; m <= 2; m++){ c.beginPath(); c.moveTo(hx + (m*3.6 - 2)*s, -21.5*s + Math.abs(m)*.8*s); c.lineTo(hx + m*3.6*s, -32*s + Math.abs(m)*2.4*s); c.lineTo(hx + (m*3.6 + 2)*s, -21.5*s + Math.abs(m)*.8*s); c.closePath(); c.fill(); } }
   if (S.band){
     c.fillStyle = S.band; c.fillRect(hx - 13*s, -19*s, 26*s, 4*s);
     c.beginPath(); c.moveTo(hx + 12*s, -18*s); c.lineTo(hx + 20*s, -22*s + Math.sin(anim)*2*s); c.lineTo(hx + 19*s, -15*s); c.closePath(); c.fill();
@@ -656,7 +731,7 @@ function render(){
     const blink = m.inv > 0 && Math.floor(time*10) % 2 === 0;
     drawMonkey(ctx, m.x, m.y, r, m.st, m.fx, m.anim, { blink, dizzy: m.knock > 0 || (!m.isPlayer && m.inv > 1.8) });
     if (m.isPlayer){
-      const by = m.y - r*(STAGES[m.st].crown ? 2.0 : 1.55) + Math.sin(time*5)*3;
+      const by = m.y - r*(STAGES[m.st].crown || STAGES[m.st].head || STAGES[m.st].hat ? 2.05 : 1.55) + Math.sin(time*5)*3;
       ctx.fillStyle = '#ffe14d'; ctx.strokeStyle = '#3a2a1a'; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.moveTo(m.x - 9, by - 12); ctx.lineTo(m.x + 9, by - 12); ctx.lineTo(m.x, by); ctx.closePath(); ctx.fill(); ctx.stroke();
     }
