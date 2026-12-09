@@ -93,7 +93,7 @@ function updateEnemy(e){const sp=e.sp,P=G.P,st=G.st,dt=DT,ai=sp.ai;
       if(e.t<=0){e.st='hide';e.cd=2.4;}}
   }else if(ai==='fly'){
     if(e.st==='idle'){e.ph+=dt;const tx=e.hx+sin(e.ph*.5)*60,ty=e.hy+sin(e.ph*1.3)*8;e.vx=approach(e.vx,(tx-e.x)*1.5,140*dt);e.vy=approach(e.vy,(ty-e.y)*2,140*dt);
-      if(e.cd<=0&&sp.dmg&&detects(e,sp.aggro)){e.st='tele';e.t=.45;e.flash=.1;if(G.S.hear)pop(e.x,e.y-10,'!','#ffe060');}}
+      if(e.cd<=0&&sp.dmg&&detects(e,sp.aggro)){e.st='tele';e.t=.45;e.flash=.1;if(G.S.hear){pop(e.x,e.y-10,'!','#ffe060');G.earT=1;G.earDir=sgn(e.x-G.P.x)||1;}}}
     else if(e.st==='tele'){e.t-=dt;e.vx*=.85;e.vy*=.85;if(e.t<=0){e.st='swoop';e.t=1;e.tx=P.x+P.vx*.3;e.ty=P.y-2;e.pose=sp.poses>1?1:0;}}
     else if(e.st==='swoop'){e.t-=dt;const d=hypot(e.tx-e.x,e.ty-e.y)||1;e.vx=(e.tx-e.x)/d*sp.spd*2.6;e.vy=(e.ty-e.y)/d*sp.spd*2.6;
       if(touching(e)&&hurtPlayer(sp.dmg,e.x,e))e.t=0;if(d<6||e.t<=0||solidAt(st,e.x,e.y+e.h/2+2)){e.st='rise';e.t=1.4;e.pose=0;}}
@@ -107,7 +107,7 @@ function updateBoss(e,dx,dy,dist){const sp=e.sp,B=sp.boss,P=G.P,st=G.st,dt=DT,A=
   const see=inArena&&detects(e,sp.aggro);
   if(see&&!G.bossSeen){G.bossSeen=true;sfx('boss');music('boss');banner(sp.n,sp.size,2.6);}
   if(e.st==='lurk'){e.hidden=true;e.vx=e.vy=0;if(see&&dist<(sp.aggro*.62)){e.st='tele';e.t=B.tele;e.hidden=false;sfx('warn');}
-    else if((G.S.hear||G.S.sense)&&dist<(G.S.sense>1?210:120)&&(G.tick%70)===0)pop(e.x,e.y-12,'!','#ffe060');return;}
+    else if((G.S.hear||G.S.sense)&&dist<(G.S.sense>1?210:120)&&(G.tick%70)===0){pop(e.x,e.y-12,'!','#ffe060');if(G.S.hear){G.earT=1;G.earDir=sgn(e.x-G.P.x)||1;}}return;}
   if(e.st==='idle'){e.pose=0;e.t-=dt;
     if(e.t<=0||abs(e.tx-e.x)<8){e.t=rnd.r(2,4);e.tx=rnd.r(a0,a1);e.ty=e.hy+rnd.r(-26,26);}
     if(see){e.tx=P.x-sgn(dx)*((e.w+P.w)/2+30);e.ty=P.y;}
@@ -139,4 +139,6 @@ function drawEnemy(e){const cam=G.cam,sx=e.x-cam.x,sy=e.y-cam.y;if(sx<-120||sx>W
   if(s.feet&&(ai==='walk'||(e.sp.boss&&e.sp.boss.gnd)))y=sy+e.h/2-s.feet;
   let ox=0;if(e.st==='tele'&&e.sp.boss)ox=((G.tick>>1)&1)?1:-1;
   blit(s,sx+ox,y,e.face<0,e.flash>0);
-  if(e.hidden&&ai==='ambush'&&G.S.sense&&G.P.inWater&&abs(e.x-G.P.x)<(G.S.sense>1?200:110))txt('!',sx,sy-e.h/2-2+sin(G.time*6)*1.5,'#ffe060',1,'#402000');}
+  if(e.hidden&&ai==='ambush'&&G.S.sense&&G.P.inWater&&abs(e.x-G.P.x)<(G.S.sense>1?200:110)){txt('!',sx,sy-e.h/2-2+sin(G.time*6)*1.5,'#ffe060',1,'#402000');
+    // lateral line: ripple rings spreading from the hidden animal
+    for(let j=0;j<2;j++){const rr=5+(G.time*12+j*9)%18;ctx.fillStyle='rgba(255,224,96,'+(.95-(rr-5)/20).toFixed(2)+')';for(let k=0;k<20;k++){const a=k/20*PI*2;ctx.fillRect(round(sx+cos(a)*rr),round(sy+sin(a)*rr*.55),1,1);}}}}

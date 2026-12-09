@@ -30,7 +30,7 @@ function burst(x,y,col,n){for(let i=0;i<n;i++){const a=rnd()*TAU,s=rnd.r(20,70);
 function splash(x,y){sfx('splash');for(let i=0;i<7;i++)part(x+rnd.r(-5,5),y,rnd.r(-30,30),rnd.r(-70,-20),.5,'#e8fbff',260);}
 function pop(x,y,s,col){G.pops.push({x,y,s:String(s),col,t:.9});}
 G.inDead=(x,y)=>{const zs=G.st.def.zones;if(!zs)return false;const c=x/T,r=y/T;for(const q of zs)if(q.t==='dead'&&c>=q.c0&&c<=q.c1&&r>=q.r0&&r<=q.r1)return true;return false;};
-function startStage(i,keep){const def=STAGES[i];G.stageIdx=i;const st=G.st=stageCache[def.id]||(stageCache[def.id]=buildStage(def));
+function startStage(i,keep){const def=STAGES[i];G.stageIdx=i;G.hatch=null;G.earT=0;MUS.tier=0;const st=G.st=stageCache[def.id]||(stageCache[def.id]=buildStage(def));
   G.ents=[];G.meats=[];G.parts=[];G.pops=[];G.respawns=[];G.scraps=[];G.boss=null;G.bossSeen=false;G.bossDown=false;G.cp=-1;G.stageT=0;G.fire=null;st.tide=0;G.hintCur=null;G.gateT=0;G.watch={};G.tut=null;
   for(const s of def.spawns){const sp=SPECIES[s[0]];for(let k=0;k<s[3];k++){const p=spawnPoint(st,sp,s[1],s[2]);if(p)spawnEnemy(s[0],p.x,p.y,{id:s[0],c0:s[1],c1:s[2]});}}
   if(def.boss){const b=def.boss,sp=SPECIES[b.sp];let y=b.r*T;if(sp.boss.gnd)y=groundBelow(st,b.c*T,0)-sp.h/2;G.boss=spawnEnemy(b.sp,b.c*T,y,null);G.bossDef=b;}
@@ -106,6 +106,7 @@ function affordable(){const b=G.save.build,ep=G.save.ep,o=[];if(b.g<8&&optState(
 function anyAffordable(){const seen=G.seenOk||{};return affordable().some(id=>!seen[id]);}
 function killPlayer(){const P=G.P,sv=G.save;P.dead=true;P.hp=0;G.pen=floor(sv.ep*G.S.pen);sv.ep-=G.pen;sv.deaths++;G.state='dead';G.deadT=0;sfx('die');burst(P.x,P.y,'#ffffff',16);G.cam.shake=8;saveGame();}
 function respawn(){const S=G.S;const P=G.P=newPlayer();refreshPlayer();P.hp=max(1,round(S.hp*S.rhp));P.en=S.emax*.8;P.inv=2.2;placePlayer(G.cp);
+  G.hatch={x:P.x,y:P.y,t:1.3,k:G.S.landEgg?2:G.save.build.t.yolk?1:0};
   if(G.boss&&!G.boss.dead){const b=G.boss;b.hp=b.mhp;b.x=b.hx;b.y=b.hy;b.st=b.sp.boss.lurk?'lurk':'idle';b.hidden=!!b.sp.boss.lurk;b.vx=b.vy=0;b.t=1;}G.bossSeen=false;
   if(G.fire&&!G.fire.done){G.fire.on=false;G.fire.warned=false;}
   G.state='play';music(G.st.def.music);drawPadButtons();}

@@ -9,7 +9,7 @@ The two games under "Dad's games" on the home page are each published as one bui
 
 **Never edit the published `index.html` of these two games by hand.** Change the source, build, and copy the result across. Building the source as committed gives exactly the published file.
 
-`PREMISE.md` and `TECH.md` are the shared brief both games were built from. Each game folder also has `BRIEF.md` (its own brief), `NOTES.md` (how it works, decisions, known weak points) and `PROGRESS.md`.
+`PREMISE.md` and `TECH.md` are the shared brief both games were built from. `DIRECTION.md` records what John has decided since, in his own words where possible, what is still open, and what comes next: read it before adding or changing a feature. Each game folder also has `BRIEF.md` (its own brief), `NOTES.md` (how it works, decisions, known weak points) and `PROGRESS.md`.
 
 ## Build and publish
 
@@ -25,6 +25,8 @@ npm run publish            # builds, then copies dist/index.html over the publis
 
 - **Tidecrawl**: `build.js` joins `src/*.js` in name order inside one function, with `src/style.css` and `src/template.html`.
 - **Deep Time**: `build.js` joins `src/js/*.js` and `src/css/main.css`. three.js is loaded at run time from cdn.jsdelivr.net. Narration recordings, when there are any, go in `dist/audio/<id>.mp3` next to the page, one per line of `narration.json`; rebuild after adding them. Without recordings the lines show as subtitles only.
+
+The `<!-- app: -->` block in each game's source page (`src/template.html`, `src/index.html`) is written by `tools/make-apps.py` at the top of the repo, which makes the game installable and playable offline. Rebuild and publish after that script changes it.
 
 ## Tests
 
@@ -44,6 +46,9 @@ Tidecrawl tests take a screen size and a script: `node test/shot.js <desk|phone|
 | `learn.js` | field guide study, bonus questions, saving, food and danger marks |
 | `bot.js` | an autopilot plays to the ending (`SEED=n` changes the run) |
 | `t3.js`, `t4.js`, `ui.js`, `soak.js` | smoke runs, menus at each size, a long run |
+| `musiclive.js` | each stage plays its own song, and the stage song carries on after a boss |
+
+`npm run music` (`node test/music.js [song]`) checks every song's bars and chords and renders each one to `shots/music/<song>.mp3` so you can listen without playing. The songs are written in `src/04b-songs.js`; the notation is explained at the top of that file and of the music part of `src/04-audio.js`.
 
 Deep Time tests are run directly: `node test/<name>.js`. Deep Time needs WebGL; the tests run Chrome with software rendering, so they are slow but need no graphics card.
 

@@ -1,0 +1,29 @@
+{
+  "name": "Starlight Stables",
+  "short_name": "Starlight Stables",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "background_color": "#c6a572",
+  "theme_color": "#c6a572",
+  "icons": [
+    {
+      "src": "../img/app/starlight-stables-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "../img/app/starlight-stables-512.webp",
+      "sizes": "512x512",
+      "type": "image/webp",
+      "purpose": "any"
+    },
+    {
+      "src": "../img/app/starlight-stables-512.webp",
+      "sizes": "512x512",
+      "type": "image/webp",
+      "purpose": "maskable"
+    }
+  ]
+}
