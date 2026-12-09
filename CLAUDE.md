@@ -1,6 +1,6 @@
 # Kit & Addie's Games
 
-A family collection of small browser games, published with GitHub Pages at https://jsholmes.github.io/games/.
+A family collection of small browser games, published with Cloudflare Pages at https://jsholmes-games.pages.dev/.
 
 ## Layout
 
@@ -9,10 +9,12 @@ A family collection of small browser games, published with GitHub Pages at https
 - Two games, `tidecrawl/` and `deep-time/`, are built from source in `source/`. Do not edit their `index.html` by hand: see `source/README.md` for how to build, test and publish them.
   Before changing either of them, read `source/PREMISE.md` (what was asked for) and `source/DIRECTION.md` (what has been decided since, what is still open, and what comes next).
 - Every other game is a single hand-written `index.html` and is edited directly.
+- `_headers` sets the site's response headers on Cloudflare Pages.
+- The old GitHub Pages address forwards to the new one: every page carries a small `<!-- moved -->` script that only runs there, and `move/index.html` copies the saves across. After adding a game page, run `python3 tools/forward-old-site.py` so its old link forwards too.
 - `family/family.js` is the shared "Who's playing?" picker and save system, backed by the Brainblades family account. New saving should go through it: see `family/README.md`.
 
 ## Pull requests
 
-- Work on a branch and open a pull request against `main`. Merging to `main` publishes the site.
+- Work on a branch and open a pull request against `main`. Merging to `main` publishes the site. Cloudflare posts a preview link on each pull request.
 - Codex reviews each pull request automatically. `.github/workflows/claude-code-review.yml` adds a Claude review once its credential is set up.
 - Some of the authors here are children. Keep comments and commit messages plain and friendly.

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Bringing your games over…</title>
+<style>
+  body { font: 20px/1.4 system-ui, sans-serif; background: #fff8ec; color: #3a2a1a; display: grid; place-items: center; min-height: 100vh; margin: 0; text-align: center; padding: 1em; box-sizing: border-box; }
+</style>
+</head>
+<body>
+<p id="msg">Bringing your saved games to the new home of the games…</p>
+<script>
+// The old address (jsholmes.github.io/games) sends players here with their saved games
+// packed into the part of the link after "#". That part never leaves the browser.
+// We copy each save in, but never over one that is already here, then open the game.
+(function () {
+  var to = '/';
+  try {
+    var raw = location.hash.slice(1);
+    // Forget the packed saves from the address bar and history straight away.
+    history.replaceState(null, '', location.pathname);
+    var pack = JSON.parse(decodeURIComponent(raw));
+    if (pack && typeof pack.to === 'string' && /^\/(?![\/\\])/.test(pack.to)) to = pack.to;
+    var data = pack && pack.data;
+    if (data && typeof data === 'object') {
+      Object.keys(data).forEach(function (key) {
+        var value = data[key];
+        if (typeof value !== 'string') return;
+        try {
+          if (localStorage.getItem(key) === null) localStorage.setItem(key, value);
+        } catch (e) { /* storage full or blocked: carry on with the rest */ }
+      });
+    }
+  } catch (e) { /* nothing usable to bring over */ }
+  location.replace(to);
+})();
+</script>
+<noscript>Your games now live at <a href="/">this new address</a>.</noscript>
+</body>
+</html>
