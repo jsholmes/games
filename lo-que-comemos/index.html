@@ -760,16 +760,20 @@ function nextRestaurantQuestion() {
   
   const allVocab = getAllVocab();
   const food = allVocab[Math.floor(Math.random() * allVocab.length)];
-  const likes = Math.random() < 0.5;
   
-  currentQuestion = {food, likes};
+  // Pick a random phrase from restaurant/opinion categories
+  const usablePhrases = PHRASES.filter(p => p.category === 'restaurant' || p.category === 'opinion');
+  const phrase = usablePhrases[Math.floor(Math.random() * usablePhrases.length)];
+  const likes = !phrase.es.includes('no');
   
-  // Use plural agreement for plural nouns
+  currentQuestion = {food, likes, phrase};
+  
+  // Build sentence with plural agreement if needed
   const isPlural = food.es.startsWith('las ') || food.es.startsWith('los ');
-  const phrase = likes 
-    ? (isPlural ? 'me gustan' : 'me gusta')
-    : (isPlural ? 'no me gustan' : 'no me gusta');
-  const sentence = `${phrase} ${food.es}`;
+  let sentence = phrase.es;
+  if (phrase.es === 'me gusta' && isPlural) sentence = 'me gustan';
+  if (phrase.es === 'no me gusta' && isPlural) sentence = 'no me gustan';
+  sentence = `${sentence} ${food.es}`;
   
   const area = document.getElementById('gameArea');
   area.innerHTML = `
@@ -779,13 +783,13 @@ function nextRestaurantQuestion() {
       <div style="font-size:18px;color:#666">${food.en}</div>
     </div>
     <div class="phrase-bubble" style="font-size:clamp(18px,4vw,24px);min-height:60px">
-      ${likes ? '¿Te gusta?' : '¿No te gusta?'}
+      ${phrase.es}<br><small style="font-size:14px;color:#666">(${phrase.en})</small>
     </div>
   `;
   
   document.getElementById('gameButtons').innerHTML = `
-    <button class="btn green" onclick="checkRestaurantAnswer(true)" style="font-size:clamp(18px,4vw,24px);padding:16px 20px">😊 Sí, me gusta</button>
-    <button class="btn pink" onclick="checkRestaurantAnswer(false)" style="font-size:clamp(18px,4vw,24px);padding:16px 20px">😕 No, no me gusta</button>
+    <button class="btn green" onclick="checkRestaurantAnswer(true)" style="font-size:clamp(18px,4vw,24px);padding:16px 20px">😊 Sí</button>
+    <button class="btn pink" onclick="checkRestaurantAnswer(false)" style="font-size:clamp(18px,4vw,24px);padding:16px 20px">😕 No</button>
     <button class="hint-btn" onclick="speak('${sentence.replace(/'/g, "\\'")}')">🔊 Escuchar</button>
   `;
 }
@@ -797,9 +801,11 @@ function checkRestaurantAnswer(userLikes) {
   
   const isCorrect = userLikes === currentQuestion.likes;
   
-  const sentence = currentQuestion.likes 
-    ? `Sí, me gusta ${currentQuestion.food.es}`
-    : `No, no me gusta ${currentQuestion.food.es}`;
+  const isPlural = currentQuestion.food.es.startsWith('las ') || currentQuestion.food.es.startsWith('los ');
+  let phraseText = currentQuestion.phrase.es;
+  if (phraseText === 'me gusta' && isPlural) phraseText = 'me gustan';
+  if (phraseText === 'no me gusta' && isPlural) phraseText = 'no me gustan';
+  const sentence = `${phraseText} ${currentQuestion.food.es}`;
   
   speak(sentence);
   
