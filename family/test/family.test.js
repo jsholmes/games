@@ -433,6 +433,28 @@ const kidButtons = (page) => page.$$eval('.fam-kid', (bs) => bs.map((b) => b.tex
     await context.close();
   });
 
+  await test('on a slow connection, closing the sheet and rating another game keeps both ratings right', async () => {
+    const { context, page } = await device(browser, cloud, { before: signedInAs({ id: ADDIE, name: 'Addie' }) });
+    await page.goto(home);
+    cloud.slow = true;
+    await page.click('.slot:has(a[href="tidecrawl/"]) button.rate');
+    await page.click('#rate .stars button:nth-child(2)');
+    await page.fill('#rate-note', 'Too scary');
+    await page.click('#rate-send');
+    await page.click('#rate-later');
+    await page.click('.slot:has(a[href="go-bananas/"]) button.rate');
+    await page.click('#rate .stars button:nth-child(5)');
+    cloud.slow = false;
+    await page.click('#rate-send');
+    await page.waitForSelector('#rate-who >> text=Dad will see it');
+    await page.waitForFunction((k) => { const r = JSON.parse(localStorage.getItem(k)); return !r.dirty && r.data.ratings['go-bananas/'].stars === 5; },
+      'family.save.kid:' + ADDIE + '.pandafox-feedback', { timeout: 5000 });
+    const r = cloud.saves[ADDIE + '/pandafox-feedback'].state.data.ratings;
+    assert.equal(r['tidecrawl/'].stars, 2); assert.equal(r['tidecrawl/'].note, 'Too scary');
+    assert.equal(r['go-bananas/'].stars, 5);
+    await context.close();
+  });
+
   await test('with nobody picked yet, Rate it asks who is playing first', async () => {
     const { context, page } = await device(browser, cloud, { before: { 'pandafox.recent': JSON.stringify(['go-bananas/']) } });
     await page.goto(home);
