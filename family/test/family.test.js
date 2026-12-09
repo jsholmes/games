@@ -398,7 +398,8 @@ const kidButtons = (page) => page.$$eval('.fam-kid', (bs) => bs.map((b) => b.tex
       await page.waitForSelector('#rate-who >> text=Dad will see it');
       await page.waitForFunction((k) => !JSON.parse(localStorage.getItem(k)).dirty, `family.save.kid:${who.id}.rate-go-bananas`, { timeout: 5000 });
       const r = cloud.saves[who.id + '/rate-go-bananas'].state.data;
-      assert.equal(r.stars, stars); assert.equal(r.note, note); assert.equal(r.game, 'Go Bananas!');
+      if (note) await page.waitForFunction((k) => !JSON.parse(localStorage.getItem(k)).dirty, `family.save.kid:${who.id}.note-go-bananas`, { timeout: 5000 });
+      assert.equal(r.stars, stars); assert.equal((cloud.saves[who.id + '/note-go-bananas'] || { state: { data: {} } }).state.data.note || '', note); assert.equal(r.game, 'Go Bananas!');
       await page.click('#rate-ok');
       assert.equal(await page.textContent(`.slot:has(a[href="${url}"]) button.rate`), '★'.repeat(stars) + '☆'.repeat(5 - stars));
       await context.close();
@@ -429,7 +430,7 @@ const kidButtons = (page) => page.$$eval('.fam-kid', (bs) => bs.map((b) => b.tex
     await page.waitForSelector('#rate-who >> text=Dad will see it');
     await page.waitForFunction((k) => !JSON.parse(localStorage.getItem(k)).dirty, 'family.save.kid:' + KIT + '.rate-go-bananas', { timeout: 5000 });
     const r = cloud.saves[KIT + '/rate-go-bananas'].state.data;
-    assert.equal(r.stars, 4); assert.equal(r.note, 'More gorillas!');
+    assert.equal(r.stars, 4); assert.equal(cloud.saves[KIT + '/note-go-bananas'].state.data.note, 'More gorillas!');
     await context.close();
   });
 
@@ -450,8 +451,9 @@ const kidButtons = (page) => page.$$eval('.fam-kid', (bs) => bs.map((b) => b.tex
     await page.waitForFunction((k) => { const r = JSON.parse(localStorage.getItem(k)); return r && !r.dirty && r.data.stars === 5; },
       'family.save.kid:' + ADDIE + '.rate-go-bananas', { timeout: 5000 });
     await page.waitForFunction((k) => { const r = JSON.parse(localStorage.getItem(k)); return r && !r.dirty; }, 'family.save.kid:' + ADDIE + '.rate-tidecrawl', { timeout: 5000 });
-    const t = cloud.saves[ADDIE + '/rate-tidecrawl'].state.data;
-    assert.equal(t.stars, 2); assert.equal(t.note, 'Too scary');
+    await page.waitForFunction((k) => { const r = JSON.parse(localStorage.getItem(k)); return r && !r.dirty; }, 'family.save.kid:' + ADDIE + '.note-tidecrawl', { timeout: 5000 });
+    assert.equal(cloud.saves[ADDIE + '/rate-tidecrawl'].state.data.stars, 2);
+    assert.equal(cloud.saves[ADDIE + '/note-tidecrawl'].state.data.note, 'Too scary');
     assert.equal(cloud.saves[ADDIE + '/rate-go-bananas'].state.data.stars, 5);
     await context.close();
   });
@@ -470,6 +472,17 @@ const kidButtons = (page) => page.$$eval('.fam-kid', (bs) => bs.map((b) => b.tex
       'family.save.kid:' + KIT + '.rate-tidecrawl', { timeout: 8000 });
     assert.equal(cloud.saves[KIT + '/rate-tidecrawl'].state.data.stars, 3);
     assert.deepEqual(await ls(page, 'pandafox.pendingRatings'), []);
+    await context.close();
+  });
+
+  await test('an older waiting rating does not replace a newer one from another device', async () => {
+    cloud.saves[KIT + '/rate-castle-charge'] = { revision: 1, state: { savedAt: Date.now() + 60000, data: { stars: 5, game: 'Castle Charge', url: 'castle-charge/', at: Date.now() + 60000 } } };
+    const old = { id: 1, at: Date.now() - 60000, who: 'kid:' + KIT, game: { url: 'castle-charge/', name: 'Castle Charge', img: 'img/castle-charge.png' }, stars: 1, note: '' };
+    const { context, page } = await device(browser, cloud, { before: Object.assign(signedInAs({ id: KIT, name: 'Kit' }), { 'pandafox.pendingRatings': JSON.stringify([old]) }) });
+    await page.goto(home);
+    await page.waitForFunction(() => { const r = JSON.parse(localStorage.getItem('family.save.kid:11111111-1111-1111-1111-111111111111.rate-castle-charge')); return r && r.data.stars === 5; });
+    await page.waitForTimeout(300);
+    assert.equal(cloud.saves[KIT + '/rate-castle-charge'].state.data.stars, 5);
     await context.close();
   });
 

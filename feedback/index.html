@@ -128,7 +128,8 @@ addEventListener("pageshow", (e) => { if (e.persisted) lock(); });
 async function ratingIds() {
   const home = await (await fetch("../")).text();
   const names = [...home.split("const GAMES")[1].split("};")[0].matchAll(/name:\s*"([^"]+)"/g)].map((m) => m[1]);
-  return names.map((n) => "rate-" + n.replace(/\u00ad/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""));
+  const slugs = names.map((n) => n.replace(/\u00ad/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""));
+  return slugs.flatMap((s) => ["rate-" + s, "note-" + s]);
 }
 
 const starCount = (n) => Math.max(1, Math.min(5, Math.round(Number(n) || 1)));
@@ -136,12 +137,15 @@ const starText = (n) => "★".repeat(starCount(n)) + "☆".repeat(5 - starCount(
 const when = (t) => new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 const picture = (src) => (/^(https?:|\/)/.test(src) ? src : "../" + src);
 
-// kids: [{ name, color, data: { "rate-tidecrawl": { stars, note, game, url, img, at } or null } }]
+// kids: [{ name, color, data: { "rate-tidecrawl": { stars, game, url, img, at }, "note-tidecrawl": { note, at }, … } }]
 function show(kids) {
   const games = new Map();
   for (const kid of kids) {
-    for (const r of Object.values(kid.data || {})) {
-      if (!r || !r.game) continue;
+    const saves = kid.data || {};
+    for (const [id, r] of Object.entries(saves)) {
+      if (!id.startsWith("rate-") || !r || !r.game) continue;
+      const n = saves["note-" + id.slice(5)];
+      if (n && n.note) r.note = n.note;
       const url = r.url || r.game;
       if (!games.has(url)) games.set(url, { url, name: r.game, img: r.img, says: [] });
       games.get(url).says.push({ ...r, who: kid.name, color: kid.color });
