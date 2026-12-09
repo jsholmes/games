@@ -1,0 +1,112 @@
+// Player: stats from the build, swimming and walking physics, bite, meters.
+const GRAV=520;
+function approach(v,t,d){return v<t?min(v+d,t):max(v-d,t);}
+function boxSolid(st,x,y,w,h){const x0=x-w/2,x1=x+w/2-.01,y0=y-h/2,y1=y+h/2-.01;
+  for(let yy=y0;;yy=min(yy+T,y1)){for(let xx=x0;;xx=min(xx+T,x1)){if(solidAt(st,xx,yy))return true;if(xx>=x1)break;}if(yy>=y1)break;}return false;}
+// axis-separated move with pixel-accurate contact; o needs x,y,w,h. step: allow climbing small ledges.
+function moveBox(st,o,dx,dy,step){let hx=false,hy=false;
+  if(dx){o.x+=dx;if(boxSolid(st,o.x,o.y,o.w,o.h)){let up=0;
+      if(step)for(const s of(step>1?[4,8,12,16]:[4,8,12])){if(!boxSolid(st,o.x,o.y-s,o.w,o.h)){up=s;break;}}
+      if(up)o.y-=up;else{o.x-=dx;const s=sgn(dx);let n=abs(dx);while(n>0){const m=min(1,n);o.x+=s*m;if(boxSolid(st,o.x,o.y,o.w,o.h)){o.x-=s*m;break;}n-=m;}hx=true;}}}
+  if(dy){o.y+=dy;if(boxSolid(st,o.x,o.y,o.w,o.h)){o.y-=dy;const s=sgn(dy);let n=abs(dy);while(n>0){const m=min(1,n);o.y+=s*m;if(boxSolid(st,o.x,o.y,o.w,o.h)){o.y-=s*m;break;}n-=m;}hy=true;}}
+  return{hx,hy};}
+function newPlayer(){return{x:0,y:0,vx:0,vy:0,w:12,h:5,face:1,hp:1,en:100,breath:100,moist:100,inv:0,biteT:0,biteCd:0,dashT:0,dashCd:0,
+  onGround:false,inWater:true,wasWater:true,anim:0,hits:[],flop:0,noDmg:9,envT:0,slow:1,dead:false,morph:0};}
+function refreshPlayer(){const P=G.P;G.S=calcStats(G.save.build);G.spr=playerSprites(G.save.build);P.w=G.S.w;P.h=G.S.h;
+  P.hp=min(P.hp,G.S.hp);P.en=min(P.en,G.S.emax);
+  if(G.st)unstick();}
+// A body must never stay wedged in terrain (growing in a tunnel, being shoved): move it to the nearest free spot.
+function unstick(){const P=G.P,st=G.st;if(!boxSolid(st,P.x,P.y,P.w,P.h))return;
+  for(let r=2;r<=160;r+=2)for(const d of[[0,-1],[1,-1],[-1,-1],[1,0],[-1,0],[0,1],[1,1],[-1,1]]){const x=P.x+d[0]*r,y=P.y+d[1]*r;
+    if(x>P.w/2+2&&x<st.pw-P.w/2-2&&y>P.h/2&&!boxSolid(st,x,y,P.w,P.h)){P.x=x;P.y=y;return;}}}
+function noticeMul(){const S=G.S,P=G.P;return S.notice*((S.camo&&S.size<2&&P.dashT<=0)?.65:1);}
+function envDamage(amt){const P=G.P;if(P.hp>1){P.hp=max(1,P.hp-amt);P.envT+=amt;if(P.envT>=1){P.envT=0;P.hurtFlash=.15;}}P.noDmg=0;}
+function hurtPlayer(dmg,sx,e){const P=G.P,S=G.S;if(P.inv>0||P.dead||G.god||tutSafe())return false;if(e&&e.sp)studyGain(e,2);
+  const d=max(1,round(dmg*(1-S.armor)));P.hp-=d;P.inv=1;P.noDmg=0;P.hurtFlash=.2;
+  P.vx=sgn(P.x-sx||1)*130;P.vy=P.inWater?-40:-110;P.dashT=0;
+  G.cam.shake=5;sfx('hurt');pop(P.x,P.y-P.h,'-'+d,'#ff6a5a');burst(P.x,P.y,'#ffffff',6);
+  if(e&&S.thorns&&!e.dead)hitEnemy(e,max(1,S.bite*S.thorns),true);
+  if(P.hp<1)killPlayer();else if(P.hp<S.hp*.4)hint('heal');return true;}
+// ---- tap scheme steering ----
+// The creature under a finger, with a margin so a thumb can hit small animals.
+function tapPick(wx,wy){let best=null,bd=1e9;const m=9;for(const e of G.ents){if(e.dead||e.hidden)continue;
+    if(wx<e.x-e.w/2-m||wx>e.x+e.w/2+m||wy<e.y-e.h/2-m||wy>e.y+e.h/2+m)continue;const d=hypot(wx-e.x,wy-e.y);if(d<bd){bd=d;best=e;}}return best;}
+// Turns the tap state into a steering direction. A finger held on one creature locks on: the player closes in and bites
+// for as long as the finger stays down. A plain touch is a destination, kept after the finger lifts.
+function tapAxis(){const tp=Input.tap,P=G.P,S=G.S,cam=G.cam,dt=DT,o={x:0,y:0};tp.bite=false;
+  if(tp.down){const wx=cam.x+(tp.sx-Lay.cx)/Lay.cw*W,wy=cam.y+(tp.sy-Lay.cy)/Lay.ch*H;tp.tx=wx;tp.ty=wy;tp.has=true;tp.stall=0;tp.best=1e9;
+    // The creature under the finger when it first lands stays the candidate while the finger keeps still,
+    // even though the view scrolls under it as you start to move. Dragging onto a creature also works.
+    if(tp.fresh){tp.fresh=false;tp.overE=tapPick(wx,wy);tp.overT=0;tp.held=!!tp.overE;}
+    if(!tp.lock){const still=hypot(tp.sx-tp.x0,tp.sy-tp.y0)<16;
+      if(tp.held&&still&&tp.overE&&!tp.overE.dead&&!tp.overE.hidden){tp.overT+=dt;if(tp.overT>=.28){tp.lock=tp.overE;sfx('sel');}}
+      else{tp.held=false;const e=tapPick(wx,wy);if(e&&e===tp.overE){tp.overT+=dt;if(tp.overT>=.28){tp.lock=e;sfx('sel');}}else{tp.overE=e;tp.overT=0;}}}}
+  if(tp.lock&&(tp.lock.dead||tp.lock.hidden)){tp.lock=null;tp.overE=null;tp.overT=0;}
+  if(tp.lock){const e=tp.lock,dx=e.x-P.x,dy=e.y-P.y,reach=S.reach+(P.inWater?0:S.reachLand)+P.w/2+e.w/2+3;tp.tx=e.x;tp.ty=e.y;
+    if(abs(dx)<reach&&abs(dy)<(P.h+e.h)/2+3){P.face=sgn(dx)||P.face;tp.bite=true;o.y=P.inWater?clamp(dy/8,-1,1):0;return o;}}
+  if(!tp.has)return o;
+  const dx=tp.tx-P.x,dy=P.inWater?tp.ty-P.y:0,d=hypot(dx,dy);
+  if(d<4){if(!tp.down)tp.has=false;return o;}
+  // after the finger lifts, give up on a spot that cannot be reached
+  if(!tp.down){if(d<tp.best-1){tp.best=d;tp.stall=0;}else{tp.stall+=dt;if(tp.stall>.8){tp.has=false;return o;}}}
+  const k=min(1,d/12);o.x=dx/d*k;o.y=dy/d*k;return o;}
+function updatePlayer(){const P=G.P,S=G.S,st=G.st,dt=DT;
+  const a=Lay.tap?tapAxis():axis();let ix=a.x,iy=a.y;const m=hypot(ix,iy);if(m>1){ix/=m;iy/=m;}
+  const hop=Lay.tap&&Input.tap.hop;Input.tap.hop=false;
+  if(abs(ix)>.25)P.face=sgn(ix);
+  P.wasWater=P.inWater;P.inWater=isWater(st,P.x,P.y);
+  if(P.inWater!==P.wasWater){splash(P.x,waterTop(st,P.x));if(P.inWater)P.vy*=.45;drawPadButtons();}
+  const land=!P.inWater;
+  // meters
+  const z=G.zone;let slow=1;
+  P.en=max(0,P.en-S.up*dt*(z.cold?1.6:1));
+  const starving=P.en<=0;if(starving){slow*=.8;if(P.hp>S.hp*.25)envDamage(.6*dt);hint('starve');}
+  P.noDmg+=dt;if(!starving&&P.noDmg>3&&P.hp<S.hp)P.hp=min(S.hp,P.hp+S.hp*.012*S.regen*dt);
+  const needAir=(z.dead&&P.inWater)||(land&&S.lung<1);
+  if(needAir&&S.lung<1){P.breath=max(0,P.breath-(land?26:15)*(1-S.lung)*dt);if(P.breath<=0){envDamage(S.hp*.05*dt);slow*=land?.6:.75;}}
+  else P.breath=min(100,P.breath+45*dt);
+  if(land&&S.land&&S.dry>0&&!z.rain){P.moist=max(0,P.moist-8.5*S.dry*dt);if(P.moist<=0){envDamage(S.hp*.035*dt);slow*=.75;hint('dry');}}
+  else if(!land||S.dry<=0)P.moist=min(100,P.moist+60*dt);
+  if(z.fire){envDamage(S.hp*.09*dt);if((G.tick&7)===0)burst(P.x,P.y,'#ffb030',1);}
+  P.slow=slow;
+  // movement
+  if((G.tick&7)===0)unstick();
+  let step=false;
+  if(P.inWater){const sp=S.swim*slow;
+    if(P.dashT>0)P.dashT-=dt;
+    else{const ac=400*S.acc*dt;P.vx=approach(P.vx,ix*sp,ac*(ix?1:.55));P.vy=approach(P.vy,iy*sp,ac*(iy?1:.55));}
+    if(take('dash')){if(P.dashCd<=0&&P.en>=3){let dx=ix,dy=iy;if(m<.3){dx=P.face;dy=0;}else{dx/=max(m,.01)*1;dy/=max(m,.01)*1;const mm=hypot(dx,dy);dx/=mm;dy/=mm;}
+        const v=sp*2.5*S.dashMul;P.vx=dx*v;P.vy=dy*v;P.dashT=.2;P.dashCd=S.dashCd;P.en=max(0,P.en-3);sfx('dash');
+        for(let i=0;i<5;i++)part(P.x-dx*6,P.y-dy*6+rnd.r(-3,3),-dx*30+rnd.r(-10,10),-dy*30+rnd.r(-10,10),.4,'#e8fbff');hintDone('dash');tutEvent('dash');}}
+    if(z.fx)moveBox(st,P,z.fx*dt,0,false);
+    step=true;
+  }else{P.dashT=0;P.vy=min(P.vy+GRAV*dt,300);const wsp=S.walk*slow;
+    if(P.onGround){P.vx=approach(P.vx,ix*wsp,700*dt);
+      if(wsp<12&&abs(ix)>.3){P.flop-=dt;if(P.flop<=0){P.flop=.5;P.vy=-75;P.vx=ix*22;}}
+      if(take('dash')||hop){if(S.jump>0){P.vy=-S.jump*(slow<1?.85:1);P.onGround=false;sfx('jump');hintDone('jump');}}
+      step=true;}
+    else{P.vx=approach(P.vx,ix*max(wsp,34)*.9,260*dt);Input.press.dash=0;}
+  }
+  const r=moveBox(st,P,P.vx*dt,0,step&&(P.inWater?2:P.onGround?1:0));
+  // tap scheme: walking into a ledge hops it, since there is no jump button to reach for
+  if(Lay.tap&&r.hx&&!P.inWater&&P.onGround&&S.jump>0&&abs(ix)>.3)Input.tap.hop=true;
+  if(r.hx)P.vx=0;
+  const r2=moveBox(st,P,0,P.vy*dt,false);P.onGround=false;if(r2.hy){if(P.vy>0)P.onGround=true;P.vy=0;}
+  P.x=clamp(P.x,P.w/2+2,st.pw-P.w/2-2);if(P.y<P.h/2){P.y=P.h/2;P.vy=max(0,P.vy);}
+  // bite
+  P.biteCd-=dt;P.dashCd-=dt;P.inv-=dt;if(P.hurtFlash>0)P.hurtFlash-=dt;if(P.morph>0)P.morph-=dt;
+  if((take('bite')||Input.held.bite||(Lay.tap&&Input.tap.bite))&&P.biteCd<=0){P.biteT=.16;P.biteCd=S.bcd;P.hits.length=0;sfx('bite');if(P.inWater&&P.dashT<=0)P.vx+=P.face*34;hintDone('bite');}
+  if(P.biteT>0){P.biteT-=dt;const reach=S.reach+(land?S.reachLand:0)+5,bx0=P.face>0?P.x:P.x-P.w/2-reach,bx1=P.face>0?P.x+P.w/2+reach:P.x,by0=P.y-P.h/2-4,by1=P.y+P.h/2+4;
+    const dmg=S.bite*(P.inWater?S.biteWater:1)*(starving?.8:1);
+    for(const e of G.ents){if(e.dead||e.hidden||P.hits.includes(e))continue;
+      if(e.x+e.w/2>bx0&&e.x-e.w/2<bx1&&e.y+e.h/2>by0&&e.y-e.h/2<by1){P.hits.push(e);hitEnemy(e,dmg,false);}}}
+  // animation
+  const mv=hypot(P.vx,P.vy);P.anim+=dt*(P.inWater?(3+mv*.09):(P.onGround?mv*.16:2));
+  if(P.inWater&&(G.tick%50)===0&&rnd()<.5)part(P.x+P.face*P.w*.4,P.y-2,rnd.r(-4,4),-14,1.2,'#d8f6ff',-6);
+}
+function drawPlayer(){const P=G.P,cam=G.cam;if(P.dead)return;if(P.inv>0&&((G.tick>>2)&1)&&P.hp>0)return;
+  const f=floor(P.anim)&3,s=(P.biteT>0?G.spr.o:G.spr.f)[f];
+  let y=P.y;if(!P.inWater&&s.feet)y=P.y+P.h/2-s.feet;
+  const white=P.hurtFlash>0||(P.morph>0&&((G.tick>>1)&1));
+  blit(s,P.x-cam.x,y-cam.y,P.face<0,white);
+  if(P.morph>0){ctx.fillStyle='#fff8c0';for(let i=0;i<6;i++){const a=G.time*6+i,rr=(1-P.morph)*26+6;ctx.fillRect(round(P.x-cam.x+cos(a)*rr),round(P.y-cam.y+sin(a)*rr),1,1);}}}

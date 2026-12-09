@@ -1,0 +1,14 @@
+{
+  "name": "tidecrawl",
+  "private": true,
+  "description": "Tidecrawl: a pixel-art evolution game. Source, build script and browser tests.",
+  "scripts": {
+    "build": "node build.js",
+    "publish": "node build.js && cp dist/index.html ../../tidecrawl/index.html",
+    "test": "node test/shot.js desk test/tut.js && node test/shot.js phone test/tut.js && node test/shot.js desk test/slots.js && node test/shot.js phone test/tap.js && node test/shot.js desk test/learn.js && node test/shot.js desk test/bot.js"
+  },
+  "devDependencies": {
+    "playwright": "^1.63.0",
+    "sharp": "^0.35.4"
+  }
+}

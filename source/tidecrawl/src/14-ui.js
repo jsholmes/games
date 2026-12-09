@@ -1,0 +1,374 @@
+// Screens: title, map, evolution menu, field guide, pause, death, stage clear, story cards.
+// Immediate-mode: each screen draws itself and handles keyboard, stick and pointer in one pass.
+const UI={click:null,nav:'',ok:false,back:false,t:0};
+function uiBegin(dt){UI.click=Input.click;Input.click=null;UI.nav=navDir(dt);UI.ok=take('ok');UI.back=take('back');UI.t+=dt;
+  Input.press.bite=0;Input.press.dash=0;}
+function hit(x,y,w,h){const c=UI.click;return!!c&&c.x>=x&&c.x<x+w&&c.y>=y&&c.y<y+h;}
+function panel(x,y,w,h,bg,bd){ctx.fillStyle=bd||'#0a0e1c';ctx.fillRect(x,y,w,h);ctx.fillStyle=bg||'#182040';ctx.fillRect(x+1,y+1,w-2,h-2);
+  ctx.fillStyle='rgba(255,255,255,.08)';ctx.fillRect(x+1,y+1,w-2,1);}
+function button(x,y,w,h,label,focus,col,dis){x=round(x);y=round(y);panel(x,y,w,h,dis?'#2a2e3c':(col||'#2c5a8c'),focus?'#fff6b0':'#0a0e1c');
+  txt(label,x+w/2,y+floor((h-7)/2),dis?'#7a8090':'#ffffff',1,'#0a0e1c');return hit(x,y,w,h);}
+function dim(a){ctx.fillStyle='rgba(6,8,20,'+(a||.7)+')';ctx.fillRect(0,0,W,H);}
+function fitTxt(s,w){if(txtW(s)<=w)return s;while(s.length>3&&txtW(s+'.')>w)s=s.slice(0,-1);return s+'.';}
+// ---------------- title ----------------
+const TI={sel:0,x:0,scanAt:-9};
+function drawTitle(dt){uiBegin(dt);const st=stageCache.cambrian||(stageCache.cambrian=buildStage(STAGES[0]));
+  TI.x+=dt*14;const cam={x:(TI.x%(st.pw-W-40))+20,y:clamp(st.ph-H-30,0,st.ph-H)};drawBG(st,cam,G.time);drawTerrain(st,cam);
+  if(!TI.spr)TI.spr=playerSprites({g:0,t:{tailfold:1,eyes:1}});
+  blit(TI.spr.f[floor(G.time*5)&3],W*.5+sin(G.time*.7)*W*.2,H*.62+sin(G.time*1.3)*8,cos(G.time*.7)<0);
+  ctx.fillStyle='rgba(6,10,30,.35)';ctx.fillRect(0,0,W,H);
+  const sc=W>=300?4:3,ty=round(H*.14);txt('TIDECRAWL',W/2,ty+sin(G.time*2)*1.5,'#fff2c0',1,'#123a5c',sc);
+  txt('from the sea to the shore',W/2,ty+sc*8+4,'#bfeaff',1,'#0a1c30');
+  if(G.time-TI.scanAt>1){slotScan();TI.scanAt=G.time;}
+  // One wide button for the obvious thing to do, then the rest two to a row.
+  const sv=G.save,live=Store.live,any=live||Store.info.some(o=>o),items=[live?'Continue: '+sv.name:any?'Choose player':'Start'];
+  if(live)items.push('Players','How to play');items.push('Sound: '+(Snd.mute?'off':'on'));if(live&&Lay.touch)items.push(ctlLabel());
+  const n=items.length;if(TI.sel>=n)TI.sel=0;
+  const bw=min(150,W-16),cw=min(96,floor((W-10)/2)),by=round(H*.5),rh=20,k=TI.sel,col=i=>(i-1)&1;
+  const pos=i=>i===0?[round(W/2-bw/2),by,bw]:[i===n-1&&!col(i)?round(W/2-cw/2):round(W/2)+(col(i)?1:-cw-1),by+rh*(1+((i-1)>>1)),cw];
+  let to=k;
+  if(UI.nav==='up'&&k>0)to=k<3?0:k-2;
+  if(UI.nav==='down')to=k===0?min(1,n-1):k+2<n?k+2:((k-1)>>1)<((n-2)>>1)?n-1:k;
+  if(UI.nav==='left'&&k>0&&col(k))to=k-1;if(UI.nav==='right'&&k>0&&!col(k)&&k+1<n)to=k+1;
+  if(to!==k){TI.sel=to;sfx('sel');}
+  let act=-1;items.forEach((s,i)=>{const p=pos(i),hue=i===0?'#2f8a5c':s==='How to play'&&!sv.hints.tutDone?'#8a5a2c':'#2c5a8c';
+    if(button(p[0],p[1],p[2],17,fitTxt(s,p[2]-6),TI.sel===i,hue)){TI.sel=i;act=i;}});
+  if(UI.ok)act=TI.sel;
+  if(live)txt(fitTxt(GRADES[sv.build.g].n+', '+STAGES[clamp(sv.stage||0,0,STAGES.length-1)].n,W-8),W/2,by-11,'#c8f4ff',1,'#0a1c30');
+  if(G.storeOk===false)txt('This browser will not keep your save.',W/2,4,'#ffb0a0',1,'#200808');
+  if(act>=0){const s=items[act];sfx('open');
+    if(act===0){if(live){G.state='map';MAP.sel=clamp(sv.stage||0,0,STAGES.length-1);music('ocean');drawPadButtons();}else if(any)openSlots();else openName(0,'title');}
+    else if(s==='Players')openSlots();else if(s==='How to play'){const at=sv.stage;G.tutWant=true;startStage(0);sv.stage=at;}   // a replay does not move your place on the map
+    else if(s.indexOf('Controls')===0)openCtl('title');else toggleMute();}
+  txt(Input.mode!=='touch'?'arrows / WASD, Z, X, E':Lay.tap?'touch to move, hold a creature to bite':'stick + buttons',W/2,H-11,'rgba(255,255,255,.6)',1);}
+// ---------------- players: one save slot each ----------------
+const SL={sel:0,x:0,confirm:-1,csel:1};
+function openSlots(){slotScan();SL.sel=Store.live?Store.cur:max(0,Store.info.findIndex(o=>o));SL.x=0;SL.confirm=-1;G.state='slots';sfx('open');drawPadButtons();}
+function toMap(){G.state='map';MAP.sel=clamp(G.save.stage||0,0,STAGES.length-1);music('ocean');drawPadButtons();}
+function drawSlots(dt){uiBegin(dt);ctx.fillStyle='#0c1428';ctx.fillRect(0,0,W,H);
+  txt('WHO IS PLAYING?',W/2,6,'#fff2c0',1,'#402010',W>=260?2:1);
+  const y0=26,bh=16,rh=min(36,floor((H-y0-bh-8)/SLOTS)),x=6,w=W-12,two=rh>=27;
+  if(SL.confirm>=0){const o=Store.info[SL.confirm],py=round(H*.36);panel(W/2-110,py,220,54,'#3a1c28','#fff6b0');
+    txt(fitTxt('Erase '+(o?o.name:'this')+"'s game for good?",212),W/2,py+8,'#ffd0c0',1);txt('This cannot be undone.',W/2,py+18,'#c8a0a0',1);
+    const a=button(W/2-92,py+32,84,16,'Yes, erase',SL.csel===0,'#a03838'),b=button(W/2+8,py+32,84,16,'Keep it',SL.csel===1);
+    if(UI.nav==='left'||UI.nav==='right'){SL.csel^=1;sfx('sel');}
+    if(a||(UI.ok&&SL.csel===0)){slotErase(SL.confirm);SL.confirm=-1;SL.x=0;sfx('no');}else if(b||UI.back||(UI.ok&&SL.csel===1)){SL.confirm=-1;sfx('sel');}return;}
+  if(UI.nav==='up'){SL.sel=(SL.sel+SLOTS)%(SLOTS+1);SL.x=0;sfx('sel');}if(UI.nav==='down'){SL.sel=(SL.sel+1)%(SLOTS+1);SL.x=0;sfx('sel');}
+  // a used row has two small buttons at its right-hand end: NAME (rename) and X (erase)
+  if((UI.nav==='left'||UI.nav==='right')&&SL.sel<SLOTS&&Store.info[SL.sel]){SL.x=(SL.x+(UI.nav==='right'?1:2))%3;sfx('sel');}
+  let act=-1,del=-1,ren=-1;
+  for(let i=0;i<SLOTS;i++){const o=Store.info[i],y=y0+i*rh,h=rh-3,on=SL.sel===i,cur=Store.live&&i===Store.cur;
+    panel(x,y,w,h,o?(cur?'#1f3a66':'#1c2850'):'#141c38',on&&SL.x===0?'#fff6b0':'#0a0e1c');
+    if(o){const ew=22,nw=34,rw=ew+nw+6,sub=GRADES[o.g].n+', '+STAGES[o.stage].n;
+      if(two){txt(fitTxt(o.name,w-rw-(cur?72:14)),x+6,y+4,'#fff2c0',0,'#402010');if(cur)txt('playing now',x+w-rw-6,y+4,'#90f090',2);txt(fitTxt(sub,w-rw-14),x+6,y+15,'#9fc8f0');}
+      else txt(fitTxt(o.name+': '+sub,w-rw-14),x+6,y+floor((h-7)/2),'#fff2c0');
+      if(button(x+w-rw,y+3,nw,h-6,'NAME',on&&SL.x===1,'#2c5a8c')){SL.sel=i;ren=i;}
+      else if(button(x+w-ew-3,y+3,ew,h-6,'X',on&&SL.x===2,'#8a3838')){SL.sel=i;del=i;}
+      else if(hit(x,y,w-rw-2,h)){SL.sel=i;SL.x=0;act=i;}}
+    else{if(two){txt('Empty',x+6,y+4,'#7a86a8');txt('New player: start here',x+6,y+15,'#90f090');}else txt('Empty: new player',x+6,y+floor((h-7)/2),'#90f090');
+      if(hit(x,y,w,h)){SL.sel=i;SL.x=0;act=i;}}}
+  const back=button(W/2-40,H-bh-3,80,bh,'BACK',SL.sel===SLOTS,'#8a3838');
+  if(UI.ok){if(SL.sel===SLOTS){toTitle();return;}const used=!!Store.info[SL.sel];if(SL.x===1&&used)ren=SL.sel;else if(SL.x===2&&used)del=SL.sel;else act=SL.sel;}
+  if(ren>=0){openName(ren,'rename');return;}
+  if(del>=0){SL.confirm=del;SL.csel=1;sfx('sel');return;}
+  if(act>=0){if(Store.info[act]){if(slotUse(act)){sfx('open');toMap();}}else openName(act,'slots');return;}
+  if(back||UI.back||take('pause'))toTitle();}
+function toTitle(){G.state='title';TI.sel=0;TI.scanAt=-9;sfx('sel');drawPadButtons();}
+// ---------------- a new player's name (a real text field, so phone keyboards work) ----------------
+const NM={slot:0,ret:'title'};
+function openName(i,ret){NM.slot=i;NM.ret=ret;G.state='name';const inp=$('nmi'),ren=ret==='rename',o=Store.info[i];Input.held={};Input.down={};
+  $('nml').textContent=ren?'New name?':'Who is playing?';inp.value=ren&&o?o.name:'';inp.placeholder='Player '+(i+1);$('nm').classList.add('on');
+  try{inp.focus();if(ren)inp.select();}catch(e){}sfx('open');drawPadButtons();}
+function closeName(){$('nm').classList.remove('on');try{$('nmi').blur();}catch(e){}Input.held={};Input.down={};}
+function nameOk(){if(G.state!=='name')return;const s=$('nmi').value;closeName();audioUnlock();
+  if(NM.ret==='rename'){slotRename(NM.slot,s);openSlots();SL.sel=NM.slot;return;}
+  slotNew(NM.slot,s);sfx('open');if(Lay.touch)openCtl('intro');else introCard();}
+function nameBack(){if(G.state!=='name')return;closeName();if(NM.ret==='title')toTitle();else{openSlots();SL.sel=NM.slot;}}
+$('nmo').addEventListener('click',nameOk);$('nmb').addEventListener('click',nameBack);
+$('nmi').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();nameOk();}else if(e.key==='Escape'){e.preventDefault();nameBack();}});
+function drawName(dt){uiBegin(dt);ctx.fillStyle='#0c1428';ctx.fillRect(0,0,W,H);
+  if(!TI.spr)TI.spr=playerSprites({g:0,t:{tailfold:1,eyes:1}});
+  blit(TI.spr.f[floor(G.time*5)&3],W*.5+sin(G.time*.7)*W*.3,H*.8+sin(G.time*1.3)*6,cos(G.time*.7)<0);
+  if(UI.ok)nameOk();else if(UI.back)nameBack();}
+// ---------------- touch controls: two schemes, explained side by side ----------------
+// A saved preference per player. New players on a touch screen choose before their first game;
+// the title screen and the pause menu come back here.
+function ctlLabel(){return'Controls: '+(G.save.ctl==='tap'?'Tap':'Stick');}
+const CTL_OPT=[
+ {id:'tap',n:'TAP',tag:'EASIEST',sub:'best for a first game',l:['Touch where you want to go.','Hold a finger on a creature to bite it.','Double-tap to dash or jump.']},
+ {id:'pad',n:'STICK',tag:'MORE CONTROL',sub:'best in big fights',l:['A stick under your left thumb steers.','BITE and DASH buttons sit under your right thumb.']}];
+const CT={sel:0,ret:'title'};
+function openCtl(ret){CT.ret=ret;CT.sel=ret!=='intro'&&G.save.ctl!=='tap'?1:0;G.state='ctl';sfx('open');drawPadButtons();}
+function setCtl(v){if(G.save.ctl===v)return;G.save.ctl=v;saveGame(true);tapReset();Input.stick.id=null;Input.stick.x=0;Input.stick.y=0;Input.held={};layout();}
+function ctlLeave(){const r=CT.ret;if(r==='intro'){introCard();return;}G.state=r==='pause'?'pause':'title';drawPadButtons();}
+function drawCtl(dt){uiBegin(dt);ctx.fillStyle='#0c1428';ctx.fillRect(0,0,W,H);
+  txt('HOW DO YOU WANT TO STEER?',W/2,6,'#fff2c0',1,'#402010');
+  const wide=W>=300,cw=wide?floor((W-18)/2):W-12,ch=wide?H-54:floor((H-54)/2)-2,first=CT.ret==='intro';
+  if(UI.nav){CT.sel^=1;sfx('sel');}
+  let act=-1;
+  CTL_OPT.forEach((o,i)=>{const x=wide?6+i*(cw+6):6,y=wide?19:19+i*(ch+4),on=CT.sel===i;
+    panel(x,y,cw,ch,on?'#24407c':'#182040',on?'#fff6b0':'#0a0e1c');
+    txt(o.n,x+cw/2,y+5,'#ffffff',1,'#0a0e1c',2);txt(o.tag,x+cw/2,y+23,i?'#ffd860':'#90f090',1);txt(o.sub,x+cw/2,y+32,'#bfe8ff',1);
+    let yy=y+45;for(const s of o.l){for(const l of wrapTxt(s,cw-12)){if(yy<y+ch-9)txt(l,x+6,yy,'#d8e0f0');yy+=9;}yy+=2;}
+    if(!first&&G.save.ctl===o.id&&yy<y+ch-9)txt('using this now',x+cw/2,y+ch-11,'#90f090',1);
+    if(hit(x,y,cw,ch)){CT.sel=i;act=i;}});
+  txt('Switch any time: pause, then Controls.',W/2,H-31,'#9fc8f0',1);
+  const go=button(W/2-54,H-20,108,16,'USE '+CTL_OPT[CT.sel].n,true,'#2f8a5c');
+  if(go||UI.ok)act=CT.sel;
+  if(act>=0){setCtl(CTL_OPT[act].id);sfx('sel');ctlLeave();}else if(UI.back&&!first)ctlLeave();}
+function introCard(){showCard({title:'520 MILLION YEARS AGO',lines:['The sea is warm and shallow, and full of new kinds of animal.','You are a soft sliver of muscle the size of a fingertip, with a stiff rod along your back.','Eat. Change. Your descendants have a long way to go.'],art:'sea',next:()=>startStage(0)});}
+// ---------------- story cards ----------------
+let CARD=null;
+function showCard(c){CARD=c;CARD.t=0;G.state='card';music(c.music===undefined?'ocean':c.music);}
+function dimetro(){const S=new Spr(98,54);
+  S.cols(30,64,x=>{const u=(x-30)/34;return[37-Math.pow(sin(u*PI),.7)*31-(x%3===0?2:0),37];});
+  S.ell(46,41,25,6).poly([24,38,1,45,24,44]).poly([64,36,80,33,92,36,93,40,84,44,66,45]).rect(32,43,4,9).rect(58,43,4,9).rect(30,51,9,2).rect(56,51,9,2).fill('#1a0c14');
+  return S.finish(true);}
+function drawCardArt(kind,t){const hy=round(H*.56);
+  if(kind==='sea'){const g=['#0e2c4c','#124a6c','#1a6c8c','#2a94a8'];g.forEach((c,i)=>{ctx.fillStyle=c;ctx.fillRect(0,i*hy/4,W,hy/4+1);});
+    ctx.fillStyle='rgba(255,255,255,.3)';for(let k=0;k<24;k++)ctx.fillRect((k*53+t*6)%W,(k*37+sin(t+k)*3)%hy,1,1);
+    if(!CARD.spr)CARD.spr=playerSprites({g:0,t:{}});blit(CARD.spr.f[floor(t*5)&3],W/2+sin(t*.8)*30,hy*.6+sin(t*1.7)*5,cos(t*.8)<0);}
+  else if(kind==='shore'){['#f4b070','#f8cc90','#fbe4b8'].forEach((c,i)=>{ctx.fillStyle=c;ctx.fillRect(0,i*hy/5,W,hy/5+1);});
+    ctx.fillStyle='#3f7a78';ctx.fillRect(0,hy*.6,W,hy*.4);ctx.fillStyle='#7a5f48';ctx.beginPath();ctx.moveTo(W*.35,hy);ctx.lineTo(W*.6,hy*.62);ctx.lineTo(W,hy*.55);ctx.lineTo(W,hy);ctx.fill();
+    ctx.fillStyle='#2c5a3c';for(let k=0;k<7;k++){const x=W*.68+k*((W*.3)/7),hh=14+(k*7)%12;ctx.fillRect(x,hy*.56-hh,2,hh);ctx.fillRect(x-4,hy*.56-hh,10,3);ctx.fillRect(x-2,hy*.56-hh-3,6,3);}
+    if(!CARD.spr)CARD.spr=playerSprites(G.save.build);const s=CARD.spr.f[floor(t*3)&3];blit(s,W*.56+min(20,t*3),hy*.66-s.h/2+3-min(4,t*.5));}
+  else if(kind==='nest'){['#e8c890','#f0d8a8','#f8ecd0'].forEach((c,i)=>{ctx.fillStyle=c;ctx.fillRect(0,i*hy/4,W,hy/4+1);});ctx.fillStyle='#a8845c';ctx.fillRect(0,hy*.75,W,hy*.25);
+    {const n=ITEM.nest;ctx.drawImage(n.c,round(W/2-n.w),round(hy*.75-n.h*2+4),n.w*2,n.h*2);}
+    ctx.fillStyle='#7a9a5a';for(let k=0;k<9;k++){const x=(k*47+13)%W;ctx.fillRect(x,hy*.75-3-(k%3),1,4+(k%3));ctx.fillRect(x+2,hy*.75-2,1,3);}if(!CARD.spr)CARD.spr=playerSprites(G.save.build);const s=CARD.spr.f[0];blit(s,W/2-60,hy*.75-s.h/2+1);}
+  else if(kind==='permian'){['#3a1430','#7a2438','#c8443a','#f08a3c','#f8c860'].forEach((c,i)=>{ctx.fillStyle=c;ctx.fillRect(0,i*hy/5,W,hy/5+1);});
+    ctx.fillStyle='#f8e8a0';ctx.beginPath();ctx.arc(W*.72,hy*.8,16,0,TAU);ctx.fill();
+    ctx.fillStyle='#1a0c14';ctx.beginPath();ctx.moveTo(0,hy);ctx.lineTo(0,hy*.78);ctx.lineTo(W*.3,hy*.7);ctx.lineTo(W*.55,hy*.82);ctx.lineTo(W*.8,hy*.74);ctx.lineTo(W,hy*.84);ctx.lineTo(W,hy);ctx.fill();
+    if(!CARD.dim)CARD.dim=dimetro();blit(CARD.dim,W*.3,hy*.705-24);}
+  ctx.fillStyle='#0a0e1c';ctx.fillRect(0,hy,W,H-hy);ctx.fillStyle='#fff6b0';ctx.fillRect(0,hy,W,1);}
+function drawCard(dt){uiBegin(dt);const c=CARD;c.t+=dt;drawCardArt(c.art,c.t);const hy=round(H*.56);
+  txt(c.title,W/2,hy+6,'#fff2c0',1,'#402010');let y=hy+19,shown=floor(c.t*38),n=0;
+  for(const l of c.lines){for(const w of wrapTxt(l,W-20)){if(n<shown)txt(w.slice(0,max(0,shown-n)),10,y,'#d8e8ff');n+=w.length;y+=9;}y+=2;}
+  const done=shown>=n;if(done&&((G.tick>>4)&1))txt(Input.mode==='touch'?'tap to go on':'press Z or ENTER',W-6,H-10,'#90f090',2);
+  if(UI.ok||UI.click||UI.back){if(!done)c.t=999;else{sfx('sel');const nx=c.next;CARD=null;nx();}}}
+// ---------------- map ----------------
+const MAP={sel:0};
+function stageLock(i){const sv=G.save;if(i>0&&!sv.cleared[i-1])return'Cross '+STAGES[i-1].n+' first';
+  const def=STAGES[i];if(def.needGrade&&sv.build.g<def.needGrade){const g=GRADES[def.needGrade],miss=g.req.filter(r=>!sv.build.t[r]).map(r=>TR[r].n);
+    return'Needs the '+g.n+' form'+(miss.length?' ('+miss.join(' + ')+')':'');}return'';}
+function drawMap(dt){uiBegin(dt);const sv=G.save,n=STAGES.length,ty=round(H*.3);
+  ctx.fillStyle='#0c1428';ctx.fillRect(0,0,W,H);
+  // timeline band: sea then land
+  const nx=i=>round(20+(W-40)*i/(n-1)),sx=round((nx(4)+nx(5))/2);
+  for(let y=0;y<34;y++){ctx.fillStyle=mixHex('#1a6c9c','#123a6c',y/34);ctx.fillRect(0,ty-17+y,sx,1);ctx.fillStyle=mixHex('#5c8a3c','#3c5a2c',y/34);ctx.fillRect(sx,ty-17+y,W-sx,1);}
+  ctx.fillStyle='#e8d49a';ctx.fillRect(sx-1,ty-17,2,34);ctx.fillStyle='rgba(255,255,255,.25)';for(let x=0;x<sx;x+=9)ctx.fillRect(x+(floor(G.time*2)&3),ty-17+((x*7)%30),4,1);
+  txt('DEEP TIME',6,5,'#fff2c0',0,'#402010');txt(IC.ep+' '+sv.ep,W-6,5,'#ffe070',2,'#402800');if(sv.name)txt(fitTxt(sv.name,W-150),W/2,5,'#bfe8ff',1);
+  txt('OCEAN',4,ty-27,'#7ac8f0');txt('LAND',W-4,ty-27,'#a8d878',2);
+  if(UI.nav==='left'&&MAP.sel>0){MAP.sel--;sfx('sel');}if(UI.nav==='right'&&MAP.sel<n-1){MAP.sel++;sfx('sel');}
+  for(let i=0;i<n;i++){const x=nx(i),y=ty+((i&1)?5:-5),lk=stageLock(i),cl=sv.cleared[i];
+    if(i<n-1){ctx.fillStyle='rgba(255,255,255,.35)';const x2=nx(i+1),y2=ty+(((i+1)&1)?5:-5);for(let k=1;k<5;k++)ctx.fillRect(round(lerp(x,x2,k/5)),round(lerp(y,y2,k/5)),1,1);}
+    ctx.fillStyle='#0a0e1c';ctx.fillRect(x-5,y-5,10,10);ctx.fillStyle=lk?'#59607a':cl?'#58c878':'#ffd860';ctx.fillRect(x-4,y-4,8,8);
+    if(cl)txt(IC.ok,x-2,y-3,'#0a3018');else if(lk)txt(IC.lock,x-2,y-3,'#1c2030');else txt(String(i+1),x-(i===0?1:2),y-3,'#402800');
+    if(STAGES[i].event&&!lk)txt('!',x+5,y-9,'#ff9a40',0,'#200800');
+    if(i===MAP.sel){ctx.fillStyle='#ffffff';const b=(G.tick>>3)&1;ctx.fillRect(x-7-b,y-7-b,3,1);ctx.fillRect(x-7-b,y-7-b,1,3);ctx.fillRect(x+5+b,y-7-b,3,1);ctx.fillRect(x+7+b,y-7-b,1,3);
+      ctx.fillRect(x-7-b,y+7+b,3,1);ctx.fillRect(x-7-b,y+5+b,1,3);ctx.fillRect(x+5+b,y+7+b,3,1);ctx.fillRect(x+7+b,y+5+b,1,3);
+      if(G.spr){const s=G.spr.f[floor(G.time*4)&3];blit(s,clamp(x,s.w/2+2,W-s.w/2-2),y+12+s.h/2);}}
+    if(hit(x-12,ty-20,24,40)){MAP.sel=i;sfx('sel');}}
+  const i=MAP.sel,def=STAGES[i],lk=stageLock(i),py=ty+22,ph=H-py-20;panel(3,py,W-6,ph,'#141c38');
+  let y=py+4;txt(def.n,8,y,'#fff6d0');txt(sv.cleared[i]?'crossed':lk?'locked':'open',W-8,y,sv.cleared[i]?'#58c878':lk?'#a0a8c0':'#ffd860',2);y+=10;
+  txt(def.per+', '+def.ma,8,y,'#9fc8f0');y+=11;
+  if(lk){y+=txtBlock(IC.lock+' '+lk,8,y,W-16,'#ffb0a0');}
+  else if(def.event){txt('! '+def.event.t,8,y,'#ff9a40');y+=10;const L=wrapTxt(def.event.d,W-16),mx=max(1,floor((py+ph-y-2)/9));L.slice(0,mx).forEach((l,k)=>txt(l,8,y+k*9,'#c8d4f0'));}
+  else txtBlock(def.intro,8,y,W-16,'#c8d4f0');
+  const bw=floor((W-12)/3)-2,by=H-17;
+  const a=button(4,by,bw,15,lk?'LOCKED':'START',true,'#2f8a5c',!!lk),b=button(6+bw,by,bw,15,Input.mode==='key'?'E: EVOLVE':'EVOLVE',false,'#8a5a2c'),c=button(8+bw*2,by,bw,15,Input.mode==='key'?'G: GUIDE':'GUIDE',false);
+  if(a||UI.ok){if(lk)sfx('no');else{sfx('open');startStage(i);return;}}
+  if(b||take('evo')){openEvolve('map');return;}if(c||take('guide')){openGuide('map');return;}
+  if(take('pause')){G.state='title';TI.sel=0;TI.scanAt=-9;drawPadButtons();}}
+// ---------------- evolution menu ----------------
+const EV={tab:0,sel:0,ret:'play',msg:'',msgT:0,confirm:'',pk:'',pv:null,quiz:null};
+function openEvolve(ret){EV.ret=ret;EV.msg='';EV.msgT=0;EV.confirm='';EV.quiz=null;G.state='evolve';sfx('open');hintDone('evo');
+  if(!G.save.hints.evoSeen){G.save.hints.evoSeen=1;EV.tab=G.save.build.t.tailfold?2:6;EV.sel=0;}
+  if(tutIs('evo')){EV.msg=Input.mode==='touch'?'Choose one you can afford, then tap EVOLVE':'Choose one you can afford, then press Z';EV.msgT=7;}drawPadButtons();}
+function closeEvolve(){G.state=EV.ret;sfx('sel');
+  // tutorial: looking is enough when there is nothing the player could have bought
+  if(tutIs('evo')&&!affordable().some(id=>id.indexOf('q:')!==0))tutEvent('evo');
+  G.seenOk={};for(const id of affordable())G.seenOk[id]=1;G.canEvo=false;drawPadButtons();}
+function doBuy(o){const sv=G.save,b=sv.build,P=G.P,isG=o.id[0]==='g'&&o.id.length===2,cost=netCost(b,o),lost=swapOut(b,o).map(t=>t.n);
+  sv.ep-=cost;applyBuy(b,o);const oldHp=G.S.hp;refreshPlayer();P.hp=isG?G.S.hp:min(G.S.hp,P.hp+(G.S.hp-oldHp>0?G.S.hp-oldHp:0)+G.S.hp*.3);P.morph=1;P.moist=100;P.breath=100;
+  if(isG){sv.seen[o.id]=1;sfx('grade');}else sfx('evolve');EV.msg='Evolved: '+o.n+(lost.length?'  (lost '+lost.join(', ')+')':'');EV.msgT=3;EV.pk='';saveGame();G.canEvo=anyAffordable();tutEvent('evo');}
+function doRegress(o){const sv=G.save;delete sv.build.t[o.id];sv.ep+=refundOf(o);refreshPlayer();sfx('no');EV.msg='Lost: '+o.n+'  (+'+refundOf(o)+' back)';EV.msgT=3;EV.pk='';saveGame();}
+const STAT_ROWS=[['hp','HP',1,1],['bite','Bite',1,1],['swim','Swim',1,1],['walk','Walk',1,1],['jump','Jump',1,1],['armor','Armour',1,100],['up','Food',-1,100],['acc','Turn',1,100],['emax','Energy',1,1],['notice','Seen',-1,100],['dashCd','Dash wait',-1,100]];
+function statDiff(a,b){const o=[];for(const r of STAT_ROWS){const x=round(a[r[0]]*r[3]),y=round(b[r[0]]*r[3]);if(x===y)continue;if((r[0]==='walk'||r[0]==='jump')&&max(x,y)<10)continue;o.push([r[1]+' '+x+IC.r+y,(y-x)*r[2]>0]);}return o;}
+function drawEvolve(dt){uiBegin(dt);const sv=G.save,b=sv.build,ep=sv.ep;
+  if(EV.ret==='play'){drawWorld();dim(.86);ctx.fillStyle='#0c1428';ctx.fillRect(0,0,W,14);}else{ctx.fillStyle='#0c1428';ctx.fillRect(0,0,W,H);}
+  if(EV.quiz){drawQuiz(dt);return;}
+  // header
+  txt('EVOLVE',5,4,'#fff2c0',0,'#402010');txt(fitTxt(GRADES[b.g].n,W-150),W/2-8,4,'#bfe8ff',1);txt(IC.ep+' '+ep,W-36,4,'#ffe070',2,'#402800');
+  if(button(W-32,1,31,13,'BACK',false,'#8a3838')){closeEvolve();return;}
+  // tabs
+  const tw=floor((W-4)/REGIONS.length),tx0=round((W-tw*REGIONS.length)/2);
+  if(UI.nav==='left'){EV.tab=(EV.tab+REGIONS.length-1)%REGIONS.length;EV.sel=0;EV.confirm='';sfx('sel');}
+  if(UI.nav==='right'){EV.tab=(EV.tab+1)%REGIONS.length;EV.sel=0;EV.confirm='';sfx('sel');}
+  REGIONS.forEach((r,i)=>{const x=tx0+i*tw,on=i===EV.tab,opts=optionsOf(r.id),can=opts.some(o=>optState(b,o,ep)==='ok');
+    panel(x,15,tw-1,13,on?'#3a6ab0':'#1a2244',on?'#fff6b0':'#0a0e1c');txt(r.n,x+(tw-1)/2,18,on?'#ffffff':'#9aa8d0',1);
+    if(can){ctx.fillStyle='#70f080';ctx.fillRect(x+tw-5,16,3,3);}
+    if(opts.some(o=>quizReady(o))){ctx.fillStyle='#7ac8ff';ctx.fillRect(x+1,16,3,3);}
+    if(hit(x,13,tw,16)&&!on){EV.tab=i;EV.sel=0;EV.confirm='';sfx('sel');}});
+  const reg=REGIONS[EV.tab],opts=optionsOf(reg.id);
+  if(reg.id==='form'&&EV.fresh!==b.g){EV.fresh=b.g;}
+  if(UI.nav==='up'){EV.sel=(EV.sel+opts.length-1)%opts.length;EV.confirm='';sfx('sel');}if(UI.nav==='down'){EV.sel=(EV.sel+1)%opts.length;EV.confirm='';sfx('sel');}
+  EV.sel=clamp(EV.sel,0,opts.length-1);
+  // list
+  const LW=min(150,floor(W*.44)),ly=30,rh=min(14,floor((H-ly-4)/max(9,opts.length)));panel(2,ly,LW,H-ly-2,'#121a34');
+  opts.forEach((o,i)=>{const y=ly+2+i*rh,s=optState(b,o,ep),on=i===EV.sel;
+    if(on){ctx.fillStyle='#2c4c8c';ctx.fillRect(3,y-1,LW-2,rh);}
+    const col=s==='own'||s==='cur'?'#90e8a0':s==='ok'?'#ffffff':s==='poor'?'#c8cce0':on?'#aab4d8':'#6c7494';
+    const mast=quizWon(o)&&ownsOpt(b,o.id),qr=quizReady(o);
+    let rt=qr?'?':s==='own'?IC.ok:s==='cur'?'NOW':s==='lock'||s==='blocked'?IC.lock:s==='late'?'-':String(netCost(b,o));
+    const rc=s==='own'||s==='cur'?'#70e088':s==='ok'?'#ffe070':s==='poor'?'#e08870':'#6c7494';
+    txt(fitTxt(o.n+(mast?' +':''),LW-10-txtW(rt)),5,y+floor((rh-8)/2),mast?'#ffd860':col);txt(rt,LW-1,y+floor((rh-8)/2),qr?'#9fd8ff':rc,2);
+    if(hit(2,y-1,LW,rh)){if(!on){EV.sel=i;EV.confirm='';sfx('sel');}}});
+  // detail
+  const o=opts[EV.sel],isG=reg.id==='form',s=optState(b,o,ep),dx=LW+4,dw=W-dx-2,dy=ly;panel(dx,dy,dw,H-dy-2,'#121a34');
+  const pk=o.id+'|'+b.g+'|'+Object.keys(b.t).join(',');
+  if(EV.pk!==pk){EV.pk=pk;const nb={g:b.g,t:Object.assign({},b.t)};if(s!=='own'&&s!=='cur'&&!(isG&&+o.id[1]<b.g)){for(const t of swapOut(nb,o))delete nb.t[t.id];if(isG)nb.g=+o.id[1];else nb.t[o.id]=1;
+      if(isG)for(const r of o.req)nb.t[r]=1;}EV.pv=(s==='own'||s==='cur')?null:playerSprites(nb);EV.diff=EV.pv?statDiff(G.S,calcStats(nb)):[];}
+  const tall=H>=200,pvh=tall?34:26,f=floor(G.time*5)&3,cur=G.spr.f[f];
+  ctx.fillStyle='#1c2c50';ctx.fillRect(dx+2,dy+2,dw-4,pvh);
+  const big=(s2,x,y,k)=>{ctx.drawImage(s2.c,round(x-s2.w*k/2),round(y-s2.h*k/2),s2.w*k,s2.h*k);};
+  if(EV.pv){const nx=EV.pv.f[f],k=((cur.w+nx.w)*2+18<dw-4&&max(cur.h,nx.h)*2<=pvh)?2:1;
+    if((cur.w+nx.w)*k+16<dw-4){big(cur,dx+2+(dw-4)*.25,dy+2+pvh/2,k);txt(IC.r,dx+dw/2-2,dy+pvh/2-2,'#fff6b0');big(nx,dx+2+(dw-4)*.75,dy+2+pvh/2,k);}
+    else big(nx,dx+dw/2,dy+2+pvh/2,1);}else big(cur,dx+dw/2,dy+2+pvh/2,(cur.w*2<dw-8&&cur.h*2<=pvh)?2:1);
+  let y=dy+pvh+5;const tx=dx+4,tw2=dw-8,tier=isG?3:o.tier;
+  txt(fitTxt(o.n+(quizWon(o)&&ownsOpt(b,o.id)?' +':''),tw2),tx,y,quizWon(o)&&ownsOpt(b,o.id)?'#ffd860':'#ffffff');y+=9;
+  txt((IC.pip.repeat(tier)+IC.pip0.repeat(3-tier))+' '+TIER_NAME[tier],tx,y,['','#90d8f0','#f0c060','#f08060'][tier]);y+=9;
+  if(isG&&o.like){txt(o.like,tx,y,'#8a98c0');y+=9;}
+  const lines=[];const add=(t,c)=>{wrapTxt(t,tw2).forEach(l=>lines.push([l,c]));};
+  if(o.plus)add('+ '+o.plus,'#90e8a0');if(o.minus)add('- '+o.minus,'#f0a088');
+  const need=needsOf(b,o),sw=swapOut(b,o),QZ=QUIZ[o.id],qz=quizReady(o);
+  if(QZ){if(quizWon(o))add('+ MASTERED. '+QZ.bonus,'#ffd860');else if(qz)add('? Bonus question ready. '+QZ.bonus,'#9fd8ff');
+    else if(ownsOpt(b,o.id))add('? Bonus question: eat a little more, then try again.','#7a98c0');else add('? Bonus question when you evolve this. '+QZ.bonus,'#7a98c0');}
+  if(s==='lock')add('Needs: '+need.join(', '),'#ffd860');
+  else if(s==='late')add('This body plan cannot grow it.','#a0a8c0');
+  else if(s==='blocked')add('Cannot swap: '+requiredBy(b,sw[0].id)[0]+' depends on '+sw[0].n+'.','#ffd860');
+  else if(s==='ok'||s==='poor'){if(sw.length)add((isG?'You lose ':'Replaces ')+sw.map(t=>t.n).join(', ')+' (half its cost back).','#ffd860');}
+  else if(s==='own'&&!isG){const rb=requiredBy(b,o.id);if(rb.length)add('Kept for good: '+rb[0]+' is built on it.','#a0a8c0');else if(tooLate(b,o))add('Vestigial now.','#a0a8c0');}
+  const maxL=floor((H-21-y)/9);lines.slice(0,maxL).forEach((l,i)=>txt(l[0],tx,y+i*9,l[1]));
+  if(EV.diff&&EV.diff.length&&s!=='own'&&s!=='cur'){let yy=y+min(lines.length,maxL)*9+2,xx=tx;for(const d of EV.diff){const w=txtW(d[0])+6;if(xx+w>tx+tw2+6){xx=tx;yy+=9;}if(yy>H-29)break;txt(d[0],xx,yy,d[1]?'#b0f0a0':'#f0b090');xx+=w;}}
+  // action button
+  const by=H-19,cost=netCost(b,o);let lab='',col='#2f8a5c',dis=false,act='';
+  if(qz){lab='BONUS QUESTION';col='#2c6c9c';act='quiz';}
+  else if(s==='ok'){lab='EVOLVE  '+IC.ep+cost;act='buy';}else if(s==='poor'){lab='Need '+(cost-ep)+' more';dis=true;}
+  else if(s==='lock'||s==='blocked'){lab='LOCKED';dis=true;}else if(s==='late'){lab='NOT POSSIBLE';dis=true;}else if(s==='cur'){lab='YOUR FORM';dis=true;}
+  else if(s==='own'){if(canRegress(b,o)){lab=EV.confirm===o.id?'SURE? +'+refundOf(o)+' back':'GIVE UP (+'+refundOf(o)+')';col='#8a3838';act='reg';}else{lab='OWNED';dis=true;}}
+  const press=button(dx+3,by,dw-6,15,lab,!dis,col,dis)||UI.ok;
+  if(press){if(act==='quiz')openQuiz(o.id);else if(act==='buy'){doBuy(o);if(quizReady(o))openQuiz(o.id);}else if(act==='reg'){if(EV.confirm===o.id){EV.confirm='';doRegress(o);}else{EV.confirm=o.id;sfx('sel');}}else sfx('no');}
+  if(EV.msgT>0){EV.msgT-=dt;const m=fitTxt(EV.msg,W-8);ctx.fillStyle='rgba(20,60,30,.95)';ctx.fillRect(0,H-33,W,11);txt(m,W/2,H-31,'#c8ffd0',1);}
+  // Enter both confirms and toggles this menu: do not close it on the press that just opened a question
+  if(!EV.quiz&&(UI.back||take('evo')||take('pause')))closeEvolve();}
+// Bonus question card. Phase 1: choose one of three answers. Phase 2: the real answer, why, and what you won.
+function openQuiz(id){EV.quiz={id,order:quizOrder(id),sel:0,picked:-1,right:false,t:0};sfx('open');}
+function drawQuiz(dt){const sv=G.save,Q=EV.quiz,q=QUIZ[Q.id],o=optById(Q.id),x=6,w=W-12;let y=6;
+  panel(x,y-2,w,H-8,'#16203c','#fff6b0');
+  txt('BONUS QUESTION',W/2,y+2,'#ffd860',1,'#402800');y+=13;txt(fitTxt(o.n,w-8),W/2,y,'#9fc8f0',1);y+=12;
+  if(Q.picked<0){
+    for(const l of wrapTxt('Prize: '+q.bonus,w-12)){txt(l,W/2,y,'#ffd860',1);y+=9;}y+=3;
+    for(const l of wrapTxt(q.q,w-12)){txt(l,W/2,y,'#ffffff',1);y+=9;}y+=4;
+    if(UI.nav==='up'){Q.sel=(Q.sel+2)%3;sfx('sel');}if(UI.nav==='down'){Q.sel=(Q.sel+1)%3;sfx('sel');}
+    const pad=Lay.touch?13:6;
+    let act=-1;Q.order.forEach((ai,i)=>{const L=wrapTxt(q.a[ai],w-28),bh=L.length*9+pad;
+      panel(x+6,y,w-12,bh,'#2c4474',Q.sel===i?'#fff6b0':'#0a0e1c');L.forEach((l,k)=>txt(l,W/2,y+floor(pad/2)+k*9,'#ffffff',1));
+      if(hit(x+6,y,w-12,bh)){Q.sel=i;act=i;}y+=bh+4;});
+    if(UI.ok)act=Q.sel;
+    if(act>=0){Q.picked=act;Q.right=Q.order[act]===0;if(!sv.quiz)sv.quiz={};if(!sv.quizAt)sv.quizAt={};sv.quiz[Q.id]=Q.right?1:2;sv.quizAt[Q.id]=sv.total;Q.t=0;EV.pk='';
+      if(Q.right){const oh=G.S.hp;refreshPlayer();if(G.S.hp>oh)G.P.hp=min(G.S.hp,G.P.hp+(G.S.hp-oh));G.P.morph=1;sfx('grade');}else sfx('no');saveGame(true);}
+  }else{Q.t+=dt;
+    txt(Q.right?'Correct! Mastered.':'Not quite. The answer:',W/2,y,Q.right?'#90f090':'#f0a088',1);y+=12;
+    const L=wrapTxt(q.a[0],w-28),bh=L.length*9+6;panel(x+6,y,w-12,bh,'#285c3c','#90f090');L.forEach((l,k)=>txt(l,W/2,y+3+k*9,'#ffffff',1));y+=bh+5;
+    for(const l of wrapTxt(q.why,w-14)){txt(l,W/2,y,'#d8e0f0',1);y+=9;}y+=4;
+    for(const l of wrapTxt(Q.right?'+ '+q.bonus:'No harm done. Eat a little more and you can try again.',w-14)){txt(l,W/2,y,Q.right?'#ffd860':'#9fc8f0',1);y+=9;}
+    const go=button(W/2-40,H-22,80,15,'OK',true,'#2f8a5c');
+    if(Q.t>.35&&(go||UI.ok||UI.back)){EV.quiz=null;EV.msg=Q.right?'Mastered: '+o.n:'';EV.msgT=Q.right?3:0;sfx('sel');}}}
+// ---------------- field guide ----------------
+const GUIDE_LINE=[
+ ['g0','Pikaia','Cambrian, about 508 million years ago','about 5 cm','A soft, leaf-shaped swimmer with a stiff rod along its back and zig-zag blocks of muscle. It is one of the earliest known chordates, the group that includes every animal with a backbone. This is where your lineage starts.'],
+ ['g1','Jawless fish','from about 520 million years ago','','The first fishes had skulls, eyes and gills but no jaws, so they sucked, rasped or filtered their food. Many later kinds grew heavy head shields of bone. Lampreys and hagfish are jawless survivors.'],
+ ['g2','Jawed fish','from about 440 million years ago','','Jaws evolved from the front pair of gill arches, the hoops that hold the gills open. Paired fins came with them. Among the early jawed fishes were the armoured placoderms and the spiny acanthodians.'],
+ ['g3','Bony fish','from about 425 million years ago','','Bony fishes grew a skeleton of true bone and an air-filled pouch off the gut. In most modern fish that pouch is a swim bladder; in others it works as a lung.'],
+ ['g4','Lobe-finned fish','from about 420 million years ago','','Lobe-finned fishes have fleshy fins with one bone at the base, then a pair: the pattern of every arm and leg since. Coelacanths and lungfish are the living examples.'],
+ ['g5','Fishapod','about 375 million years ago','','Part fish, part four-legged animal. A flat head with eyes on top, a neck, lungs, and front fins that could bend at a wrist and prop up the body in the shallows. Tiktaalik is the best-known example.'],
+ ['g6','Early tetrapod','about 365 million years ago','','The first animals with limbs and digits, often more than five per limb, still lived mostly in water. They breathed air, but their skin and their jelly-coated eggs tied them to it.'],
+ ['g7','Amphibian-grade walker','about 350 to 320 million years ago','','By the Carboniferous many four-legged animals walked well on land, with stout limbs, a strong backbone and ears tuned to air. They still laid their eggs in water.'],
+ ['g8','First amniote','about 312 million years ago','','Amniotes wrap the embryo in membranes inside a shelled egg: a private pond that can be laid on dry land. With waterproof scaly skin as well, they could live far from water. Reptiles, birds and mammals all descend from them.']];
+let GUIDE_LIST=null;const GD={sel:0,top:0,ret:'map',page:0,pk:''};
+function guideList(){if(GUIDE_LIST)return GUIDE_LIST;const L=[];GUIDE_LINE.forEach((g,i)=>L.push({id:g[0],n:g[1],when:g[2],size:g[3],g:g[4],line:i}));
+  const seen={};for(const st of STAGES){for(const s of st.spawns)if(!seen[s[0]]){seen[s[0]]=1;L.push(Object.assign({id:s[0]},SPECIES[s[0]]));}
+    if(st.boss&&!seen[st.boss.sp]){seen[st.boss.sp]=1;L.push(Object.assign({id:st.boss.sp},SPECIES[st.boss.sp]));}}
+  return GUIDE_LIST=L;}
+function openGuide(ret){GD.ret=ret;G.state='guide';sfx('open');G.newSeen=0;
+  // open on whatever was learned most recently
+  if(G.lastStudy){const i=guideList().findIndex(e=>e.id===G.lastStudy);if(i>=0)GD.sel=i;G.lastStudy=null;}drawPadButtons();}
+function guideSprite(e){if(e.line!==undefined){if(!e.spr){const t={};if(e.line>=1)t.tailfold=1;e.spr=drawVert(lookOf({g:e.line,t}),0,false);}return e.spr;}const s=sprOf(e.id);return s[min(1,s.length-1)][0].w>s[0][0].w&&e.ai==='ambush'?s[1][0]:s[0][floor(G.time*3)%s[0].length];}
+function drawGuide(dt){uiBegin(dt);const L=guideList(),sv=G.save;ctx.fillStyle='#10182c';ctx.fillRect(0,0,W,H);
+  const known=e=>!!sv.seen[e.id]||(e.line!==undefined&&e.line<=sv.build.g);let cnt=0;for(const e of L)if(known(e))cnt++;
+  let stud=0,tot=0;for(const e of L)if(e.line===undefined){tot++;if(studyOf(e.id)===3)stud++;}
+  txt('FIELD GUIDE',5,4,'#fff2c0',0,'#402010');txt(cnt+'/'+L.length+' found  '+stud+'/'+tot+' studied',W-36,4,'#9fc8f0',2);
+  if(button(W-32,1,31,13,'BACK',false,'#8a3838')||UI.back||take('guide')||take('pause')){G.state=GD.ret;sfx('sel');drawPadButtons();return;}
+  const LW=min(120,floor(W*.38)),ly=16,rh=10,rows=floor((H-ly-16)/rh);
+  if(UI.nav==='up'&&GD.sel>0){GD.sel--;sfx('sel');}if(UI.nav==='down'&&GD.sel<L.length-1){GD.sel++;sfx('sel');}
+  if(UI.nav==='left'){GD.sel=max(0,GD.sel-rows);sfx('sel');}if(UI.nav==='right'){GD.sel=min(L.length-1,GD.sel+rows);sfx('sel');}
+  if(GD.sel<GD.top)GD.top=GD.sel;if(GD.sel>=GD.top+rows)GD.top=GD.sel-rows+1;
+  panel(2,ly,LW,rows*rh+4,'#121a34');
+  for(let i=0;i<rows;i++){const k=GD.top+i,e=L[k];if(!e)break;const y=ly+2+i*rh,on=k===GD.sel,kn=known(e);if(on){ctx.fillStyle='#2c4c8c';ctx.fillRect(3,y,LW-2,rh);}
+    const sp2=kn&&e.line===undefined,st2=sp2?studyOf(e.id):0;
+    txt(kn?fitTxt(e.n,LW-8-(sp2?13:0)):'? ? ?',5,y+1,kn?(e.line!==undefined?'#ffd8a0':on?'#ffffff':'#c8d4f0'):'#56607e');
+    if(sp2)txt((st2&1?IC.pip:IC.pip0)+(st2&2?IC.pip:IC.pip0),LW,y+1,st2===3?'#ffd860':'#6c84b0',2);
+    if(hit(2,y,LW,rh)){GD.sel=k;sfx('sel');}}
+  const by=H-13;if(button(2,by,LW/2-1,12,IC.u,false)){GD.sel=max(0,GD.sel-rows);GD.top=max(0,GD.top-rows);}if(button(2+LW/2,by,LW/2,12,IC.d,false)){GD.sel=min(L.length-1,GD.sel+rows);}
+  const e=L[GD.sel],dx=LW+4,dw=W-dx-2;panel(dx,ly,dw,H-ly-2,'#121a34');
+  if(!known(e)){txt('Not yet met.',dx+dw/2,ly+30,'#56607e',1);txt('Explore to fill the guide.',dx+dw/2,ly+42,'#56607e',1);return;}
+  const bh=H<200?30:min(46,floor(H*.24));ctx.fillStyle='#1c2c50';ctx.fillRect(dx+2,ly+2,dw-4,bh);const s=guideSprite(e),sc=min(1,(dw-10)/s.w,(bh-4)/s.h);
+  if(sc>=1)blit(s,dx+dw/2,ly+2+bh/2);else{const w=round(s.w*sc),h=round(s.h*sc);ctx.drawImage(s.c,round(dx+dw/2-w/2),round(ly+2+bh/2-h/2),w,h);}
+  let y=ly+bh+5;txt(fitTxt(e.n,dw-8),dx+4,y,'#ffffff');y+=10;
+  y+=txtBlock(e.when+(e.size?'. '+e.size.charAt(0).toUpperCase()+e.size.slice(1)+'.':''),dx+4,y,dw-8,'#9fc8f0');y+=2;
+  const mx=floor((H-4-y)/9),T2=[];const add=(t,c)=>wrapTxt(t,dw-8).forEach(l=>T2.push([l,c]));
+  if(e.line!==undefined)add(e.g,'#d8e0f0');
+  else{const st=studyOf(e.id),f=factsOf(e);add(f[0],'#d8e0f0');
+    // what you have learned comes first, the tip above all; prompts for what is still unknown come last
+    if(st&2)add('TIP: '+(TIPS[e.id]||'No tricks: just bite.'),'#b8f070');
+    if(st&1)add((f[1]?f[1]+' ':'')+habitOf(e),'#b8d8f0');else add('? Stay near it for a few seconds to learn its habits.','#6c7ca0');
+    if(!(st&2))add('? Bite it, or get bitten, to learn how to handle it.','#6c7ca0');}
+  // long entries turn over in pages, so nothing learned is ever cut off on a small screen
+  const per=T2.length>mx?max(1,mx-1):mx,pages=max(1,ceil(T2.length/per));if(GD.pk!==e.id){GD.pk=e.id;GD.page=0;}
+  if(pages>1&&(UI.ok||hit(dx,ly,dw,H-ly-2))){GD.page=(GD.page+1)%pages;sfx('sel');}
+  GD.page=min(GD.page,pages-1);
+  T2.slice(GD.page*per,GD.page*per+per).forEach((l,i)=>txt(l[0],dx+4,y+i*9,l[1]));
+  if(pages>1)txt((GD.page+1)+'/'+pages+'  '+(Input.mode==='touch'?'tap for more':'Z: more'),dx+dw-4,H-12,'#9fc8f0',2);
+  if(sv.beaten[e.id])txt('defeated',dx+dw-4,ly+4,'#ffd860',2);else if(sv.kills[e.id])txt('eaten x'+sv.kills[e.id],dx+dw-4,ly+4,'#90e8a0',2);}
+// ---------------- pause / dead / clear ----------------
+const PA={sel:0,msg:'',msgT:0};
+function openPause(){G.state='pause';PA.sel=0;sfx('sel');drawPadButtons();}
+function drawPause(dt){uiBegin(dt);drawWorld();dim(.72);if(PA.msgT>0)PA.msgT-=dt;
+  const nm=G.save.name,items=['Resume','Evolve','Field guide',PA.msgT>0?PA.msg:fitTxt('Save game'+(nm?': '+nm:''),122),'Sound: '+(Snd.mute?'off':'on')];
+  if(Lay.touch)items.push(ctlLabel());if(G.tut)items.push('Skip tutorial');items.push('Back to map');const n=items.length;if(PA.sel>=n)PA.sel=0;
+  txt('PAUSED',W/2,round(H*(n>5?.06:.1)),'#fff2c0',1,'#402010',2);
+  if(UI.nav==='up'){PA.sel=(PA.sel+n-1)%n;sfx('sel');}if(UI.nav==='down'){PA.sel=(PA.sel+1)%n;sfx('sel');}
+  let act=-1;const y0=round(H*(n>5?.19:.26)),bh=H<200?(n>5?15:17):19;items.forEach((s,i)=>{if(button(W/2-64,y0+i*(bh+3),128,bh,s,PA.sel===i,i===0?'#2f8a5c':'#2c5a8c')){PA.sel=i;act=i;}});
+  if(UI.ok)act=PA.sel;if(UI.back||take('pause'))act=0;const s=act>=0?items[act]:'';
+  if(act===0){G.state='play';drawPadButtons();}else if(act===1)openEvolve('play');else if(act===2)openGuide('pause');
+  else if(act===3){const ok=saveGame(true);PA.msg=ok?fitTxt('Saved'+(nm?': '+nm:'')+'!',122):'Cannot save here';PA.msgT=2.2;sfx(ok?'cp':'no');}
+  else if(s.indexOf('Sound')===0)toggleMute();
+  else if(s.indexOf('Controls')===0)openCtl('pause');
+  else if(s==='Skip tutorial'){tutDone(true);G.state='play';drawPadButtons();}
+  else if(s==='Back to map'){G.tut=null;saveGame();G.state='map';MAP.sel=G.stageIdx;music('ocean');drawPadButtons();}}
+function drawDead(dt){uiBegin(dt);G.deadT+=dt;drawWorld();dim(min(.7,G.deadT*.6));const y=round(H*.3);
+  txt('Your line carries on',W/2,y,'#fff2c0',1,'#402010',W>=300?2:1);
+  if(G.deadT>.6)txt('A sibling hatches at the last spawning ground.',W/2,y+24,'#d8e8ff',1);
+  if(G.deadT>1)txt(G.pen>0?'Lost on the way: '+IC.ep+G.pen:'Nothing was lost.',W/2,y+36,'#ffb0a0',1);
+  if(G.deadT>1.3){if(((G.tick>>4)&1))txt(Input.mode==='touch'?'tap to go on':'press Z or ENTER',W/2,y+54,'#90f090',1);if(UI.ok||UI.click||G.deadT>6)respawn();}}
+const CLEAR_TXT=['Seventy million years pass. The seas deepen and fill with shelled hunters.','Ice comes and goes. In the warm seas that follow, reefs grow and fish learn to bite.','Fifty million years pass. The reefs grow vast, and the fish grow armour and teeth.','The dead water spreads. The river mouths, shallow and warm, offer a way out.','',
+ 'Forests rise. Their roots hold the mud and their fallen trunks will one day be coal.','The coal forests spread across the world, and the air grows thick with oxygen.','The climate dries. The great rainforest breaks into islands of green.',''];
+function drawClear(dt){uiBegin(dt);G.cardT+=dt;drawWorld();dim(min(.78,G.cardT));const i=G.stageIdx,def=STAGES[i],y=round(H*.2);
+  txt(def.n,W/2,y,'#fff2c0',1,'#402010',txtW(def.n,2)<W-8?2:1);txt('crossed',W/2,y+20,'#90f090',1);
+  if(G.cardT>.8){txtBlock(CLEAR_TXT[i]||'',16,y+38,W-32,'#d8e8ff');txt('Points: '+IC.ep+G.save.ep+'     Species met: '+Object.keys(G.save.seen).length,W/2,H-34,'#ffe070',1);}
+  if(G.cardT>1.4){if(((G.tick>>4)&1))txt(Input.mode==='touch'?'tap to go on':'press Z or ENTER',W/2,H-18,'#90f090',1);
+    if(UI.ok||UI.click){if(i===4&&!G.save.landCard){G.save.landCard=1;saveGame();showCard({title:'OUT OF THE WATER',lines:['You haul yourself onto the mud and breathe.','The land is quiet. There are no footprints here but those of insects and their kin.','Your skin still dries in the sun, and your eggs still need a pond. The shore is only the beginning.'],art:'shore',music:'land',next:()=>{G.state='map';MAP.sel=5;}});}
+      else if(i===STAGES.length-1)ending();else{G.state='map';MAP.sel=min(STAGES.length-1,i+1);music('ocean');drawPadButtons();}}}}
+function ending(){const sv=G.save;sv.done=1;saveGame();const mins=max(1,round(sv.playT/60));
+  showCard({title:'THE FIRST EGG ON DRY LAND',lines:['Inside a hollow stump, far from any pond, you lay a clutch of shelled eggs.','Each one holds its own small sea. Your young will hatch as tiny copies of you and never need the water.','It took 200 million years to get here from the Cambrian shallows.'],art:'nest',music:'land',next:()=>{
+    showCard({title:'NEXT: THE PERMIAN',lines:['The swamps are drying into red plains. Something with a sail on its back is watching from the ridge.','To be continued.','Your run: about '+mins+' min, '+sv.deaths+' deaths, '+Object.keys(sv.seen).length+' species met.'],art:'permian',music:'boss',next:()=>{G.state='title';TI.sel=0;TI.scanAt=-9;music('ocean');drawPadButtons();}});}});}

@@ -1,0 +1,6 @@
+<!DOCTYPE html><html><head><title>t</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"}}</script>
+</head><body><canvas id="c" width="300" height="200"></canvas><script type="module">
+import('three').then(T=>{ const r=new T.WebGLRenderer({canvas:document.getElementById('c')}); const gl=r.getContext();
+ const dbg=gl.getExtension('WEBGL_debug_renderer_info'); window.__ok={rev:T.REVISION, webgl2:r.capabilities.isWebGL2, maxTex:r.capabilities.maxTextureSize, hf:!!gl.getExtension('EXT_color_buffer_half_float'), f:!!gl.getExtension('EXT_color_buffer_float'), gpu: dbg?gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL):'?'}; }).catch(e=>{window.__ok={err:String(e)}});
+</script></body></html>
