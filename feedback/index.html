@@ -106,7 +106,7 @@ $("signin").onsubmit = async (e) => {
   $("check").disabled = true;
   try {
     await Family.verifyCode(email, $("code").value);
-    show(await Family.readFamily("pandafox-feedback"));
+    show(await Family.readFamily(await ratingIds()));
     $("signin").hidden = true; $("results").hidden = false;
   } catch (err) {
     $("err").textContent = err.message === "Grown-ups only" ? "This page is for grown-ups' accounts." : "That code didn't work. Try again.";
@@ -124,16 +124,25 @@ function lock() {
 addEventListener("pagehide", lock);
 addEventListener("pageshow", (e) => { if (e.persisted) lock(); });
 
+// Each game's ratings are their own save, "rate-<game name>" (see the home page). The game list is the home page's.
+async function ratingIds() {
+  const home = await (await fetch("../")).text();
+  const names = [...home.split("const GAMES")[1].split("};")[0].matchAll(/name:\s*"([^"]+)"/g)].map((m) => m[1]);
+  return names.map((n) => "rate-" + n.replace(/\u00ad/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""));
+}
+
 const starCount = (n) => Math.max(1, Math.min(5, Math.round(Number(n) || 1)));
 const starText = (n) => "★".repeat(starCount(n)) + "☆".repeat(5 - starCount(n));
 const when = (t) => new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 const picture = (src) => (/^(https?:|\/)/.test(src) ? src : "../" + src);
 
-// kids: [{ name, color, data: { ratings: { url: { stars, note, game, img, at } } } }]
+// kids: [{ name, color, data: { "rate-tidecrawl": { stars, note, game, url, img, at } or null } }]
 function show(kids) {
   const games = new Map();
   for (const kid of kids) {
-    for (const [url, r] of Object.entries(kid.data?.ratings || {})) {
+    for (const r of Object.values(kid.data || {})) {
+      if (!r || !r.game) continue;
+      const url = r.url || r.game;
       if (!games.has(url)) games.set(url, { url, name: r.game, img: r.img, says: [] });
       games.get(url).says.push({ ...r, who: kid.name, color: kid.color });
     }

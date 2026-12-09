@@ -396,8 +396,8 @@ const kidButtons = (page) => page.$$eval('.fam-kid', (bs) => bs.map((b) => b.tex
       if (note) await page.fill('#rate-note', note);
       await page.click('#rate-send');
       await page.waitForSelector('#rate-who >> text=Dad will see it');
-      await page.waitForFunction((k) => !JSON.parse(localStorage.getItem(k)).dirty, `family.save.kid:${who.id}.pandafox-feedback`, { timeout: 5000 });
-      const r = cloud.saves[who.id + '/pandafox-feedback'].state.data.ratings[url];
+      await page.waitForFunction((k) => !JSON.parse(localStorage.getItem(k)).dirty, `family.save.kid:${who.id}.rate-go-bananas`, { timeout: 5000 });
+      const r = cloud.saves[who.id + '/rate-go-bananas'].state.data;
       assert.equal(r.stars, stars); assert.equal(r.note, note); assert.equal(r.game, 'Go Bananas!');
       await page.click('#rate-ok');
       assert.equal(await page.textContent(`.slot:has(a[href="${url}"]) button.rate`), '★'.repeat(stars) + '☆'.repeat(5 - stars));
@@ -427,8 +427,8 @@ const kidButtons = (page) => page.$$eval('.fam-kid', (bs) => bs.map((b) => b.tex
     await page.click('#rate .stars button:nth-child(4)');
     await page.click('#rate-send');
     await page.waitForSelector('#rate-who >> text=Dad will see it');
-    await page.waitForFunction((k) => !JSON.parse(localStorage.getItem(k)).dirty, 'family.save.kid:' + KIT + '.pandafox-feedback', { timeout: 5000 });
-    const r = cloud.saves[KIT + '/pandafox-feedback'].state.data.ratings['go-bananas/'];
+    await page.waitForFunction((k) => !JSON.parse(localStorage.getItem(k)).dirty, 'family.save.kid:' + KIT + '.rate-go-bananas', { timeout: 5000 });
+    const r = cloud.saves[KIT + '/rate-go-bananas'].state.data;
     assert.equal(r.stars, 4); assert.equal(r.note, 'More gorillas!');
     await context.close();
   });
@@ -447,11 +447,12 @@ const kidButtons = (page) => page.$$eval('.fam-kid', (bs) => bs.map((b) => b.tex
     cloud.slow = false;
     await page.click('#rate-send');
     await page.waitForSelector('#rate-who >> text=Dad will see it');
-    await page.waitForFunction((k) => { const r = JSON.parse(localStorage.getItem(k)); return !r.dirty && r.data.ratings['go-bananas/'].stars === 5; },
-      'family.save.kid:' + ADDIE + '.pandafox-feedback', { timeout: 5000 });
-    const r = cloud.saves[ADDIE + '/pandafox-feedback'].state.data.ratings;
-    assert.equal(r['tidecrawl/'].stars, 2); assert.equal(r['tidecrawl/'].note, 'Too scary');
-    assert.equal(r['go-bananas/'].stars, 5);
+    await page.waitForFunction((k) => { const r = JSON.parse(localStorage.getItem(k)); return r && !r.dirty && r.data.stars === 5; },
+      'family.save.kid:' + ADDIE + '.rate-go-bananas', { timeout: 5000 });
+    await page.waitForFunction((k) => { const r = JSON.parse(localStorage.getItem(k)); return r && !r.dirty; }, 'family.save.kid:' + ADDIE + '.rate-tidecrawl', { timeout: 5000 });
+    const t = cloud.saves[ADDIE + '/rate-tidecrawl'].state.data;
+    assert.equal(t.stars, 2); assert.equal(t.note, 'Too scary');
+    assert.equal(cloud.saves[ADDIE + '/rate-go-bananas'].state.data.stars, 5);
     await context.close();
   });
 
@@ -465,9 +466,9 @@ const kidButtons = (page) => page.$$eval('.fam-kid', (bs) => bs.map((b) => b.tex
     await page.goto(home + 'go-bananas/');   // off to play before the save loaded
     cloud.slow = false;
     await page.goto(home);
-    await page.waitForFunction((k) => { const r = JSON.parse(localStorage.getItem(k)); return r && !r.dirty && r.data.ratings['tidecrawl/']; },
-      'family.save.kid:' + KIT + '.pandafox-feedback', { timeout: 8000 });
-    assert.equal(cloud.saves[KIT + '/pandafox-feedback'].state.data.ratings['tidecrawl/'].stars, 3);
+    await page.waitForFunction((k) => { const r = JSON.parse(localStorage.getItem(k)); return r && !r.dirty; },
+      'family.save.kid:' + KIT + '.rate-tidecrawl', { timeout: 8000 });
+    assert.equal(cloud.saves[KIT + '/rate-tidecrawl'].state.data.stars, 3);
     assert.deepEqual(await ls(page, 'pandafox.pendingRatings'), []);
     await context.close();
   });

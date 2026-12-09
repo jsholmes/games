@@ -622,15 +622,22 @@
     // one save of every kid in the family. Kids' own accounts only ever see themselves.
     sendCode,
     verifyCode,
-    async readFamily(gameId) {
-      checkGameId(gameId);
+    // gameIds: a list. Gives back each kid with { data: { gameId: save or null } }.
+    async readFamily(gameIds) {
+      gameIds.forEach(checkGameId);
       const kids = await fetchKids();
       if (store.get('role') === 'child') throw new Error('Grown-ups only');
       return Promise.all(
         kids.map(async (kid) => {
-          const cloud = await cloudGet(kid, gameId).catch((e) => (e.status === 404 ? null : Promise.reject(e)));
-          const st = cloud && cloud.state && typeof cloud.state === 'object' ? cloud.state : null;
-          return { id: kid.id, name: kid.name, color: kid.color, data: st ? st.data : null };
+          const data = {};
+          await Promise.all(
+            gameIds.map(async (gameId) => {
+              const cloud = await cloudGet(kid, gameId).catch((e) => (e.status === 404 ? null : Promise.reject(e)));
+              const st = cloud && cloud.state && typeof cloud.state === 'object' ? cloud.state : null;
+              data[gameId] = st ? st.data : null;
+            }),
+          );
+          return { id: kid.id, name: kid.name, color: kid.color, data };
         }),
       );
     },

@@ -295,7 +295,8 @@ addEventListener("pageshow", (e) => { if (e.persisted) showRecent(); });   // co
 
 // ---- Rating a game: stars and a note for Dad. Saved with family.js under the kid who is playing,
 // so it goes to the family's Brainblades account, where only feedback/ (grown-ups) reads it. ----
-const FEEDBACK = "pandafox-feedback";
+// One save per game ("rate-go-bananas"), so a rating made offline can only ever replace that game's rating.
+const rateId = (g) => "rate-" + g.name.replace(/\u00ad/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const WORDS = ["", "Not for me", "It's OK", "Good!", "Really fun!", "THE BEST!"];
 const rateDlg = document.getElementById("rate"), starsBox = rateDlg.querySelector(".stars"), note = document.getElementById("rate-note");
 const sendBtn = document.getElementById("rate-send");
@@ -303,7 +304,11 @@ let rating = null, stars = 0;
 function myRatings() {   // what the current player rated, from this device's copy
   const p = window.Family && Family.player();
   if (!p) return {};
-  try { return (JSON.parse(localStorage.getItem(`family.save.${p.key}.${FEEDBACK}`)) || {}).data?.ratings || {}; } catch { return {}; }
+  const out = {};
+  for (const g of ALL) {
+    try { const r = JSON.parse(localStorage.getItem(`family.save.${p.key}.${rateId(g)}`)); if (r && r.data) out[g.url] = r.data; } catch {}
+  }
+  return out;
 }
 for (let n = 1; n <= 5; n++) {
   const b = document.createElement("button");
@@ -346,13 +351,11 @@ sendBtn.onclick = () => {
 };
 function store(sent, mine) {
   sending = sending.then(async () => {   // one at a time, so two quick ratings can't overwrite each other
-    const save = (await Family.load(FEEDBACK)) || {};
+    const id = rateId(sent.game);
+    const before = await Family.load(id);
     if (Family.player().key !== sent.who) return;   // a different kid is playing now; try again when it's them
-    const ratings = Object.assign({}, save.ratings);
-    const before = ratings[sent.game.url];
-    ratings[sent.game.url] = { stars: sent.stars, note: sent.note || (before && before.note) || "",
-      game: sent.game.name.replace(/\u00ad/g, ""), img: sent.game.img, at: Date.now() };
-    Family.save(FEEDBACK, { ratings });
+    Family.save(id, { stars: sent.stars, note: sent.note || (before && before.note) || "",
+      game: sent.game.name.replace(/\u00ad/g, ""), url: sent.game.url, img: sent.game.img, at: Date.now() });
     setPending(pending().filter((p) => p.id !== sent.id));
     showRecent();
     if (mine !== ticket || !rateDlg.open) return;   // this sheet has moved on to another game
