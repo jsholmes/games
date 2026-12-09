@@ -27,8 +27,11 @@ module.exports=async(page,{shot,name,size,errors})=>{
 
   // ---- tasting gives the tip ----
   await ev(()=>{const g=window.__game,G=g.G,P=G.P,e=window.__e;P.x=e.x-(P.w/2+e.w/2);P.y=e.y;P.face=1;P.vx=P.vy=0;window.__held({bite:1});g.fast(30);window.__held({});});
-  a=await ev(()=>{const G=window.__game.G,id=window.__e.id;return{study:G.save.study[id]|0,hint:G.hintCur&&G.hintCur.s,tip:window.__game.TIPS[id],name:window.__e.sp.n};});
-  ok('first bite teaches the tip and shows it on screen',a.study===3&&a.hint===a.name+': '+a.tip,a);
+  // The newest first taste owns the hint line. A second animal caught in the same bite (about one run in ten, when one
+  // has wandered into reach) is tasted too and its tip replaces this one's, so either tip on screen is correct.
+  a=await ev(()=>{const g=window.__game,G=g.G,id=window.__e.id,h=G.hintCur&&G.hintCur.s,line=k=>{const o=G.ents.find(o=>o.id===k);return o?o.sp.n+': '+g.TIPS[k]:null;};
+    return{study:G.save.study[id]|0,hint:h,mine:h===line(id),other:Object.keys(G.save.study).some(k=>k!==id&&(G.save.study[k]&2)&&h===line(k)),name:window.__e.sp.n};});
+  ok('first bite teaches the tip and shows a tip on screen',a.study===3&&(a.mine||a.other),a);
   await wait(200);await shot(name+'-tip');
 
   // ---- food and danger marks ----
