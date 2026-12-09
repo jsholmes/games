@@ -1,0 +1,742 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Lo que comemos</title>
+<link rel="icon" href="../img/lo-que-comemos.png">
+<link rel="apple-touch-icon" href="../img/lo-que-comemos.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sniglet:wght@400;800&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --pink:#ff6fae; --orange:#ff8a1f; --yellow:#ffd23f; --green:#4cbf5a; --blue:#4fa9ff; --purple:#9b74e0;
+  --ink:#3a2a1a; --card:#fffef8;
+}
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html,body { margin:0; min-height:100%; overflow-x:hidden; background:linear-gradient(135deg,#ffe8b8,#ffb8d8,#b8e0ff);
+  font-family:'Nunito',system-ui,sans-serif; color:var(--ink); -webkit-user-select:none; user-select:none; }
+body { padding:calc(16px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px))
+  calc(24px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px)); }
+main { max-width:800px; margin:0 auto; }
+.card { background:var(--card); border-radius:28px; padding:20px; box-shadow:0 8px 0 rgba(0,0,0,.12), 0 12px 24px rgba(0,0,0,.18);
+  margin-bottom:20px; }
+h1 { font-family:'Sniglet',cursive; font-weight:800; font-size:clamp(32px,7vw,54px); margin:0 0 8px; text-align:center;
+  color:var(--orange); -webkit-text-stroke:2px var(--ink); paint-order:stroke fill; line-height:1.1; }
+h2 { font-family:'Sniglet',cursive; font-size:clamp(24px,5vw,36px); margin:0 0 12px; color:var(--pink); }
+.subtitle { font-size:18px; font-weight:800; text-align:center; margin:-4px 0 16px; color:#666; }
+.btn { font-family:'Sniglet',cursive; font-size:clamp(20px,4vw,28px); border:none; border-radius:20px; padding:14px 28px;
+  margin:6px; color:#fff; cursor:pointer; display:inline-block; text-decoration:none; text-align:center;
+  box-shadow:0 6px 0 rgba(0,0,0,.2); transition:transform .1s; }
+.btn:active { transform:translateY(4px); box-shadow:0 2px 0 rgba(0,0,0,.2); }
+.btn.pink { background:var(--pink); }
+.btn.orange { background:var(--orange); }
+.btn.green { background:var(--green); }
+.btn.blue { background:var(--blue); }
+.btn.purple { background:var(--purple); }
+.btn.yellow { background:var(--yellow); color:var(--ink); }
+.btn-row { display:flex; gap:12px; flex-wrap:wrap; justify-content:center; align-items:center; }
+.btn-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:12px; margin:12px 0; }
+.hud { position:fixed; top:max(12px,env(safe-area-inset-top)); left:12px; right:12px; z-index:100; display:none;
+  justify-content:space-between; align-items:flex-start; }
+.hud.show { display:flex; }
+.score { background:rgba(255,255,255,.95); border-radius:18px; padding:8px 16px; box-shadow:0 4px 0 rgba(0,0,0,.15);
+  font-family:'Sniglet',cursive; font-size:clamp(18px,4vw,24px); font-weight:800; }
+.score .big { font-size:clamp(24px,5vw,32px); color:var(--orange); }
+.hud-btns { display:flex; gap:8px; }
+.hud-btn { width:52px; height:52px; border-radius:16px; border:none; background:rgba(255,255,255,.95);
+  box-shadow:0 4px 0 rgba(0,0,0,.15); font-size:26px; cursor:pointer; }
+.game-area { min-height:400px; }
+.food-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(120px,1fr)); gap:16px; margin:16px 0; }
+.food-card { background:#fff; border:4px solid #e8dccb; border-radius:20px; padding:16px; cursor:pointer;
+  text-align:center; transition:all .15s; }
+.food-card:active { transform:scale(.95); }
+.food-card.selected { border-color:var(--pink); box-shadow:0 0 0 4px rgba(255,111,174,.3); }
+.food-card.correct { border-color:var(--green); background:#e8ffe8; animation:bounce .5s; }
+.food-card.wrong { border-color:#ff5a5a; background:#ffe8e8; animation:shake .4s; }
+.food-emoji { font-size:clamp(48px,10vw,72px); line-height:1; display:block; margin-bottom:8px; }
+.food-label { font-family:'Sniglet',cursive; font-size:clamp(16px,3.5vw,20px); font-weight:800; }
+.phrase-bubble { background:#fff; border:4px solid var(--blue); border-radius:24px; padding:20px; margin:12px 0;
+  font-family:'Sniglet',cursive; font-size:clamp(22px,5vw,32px); text-align:center; min-height:80px;
+  display:flex; align-items:center; justify-content:center; }
+.choice-btn { font-family:'Sniglet',cursive; font-size:clamp(18px,4vw,24px); background:#fff; border:4px solid #e8dccb;
+  border-radius:18px; padding:16px 20px; margin:8px; cursor:pointer; transition:all .15s; display:block; width:100%;
+  text-align:center; }
+.choice-btn:hover { background:#f8f8f8; }
+.choice-btn:active { transform:scale(.98); }
+.choice-btn.correct { border-color:var(--green); background:#e8ffe8; }
+.choice-btn.wrong { border-color:#ff5a5a; background:#ffe8e8; }
+.feedback { font-family:'Sniglet',cursive; font-size:clamp(28px,6vw,42px); text-align:center; padding:20px;
+  margin:16px 0; border-radius:20px; font-weight:800; }
+.feedback.correct { background:#e8ffe8; color:#2d8c3c; }
+.feedback.wrong { background:#ffe8e8; color:#c03030; }
+.hint-btn { font-size:32px; border:none; background:rgba(255,210,63,.2); border-radius:16px; padding:12px 18px;
+  cursor:pointer; margin:4px; }
+.stats { display:flex; gap:16px; justify-content:center; align-items:center; flex-wrap:wrap; margin:16px 0;
+  font-family:'Sniglet',cursive; font-size:20px; font-weight:800; }
+.stat { background:rgba(255,255,255,.5); border-radius:16px; padding:10px 16px; }
+.stars { font-size:32px; letter-spacing:4px; }
+.progress-bar { background:#e8dccb; border-radius:20px; height:24px; overflow:hidden; margin:12px 0; }
+.progress-fill { background:linear-gradient(90deg,var(--green),var(--yellow)); height:100%; width:0;
+  transition:width .3s; display:flex; align-items:center; justify-content:flex-end; padding-right:8px;
+  font-family:'Sniglet',cursive; font-size:14px; font-weight:800; color:var(--ink); }
+.overlay { position:fixed; inset:0; background:rgba(0,0,0,.5); display:none; align-items:center; justify-content:center;
+  z-index:200; padding:16px; }
+.overlay.show { display:flex; }
+.modal { background:var(--card); border-radius:28px; padding:28px; max-width:600px; max-height:90vh; overflow:auto;
+  box-shadow:0 12px 0 rgba(0,0,0,.15), 0 20px 40px rgba(0,0,0,.3); text-align:center; }
+.big-emoji { font-size:clamp(80px,20vw,120px); line-height:1; }
+@keyframes bounce { 0%,100%{transform:scale(1)} 50%{transform:scale(1.05)} }
+@keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-8px)} 75%{transform:translateX(8px)} }
+@media (max-width:500px) { .food-grid { grid-template-columns:repeat(2,1fr); } }
+.hidden { display:none !important; }
+</style>
+</head>
+<body>
+
+<div class="hud" id="hud">
+  <div class="score">
+    ⭐ <span class="big" id="scoreNum">0</span>
+    <div style="font-size:14px;margin-top:2px">Racha: <span id="streakNum">0</span> 🔥</div>
+  </div>
+  <div class="hud-btns">
+    <button class="hud-btn" id="soundBtn" aria-label="Sonido">🔊</button>
+    <a class="hud-btn" href="../" aria-label="Inicio" style="display:grid;place-items:center;text-decoration:none">🏠</a>
+  </div>
+</div>
+
+<main id="main">
+  
+  <div class="card" id="menuScreen">
+    <h1>¡Lo que comemos!</h1>
+    <p class="subtitle">Aprende vocabulario de comida en español</p>
+    <div class="stats" id="menuStats" style="display:none">
+      <div class="stat">⭐ <span id="totalStars">0</span> estrellas</div>
+      <div class="stat">🏆 Mejor racha: <span id="bestStreak">0</span></div>
+    </div>
+    <h2 style="text-align:center;margin-top:20px">Elige un juego:</h2>
+    <div class="btn-grid">
+      <button class="btn pink" onclick="startGame('match')">🍎 Emparejar</button>
+      <button class="btn orange" onclick="startGame('listen')">👂 Escuchar</button>
+      <button class="btn green" onclick="startGame('restaurant')">🍽️ Restaurante</button>
+      <button class="btn blue" onclick="startGame('sort')">📦 Ordenar</button>
+    </div>
+    <p style="text-align:center;margin-top:20px;font-size:16px;color:#666">¡Juega todos los modos para ser un experto!</p>
+  </div>
+
+  <div class="card hidden" id="gameScreen">
+    <div style="text-align:right;margin-bottom:12px">
+      <button class="btn yellow" onclick="returnToMenu()" style="font-size:18px;padding:8px 16px">← Menú</button>
+    </div>
+    <h2 id="gameTitle"></h2>
+    <div class="progress-bar">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+    <div class="game-area" id="gameArea"></div>
+    <div class="btn-row" id="gameButtons"></div>
+  </div>
+
+</main>
+
+<div class="overlay" id="resultOverlay">
+  <div class="modal">
+    <div class="big-emoji" id="resultEmoji">🎉</div>
+    <h1 id="resultTitle" style="margin-top:12px">¡Excelente!</h1>
+    <p class="subtitle" id="resultText"></p>
+    <div class="stars" id="resultStars"></div>
+    <div class="btn-row" style="margin-top:20px">
+      <button class="btn green" onclick="restartGame()">🔄 Otra vez</button>
+      <button class="btn blue" onclick="returnToMenu()">🏠 Menú</button>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+// Vocabulary from the handout - organized by category
+const VOCAB = {
+  frutas: [
+    {es: 'el aguacate', en: 'avocado', emoji: '🥑'},
+    {es: 'las cerezas', en: 'cherries', emoji: '🍒'},
+    {es: 'las frambuesas', en: 'raspberries', emoji: '🫐'},
+    {es: 'las fresas', en: 'strawberries', emoji: '🍓'},
+    {es: 'la lima', en: 'lime', emoji: '🟢'},
+    {es: 'el limón', en: 'lemon', emoji: '🍋'},
+    {es: 'la manzana', en: 'apple', emoji: '🍎'},
+    {es: 'la naranja', en: 'orange', emoji: '🍊'},
+    {es: 'la pera', en: 'pear', emoji: '🍐'},
+    {es: 'el plátano', en: 'banana', emoji: '🍌'},
+    {es: 'la sandía', en: 'watermelon', emoji: '🍉'},
+    {es: 'el tomate', en: 'tomato', emoji: '🍅'},
+    {es: 'las uvas', en: 'grapes', emoji: '🍇'}
+  ],
+  verduras: [
+    {es: 'la berenjena', en: 'eggplant', emoji: '🍆'},
+    {es: 'el brócoli', en: 'broccoli', emoji: '🥦'},
+    {es: 'la calabaza', en: 'pumpkin', emoji: '🎃'},
+    {es: 'la cebolla', en: 'onion', emoji: '🧅'},
+    {es: 'los champiñones', en: 'mushrooms', emoji: '🍄'},
+    {es: 'el coliflor', en: 'cauliflower', emoji: '🥬'},
+    {es: 'la ensalada', en: 'salad', emoji: '🥗'},
+    {es: 'las espinacas', en: 'spinach', emoji: '🥬'},
+    {es: 'los guisantes', en: 'peas', emoji: '🫛'},
+    {es: 'las judías verdes', en: 'green beans', emoji: '🫘'},
+    {es: 'la lechuga', en: 'lettuce', emoji: '🥬'},
+    {es: 'las papas', en: 'potatoes', emoji: '🥔'},
+    {es: 'el pimiento', en: 'pepper', emoji: '🌶️'},
+    {es: 'la zanahoria', en: 'carrot', emoji: '🥕'}
+  ],
+  proteínas: [
+    {es: 'la carne', en: 'meat', emoji: '🥩'},
+    {es: 'los huevos', en: 'eggs', emoji: '🥚'},
+    {es: 'el jamón', en: 'ham', emoji: '🥓'},
+    {es: 'los mariscos', en: 'seafood', emoji: '🦐'},
+    {es: 'el pescado', en: 'fish', emoji: '🐟'},
+    {es: 'el pollo', en: 'chicken', emoji: '🍗'},
+    {es: 'el bistec', en: 'steak', emoji: '🥩'},
+    {es: 'los camarones', en: 'shrimp', emoji: '🦐'}
+  ],
+  granos: [
+    {es: 'el arroz', en: 'rice', emoji: '🍚'},
+    {es: 'los espaguetis', en: 'spaghetti', emoji: '🍝'},
+    {es: 'el maíz', en: 'corn', emoji: '🌽'},
+    {es: 'el pan', en: 'bread', emoji: '🍞'},
+    {es: 'los panqueques', en: 'pancakes', emoji: '🥞'},
+    {es: 'la pasta', en: 'pasta', emoji: '🍝'}
+  ],
+  lácteos: [
+    {es: 'la leche', en: 'milk', emoji: '🥛'},
+    {es: 'el yogur', en: 'yogurt', emoji: '🥛'},
+    {es: 'la mantequilla', en: 'butter', emoji: '🧈'},
+    {es: 'el queso', en: 'cheese', emoji: '🧀'},
+    {es: 'el aceite', en: 'oil', emoji: '🫒'}
+  ],
+  bebidas: [
+    {es: 'el agua', en: 'water', emoji: '💧'},
+    {es: 'el batido', en: 'smoothie', emoji: '🥤'},
+    {es: 'el café', en: 'coffee', emoji: '☕'},
+    {es: 'el jugo', en: 'juice', emoji: '🧃'},
+    {es: 'la limonada', en: 'lemonade', emoji: '🍋'},
+    {es: 'el refresco', en: 'soda', emoji: '🥤'},
+    {es: 'el té', en: 'tea', emoji: '🍵'}
+  ],
+  postres: [
+    {es: 'el azúcar', en: 'sugar', emoji: '🍬'},
+    {es: 'el chocolate', en: 'chocolate', emoji: '🍫'},
+    {es: 'los churros', en: 'churros', emoji: '🥨'},
+    {es: 'los dulces', en: 'candy', emoji: '🍬'},
+    {es: 'las galletas', en: 'cookies', emoji: '🍪'},
+    {es: 'el helado', en: 'ice cream', emoji: '🍦'},
+    {es: 'las papas fritas', en: 'french fries', emoji: '🍟'},
+    {es: 'el pastel', en: 'cake', emoji: '🎂'}
+  ]
+};
+
+const PHRASES = [
+  {es: 'me gusta', en: 'I like'},
+  {es: 'no me gusta', en: "I don't like"},
+  {es: 'me encanta', en: 'I love'},
+  {es: 'yo prefiero', en: 'I prefer'},
+  {es: '¡qué rico!', en: 'how delicious!'},
+  {es: 'yo como', en: 'I eat'},
+  {es: 'yo no como', en: "I don't eat"}
+];
+
+const MEALS = [
+  {es: 'el desayuno', en: 'breakfast', emoji: '🌅'},
+  {es: 'el almuerzo', en: 'lunch', emoji: '☀️'},
+  {es: 'la cena', en: 'dinner', emoji: '🌙'},
+  {es: 'la merienda', en: 'snack', emoji: '🍪'}
+];
+
+// Game state
+let currentGame = null;
+let score = 0;
+let streak = 0;
+let questionNum = 0;
+let totalQuestions = 10;
+let currentQuestion = null;
+let soundEnabled = true;
+let totalStars = parseInt(localStorage.getItem('loquecomemos_stars') || '0');
+let bestStreak = parseInt(localStorage.getItem('loquecomemos_streak') || '0');
+
+// Get all vocab items as a flat array
+function getAllVocab() {
+  const all = [];
+  for (const cat in VOCAB) {
+    all.push(...VOCAB[cat]);
+  }
+  return all;
+}
+
+// Shuffle array
+function shuffle(arr) {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+// Random subset
+function pickRandom(arr, n) {
+  return shuffle(arr).slice(0, n);
+}
+
+// Speak Spanish text
+function speak(text) {
+  if (!soundEnabled || !window.speechSynthesis) return;
+  
+  speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = 'es-ES';
+  utterance.rate = 0.9;
+  
+  // Try to find a Spanish voice
+  const voices = speechSynthesis.getVoices();
+  const spanishVoice = voices.find(v => v.lang.startsWith('es'));
+  if (spanishVoice) {
+    utterance.voice = spanishVoice;
+  }
+  
+  speechSynthesis.speak(utterance);
+}
+
+// Initialize voices (needed on some browsers)
+if (window.speechSynthesis) {
+  speechSynthesis.onvoiceschanged = () => {
+    // Voices loaded
+  };
+}
+
+// Sound toggle
+document.getElementById('soundBtn').onclick = () => {
+  soundEnabled = !soundEnabled;
+  document.getElementById('soundBtn').textContent = soundEnabled ? '🔊' : '🔇';
+};
+
+// Start a game mode
+function startGame(mode) {
+  currentGame = mode;
+  score = 0;
+  streak = 0;
+  questionNum = 0;
+  
+  document.getElementById('menuScreen').classList.add('hidden');
+  document.getElementById('gameScreen').classList.remove('hidden');
+  document.getElementById('hud').classList.add('show');
+  
+  updateScore();
+  
+  switch(mode) {
+    case 'match': setupMatchGame(); break;
+    case 'listen': setupListenGame(); break;
+    case 'restaurant': setupRestaurantGame(); break;
+    case 'sort': setupSortGame(); break;
+  }
+}
+
+// Return to menu
+function returnToMenu() {
+  speechSynthesis.cancel();
+  document.getElementById('gameScreen').classList.add('hidden');
+  document.getElementById('menuScreen').classList.remove('hidden');
+  document.getElementById('hud').classList.remove('show');
+  document.getElementById('resultOverlay').classList.remove('show');
+  currentGame = null;
+}
+
+// Update score display
+function updateScore() {
+  document.getElementById('scoreNum').textContent = score;
+  document.getElementById('streakNum').textContent = streak;
+  
+  const progress = (questionNum / totalQuestions) * 100;
+  document.getElementById('progressFill').style.width = progress + '%';
+  document.getElementById('progressFill').textContent = `${questionNum}/${totalQuestions}`;
+}
+
+// Show result
+function showResult(isCorrect, correctAnswer = '') {
+  const area = document.getElementById('gameArea');
+  const feedback = document.createElement('div');
+  feedback.className = 'feedback ' + (isCorrect ? 'correct' : 'wrong');
+  
+  if (isCorrect) {
+    feedback.innerHTML = '¡Correcto! 🎉';
+    score += 10;
+    streak++;
+    speak('¡Correcto!');
+  } else {
+    feedback.innerHTML = `❌ ${correctAnswer ? 'Era: ' + correctAnswer : '¡Inténtalo otra vez!'}`;
+    streak = 0;
+    speak('No, intenta otra vez');
+  }
+  
+  area.appendChild(feedback);
+  updateScore();
+  
+  if (questionNum >= totalQuestions) {
+    setTimeout(endGame, 1500);
+  } else {
+    setTimeout(() => {
+      feedback.remove();
+      nextQuestion();
+    }, 1500);
+  }
+}
+
+// End game and show results
+function endGame() {
+  speechSynthesis.cancel();
+  
+  totalStars += score;
+  if (streak > bestStreak) {
+    bestStreak = streak;
+  }
+  
+  localStorage.setItem('loquecomemos_stars', totalStars);
+  localStorage.setItem('loquecomemos_streak', bestStreak);
+  
+  document.getElementById('menuStats').style.display = 'flex';
+  document.getElementById('totalStars').textContent = totalStars;
+  document.getElementById('bestStreak').textContent = bestStreak;
+  
+  const overlay = document.getElementById('resultOverlay');
+  const emoji = document.getElementById('resultEmoji');
+  const title = document.getElementById('resultTitle');
+  const text = document.getElementById('resultText');
+  const stars = document.getElementById('resultStars');
+  
+  if (score >= 80) {
+    emoji.textContent = '🎉';
+    title.textContent = '¡Excelente!';
+    text.textContent = '¡Eres un experto de la comida española!';
+    stars.textContent = '⭐⭐⭐';
+    speak('¡Excelente!');
+  } else if (score >= 50) {
+    emoji.textContent = '😊';
+    title.textContent = '¡Muy bien!';
+    text.textContent = '¡Vas muy bien! Sigue practicando.';
+    stars.textContent = '⭐⭐';
+    speak('¡Muy bien!');
+  } else {
+    emoji.textContent = '💪';
+    title.textContent = '¡Buen intento!';
+    text.textContent = 'Sigue practicando y serás un experto.';
+    stars.textContent = '⭐';
+    speak('¡Buen intento!');
+  }
+  
+  overlay.classList.add('show');
+}
+
+// Restart current game
+function restartGame() {
+  document.getElementById('resultOverlay').classList.remove('show');
+  startGame(currentGame);
+}
+
+// === GAME MODE 1: MATCH (Picture to Spanish name) ===
+function setupMatchGame() {
+  document.getElementById('gameTitle').textContent = '🍎 Emparejar: ¿Cómo se dice?';
+  totalQuestions = 10;
+  questionNum = 0;
+  updateScore();
+  nextMatchQuestion();
+}
+
+function nextMatchQuestion() {
+  questionNum++;
+  updateScore();
+  
+  const allVocab = getAllVocab();
+  const correct = allVocab[Math.floor(Math.random() * allVocab.length)];
+  const wrong = pickRandom(allVocab.filter(v => v !== correct), 3);
+  const choices = shuffle([correct, ...wrong]);
+  
+  currentQuestion = {correct, choices};
+  
+  const area = document.getElementById('gameArea');
+  area.innerHTML = `
+    <div class="phrase-bubble">
+      <div>
+        <div class="food-emoji">${correct.emoji}</div>
+        <div style="font-size:18px;color:#666;margin-top:8px">${correct.en}</div>
+      </div>
+    </div>
+    <p style="text-align:center;font-weight:800;font-size:20px;margin:16px 0 8px">¿Cómo se dice en español?</p>
+    <div id="choices"></div>
+  `;
+  
+  const choicesDiv = document.getElementById('choices');
+  choices.forEach(item => {
+    const btn = document.createElement('button');
+    btn.className = 'choice-btn';
+    btn.textContent = item.es;
+    btn.onclick = () => checkMatchAnswer(item);
+    choicesDiv.appendChild(btn);
+  });
+  
+  document.getElementById('gameButtons').innerHTML = `
+    <button class="hint-btn" onclick="speak('${correct.es.replace(/'/g, "\\'")}')">🔊 Escuchar</button>
+    <button class="hint-btn" onclick="giveHint()">💡 Pista</button>
+  `;
+}
+
+function checkMatchAnswer(selected) {
+  const buttons = document.querySelectorAll('.choice-btn');
+  buttons.forEach(btn => btn.disabled = true);
+  
+  const isCorrect = selected === currentQuestion.correct;
+  
+  buttons.forEach(btn => {
+    if (btn.textContent === currentQuestion.correct.es) {
+      btn.classList.add('correct');
+    } else if (btn.textContent === selected.es && !isCorrect) {
+      btn.classList.add('wrong');
+    }
+  });
+  
+  speak(currentQuestion.correct.es);
+  
+  setTimeout(() => {
+    showResult(isCorrect, currentQuestion.correct.es);
+  }, 800);
+}
+
+function giveHint() {
+  const correct = currentQuestion.correct.es;
+  const firstLetter = correct.charAt(0);
+  alert(`💡 Pista: Empieza con "${firstLetter}"`);
+}
+
+// === GAME MODE 2: LISTEN (Hear and choose picture) ===
+function setupListenGame() {
+  document.getElementById('gameTitle').textContent = '👂 Escuchar: ¿Qué comida es?';
+  totalQuestions = 10;
+  questionNum = 0;
+  updateScore();
+  nextListenQuestion();
+}
+
+function nextListenQuestion() {
+  questionNum++;
+  updateScore();
+  
+  const allVocab = getAllVocab();
+  const correct = allVocab[Math.floor(Math.random() * allVocab.length)];
+  const wrong = pickRandom(allVocab.filter(v => v !== correct), 5);
+  const choices = shuffle([correct, ...wrong]);
+  
+  currentQuestion = {correct, choices};
+  
+  const area = document.getElementById('gameArea');
+  area.innerHTML = `
+    <div class="phrase-bubble">
+      <button class="btn orange" onclick="speak('${correct.es.replace(/'/g, "\\'")}')">
+        🔊 Escucha la palabra
+      </button>
+    </div>
+    <p style="text-align:center;font-weight:800;font-size:20px;margin:16px 0">¿Qué comida es?</p>
+    <div class="food-grid" id="foodChoices"></div>
+  `;
+  
+  const grid = document.getElementById('foodChoices');
+  choices.forEach(item => {
+    const card = document.createElement('div');
+    card.className = 'food-card';
+    card.innerHTML = `
+      <span class="food-emoji">${item.emoji}</span>
+      <div class="food-label">${item.en}</div>
+    `;
+    card.onclick = () => checkListenAnswer(item, card);
+    grid.appendChild(card);
+  });
+  
+  document.getElementById('gameButtons').innerHTML = '';
+  
+  // Auto-play the word
+  setTimeout(() => speak(correct.es), 500);
+}
+
+function checkListenAnswer(selected, card) {
+  const cards = document.querySelectorAll('.food-card');
+  cards.forEach(c => c.style.pointerEvents = 'none');
+  
+  const isCorrect = selected === currentQuestion.correct;
+  
+  if (isCorrect) {
+    card.classList.add('correct');
+  } else {
+    card.classList.add('wrong');
+    // Highlight correct answer
+    cards.forEach(c => {
+      if (c.querySelector('.food-label').textContent === currentQuestion.correct.en) {
+        c.classList.add('correct');
+      }
+    });
+  }
+  
+  speak(currentQuestion.correct.es);
+  
+  setTimeout(() => {
+    showResult(isCorrect, currentQuestion.correct.es);
+  }, 1200);
+}
+
+// === GAME MODE 3: RESTAURANT (Me gusta / No me gusta) ===
+function setupRestaurantGame() {
+  document.getElementById('gameTitle').textContent = '🍽️ Restaurante: ¿Te gusta?';
+  totalQuestions = 10;
+  questionNum = 0;
+  updateScore();
+  nextRestaurantQuestion();
+}
+
+function nextRestaurantQuestion() {
+  questionNum++;
+  updateScore();
+  
+  const allVocab = getAllVocab();
+  const food = allVocab[Math.floor(Math.random() * allVocab.length)];
+  const likes = Math.random() < 0.5;
+  
+  currentQuestion = {food, likes};
+  
+  const phrase = likes ? 'me gusta' : 'no me gusta';
+  const sentence = `${phrase} ${food.es}`;
+  
+  const area = document.getElementById('gameArea');
+  area.innerHTML = `
+    <div style="text-align:center;margin:20px 0">
+      <div class="food-emoji" style="font-size:clamp(80px,15vw,120px)">${food.emoji}</div>
+      <div style="font-family:'Sniglet',cursive;font-size:clamp(24px,5vw,36px);font-weight:800;margin:12px 0">${food.es}</div>
+      <div style="font-size:18px;color:#666">${food.en}</div>
+    </div>
+    <div class="phrase-bubble" style="font-size:clamp(18px,4vw,24px);min-height:60px">
+      ${likes ? '¿Te gusta?' : '¿No te gusta?'}
+    </div>
+  `;
+  
+  document.getElementById('gameButtons').innerHTML = `
+    <button class="btn green" onclick="checkRestaurantAnswer(true)">😊 Sí, me gusta</button>
+    <button class="btn pink" onclick="checkRestaurantAnswer(false)">😕 No, no me gusta</button>
+    <button class="hint-btn" onclick="speak('${sentence.replace(/'/g, "\\'")}')">🔊 Escuchar frase</button>
+  `;
+}
+
+function checkRestaurantAnswer(userLikes) {
+  const isCorrect = userLikes === currentQuestion.likes;
+  
+  const sentence = currentQuestion.likes 
+    ? `Sí, me gusta ${currentQuestion.food.es}`
+    : `No, no me gusta ${currentQuestion.food.es}`;
+  
+  speak(sentence);
+  
+  setTimeout(() => {
+    showResult(isCorrect, sentence);
+  }, 1000);
+}
+
+// === GAME MODE 4: SORT (Categorize by meal) ===
+function setupSortGame() {
+  document.getElementById('gameTitle').textContent = '📦 Ordenar: ¿Cuándo comes esto?';
+  totalQuestions = 8;
+  questionNum = 0;
+  updateScore();
+  nextSortQuestion();
+}
+
+function nextSortQuestion() {
+  questionNum++;
+  updateScore();
+  
+  const allVocab = getAllVocab();
+  const food = allVocab[Math.floor(Math.random() * allVocab.length)];
+  
+  // Assign likely meal times (simplified logic)
+  let correctMeal;
+  if (VOCAB.postres.includes(food) || ['los panqueques', 'el café', 'el té', 'los huevos'].some(w => food.es.includes(w))) {
+    correctMeal = MEALS[0]; // desayuno
+  } else if (VOCAB.bebidas.includes(food)) {
+    correctMeal = MEALS[Math.floor(Math.random() * MEALS.length)];
+  } else if (food.es === 'la merienda' || VOCAB.postres.includes(food)) {
+    correctMeal = MEALS[3]; // merienda
+  } else {
+    correctMeal = MEALS[Math.floor(Math.random() * 3)]; // any main meal
+  }
+  
+  currentQuestion = {food, correctMeal};
+  
+  const area = document.getElementById('gameArea');
+  area.innerHTML = `
+    <div style="text-align:center;margin:20px 0">
+      <div class="food-emoji" style="font-size:clamp(80px,15vw,120px)">${food.emoji}</div>
+      <div style="font-family:'Sniglet',cursive;font-size:clamp(28px,6vw,42px);font-weight:800;margin:12px 0">${food.es}</div>
+      <div style="font-size:18px;color:#666">${food.en}</div>
+    </div>
+    <p style="text-align:center;font-weight:800;font-size:20px;margin:16px 0">¿Cuándo comes esto normalmente?</p>
+    <div class="btn-grid" id="mealChoices"></div>
+  `;
+  
+  const grid = document.getElementById('mealChoices');
+  MEALS.forEach(meal => {
+    const btn = document.createElement('button');
+    btn.className = 'choice-btn';
+    btn.innerHTML = `${meal.emoji}<br><b>${meal.es}</b><br><small style="color:#666">${meal.en}</small>`;
+    btn.onclick = () => checkSortAnswer(meal, btn);
+    grid.appendChild(btn);
+  });
+  
+  document.getElementById('gameButtons').innerHTML = `
+    <button class="hint-btn" onclick="speak('${food.es.replace(/'/g, "\\'")}')">🔊 Escuchar</button>
+  `;
+}
+
+function checkSortAnswer(selected, btn) {
+  const buttons = document.querySelectorAll('.choice-btn');
+  buttons.forEach(b => b.disabled = true);
+  
+  // For this simple game, any meal is accepted (since it's subjective)
+  // But we'll say the "best" answer is correct
+  const isCorrect = selected === currentQuestion.correctMeal;
+  
+  if (isCorrect) {
+    btn.classList.add('correct');
+  } else {
+    btn.classList.add('correct'); // Accept all answers
+  }
+  
+  speak(selected.es);
+  
+  setTimeout(() => {
+    showResult(true, selected.es); // Always correct to encourage kids
+  }, 800);
+}
+
+// === NEXT QUESTION ===
+function nextQuestion() {
+  switch(currentGame) {
+    case 'match': nextMatchQuestion(); break;
+    case 'listen': nextListenQuestion(); break;
+    case 'restaurant': nextRestaurantQuestion(); break;
+    case 'sort': nextSortQuestion(); break;
+  }
+}
+
+// Initialize menu stats on load
+document.getElementById('totalStars').textContent = totalStars;
+document.getElementById('bestStreak').textContent = bestStreak;
+if (totalStars > 0 || bestStreak > 0) {
+  document.getElementById('menuStats').style.display = 'flex';
+}
+
+</script>
+</body>
+</html>
