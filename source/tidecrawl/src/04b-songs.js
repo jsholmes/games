@@ -25,7 +25,8 @@ title:{bpm:120,bar:16,bass:'eighth',arp:'chip',
   order:'I A B A+ C B+ A+',loop:1},
 
 // First seas (Cambrian, Ordovician): the game's original tune, played note for note to start, then grown
-// into a full song. Section O is the original four bars exactly as they were.
+// into a full song. Section O is the original four bars, notes and sound exactly as they were; it plays
+// twice, then once more with drums, before anything new comes in.
 tide:{bpm:92,bar:16,bass:'eighth',arp:'chip',duty:.5,
   drums:{
     'none+':{k:'x.......x.......',s:'....x.......x...',h:'..x...x...x...x.'},
@@ -34,7 +35,7 @@ tide:{bpm:92,bar:16,bass:'eighth',arp:'chip',duty:.5,
     soft:{k:'x.......x.......',h:'....x.......x...'},
     fill:{k:'x.....x.x.......',s:'....x...x.xxXxXX',h:'x.x.x.x.........'}},
   sec:{
-    O:{ch:'Am F | C G | Am F | C G',dr:'none',arp:'',fill:0,
+    O:{ch:'Am F | C G | Am F | C G',orig:1,dr:'none',arp:'',fill:0,
       lead:'A4/2 C5/2 E5/2 C5/2 F4/2 A4/2 C5/2 A4/2 | C5/2 E5/2 G5/2 E5/2 G4/2 B4/2 D5/2 B4/2 | E5/2 r/2 D5/2 C5/2 A4/2 r/2 C5/2 r/2 | E5/2 r/2 G5/2 E5/2 D5/2 r/2 B4/2 r/2',
       bl:'A2/4 r/4 F2/4 r/4 | C3/4 r/4 G2/4 r/4 | A2/4 r/4 F2/4 r/4 | C3/4 r/4 G2/4 G2/4'},
     A:{ch:'Am | F | C | G | Am | F | Dm | E',
@@ -43,7 +44,7 @@ tide:{bpm:92,bar:16,bass:'eighth',arp:'chip',duty:.5,
       lead:'A5/2 r/2 G5/2 F5/2 C5/8 | B5/2 r/2 A5/2 G5/2 D5/8 | G5/2 r/2 F#5/2 E5/2 B4/4 E5/4 | C6/12 B5/2 A5/2 | F5/2 r/2 E5/2 D5/2 A5/8 | B5/2 r/2 A5/2 G5/2 D6/8 | C6/4 A5/4 F5/4 A5/4 | G#5/8 B5/8'},
     C:{ch:'Am | F | C | G | Am | F | C | G',pad:1,dr:'soft',bass:'half',arp:'roll',duty:.25,fill:1,
       lead:'A5/4 C6/4 E6/4 C6/4 | F5/4 A5/4 C6/4 A5/4 | C6/4 E6/4 G6/4 E6/4 | G5/4 B5/4 D6/4 B5/4 | E6/4 r/4 D6/4 C6/4 | A5/4 r/4 C6/4 r/4 | E6/4 r/4 G6/4 E6/4 | D6/4 r/4 B5/4 r/4'}},
-  order:'O O+ A B O+ C A+ B+',loop:1},
+  order:'O O O+ A O+ B C A+ O+',loop:0},
 
 // Silurian reef: slow and floating, with dreamy chords and bubbling arpeggios.
 ocean:{bpm:88,bar:16,bass:'half',arp:'up',av:.026,duty:.5,lv:.07,

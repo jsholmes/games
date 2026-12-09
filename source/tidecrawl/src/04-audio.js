@@ -142,12 +142,17 @@ function vDrum(M,t,k,acc){const v=acc?1.3:1;
   else if(k==='t')vSweep(M,t,230,105,.18,.38*v,'sine');}
 // play one step (a sixteenth note) of the current section at time t
 function musStep(M,t){const S=M.song,o=S.order[M.pos],sec=S.secs[o.k],i=M.step,B=S.B,bi=i%B,def=S.def,sd=S.sd,lv=def.lv||.075;
+  if(sec.orig){ // the game's first tune exactly as it used to sound (plain square lead, triangle bass, no echo), only louder so it sits level with the rest of the song
+    const k=1.25/MUS_LEVEL,L=sec.leadAt[i],b=sec.bassAt[i];
+    if(L)for(const e of L)vSweep(M,t,mf(e.n),mf(e.n),e.len*sd*.9,.045*k,'square');
+    if(b)vSweep(M,t,mf(b.n),mf(b.n),b.len*sd*.95,.2*k,'triangle');}
+  else{
   const L=sec.leadAt[i];if(L)for(const e of L){const d=e.len*sd*.92;vNote(M,t,e.n,d,lv,sec.duty||def.duty||.25,{vib:1,echo:.6});
     if(o.plus)vNote(M,t,e.n-12,d,lv*.5,.5,{det:7,sus:.5});}
   const C=sec.cmAt[i];if(C)for(const e of C)vNote(M,t,e.n,e.len*sd*.85,lv*.6,.125,{echo:.4,vib:1});
   const b=sec.bassAt[i];if(b)vBass(M,t,b.n,b.len*sd*.9,def.bv||.3);
   const ar=sec.arpAt[i];if(ar)vArp(M,t,ar.t,ar.len*sd,(def.av||.04)*(o.plus?1.2:1));
-  const p=sec.padAt[i];if(p)vPad(M,t,p.t,p.len*sd,def.pv||.035);
+  const p=sec.padAt[i];if(p)vPad(M,t,p.t,p.len*sd,def.pv||.035);}
   const lastBar=i>=sec.n-B,dn=sec.dr||'main',dk=lastBar&&sec.fill!==0&&(sec.fill||dn==='main')?'fill':(o.plus&&def.drums[dn+'+'])?dn+'+':dn,dp=def.drums[dk];
   if(dp)for(const k in dp){const c=dp[k][bi];if(c&&c!=='.')vDrum(M,t,k,c==='X');}}
 function musAdvance(M){const S=M.song;M.step++;if(M.step>=S.secs[S.order[M.pos].k].n){M.step=0;M.pos++;if(M.pos>=S.order.length)M.pos=S.loop;}}
