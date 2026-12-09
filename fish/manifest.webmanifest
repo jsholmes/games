@@ -1,0 +1,30 @@
+{
+  "id": "./",
+  "name": "Deep Blue",
+  "short_name": "Deep Blue",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "background_color": "#06304d",
+  "theme_color": "#06304d",
+  "icons": [
+    {
+      "src": "../img/app/fish-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "../img/app/fish-512.webp",
+      "sizes": "512x512",
+      "type": "image/webp",
+      "purpose": "any"
+    },
+    {
+      "src": "../img/app/fish-512.webp",
+      "sizes": "512x512",
+      "type": "image/webp",
+      "purpose": "maskable"
+    }
+  ]
+}

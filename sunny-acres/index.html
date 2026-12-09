@@ -3,7 +3,6 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes">
 <title>Sunny Acres Farm</title>
 <meta name="claude:search" content="A cozy farm game for kids, made for touch screens. You make a farmer, feed, pet and brush farm animals, grow veggies, sell eggs, milk and crops at a country store, and unlock fancier animals, barns and decorations as your farm levels up. Bright cartoon farm with chickens, cows, sheep, alpacas and a unicorn.">
 <style>
@@ -78,6 +77,14 @@ input[type=text]{font-size:22px;padding:8px 12px;border-radius:14px;border:3px s
 .srow .em{font-size:34px}
 .srow .grow{flex:1}
 </style>
+<!-- app: lets this be installed and played offline. Made by tools/make-apps.py -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="../img/app/sunny-acres-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sunny Acres">
+<script>if("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("../sw.js", { scope: "../", updateViaCache: "none" }).catch(() => {});</script>
+<!-- /app -->
 </head>
 <body>
 <canvas id="cv"></canvas>

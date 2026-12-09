@@ -3,11 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
 <title>Star Chef</title>
 <link rel="icon" href="../img/star-chef.png">
-<link rel="apple-touch-icon" href="../img/star-chef.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sniglet:wght@400;800&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
 <style>
@@ -214,6 +211,14 @@
   .mute { position:fixed; right:10px; bottom:calc(10px + env(safe-area-inset-bottom,0px)); z-index:40; border:none; background:var(--paper); border-radius:50%;
     width:46px; height:46px; font-size:24px; box-shadow:0 4px 0 rgba(0,0,0,.15); cursor:pointer; }
 </style>
+<!-- app: lets this be installed and played offline. Made by tools/make-apps.py -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="../img/app/chef-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Star Chef">
+<script>if("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("../sw.js", { scope: "../", updateViaCache: "none" }).catch(() => {});</script>
+<!-- /app -->
 </head>
 <body>
 

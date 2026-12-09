@@ -9,6 +9,8 @@ A family collection of small browser games, published with GitHub Pages at https
 - Two games, `tidecrawl/` and `deep-time/`, are built from source in `source/`. Do not edit their `index.html` by hand: see `source/README.md` for how to build, test and publish them.
   Before changing either of them, read `source/PREMISE.md` (what was asked for) and `source/DIRECTION.md` (what has been decided since, what is still open, and what comes next).
 - Every other game is a single hand-written `index.html` and is edited directly.
+- The home page and each game here are installable apps that work offline. `sw.js` (one offline helper for the whole site) saves every page and file the games load, and `tools/make-apps.py` writes each game's `manifest.webmanifest`, its icons in `img/app/`, and an `<!-- app: -->` block in its `<head>`. Run that script after adding a game to `GAMES`. Don't hand-edit the app block.
+- Installed apps on iPhone and iPad each keep their own storage, so the home-page app and a separately installed game do not share saves.
 
 ## Pull requests
 

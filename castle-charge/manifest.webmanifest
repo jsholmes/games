@@ -1,0 +1,30 @@
+{
+  "id": "./",
+  "name": "Castle Charge",
+  "short_name": "Castle Charge",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "background_color": "#83ac5b",
+  "theme_color": "#83ac5b",
+  "icons": [
+    {
+      "src": "../img/app/castle-charge-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "../img/app/castle-charge-512.webp",
+      "sizes": "512x512",
+      "type": "image/webp",
+      "purpose": "any"
+    },
+    {
+      "src": "../img/app/castle-charge-512.webp",
+      "sizes": "512x512",
+      "type": "image/webp",
+      "purpose": "maskable"
+    }
+  ]
+}
