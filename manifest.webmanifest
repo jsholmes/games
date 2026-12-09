@@ -1,12 +1,12 @@
 {
-  "name": "Kit & Addie's Games",
-  "short_name": "Our Games",
+  "name": "PandaFox Games",
+  "short_name": "PandaFox",
   "description": "All of Kit and Addie's games (and a few of Dad's) in one app.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#fff8ec",
-  "theme_color": "#fff8ec",
+  "background_color": "#1b1033",
+  "theme_color": "#1b1033",
   "icons": [
     {
       "src": "img/app/launcher-192.png",
