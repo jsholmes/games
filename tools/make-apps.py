@@ -116,7 +116,7 @@ def main():
     games = read_games()
     make_launcher_icon(games)
     write_manifest(ROOT / 'manifest.webmanifest', {
-        'id': './', 'name': "Kit & Addie's Games", 'short_name': 'Our Games',
+        'name': "Kit & Addie's Games", 'short_name': 'Our Games',
         'description': 'All of Kit and Addie\'s games (and a few of Dad\'s) in one app.',
         'start_url': './', 'scope': './', 'display': 'standalone',
         'background_color': '#fff8ec', 'theme_color': '#fff8ec',
@@ -132,7 +132,7 @@ def main():
         theme = re.search(r'name="theme-color" content="([^"]+)"', main_page.read_text())
         colour = theme[1] if theme else edge_colour(picture)
         write_manifest(folder / 'manifest.webmanifest', {
-            'id': './', 'name': g['name'], 'short_name': g['short'],
+            'name': g['name'], 'short_name': g['short'],
             'start_url': './', 'scope': './', 'display': 'fullscreen',
             'background_color': colour, 'theme_color': colour,
             'icons': icon_list('../', g['folder']),
