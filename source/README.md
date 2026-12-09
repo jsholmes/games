@@ -9,7 +9,7 @@ The two games under "Dad's games" on the home page are each published as one bui
 
 **Never edit the published `index.html` of these two games by hand.** Change the source, build, and copy the result across. Building the source as committed gives exactly the published file.
 
-`PREMISE.md` and `TECH.md` are the shared brief both games were built from. Each game folder also has `BRIEF.md` (its own brief), `NOTES.md` (how it works, decisions, known weak points) and `PROGRESS.md`.
+`PREMISE.md` and `TECH.md` are the shared brief both games were built from. `DIRECTION.md` records what John has decided since, in his own words where possible, what is still open, and what comes next: read it before adding or changing a feature. Each game folder also has `BRIEF.md` (its own brief), `NOTES.md` (how it works, decisions, known weak points) and `PROGRESS.md`.
 
 ## Build and publish
 
