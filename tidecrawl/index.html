@@ -1256,6 +1256,31 @@ STAGES.push(
  intro:'Dry ground, hollow stumps, and no water anywhere. Find a safe stump for your eggs.'}
 );
 
+// ---- 07c-stages-sea.js ----
+// Stage table (sea route). Added after the land era so the older stage indexes (and saves) do not move.
+// next: the stages a cleared stage opens. Stages without it open the one after them in the table.
+STAGES[3].next=[4,STAGES.length];   // the Devonian Reef forks: river mouth (land route) or open sea (sea route)
+STAGES[8].next=[];
+STAGES.push(
+{id:'dying',n:'The Dying Seas',per:'Late Devonian',ma:'about 372 to 359 million years ago',era:0,route:'sea',lv:4,w:460,h:40,sea:4,seed:59,music:'reef',far:'reef',
+ pal:{sky:['#9aa8b8','#c8d0d8'],water:['#4c8a8a','#2c5a66','#1a2c40'],g:['#9a9278','#6e6a5a','#4a4840'],r:['#8a7a6a','#5e544c','#3c3634'],far:'#24464e'},
+ ground:[[0,8],[30,6],[56,26],[84,26],[92,6],[150,6],[160,27],[186,27],[196,5],[262,5],[272,28],[296,28],[306,6],[370,6],[380,28],[402,28],[412,8],[460,10]],rough:.4,
+ feats:[['pillar',120,3,8],['mound',224,12,4],['pillar',336,4,9],['mound',430,10,4]],
+ deco:[['crinoid',.05],['sponge',.04],['algae',.03],['rockS',.06]],scraps:0,hunger:2,startEn:.6,
+ spawns:[['ammon',10,440,4],['bothrio',10,440,4],['cheiro',10,440,5],['dipterus',30,440,3],['clado',100,440,2],['cocco',150,440,2]],
+ // dead water fills each gap between the banks, rising as you go (columns 40 to 190) until only a thin strip
+ // under the surface is left: each gap becomes a held breath from bank to bank
+ zones:[{t:'dead',c0:0,c1:52,r0:37,r1:40,rise:1,rmin:14,p0:20,p1:190},{t:'dead',c0:88,c1:156,r0:37,r1:40,rise:1,rmin:6,p0:40,p1:190},
+  {t:'dead',c0:190,c1:266,r0:37,r1:40,rise:1,rmin:6,p0:40,p1:190},{t:'dead',c0:300,c1:376,r0:37,r1:40,rise:1,rmin:6,p0:40,p1:190},
+  {t:'dead',c0:406,c1:460,r0:37,r1:40,rise:1,rmin:6,p0:40,p1:190}],bonus:[[96,146,5],[200,258,6],[310,366,6]],
+ cps:[70,172,284,390],exit:452,
+ survival:{lifeline:['pouch','lungs','slowmet'],
+  why:'Fish that could gulp air or live on very little came through best. The biggest bodies did worst.'},
+ event:{t:'The seas are dying',d:'Dead water rises as you swim. Rest on the high banks to breathe. Food hides in the deep. Air-gulpers and slow eaters keep their body; others shrink one size.'},
+ clearTxt:'The reefs are gone, and most of the armoured fish with them. The survivors are small, frugal, or able to breathe air.',
+ intro:'Late in the Devonian the seas lose their breath, again and again. This is one of the five great extinctions.'}
+);
+
 // ---- 08-vert.js ----
 // Vertebrate drawer: one parametric function draws the player at every grade and every
 // backboned species in the game. A "look" object lists proportions, colours and parts,
@@ -1721,8 +1746,14 @@ function tapAxis(){const tp=Input.tap,P=G.P,S=G.S,cam=G.cam,dt=DT,o={x:0,y:0};tp
   const dx=tp.tx-P.x,dy=P.inWater?tp.ty-P.y:0,d=hypot(dx,dy);
   if(d<4){if(!tp.down)tp.has=false;return o;}
   // after the finger lifts, give up on a spot that cannot be reached
-  if(!tp.down){if(d<tp.best-1){tp.best=d;tp.stall=0;}else{tp.stall+=dt;if(tp.stall>.8){tp.has=false;return o;}}}
-  const k=min(1,d/12);o.x=dx/d*k;o.y=dy/d*k;return o;}
+  // (rising over a wall counts as progress while the fish keeps going up)
+  if(!tp.down){const climb=(tp.blockT||0)>.25&&P.y<tp.climbY-.5;if(climb)tp.climbY=P.y;
+    if(d<tp.best-1){tp.best=d;tp.stall=0;}else if(climb)tp.stall=0;else{tp.stall+=dt;if(tp.stall>.8){tp.has=false;return o;}}}
+  const k=min(1,d/12);o.x=dx/d*k;o.y=dy/d*k;
+  // swimming into a wall towards a spot beyond it: after a moment, rise to get over it rather than stay pinned
+  if(P.inWater&&abs(o.x)>.5&&abs(dx)>P.w){if(abs(P.x-(tp.lastX||0))<.15)tp.blockT=(tp.blockT||0)+dt;else tp.blockT=0;tp.lastX=P.x;
+    if(tp.blockT>.25){o.y=-1;o.x*=.5;}else tp.climbY=P.y;}else{tp.blockT=0;tp.climbY=P.y;}
+  return o;}
 function updatePlayer(){const P=G.P,S=G.S,st=G.st,dt=DT;
   const a=Lay.tap?tapAxis():axis();let ix=a.x,iy=a.y;const m=hypot(ix,iy);if(m>1){ix/=m;iy/=m;}
   const hop=Lay.tap&&Input.tap.hop;Input.tap.hop=false;
@@ -1732,7 +1763,7 @@ function updatePlayer(){const P=G.P,S=G.S,st=G.st,dt=DT;
   const land=!P.inWater;
   // meters
   const z=G.zone;let slow=1;
-  P.en=max(0,P.en-S.up*dt*(z.cold?1.6:1));
+  P.en=max(0,P.en-S.up*dt*(z.cold?1.6:1)*(st.def.hunger||1));
   const starving=P.en<=0;if(starving){slow*=.8;if(P.hp>S.hp*.25)envDamage(.6*dt);hint('starve');}
   P.noDmg+=dt;if(!starving&&P.noDmg>3&&P.hp<S.hp)P.hp=min(S.hp,P.hp+S.hp*.012*S.regen*dt);
   const needAir=(z.dead&&P.inWater)||(land&&S.lung<1);
@@ -1986,15 +2017,18 @@ function part(x,y,vx,vy,t,col,g){if(G.parts.length<220)G.parts.push({x,y,vx,vy,t
 function burst(x,y,col,n){for(let i=0;i<n;i++){const a=rnd()*TAU,s=rnd.r(20,70);part(x,y,cos(a)*s,sin(a)*s,rnd.r(.2,.5),col,0);}}
 function splash(x,y){sfx('splash');for(let i=0;i<7;i++)part(x+rnd.r(-5,5),y,rnd.r(-30,30),rnd.r(-70,-20),.5,'#e8fbff',260);}
 function pop(x,y,s,col){G.pops.push({x,y,s:String(s),col,t:.9});}
-G.inDead=(x,y)=>{const zs=G.st.def.zones;if(!zs)return false;const c=x/T,r=y/T;for(const q of zs)if(q.t==='dead'&&c>=q.c0&&c<=q.c1&&r>=q.r0&&r<=q.r1)return true;return false;};
+// A zone with rise climbs from r0 up to rmin as you get further into the stage (the dead water of a survival
+// chapter). It follows the furthest point you have reached, never a clock, and is at its highest by 70% of the way.
+function zoneTop(q){if(!q.rise)return q.r0;const p0=q.p0!==undefined?q.p0:q.c0,p1=q.p1!==undefined?q.p1:q.c0+(q.c1-q.c0)*.7,t=clamp(((G.far||0)-p0)/(p1-p0),0,1);return round(lerp(q.r0,q.rmin,t)*4)/4;}
+G.inDead=(x,y)=>{const zs=G.st.def.zones;if(!zs)return false;const c=x/T,r=y/T;for(const q of zs)if(q.t==='dead'&&c>=q.c0&&c<=q.c1&&r>=zoneTop(q)&&r<=q.r1)return true;return false;};
 function startStage(i,keep){const def=STAGES[i];G.stageIdx=i;G.hatch=null;G.earT=0;MUS.tier=0;const st=G.st=stageCache[def.id]||(stageCache[def.id]=buildStage(def));
-  G.ents=[];G.meats=[];G.parts=[];G.pops=[];G.respawns=[];G.scraps=[];G.boss=null;G.bossSeen=false;G.bossDown=false;G.cp=-1;G.stageT=0;G.fire=null;st.tide=0;G.hintCur=null;G.gateT=0;G.watch={};G.tut=null;
+  G.far=0;G.ents=[];G.meats=[];G.parts=[];G.pops=[];G.respawns=[];G.scraps=[];G.boss=null;G.bossSeen=false;G.bossDown=false;G.cp=-1;G.stageT=0;G.fire=null;st.tide=0;G.hintCur=null;G.gateT=0;G.watch={};G.tut=null;
   for(const s of def.spawns){const sp=SPECIES[s[0]];for(let k=0;k<s[3];k++){const p=spawnPoint(st,sp,s[1],s[2]);if(p)spawnEnemy(s[0],p.x,p.y,{id:s[0],c0:s[1],c1:s[2]});}}
   if(def.boss){const b=def.boss,sp=SPECIES[b.sp];let y=b.r*T;if(sp.boss.gnd)y=groundBelow(st,b.c*T,0)-sp.h/2;G.boss=spawnEnemy(b.sp,b.c*T,y,null);G.bossDef=b;}
   for(let k=0;k<(def.scraps||0);k++)G.scraps.push(newScrap(st,true));
-  for(const b of def.bonus||[])for(let k=0;k<b[2];k++){const c=rnd.i(b[0],b[1]);G.meats.push({x:c*T,y:st.floor[c]*T-4,vx:0,vy:0,ep:6+i*3,size:1,t:1e9,roast:false,bob:rnd()*6});}
+  for(const b of def.bonus||[])for(let k=0;k<b[2];k++){const c=rnd.i(b[0],b[1]);G.meats.push({x:c*T,y:st.floor[c]*T-4,vx:0,vy:0,ep:6+(def.lv!==undefined?def.lv:i)*3,size:1,t:1e9,roast:false,bob:rnd()*6});}
   if(def.fire)G.fire={x:0,on:false,done:false};
-  const P=G.P=newPlayer();refreshPlayer();P.hp=G.S.hp;P.en=G.S.emax;placePlayer(-1);
+  const P=G.P=newPlayer();refreshPlayer();P.hp=G.S.hp;P.en=G.S.emax*(def.startEn||1);placePlayer(-1);
   G.state='play';banner(def.n,def.per+', '+def.ma,4.5);music(def.music);G.save.stage=i;
   // a new player's first stage, or "How to play" from the title: the hands-on tutorial
   if(i===0&&!G.bot&&(G.save.tut||G.tutWant)){tutStart();G.ban=null;}G.tutWant=false;
@@ -2009,13 +2043,13 @@ function placePlayer(cp){const st=G.st,P=G.P,c=cp>=0?st.def.cps[cp]:(st.def.star
   P.inWater=isWater(st,P.x,P.y);P.wasWater=P.inWater;G.cam.x=clamp(P.x-W/2,0,max(0,st.pw-W));G.cam.y=clamp(P.y-H/2,0,max(0,st.ph-H));}
 function gateNeeds(){const S=G.S,o=[];if(!hasForm(G.save.build,5))o.push('the Fishapod form');if(S.lung<1)o.push('Working lungs');return o;}
 function computeZone(){const z={cold:false,dead:false,fx:0,fy:0,fire:false,rain:false},P=G.P,c=P.x/T,r=P.y/T,zs=G.st.def.zones;
-  if(zs)for(const q of zs){if(c<q.c0||c>q.c1)continue;if(q.t==='cold'){z.cold=true;hint('cold');}else if(r>=q.r0&&r<=q.r1){
+  if(zs)for(const q of zs){if(c<q.c0||c>q.c1)continue;if(q.t==='cold'){z.cold=true;hint('cold');}else if(r>=zoneTop(q)&&r<=q.r1){
     if(q.t==='dead'&&P.inWater){z.dead=true;if(G.S.lung<1)hint('dead');}if(q.t==='cur'&&P.inWater){z.fx+=q.fx;z.fy+=q.fy;}}}
   if(G.fire&&G.fire.on&&!P.inWater&&P.x<G.fire.x&&P.x>G.fire.x-72)z.fire=true;
   G.zone=z;}
 function eatMeat(m){const P=G.P,S=G.S,sv=G.save;sv.ep+=m.ep;sv.total+=m.ep;P.en=min(S.emax,P.en+m.ep*1.6+6);P.hp=min(S.hp,P.hp+max(1,m.ep*.3));
   pop(m.x,m.y-6,'+'+m.ep,'#b8f070');sfx('eat');P.biteT=max(P.biteT,.1);hintDone('eat');tutEvent('meat');tutEvent('eat');}
-function updateWorld(){const P=G.P,st=G.st,dt=DT,def=st.def;G.stageT+=dt;
+function updateWorld(){const P=G.P,st=G.st,dt=DT,def=st.def;G.stageT+=dt;G.far=max(G.far||0,P.x/T);
   if(def.tide)st.tide=def.tide.amp*sin(G.stageT*TAU/def.tide.per);
   computeZone();updatePlayer();if(G.state!=='play')return;
   const cx=G.cam.x;
@@ -2067,7 +2101,19 @@ function respawn(){const S=G.S;const P=G.P=newPlayer();refreshPlayer();P.hp=max(
   if(G.boss&&!G.boss.dead){const b=G.boss;b.hp=b.mhp;b.x=b.hx;b.y=b.hy;b.st=b.sp.boss.lurk?'lurk':'idle';b.hidden=!!b.sp.boss.lurk;b.vx=b.vy=0;b.t=1;}G.bossSeen=false;
   if(G.fire&&!G.fire.done){G.fire.on=false;G.fire.warned=false;}
   G.state='play';music(G.st.def.music);drawPadButtons();}
-function stageClear(){const sv=G.save,i=G.stageIdx;if(G.tut)tutDone();sv.cleared[i]=1;sv.stage=min(STAGES.length-1,i+1);sfx('clear');saveGame();music(null);
+// the stage graph: which stages a stage opens, and which open it
+function nextOf(i){const d=STAGES[i];return d.next||(i+1<STAGES.length?[i+1]:[]);}
+function prevOf(i){const o=[];for(let k=0;k<STAGES.length;k++)if(nextOf(k).includes(i))o.push(k);return o;}
+// The end of a survival chapter: a body with any lifeline part comes through as it is. Any other comes out one
+// size smaller, with half that size step's cost given back, and keeps every other part (John, 9 Dec).
+function hasLifeline(rule){const b=G.save.build;return rule.lifeline.some(id=>TR[id]&&traitActive(b,TR[id]));}
+function bottleneck(rule){const sv=G.save,b=sv.build,out={lost:[],back:0,safe:false};
+  if(hasLifeline(rule)){out.safe=true;return out;}
+  const drop=id=>{if(!b.t[id]||requiredBy(b,id).length)return;delete b.t[id];out.lost.push(TR[id].n);out.back+=refundOf(TR[id]);};
+  drop(b.t.sizeL?'sizeL':'sizeM');
+  sv.ep+=out.back;refreshPlayer();return out;}
+function stageClear(){const sv=G.save,i=G.stageIdx;if(G.tut)tutDone();sv.cleared[i]=1;const nx=nextOf(i);if(nx.length)sv.stage=nx[0];
+  G.lost=STAGES[i].survival?bottleneck(STAGES[i].survival):null;sfx('clear');saveGame();music(null);
   G.state='clear';G.cardT=0;}
 // ---------- drawing ----------
 let visionHole=null;
@@ -2090,7 +2136,7 @@ function drawWorld(){const st=G.st,cam=G.cam,P=G.P,def=st.def;
   drawPools(st,cam,G.time);
   // zones
   if(def.zones)for(const q of def.zones){const x0=q.c0*T-cam.x,x1=(q.c1+1)*T-cam.x;if(x1<0||x0>W)continue;
-    if(q.t==='dead'){const y0=q.r0*T-cam.y,y1=(q.r1+1)*T-cam.y;ctx.fillStyle='rgba(120,36,140,.5)';ctx.fillRect(x0,y0,x1-x0,y1-y0);
+    if(q.t==='dead'){const y0=zoneTop(q)*T-cam.y,y1=(q.r1+1)*T-cam.y;ctx.fillStyle='rgba(120,36,140,.5)';ctx.fillRect(x0,y0,x1-x0,y1-y0);
       ctx.fillStyle='rgba(190,150,220,.5)';for(let k=0;k<26;k++){const px=x0+((k*53+floor(G.time*4)*7)%(x1-x0)),py=y0+((k*29)%(max(1,y1-y0)));if(px>=0&&px<W)ctx.fillRect(round(px),round(py-(G.time*6+k*5)%8),1,1);}
       ctx.fillStyle='rgba(210,170,240,.6)';for(let x=max(0,x0);x<min(W,x1);x+=4)ctx.fillRect(x+((floor(G.time*2)+x)&2),y0,2,1);}
     else if(q.t==='cold'){ctx.fillStyle='rgba(200,232,255,.16)';ctx.fillRect(max(0,x0),0,min(W,x1)-max(0,x0),H);
@@ -2166,6 +2212,9 @@ function drawHUD(){const P=G.P,S=G.S,sv=G.save,bw=min(64,round(W*.2));
   hbar(4,4,bw,P.hp/S.hp,'#f0503c','#501820','HP',P.hp<S.hp*.3);hbar(4,13,bw,P.en/S.emax,'#f4cc3c','#4c3c10','EN',P.en<S.emax*.15);
   if(P.breath<99.5)hbar(4,22,bw,P.breath/100,'#7adcf4','#103c50','O2',P.breath<25);
   else if(S.land&&S.dry>0&&(P.moist<99.5||!P.inWater))hbar(4,22,bw,P.moist/100,'#5c9cf4','#102850','H2',P.moist<25);
+  // survival chapter: show whether your body has a lifeline, lit while it is helping you
+  const sr=G.st.def.survival;if(sr){const own=sr.lifeline.filter(id=>TR[id]&&traitActive(sv.build,TR[id])).map(id=>TR[id].n),y=P.breath<99.5?31:22,
+    lit=own.length&&G.inDead(P.x,P.y)&&S.lung>0;txt(own.length?'LIFELINE: '+own[0]:'NO LIFELINE',4,y,own.length?(lit&&((G.tick>>3)&1)?'#ffffff':'#90f0a0'):'#c8a0a8',0,'#101420');}
   const ex=W-4-Lay.hudR;txt(IC.ep+' '+sv.ep,ex,4,'#ffe070',2,'#402800');
   if(G.canEvo&&((G.tick>>4)&1))txt(Input.mode==='touch'?'EVOLVE!':'E: EVOLVE!',ex,14,'#90f090',2,'#103010');
   if(Input.mode!=='touch'&&G.newSeen>0&&G.time-(G.newT||0)<15&&((G.tick>>5)&1))txt('G: GUIDE +'+G.newSeen,ex,23,'#9fd8ff',2,'#102030');
@@ -2330,10 +2379,15 @@ function drawCard(dt){uiBegin(dt);const c=CARD;c.t+=dt;drawCardArt(c.art,c.t);co
   if(UI.ok||UI.click||UI.back){if(!done)c.t=999;else{sfx('sel');const nx=c.next;CARD=null;nx();}}}
 // ---------------- map ----------------
 const MAP={sel:0};
-function stageLock(i){const sv=G.save;if(i>0&&!sv.cleared[i-1])return'Cross '+STAGES[i-1].n+' first';
+function stageLock(i){const sv=G.save,pv=prevOf(i);if(pv.length&&!pv.some(k=>sv.cleared[k]))return'Cross '+STAGES[pv[0]].n+' first';
   const def=STAGES[i];if(def.needGrade&&!hasForm(sv.build,def.needGrade)){const g=GRADES[def.needGrade],miss=g.req.filter(r=>!sv.build.t[r]).map(r=>TR[r].n);
     return'Needs the '+g.n+' form'+(miss.length?' ('+miss.join(' + ')+')':'');}return'';}
-function drawMap(dt){uiBegin(dt);const sv=G.save,n=STAGES.length,ty=round(H*.3);
+// Map order and places: the main line runs left to right; a sea-route stage sits above the stage it forks beside.
+function mapOrder(){const o=[];for(let i=0;i<STAGES.length;i++)if(!STAGES[i].route)o.push(i);
+  for(let i=0;i<STAGES.length;i++)if(STAGES[i].route){const p=prevOf(i)[0],at=o.indexOf(nextOf(p).find(k=>!STAGES[k].route));o.splice(at+1,0,i);}return o;}
+function mapPos(i,nx,ty){const d=STAGES[i];if(d.route){const p=prevOf(i)[0],twin=nextOf(p).find(k=>!STAGES[k].route);return[nx(twin),ty-10];}
+  const fork=prevOf(i).some(p=>nextOf(p).some(k=>STAGES[k].route));return[nx(i),fork?ty+8:ty+((i&1)?5:-5)];}
+function drawMap(dt){uiBegin(dt);const sv=G.save,n=STAGES.filter(d=>!d.route).length,ty=round(H*.3),ord=mapOrder();
   ctx.fillStyle='#0c1428';ctx.fillRect(0,0,W,H);
   // timeline band: sea then land
   const nx=i=>round(20+(W-40)*i/(n-1)),sx=round((nx(4)+nx(5))/2);
@@ -2341,16 +2395,17 @@ function drawMap(dt){uiBegin(dt);const sv=G.save,n=STAGES.length,ty=round(H*.3);
   ctx.fillStyle='#e8d49a';ctx.fillRect(sx-1,ty-17,2,34);ctx.fillStyle='rgba(255,255,255,.25)';for(let x=0;x<sx;x+=9)ctx.fillRect(x+(floor(G.time*2)&3),ty-17+((x*7)%30),4,1);
   txt('DEEP TIME',6,5,'#fff2c0',0,'#402010');txt(IC.ep+' '+sv.ep,W-6,5,'#ffe070',2,'#402800');if(sv.name)txt(fitTxt(sv.name,W-150),W/2,5,'#bfe8ff',1);
   txt('OCEAN',4,ty-27,'#7ac8f0');txt('LAND',W-4,ty-27,'#a8d878',2);
-  if(UI.nav==='left'&&MAP.sel>0){MAP.sel--;sfx('sel');}if(UI.nav==='right'&&MAP.sel<n-1){MAP.sel++;sfx('sel');}
-  for(let i=0;i<n;i++){const x=nx(i),y=ty+((i&1)?5:-5),lk=stageLock(i),cl=sv.cleared[i];
-    if(i<n-1){ctx.fillStyle='rgba(255,255,255,.35)';const x2=nx(i+1),y2=ty+(((i+1)&1)?5:-5);for(let k=1;k<5;k++)ctx.fillRect(round(lerp(x,x2,k/5)),round(lerp(y,y2,k/5)),1,1);}
-    ctx.fillStyle='#0a0e1c';ctx.fillRect(x-5,y-5,10,10);ctx.fillStyle=lk?'#59607a':cl?'#58c878':'#ffd860';ctx.fillRect(x-4,y-4,8,8);
-    if(cl)txt(IC.ok,x-2,y-3,'#0a3018');else if(lk)txt(IC.lock,x-2,y-3,'#1c2030');else txt(String(i+1),x-(i===0?1:2),y-3,'#402800');
+  {const at=max(0,ord.indexOf(MAP.sel));if(UI.nav==='left'&&at>0){MAP.sel=ord[at-1];sfx('sel');}if(UI.nav==='right'&&at<ord.length-1){MAP.sel=ord[at+1];sfx('sel');}
+   if(UI.nav==='up'||UI.nav==='down'){const p=prevOf(MAP.sel)[0],tw=p===undefined?[]:nextOf(p);if(tw.length>1){const k=tw.find(q=>q!==MAP.sel&&(UI.nav==='up')===!!STAGES[q].route);if(k!==undefined){MAP.sel=k;sfx('sel');}}}}
+  for(const i of ord){const [x,y]=mapPos(i,nx,ty),lk=stageLock(i),cl=sv.cleared[i];
+    for(const j of nextOf(i)){ctx.fillStyle='rgba(255,255,255,.35)';const [x2,y2]=mapPos(j,nx,ty);for(let k=1;k<5;k++)ctx.fillRect(round(lerp(x,x2,k/5)),round(lerp(y,y2,k/5)),1,1);}
+    ctx.fillStyle='#0a0e1c';ctx.fillRect(x-5,y-5,10,10);const sea=!!STAGES[i].route;ctx.fillStyle=lk?'#59607a':cl?'#58c878':sea?'#7ad0ff':'#ffd860';ctx.fillRect(x-4,y-4,8,8);if(sea)txt('SEA',x-8,y-4,'#9fe0ff',2,'#081830');else if(y===ty+8)txt('RIVER',x-8,y-4,'#ffe8a0',2,'#201808');
+    if(cl)txt(IC.ok,x-2,y-3,'#0a3018');else if(lk)txt(IC.lock,x-2,y-3,'#1c2030');else{const num=String(ord.indexOf(i)+1-ord.slice(0,ord.indexOf(i)).filter(k=>STAGES[k].route).length-(STAGES[i].route?1:0));txt(num,x-(num==='1'?1:2),y-3,'#402800');}
     if(STAGES[i].event&&!lk)txt('!',x+5,y-9,'#ff9a40',0,'#200800');
     if(i===MAP.sel){ctx.fillStyle='#ffffff';const b=(G.tick>>3)&1;ctx.fillRect(x-7-b,y-7-b,3,1);ctx.fillRect(x-7-b,y-7-b,1,3);ctx.fillRect(x+5+b,y-7-b,3,1);ctx.fillRect(x+7+b,y-7-b,1,3);
       ctx.fillRect(x-7-b,y+7+b,3,1);ctx.fillRect(x-7-b,y+5+b,1,3);ctx.fillRect(x+5+b,y+7+b,3,1);ctx.fillRect(x+7+b,y+5+b,1,3);
-      if(G.spr){const s=G.spr.f[floor(G.time*4)&3];blit(s,clamp(x,s.w/2+2,W-s.w/2-2),y+12+s.h/2);}}
-    if(hit(x-12,ty-20,24,40)){MAP.sel=i;sfx('sel');}}
+      if(G.spr){const s=G.spr.f[floor(G.time*4)&3],twin=y!==ty+5&&y!==ty-5;blit(s,clamp(x,s.w/2+2,W-s.w/2-2),twin?(STAGES[i].route?y-9-s.h/2:y+7+s.h/2):y+12+s.h/2);}}
+    const twin=y!==ty+5&&y!==ty-5;if((twin?hit(x-12,y-9,24,18):hit(x-12,ty-20,24,40))&&MAP.sel!==i){MAP.sel=i;sfx('sel');}}
   const i=MAP.sel,def=STAGES[i],lk=stageLock(i),py=ty+22,ph=H-py-20;panel(3,py,W-6,ph,'#141c38');
   let y=py+4;txt(def.n,8,y,'#fff6d0');txt(sv.cleared[i]?'crossed':lk?'locked':'open',W-8,y,sv.cleared[i]?'#58c878':lk?'#a0a8c0':'#ffd860',2);y+=10;
   txt(def.per+', '+def.ma,8,y,'#9fc8f0');y+=11;
@@ -2358,7 +2413,7 @@ function drawMap(dt){uiBegin(dt);const sv=G.save,n=STAGES.length,ty=round(H*.3);
   else if(def.event){txt('! '+def.event.t,8,y,'#ff9a40');y+=10;const L=wrapTxt(def.event.d,W-16),mx=max(1,floor((py+ph-y-2)/9));L.slice(0,mx).forEach((l,k)=>txt(l,8,y+k*9,'#c8d4f0'));}
   else txtBlock(def.intro,8,y,W-16,'#c8d4f0');
   const bw=floor((W-12)/3)-2,by=H-17;
-  const show=lk&&def.needGrade&&(i===0||sv.cleared[i-1]),a=show?button(4,by,bw,15,'SHOW ME',true,'#8a6a1c'):button(4,by,bw,15,lk?'LOCKED':'START',true,'#2f8a5c',!!lk),b=button(6+bw,by,bw,15,Input.mode==='key'?'E: EVOLVE':'EVOLVE',false,'#8a5a2c'),c=button(8+bw*2,by,bw,15,Input.mode==='key'?'G: GUIDE':'GUIDE',false);
+  const pvs=prevOf(i),show=lk&&def.needGrade&&(!pvs.length||pvs.some(k=>sv.cleared[k])),a=show?button(4,by,bw,15,'SHOW ME',true,'#8a6a1c'):button(4,by,bw,15,lk?'LOCKED':'START',true,'#2f8a5c',!!lk),b=button(6+bw,by,bw,15,Input.mode==='key'?'E: EVOLVE':'EVOLVE',false,'#8a5a2c'),c=button(8+bw*2,by,bw,15,Input.mode==='key'?'G: GUIDE':'GUIDE',false);
   if((a||UI.ok)&&show){openEvolve('map');evoGoto(GRADES[def.needGrade].id);return;}
   if(a||UI.ok){if(lk)sfx('no');else{sfx('open');startStage(i);return;}}
   if(b||take('evo')){openEvolve('map');return;}if(c||take('guide')){openGuide('map');return;}
@@ -2576,10 +2631,10 @@ const CLEAR_TXT=['Seventy million years pass. The seas deepen and fill with shel
  'Forests rise. Their roots hold the mud and their fallen trunks will one day be coal.','The coal forests spread across the world, and the air grows thick with oxygen.','The climate dries. The great rainforest breaks into islands of green.',''];
 function drawClear(dt){uiBegin(dt);G.cardT+=dt;drawWorld();dim(min(.78,G.cardT));const i=G.stageIdx,def=STAGES[i],y=round(H*.2);
   txt(def.n,W/2,y,'#fff2c0',1,'#402010',txtW(def.n,2)<W-8?2:1);txt('crossed',W/2,y+20,'#90f090',1);
-  if(G.cardT>.8){txtBlock(CLEAR_TXT[i]||'',16,y+38,W-32,'#d8e8ff');txt('Points: '+IC.ep+G.save.ep+'     Species met: '+Object.keys(G.save.seen).length,W/2,H-34,'#ffe070',1);}
+  if(G.cardT>.8){txtBlock(def.clearTxt||CLEAR_TXT[i]||'',16,y+38,W-32,'#d8e8ff');txt('Points: '+IC.ep+G.save.ep+'     Species met: '+Object.keys(G.save.seen).length,W/2,H-34,'#ffe070',1);}
   if(G.cardT>1.4){if(((G.tick>>4)&1))txt(Input.mode==='touch'?'tap to go on':'press Z or ENTER',W/2,H-18,'#90f090',1);
     if(UI.ok||UI.click){if(i===4&&!G.save.landCard){G.save.landCard=1;saveGame();showCard({title:'OUT OF THE WATER',lines:['You haul yourself onto the mud and breathe.','The land is quiet. There are no footprints here but those of insects and their kin.','Your skin still dries in the sun, and your eggs still need a pond. The shore is only the beginning.'],art:'shore',music:'land',next:()=>{G.state='map';MAP.sel=5;}});}
-      else if(i===STAGES.length-1)ending();else{G.state='map';MAP.sel=min(STAGES.length-1,i+1);music('title');drawPadButtons();}}}}
+      else if(def.nest)ending();else if(def.survival)survivalCards(def);else{G.state='map';MAP.sel=G.save.stage;music('title');drawPadButtons();}}}}
 // Pixels of b that differ from a (both drawn centred), as a bright overlay. Null when nothing small changed.
 function diffSpr(a,b){try{const ga=a.c.getContext('2d').getImageData(0,0,a.w,a.h).data,gb=b.c.getContext('2d').getImageData(0,0,b.w,b.h).data;
   const ox=(b.w-a.w)>>1,oy=(b.h-a.h)>>1,c=mkCanvas(b.w,b.h),g=c.getContext('2d'),id=g.createImageData(b.w,b.h),o=id.data;let n=0,all=0;
@@ -2587,6 +2642,15 @@ function diffSpr(a,b){try{const ga=a.c.getContext('2d').getImageData(0,0,a.w,a.h
     const j=(ax>=0&&ay>=0&&ax<a.w&&ay<a.h)?(ay*a.w+ax)*4:-1;
     if(j<0||ga[j+3]!==gb[i+3]||ga[j]!==gb[i]||ga[j+1]!==gb[i+1]||ga[j+2]!==gb[i+2]){o[i]=255;o[i+1]=250;o[i+2]=170;o[i+3]=235;n++;}}
   if(!n||n>all*.6)return null;g.putImageData(id,0,0);return{c,w:b.w,h:b.h};}catch(e){return null;}}
+// After a survival chapter: what the bottleneck took, then where the route goes next.
+function survivalCards(def){const L=G.lost||{lost:[],back:0,safe:true},sv=G.save,i=G.stageIdx;
+  const lines=L.safe?['Your lineage came through untouched: its lifeline saw it through.',def.survival.why]
+    :L.lost.length?['Only the smaller, hardier ones survived. Your lineage is one size smaller.','Lost: '+L.lost.join(', ')+'. Back: '+IC.ep+' '+L.back]
+    :['Your lineage was small enough to slip through.',def.survival.why];
+  const toMap=()=>{G.state='map';MAP.sel=sv.stage;music('title');drawPadButtons();};
+  showCard({title:'THE SURVIVORS',lines,art:'sea',music:'title',next:()=>{
+    if(nextOf(i).length)toMap();
+    else showCard({title:'TO BE CONTINUED',lines:['Your lineage swims on into the next age of the sea.','That part of the story comes in a later update.','Until then, the land route goes on from the river mouth.'],art:'sea',music:'title',next:()=>{sv.stage=4;MAP.sel=4;toMap();}});}});}
 function ending(){const sv=G.save;sv.done=1;saveGame();const mins=max(1,round(sv.playT/60));
   showCard({title:'THE FIRST EGG ON DRY LAND',lines:['Inside a hollow stump, far from any pond, you lay a clutch of shelled eggs.','Each one holds its own small sea. Your young will hatch as tiny copies of you and never need the water.','It took 200 million years to get here from the Cambrian shallows.'],art:'nest',music:'land',next:()=>{
     showCard({title:'NEXT: THE PERMIAN',lines:['The swamps are drying into red plains. Something with a sail on its back is watching from the ridge.','To be continued.','Your run: about '+mins+' min, '+sv.deaths+' deaths, '+Object.keys(sv.seen).length+' species met.'],art:'permian',music:'boss',next:()=>{G.state='title';TI.sel=0;TI.scanAt=-9;music('title');drawPadButtons();}});}});}
@@ -2734,9 +2798,9 @@ function botStep(){const P=G.P,S=G.S,st=G.st,B=G.botS,h=Input.held,def=st.def,si
 }
 function botAdvance(){switch(G.state){
   case'dead':respawn();break;
-  case'clear':(G.botLog=G.botLog||[]).push('S'+(G.stageIdx+1)+' cleared at '+(G.save.playT/60).toFixed(1)+'m g'+G.save.build.g+' deaths '+G.save.deaths+' total '+G.save.total);if(G.stageIdx===STAGES.length-1)ending();else G.state='map';break;
+  case'clear':(G.botLog=G.botLog||[]).push('S'+(G.stageIdx+1)+' cleared at '+(G.save.playT/60).toFixed(1)+'m g'+G.save.build.g+' deaths '+G.save.deaths+' total '+G.save.total);if(STAGES[G.stageIdx].nest)ending();else G.state='map';break;
   case'card':{const nx=CARD.next;CARD=null;nx();break;}
-  case'map':{let i=0;while(i<STAGES.length-1&&G.save.cleared[i])i++;if(stageLock(i))i=max(0,i-1);startStage(i);if(G.botS)G.botS.dir=1;break;}
+  case'map':{let i=0;while(nextOf(i).length&&G.save.cleared[i])i=nextOf(i)[0];if(stageLock(i))i=prevOf(i)[0]||0;startStage(i);if(G.botS)G.botS.dir=1;break;}
   case'evolve':closeEvolve();break;case'pause':case'guide':G.state='play';break;}}
 
 // ---- 18-main.js ----
@@ -2814,7 +2878,7 @@ layout();G.state='title';music('title');requestAnimationFrame(frame);
 // ---- test hook (harmless for players: nothing calls it) ----
 window.__held=o=>{Input.held=Object.assign({},o);};
 window.Input_dbg=()=>{const o={};for(const k in Input.held)if(Input.held[k])o[k]=1;return o;};
-window.__game={G,optOf,optState,childrenOf,applyBuy,lineOf,hasForm,traitActive,audio:()=>({ctx:Snd.ac&&Snd.ac.state,tune:Snd.tune,pos:MUS.M&&MUS.M.pos,step:MUS.M&&MUS.M.step,tier:MUS.tier,order:MUS.M&&MUS.M.order&&MUS.M.order.map(o=>o.id).join(' ')}),music,sprOf,playerSprites,DECO,RNG,ITEM,STAGES,SPECIES,TRAITS,GRADES,
+window.__game={G,setCtl,mapSel:()=>MAP.sel,nextOf,prevOf,stageLock,bottleneck,zoneTop,optOf,optState,childrenOf,applyBuy,lineOf,hasForm,traitActive,audio:()=>({ctx:Snd.ac&&Snd.ac.state,tune:Snd.tune,pos:MUS.M&&MUS.M.pos,step:MUS.M&&MUS.M.step,tier:MUS.tier,order:MUS.M&&MUS.M.order&&MUS.M.order.map(o=>o.id).join(' ')}),music,sprOf,playerSprites,DECO,RNG,ITEM,STAGES,SPECIES,TRAITS,GRADES,
   state:()=>G.state,view:()=>({W,H,SCALE,DPR,touch:Lay.touch,split:Lay.split}),
   newGame(){Store.cur=0;Store.live=true;G.save=freshSave();G.save.name='Tester';G.tut=null;G.P=newPlayer();refreshPlayer();G.state='map';MAP.sel=0;},
   Store,SL,CT,NM,TI,slots(){slotScan();return Store.info;},slotNew,slotUse,slotErase,tutOn(){G.tutWant=true;startStage(0);},tutStep:()=>G.tut?TUT_STEPS[G.tut.i]:null,tutDone,openCtl,openSlots,openName,
