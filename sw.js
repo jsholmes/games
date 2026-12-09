@@ -34,7 +34,8 @@ self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'save-everything') event.waitUntil(saveEverything());
 });
 
-const inScope = (url) => url.startsWith(SCOPE) && !url.startsWith(SCOPE + 'sw.js');
+// move/ hands saves over to the new website and must never come from a saved copy.
+const inScope = (url) => url.startsWith(SCOPE) && !url.startsWith(SCOPE + 'sw.js') && !url.startsWith(SCOPE + 'move/');
 const onCdn = (url) => { try { return CDN_HOSTS.includes(new URL(url).hostname); } catch { return false; } };
 const storable = (res) => res && res.ok && !res.redirected;
 
