@@ -27,7 +27,7 @@ STAGES.push(
  spawns:[['roach',18,400,9],['mega',40,400,5],['arthro',140,176,1],['arthro',276,308,1],['eryops',76,112,1],['eryops',206,246,1],['eryops',274,308,1],['milli',20,300,4],['pederpes',20,180,2]],
  boss:{sp:'protero',c:350,r:27,a0:313,a1:383},
  cps:[62,126,192,260],exit:428,
- event:{t:'Hunters above and below',d:'Griffinflies with wings as long as your body patrol the canopy, and something long and patient lies in the black pool ahead. Ears warn you of both. A fallen trunk bridges that pool, with gaps.'},
+ event:{t:'Hunters above and below',d:'Griffinflies with wings as long as your body patrol the canopy, and something long and patient lies in the black pool ahead. A hearing bone warns you of both. A fallen trunk bridges that pool, with gaps.'},
  intro:'The forest closes in. Trunks like scaled pillars vanish into the mist.'},
 {id:'uplands',n:'Drying Uplands',per:'Late Carboniferous',ma:'305 million years ago',era:1,w:360,h:34,sea:null,seed:97,music:'land',far:'dry',walk:1,horizon:21,start:6,needGrade:8,nest:1,
  pal:{sky:['#f0d8a0','#f8e8c0','#fbf4dc'],g:['#c8a468','#a07a4c','#7a5838'],r:['#9a8a6a','#7a6a50','#5a4c3a'],far:'#b89c6c'},

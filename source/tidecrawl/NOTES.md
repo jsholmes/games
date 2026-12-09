@@ -119,7 +119,7 @@ buttons on phones and keyboard controls on a computer, and includes a field guid
   is quicker than the ocean for the bot (about 8 of 22 minutes). The last stage is a short victory lap.
 - Sprites are procedural: readable, but some are generic (small Eurypterus, shark-like Dunkleosteus),
   and sprites never tilt when swimming up or down.
-- Ears, lateral line and the sticky tongue have small effects. The field guide has no plant entries.
+- The hearing bone (trait id `ears`), lateral line and the sticky tongue have small effects. The field guide has no plant entries.
 - Portrait mode leaves empty space in the control panel. Movement needs a keyboard or touch.
 
 ## Changes after first playtest (8 Dec)
@@ -156,9 +156,9 @@ buttons on phones and keyboard controls on a computer, and includes a field guid
 
 Looks only: nothing here changes the rules.
 
-- **Bolder marks** (`08-vert.js`): eggs show as a small window in the belly (speckled roe, one yolky egg, or a white shelled egg); the air pouch and lungs are a pale blue air sac with a dark rim; the lateral line is a solid stripe; ears are a small round eardrum; thicker skin has more speckles; the metabolism tints are stronger.
+- **Bolder marks** (`08-vert.js`): eggs show as a small window in the belly (speckled roe, one yolky egg, or a white shelled egg); the air pouch and lungs are a pale blue air sac with a dark rim; the lateral line is a solid stripe; the hearing bone (`ears`) is a small round mark by the head; thicker skin has more speckles; the metabolism tints are stronger.
 - **Evolve menu**: the pixels that change blink on the "after" picture (`diffSpr` in `14-ui.js`), so even a small change is easy to spot. It is skipped when most of the body changes, as with a new body plan.
-- **Things your traits do** (`traitFx` in `11-player.js`): lungs or an air pouch gulp air at the surface and leave a trail of bubbles in dead water; a fast metabolism beats the tail quicker and leaves speed streaks, a slow one beats lazily; camouflage fades you while you keep still; after a death you hatch from your own kind of egg at the spawning ground (`G.hatch`); the lateral line sends ripple rings out from a buried hunter; ears show sound waves by your head when they pick something up.
+- **Things your traits do** (`traitFx` in `11-player.js`): lungs or an air pouch gulp air at the surface and leave a trail of bubbles in dead water; a fast metabolism beats the tail quicker and leaves speed streaks, a slow one beats lazily; camouflage fades you while you keep still; after a death you hatch from your own kind of egg at the spawning ground (`G.hatch`); the lateral line sends ripple rings out from a buried hunter; the hearing bone shows sound waves by your head when they pick something up.
 
 ## Pacing and the purchase mash (9 Dec, from the playtest)
 
