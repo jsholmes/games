@@ -22,7 +22,11 @@
     // Forget the packed saves from the address bar and history straight away.
     history.replaceState(null, '', location.pathname);
     var pack = JSON.parse(decodeURIComponent(raw));
-    if (pack && typeof pack.to === 'string' && /^\/(?![\/\\])/.test(pack.to)) to = pack.to;
+    if (pack && typeof pack.to === 'string') {
+      // Only ever open a page on this same site.
+      var target = new URL(pack.to, location.origin);
+      if (target.origin === location.origin) to = target.pathname + target.search + target.hash;
+    }
     var data = pack && pack.data;
     if (data && typeof data === 'object') {
       Object.keys(data).forEach(function (key) {
