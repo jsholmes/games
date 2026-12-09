@@ -117,7 +117,10 @@ function traitFx(mv){const P=G.P,S=G.S,st=G.st,bt=G.save.build.t,mx=P.x+P.face*P
   // camouflage: fade into the background while keeping still (the rules already make you harder to notice)
   const hide=S.camo&&S.size<2&&P.dashT<=0&&mv<10;P.camoA=approach(P.camoA===undefined?1:P.camoA,hide?.5:1,DT*1.5);
   // hatching after a respawn
-  if(G.hatch){const h=G.hatch,was=h.t;h.t-=DT;if(was>.45&&h.t<=.45){burst(h.x,h.y,h.k===1?'#ffd23a':'#fbf8ee',10);sfx('cp');pop(h.x,h.y-10,'Hatched!','#fff6c0');}if(h.t<=0)G.hatch=null;}
+  if(G.hatch){const h=G.hatch;
+    // moving straight away cracks the egg at once, so you never steer an animal you cannot see
+    if(h.t>.46&&hypot(P.x-h.x,P.y-h.y)>2){h.t=.46;h.x=P.x;h.y=P.y;}
+    const was=h.t;h.t-=DT;if(was>.45&&h.t<=.45){burst(h.x,h.y,h.k===1?'#ffd23a':'#fbf8ee',10);sfx('cp');pop(h.x,h.y-10,'Hatched!','#fff6c0');}if(h.t<=0)G.hatch=null;}
   if(G.earT>0)G.earT-=DT;}
 function drawHatch(){const h=G.hatch;if(!h)return;const cam=G.cam,eg=ITEM.eggs[h.k];
   if(h.t>.45){const wob=h.t<.9?((G.tick>>2)&1?1:-1):0;blit(eg,h.x-cam.x+wob,h.y-cam.y);}
