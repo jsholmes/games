@@ -175,3 +175,26 @@ Looks only: nothing here changes the rules.
 - **"Show me".** On the map, a level that is waiting on a body plan shows SHOW ME instead of LOCKED and opens the menu on that body plan. At the estuary exit the banner ends with "Press E to see how" and the menu opens on the missing thing (`G.evoGo`).
 - John's rule for this menu: explain, do not steer. No recommended path, no goal tracker.
 - Checked at iMac, iPad and iPhone sizes, upright and sideways.
+
+## Body plans form a tree (9 Dec, wave 1 of the branching expansion)
+
+No visible change yet: the nine body plans still run in one line. What changed is how they are stored, so that later waves can add branches as data rows. Plan for the whole expansion: `../DIRECTION.md`, "Tidecrawl grows into a branching tree".
+
+### What exists now (`src/05-traits.js`)
+
+- `GRADES[i].from`: the parent body plan (an index). A build's form `b.g` is an index into `GRADES`; new body plans are appended, so indexes no longer run in one line.
+- Filled in at load: `g.i` (own index), `g.lvl` (steps from the start; the old grade number on the main line), `g.art` (which body plan's drawing to start from; defaults to itself), `g.land` (inherited from the parent; set on the Fishapod).
+- `TRAITS[].g`: the body plan that must be your form or an ancestor before you can buy the part. `TRAITS[].lose`: body plans that drop the part (lost when your form is one of them or descends from one); the older `gx` becomes `lose:[gx+1]`. `TRAITS[].from`: parts this part grows from (the older `req`).
+- Helpers: `lineOf(gi)` (start to gi), `hasForm(b,gi)`, `childrenOf(gi)`, `reachable(b,gi)`, `optOf(id)`, `isGradeId(id)` (`g` plus any number). An option on a branch your lineage did not take, or a part tied to one, is `'late'` (NOT POSSIBLE). The FORM tab lists your own line, then every body plan you could still become, nearest first; branches your lineage did not take are left out.
+- Test: `test/tree.js` adds a made-up side branch and checks choosing, ruling out the other branch, keeping a part the main line drops, and the lineage.
+
+### Agreed for later waves (not built yet)
+
+The planning threads for waves 3 to 6 asked for these; build them into the same tables when they are needed.
+
+- **Chapters as a graph.** A stage can be entered from more than one earlier stage and by several body plans, with exits that lead to a different route (whales walk from the land route into the sea route). The Future chapter is entered from either route.
+- **Endings as data.** Rules over the final build (form, parts, size, diet), first match wins, with a fallback per branch, judged at the end of chapter 8. A save keeps a list of endings, so a real ending and an optional imagined one can both be stored. Early endings leave the save playable for the next wave.
+- **Dying out.** A table of form, date, reason, cousins (each with its signature parts already owned) and a full free respec. Placoderms are the first row; later waves add pterosaurs, mosasaurs, megalodon and others. Saved bodies of a died-out form become fossils you can look at but not switch to.
+- **Survival chapters.** A stage type with timed beats, hazard zones that grow, refuge checkpoints and no boss. At the end, parts tagged as at risk are lost with half refunded and size drops a step.
+- **Conditions several parts can answer** (dead water, cold, heat, drying), instead of one hard-coded part.
+- **Imagined things.** `imagined`, `basedOn` and `stamp` fields on species, parts and endings, and a save `mode` of `'story'` or `'wild'`; only story saves fill the endings tree.
