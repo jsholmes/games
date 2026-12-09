@@ -276,6 +276,38 @@ const kidButtons = (page) => page.$$eval('.fam-kid', (bs) => bs.map((b) => b.tex
     await context.close();
   });
 
+  await test('an old best from before family.js does not replace a better online save', async () => {
+    cloud.saves[ADDIE + '/go-bananas'] = { revision: 4, state: { savedAt: 100, data: { best: 9 } } };
+    const { context, page } = await device(browser, cloud, {
+      before: {
+        gobananasBest: '2',
+        'family.session': JSON.stringify({ access_token: 'tok', refresh_token: 'ref', expires_at: Date.now() / 1000 + 3600 }),
+        'family.player': JSON.stringify({ key: 'kid:' + ADDIE, id: ADDIE, name: 'Addie' }),
+      },
+    });
+    await page.goto(base);
+    await page.waitForFunction(() => document.getElementById('whoName').textContent === 'Addie');
+    assert.equal((await ls(page, 'family.save.kid:' + ADDIE + '.go-bananas')).data.best, 9);
+    await page.waitForTimeout(300);
+    assert.equal(cloud.saves[ADDIE + '/go-bananas'].state.data.best, 9);
+    await context.close();
+  });
+
+  await test('Play waits for the save to load, but not forever', async () => {
+    cloud.slow = true;
+    const { context, page } = await device(browser, cloud, {
+      before: {
+        'family.session': JSON.stringify({ access_token: 'tok', refresh_token: 'ref', expires_at: Date.now() / 1000 + 3600 }),
+        'family.player': JSON.stringify({ key: 'kid:' + KIT, id: KIT, name: 'Kit' }),
+      },
+    });
+    await page.goto(base);
+    assert.equal(await page.$eval('#playBtn', (b) => b.disabled), true);
+    await page.waitForFunction(() => !document.getElementById('playBtn').disabled, null, { timeout: 8000 });
+    cloud.slow = false;
+    await context.close();
+  });
+
   await test('offline: saves stay on the device and the game still works', async () => {
     const { context, page } = await device(browser, null, {
       before: {

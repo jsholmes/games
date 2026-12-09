@@ -828,10 +828,13 @@ showStart();
 const oldBest = () => { try { const b = +localStorage.getItem('gobananasBest') || 0; return b ? { best: b } : null; } catch(e){ return null; } };
 if (window.Family){
   Family.hideBadge();
+  $('playBtn').disabled = true; // wait for this player's save, so a new game can't start from zero
+  $('playBtn').style.opacity = '.5';
   Family.load('go-bananas', { legacy: oldBest }).then(save => {
     bestStage = Math.max(bestStage, (save && save.best) || 0);
     $('whoName').textContent = Family.player().name;
     $('who').style.display = '';
+    $('playBtn').disabled = false; $('playBtn').style.opacity = '';
     showStart();
   });
   $('whoBtn').onclick = e => { e.preventDefault(); Family.showPicker(); };

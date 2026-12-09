@@ -229,13 +229,18 @@
       } catch (e) {}
       store.set('legacy.' + gameId, who.key);
       if (old != null) {
-        rec = { data: old, savedAt: now(), rev: 0, dirty: true };
+        // savedAt 0: an old save only counts if there is no online save for this player yet.
+        rec = { data: old, savedAt: 0, rev: 0, dirty: true };
         store.set(k, rec);
       }
     }
     if (usesCloud(who)) {
       try {
-        const cloud = await cloudGet(who, gameId);
+        // Don't keep a kid waiting on a slow connection: after 5 seconds, play from the device copy.
+        const cloud = await Promise.race([
+          cloudGet(who, gameId),
+          new Promise((_, no) => setTimeout(() => no(new Error('slow')), CONFIG.loadTimeoutMs || 5000)),
+        ]);
         rec = store.get(k) || rec; // the game may have saved while we waited
         if (cloud) {
           const cs = cloud.state && typeof cloud.state === 'object' ? cloud.state : null;
