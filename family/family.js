@@ -242,7 +242,8 @@
           new Promise((_, no) => setTimeout(() => no(new Error('slow')), CONFIG.loadTimeoutMs || 5000)),
         ]);
         rec = store.get(k) || rec; // the game may have saved while we waited
-        if (cloud) {
+        // An answer older than what this device has already uploaded is out of date: ignore it.
+        if (cloud && !(rec && cloud.revision < (rec.rev || 0))) {
           const cs = cloud.state && typeof cloud.state === 'object' ? cloud.state : null;
           const cloudAt = cs ? cs.savedAt || 0 : 0;
           if (cs && (!rec || !rec.dirty || cloudAt > rec.savedAt)) {

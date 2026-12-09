@@ -76,6 +76,7 @@ function fakeCloud() {
       const k = m[1] + '/' + m[2];
       const cur = cloud.saves[k] || { revision: 0, state: null };
       const json = (status, obj) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(obj) });
+      if (req.method() === 'GET' && cloud.staleGet) return json(200, Object.assign({ learnerId: m[1], gameId: m[2] }, cloud.staleGet));
       if (req.method() === 'GET') while (cloud.slow) await new Promise((r) => setTimeout(r, 50));
       const cur2 = cloud.saves[k] || { revision: 0, state: null };
       if (req.method() === 'GET') return json(200, { learnerId: m[1], gameId: m[2], revision: cur2.revision, state: cur2.state });
@@ -325,6 +326,26 @@ const kidButtons = (page) => page.$$eval('.fam-kid', (bs) => bs.map((b) => b.tex
     await page.waitForFunction(() => !JSON.parse(localStorage.getItem('family.save.kid:11111111-1111-1111-1111-111111111111.go-bananas')).dirty, null, { timeout: 6000 });
     assert.equal(cloud.saves[KIT + '/go-bananas'].state.data.best, 33);
     assert(cloud.saves[KIT + '/go-bananas'].revision > before);
+    await context.close();
+  });
+
+  await test('a late, out-of-date cloud answer does not undo a newer upload', async () => {
+    cloud.saves[ADDIE + '/go-bananas'] = { revision: 1, state: { savedAt: 1, data: { best: 2 } } };
+    cloud.staleGet = { revision: 1, state: { savedAt: 1, data: { best: 2 } } };
+    const { context, page } = await device(browser, cloud, {
+      before: {
+        'family.session': JSON.stringify({ access_token: 'tok', refresh_token: 'ref', expires_at: Date.now() / 1000 + 3600 }),
+        'family.player': JSON.stringify({ key: 'kid:' + ADDIE, id: ADDIE, name: 'Addie' }),
+        // Already uploaded as revision 2 on an earlier visit.
+        ['family.save.kid:' + ADDIE + '.go-bananas']: JSON.stringify({ data: { best: 5 }, savedAt: 50, rev: 2, dirty: false }),
+      },
+    });
+    await page.goto(base);
+    await page.waitForFunction(() => document.getElementById('whoName').textContent === 'Addie');
+    const rec = await ls(page, 'family.save.kid:' + ADDIE + '.go-bananas');
+    assert.equal(rec.data.best, 5);
+    assert.equal(rec.rev, 2);
+    cloud.staleGet = null;
     await context.close();
   });
 
