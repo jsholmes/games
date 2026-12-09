@@ -15,4 +15,6 @@ const SIZES={phone:{w:390,h:844,dpr:3,touch:true},land:{w:844,h:390,dpr:3,touch:
   try{await script(page,{shot,size,name:process.argv[2]||'desk',errors});}catch(e){errors.push('script: '+e.message);}
   console.log(errors.length?'ERRORS:\n'+errors.slice(0,12).join('\n'):'no errors');
   await browser.close();
-})();
+  // a failed check, a page error or a thrown script fails the run, so `npm test` cannot pass by accident
+  if(errors.length)process.exitCode=1;
+})().catch(e=>{console.error(e);process.exit(1);});
