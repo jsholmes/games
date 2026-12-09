@@ -181,7 +181,7 @@ function drawMap(dt){uiBegin(dt);const sv=G.save,n=STAGES.length,ty=round(H*.3);
   if(b||take('evo')){openEvolve('map');return;}if(c||take('guide')){openGuide('map');return;}
   if(take('pause')){G.state='title';TI.sel=0;TI.scanAt=-9;drawPadButtons();}}
 // ---------------- evolution menu ----------------
-const EV={tab:0,sel:0,ret:'play',msg:'',msgT:0,confirm:'',pk:'',pv:null,quiz:null,scroll:0,hist:[],need:{}};
+const EV={tab:0,sel:0,ret:'play',msg:'',msgT:0,confirm:'',pk:'',pv:null,buyT:0,confT:0,jumpT:0,quiz:null,scroll:0,hist:[],need:{}};
 function evoGoto(id){const isG=id[0]==='g'&&id.length===2,r=isG?'form':TR[id].r;EV.tab=REGIONS.findIndex(x=>x.id===r);EV.sel=optionsOf(r).findIndex(x=>x.id===id);EV.confirm='';}
 function openEvolve(ret){EV.ret=ret;EV.hist=[];EV.need={};EV.msg='';EV.msgT=0;EV.confirm='';EV.quiz=null;G.state='evolve';sfx('open');hintDone('evo');
   if(!G.save.hints.evoSeen){G.save.hints.evoSeen=1;EV.tab=G.save.build.t.tailfold?2:6;EV.sel=0;}
@@ -270,20 +270,21 @@ function drawEvolve(dt){uiBegin(dt);const sv=G.save,b=sv.build,ep=sv.ep;
   if(QZ){items.push({h:2,d:()=>{}});if(quizWon(o))add('+ MASTERED. '+QZ.bonus,'#ffd860');else if(qz)add('? Bonus question ready. '+QZ.bonus,'#9fd8ff');
     else if(ownsOpt(b,o.id))add('? Bonus question: eat a little more, then try again.','#7a98c0');else add('? Bonus question when you evolve this. '+QZ.bonus,'#7a98c0');}
   let total=0;for(const it of items)total+=it.h;const maxS=max(0,total-vh);
-  if(EV.spk!==pk){EV.spk=pk;EV.scroll=0;}EV.scroll=clamp(EV.scroll+UI.scroll,0,maxS);
+  if(EV.spk!==pk){EV.spk=pk;EV.scroll=0;}EV.scroll=clamp(EV.scroll+UI.scroll+((Input.held.pgdn?1:0)-(Input.held.pgup?1:0))*dt*90,0,maxS);
   ctx.save();ctx.beginPath();ctx.rect(dx+1,vy,dw-2,vh);ctx.clip();let yy=vy-round(EV.scroll);
   for(const it of items){if(yy+it.h>vy&&yy<vy+vh)it.d(yy);yy+=it.h;}ctx.restore();
   if(maxS>0){const bx=dx+dw-4,th=max(8,round(vh*vh/total)),ty3=vy+round((vh-th)*EV.scroll/maxS);ctx.fillStyle='#0a0e1c';ctx.fillRect(bx,vy,2,vh);ctx.fillStyle='#8aa0d8';ctx.fillRect(bx,ty3,2,th);
-    if(EV.scroll<maxS-1){ctx.fillStyle='rgba(18,26,52,.9)';ctx.fillRect(dx+1,vy+vh-9,dw-6,9);if((G.tick>>4)&1)txt('more '+IC.d,dx+dw/2,vy+vh-8,'#9fc8f0',1);}}
+    if(EV.scroll<maxS-1){ctx.fillStyle='rgba(18,26,52,.9)';ctx.fillRect(dx+1,vy+vh-9,dw-6,9);if((G.tick>>4)&1)txt(Input.mode==='key'?'more '+IC.d+'  press ]':'more '+IC.d,dx+dw/2,vy+vh-8,'#9fc8f0',1);}}
   // action button
   const cost=netCost(b,o);let lab='',col='#2f8a5c',dis=false,act='';
   if(qz){lab='BONUS QUESTION';col='#2c6c9c';act='quiz';}
   else if(s==='ok'){lab='EVOLVE  '+IC.ep+cost;act='buy';}else if(s==='poor'){lab='Need '+(cost-ep)+' more';dis=true;}
   else if(s==='lock'||s==='blocked'){lab='LOCKED';dis=true;}else if(s==='late'){lab='NOT POSSIBLE';dis=true;}else if(s==='cur'){lab='YOUR FORM';dis=true;}
-  else if(s==='own'){if(canRegress(b,o)){lab=EV.confirm===o.id?'SURE? +'+refundOf(o)+' back':'GIVE UP (+'+refundOf(o)+')';col='#8a3838';act='reg';}else{lab='OWNED';dis=true;}}
-  const press=lockNow?UI.ok:(button(dx+3,by,dw-6,15,lab,!dis,col,dis)||UI.ok);
-  if(jump||(press&&lockNow&&todo.length)){EV.hist.push(o.id);evoGoto(jump||todo[0].id);EV.msg='BACK returns to '+o.n;EV.msgT=2.5;sfx('sel');}
-  else if(press){if(act==='quiz')openQuiz(o.id);else if(act==='buy'){doBuy(o);if(quizReady(o))openQuiz(o.id);}else if(act==='reg'){if(EV.confirm===o.id){EV.confirm='';doRegress(o);}else{EV.confirm=o.id;sfx('sel');}}else sfx('no');}
+  else if(s==='own'){if(canRegress(b,o)&&Date.now()-(EV.buyT||0)<1500){lab='OWNED';dis=true;}else if(canRegress(b,o)){lab=EV.confirm===o.id?'SURE? +'+refundOf(o)+' back':'GIVE UP (+'+refundOf(o)+')';col='#8a3838';act='reg';}else{lab='OWNED';dis=true;}}
+  // a quick second press just after a jump must not buy the step you landed on
+  const press=(lockNow?UI.ok:(button(dx+3,by,dw-6,15,lab,!dis,col,dis)||UI.ok))&&Date.now()-(EV.jumpT||0)>400;
+  if(jump||(press&&lockNow&&todo.length)){EV.hist.push(o.id);evoGoto(jump||todo[0].id);EV.jumpT=Date.now();EV.msg='BACK returns to '+o.n;EV.msgT=2.5;sfx('sel');}
+  else if(press){if(act==='quiz')openQuiz(o.id);else if(act==='buy'){doBuy(o);EV.buyT=Date.now();if(quizReady(o))openQuiz(o.id);}else if(act==='reg'){if(EV.confirm===o.id&&Date.now()-EV.confT>400){EV.confirm='';doRegress(o);}else if(EV.confirm!==o.id){EV.confirm=o.id;EV.confT=Date.now();sfx('sel');}}else sfx('no');}
   if(EV.msgT>0){EV.msgT-=dt;const m=fitTxt(EV.msg,W-8);ctx.fillStyle='rgba(20,60,30,.95)';ctx.fillRect(0,H-33,W,11);txt(m,W/2,H-31,'#c8ffd0',1);}
   // Enter both confirms and toggles this menu: do not close it on the press that just opened a question
   if(!EV.quiz&&UI.back&&EV.hist.length){evoGoto(EV.hist.pop());sfx('sel');}

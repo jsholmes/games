@@ -2,7 +2,7 @@
 const Input={mode:'',held:{},press:{},click:null,scroll:0,tapUp:null,drag:null,stick:{x:0,y:0,id:null,ox:0,oy:0},ptr:{},any:false};
 const KEYMAP={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',
   Space:'bite',KeyZ:'bite',KeyX:'dash',ShiftLeft:'dash',ShiftRight:'dash',KeyE:'evo',Enter:'evo',KeyP:'pause',Escape:'pause',
-  KeyM:'mute',KeyG:'guide',Backspace:'back'};
+  KeyM:'mute',KeyG:'guide',Backspace:'back',PageDown:'pgdn',BracketRight:'pgdn',PageUp:'pgup',BracketLeft:'pgup'};
 function setMode(m){if(Input.mode===m)return;Input.mode=m;Lay.touch=(m==='touch');document.body.classList.toggle('touch',Lay.touch);layout();}
 function take(n){if(Input.press[n]){Input.press[n]=0;return true;}return false;}
 function axis(){const h=Input.held,s=Input.stick;return{x:clamp((h.right?1:0)-(h.left?1:0)+s.x,-1,1),y:clamp((h.down?1:0)-(h.up?1:0)+s.y,-1,1)};}
