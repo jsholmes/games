@@ -24,8 +24,8 @@ self.addEventListener('activate', (event) => {
     for (const key of await caches.keys()) if (key.startsWith('kit-addie-games-') && key !== CACHE) await caches.delete(key);
     await self.clients.claim();
   })());
-  // Not waited for: pages must not be held up while every game downloads. The home page
-  // also asks for this on each visit, so a download cut short is finished later.
+  // Not waited for: pages must not be held up while every game downloads. Every page also
+  // asks for this on each visit (the app block in its <head>), so a download cut short is finished later.
   saveEverything();
 });
 

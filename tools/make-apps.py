@@ -89,7 +89,8 @@ def add_head_block(page, prefix, stem, short, manifest_href):
              f'<meta name="mobile-web-app-capable" content="yes">\n'
              f'<meta name="apple-mobile-web-app-title" content="{short}">\n'
              f'<script>if("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker'
-             f'.register("{prefix}sw.js", {{ scope: "{scope}", updateViaCache: "none" }}).catch(() => {{}});</script>\n'
+             f'.register("{prefix}sw.js", {{ scope: "{scope}", updateViaCache: "none" }}).then(() => navigator.serviceWorker.ready)'
+             f'.then((r) => r.active && r.active.postMessage({{ type: "save-everything" }})).catch(() => {{}});</script>\n'
              f'{END}\n')
     if '</head>' not in html:
         sys.exit(f'{page}: no </head>')

@@ -59,7 +59,7 @@ a.game img{display:block;width:100%;aspect-ratio:1;object-fit:cover;background:#
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Our Games">
-<script>if("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js", { scope: "./", updateViaCache: "none" }).catch(() => {});</script>
+<script>if("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js", { scope: "./", updateViaCache: "none" }).then(() => navigator.serviceWorker.ready).then((r) => r.active && r.active.postMessage({ type: "save-everything" })).catch(() => {});</script>
 <!-- /app -->
 </head>
 <body>
@@ -145,7 +145,7 @@ async function showOffline() {
 }
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.addEventListener("message", (e) => { if (e.data && e.data.type === "saved") showOffline(); });
-  navigator.serviceWorker.ready.then((reg) => { showOffline(); reg.active && reg.active.postMessage({ type: "save-everything" }); });
+  navigator.serviceWorker.ready.then(showOffline);   // the app block in <head> asks the helper to save everything
 }
 </script>
 </body>
