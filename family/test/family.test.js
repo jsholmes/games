@@ -43,6 +43,14 @@ function fakeCloud() {
         if (body.token !== '123456') return json(400, { msg: 'bad code' });
         return json(200, { access_token: 'tok', refresh_token: 'ref', expires_in: 3600, user: { email: body.email } });
       }
+      if (url.pathname === '/auth/v1/token') {
+        while (cloud.slowRefresh) await new Promise((r) => setTimeout(r, 50));
+        return json(200, { access_token: 'tok', refresh_token: 'ref2', expires_in: 3600 });
+      }
+      if (url.pathname === '/auth/v1/logout') {
+        cloud.logouts = (cloud.logouts || 0) + 1;
+        return route.fulfill({ status: 204, body: '' });
+      }
       if (url.pathname === '/rest/v1/rpc/get_my_family') {
         assert.equal(req.headers()['authorization'], 'Bearer tok');
         return json(200, [{
@@ -62,7 +70,10 @@ function fakeCloud() {
       const k = m[1] + '/' + m[2];
       const cur = cloud.saves[k] || { revision: 0, state: null };
       const json = (status, obj) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(obj) });
-      if (req.method() === 'GET') return json(200, { learnerId: m[1], gameId: m[2], revision: cur.revision, state: cur.state });
+      if (req.method() === 'GET') while (cloud.slow) await new Promise((r) => setTimeout(r, 50));
+      const cur2 = cloud.saves[k] || { revision: 0, state: null };
+      if (req.method() === 'GET') return json(200, { learnerId: m[1], gameId: m[2], revision: cur2.revision, state: cur2.state });
+      if (false) return json(200, { learnerId: m[1], gameId: m[2], revision: cur.revision, state: cur.state });
       if (req.method() === 'PUT') {
         const b = req.postDataJSON();
         cloud.puts.push({ k, b });
@@ -188,6 +199,75 @@ const kidButtons = (page) => page.$$eval('.fam-kid', (bs) => bs.map((b) => b.tex
     const backup = await ls(a.page, 'family.backup.kid:' + KIT + '.go-bananas');
     assert.equal(backup.data.best, 2);
     await a.context.close();
+  });
+
+  await test('an older save from a device that was offline does not beat newer play elsewhere', async () => {
+    cloud.saves[KIT + '/go-bananas'] = { revision: 3, state: { savedAt: Date.now() + 60000, data: { best: 12 } } };
+    const { context, page } = await device(browser, cloud, {
+      before: {
+        'family.session': JSON.stringify({ access_token: 'tok', refresh_token: 'ref', expires_at: Date.now() / 1000 + 3600 }),
+        'family.player': JSON.stringify({ key: 'kid:' + KIT, id: KIT, name: 'Kit' }),
+      },
+    });
+    await page.goto(base);
+    await page.waitForFunction(() => document.getElementById('whoName').textContent === 'Kit');
+    // Pretend this device played earlier while offline, then the cloud moved on.
+    await page.evaluate(() => {
+      localStorage.setItem('family.save.kid:11111111-1111-1111-1111-111111111111.go-bananas',
+        JSON.stringify({ data: { best: 4 }, savedAt: Date.now() - 60000, rev: 1, dirty: true }));
+      Family.save; // keep linter quiet
+    });
+    // Trigger an upload of that old record by saving it again with its old time.
+    await page.evaluate(() => {
+      const k = 'family.save.kid:11111111-1111-1111-1111-111111111111.go-bananas';
+      Family.save('go-bananas', { best: 4 });
+      const r = JSON.parse(localStorage.getItem(k)); r.savedAt = Date.now() - 60000; r.rev = 1;
+      localStorage.setItem(k, JSON.stringify(r));
+    });
+    await page.waitForFunction(() => !JSON.parse(localStorage.getItem('family.save.kid:11111111-1111-1111-1111-111111111111.go-bananas')).dirty, null, { timeout: 5000 });
+    assert.equal(cloud.saves[KIT + '/go-bananas'].state.data.best, 12, 'cloud keeps the newer play');
+    assert.equal((await ls(page, 'family.save.kid:' + KIT + '.go-bananas')).data.best, 12);
+    assert.equal((await ls(page, 'family.backup.kid:' + KIT + '.go-bananas')).data.best, 4);
+    await context.close();
+  });
+
+  await test('a save made while the cloud copy is still loading is not lost', async () => {
+    cloud.saves[ADDIE + '/go-bananas'] = { revision: 1, state: { savedAt: 1, data: { best: 1 } } };
+    cloud.slow = true;
+    const { context, page } = await device(browser, cloud, {
+      before: {
+        'family.session': JSON.stringify({ access_token: 'tok', refresh_token: 'ref', expires_at: Date.now() / 1000 + 3600 }),
+        'family.player': JSON.stringify({ key: 'kid:' + ADDIE, id: ADDIE, name: 'Addie' }),
+      },
+    });
+    await page.goto(base);
+    await page.evaluate(() => Family.save('go-bananas', { best: 5 }));
+    cloud.slow = false;
+    await page.waitForFunction(() => document.getElementById('whoName').textContent === 'Addie');
+    assert.equal((await ls(page, 'family.save.kid:' + ADDIE + '.go-bananas')).data.best, 5);
+    await page.waitForFunction(() => !JSON.parse(localStorage.getItem('family.save.kid:22222222-2222-2222-2222-222222222222.go-bananas')).dirty, null, { timeout: 5000 });
+    assert.equal(cloud.saves[ADDIE + '/go-bananas'].state.data.best, 5);
+    await context.close();
+  });
+
+  await test('signing out sticks, even if a sign-in refresh was on its way', async () => {
+    cloud.slowRefresh = true;
+    const { context, page } = await device(browser, cloud, {
+      before: {
+        'family.session': JSON.stringify({ access_token: 'old', refresh_token: 'ref', expires_at: 1 }),
+        'family.kids': JSON.stringify([{ key: 'kid:' + KIT, id: KIT, name: 'Kit' }]),
+      },
+    });
+    await page.goto(base);
+    await page.waitForSelector('text=Grown-up: sign out');
+    await page.click('text=Grown-up: sign out');
+    await page.waitForSelector('text=Grown-up: sign in');
+    cloud.slowRefresh = false;
+    await page.waitForTimeout(1200);
+    assert.equal(await ls(page, 'family.session'), null);
+    assert.equal(await ls(page, 'family.kids'), null);
+    assert.equal(cloud.logouts, 1);
+    await context.close();
   });
 
   await test('offline: saves stay on the device and the game still works', async () => {

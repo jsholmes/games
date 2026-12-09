@@ -106,17 +106,22 @@
     keepSession(s, email);
   }
   let refreshing = null;
+  let authGen = 0; // goes up on sign-out, so late replies can't sign the device back in
   async function accessToken() {
     const s = store.get('session');
     if (!s) return null;
     if (s.expires_at - 60 > now() / 1000) return s.access_token;
     if (!refreshing) {
+      const gen = authGen;
       refreshing = http(CONFIG.supabaseUrl + '/auth/v1/token?grant_type=refresh_token', {
         method: 'POST',
         headers: authHeaders(),
         body: JSON.stringify({ refresh_token: s.refresh_token }),
       })
-        .then((n) => keepSession(n).access_token)
+        .then((n) => {
+          if (gen !== authGen) throw new Error('signed out');
+          return keepSession(n).access_token;
+        })
         .catch((e) => {
           if (e.status === 400 || e.status === 401) store.del('session'); // signed out elsewhere
           throw e;
@@ -126,6 +131,15 @@
     return refreshing;
   }
   function signOut() {
+    authGen++;
+    const s = store.get('session');
+    if (s && s.access_token) {
+      // Also end the session on the server, so its refresh token stops working.
+      fetch(CONFIG.supabaseUrl + '/auth/v1/logout?scope=local', {
+        method: 'POST',
+        headers: Object.assign(authHeaders(), { Authorization: 'Bearer ' + s.access_token }),
+      }).catch(() => {});
+    }
     store.del('session');
     store.del('kids');
     const p = store.get('player');
@@ -134,6 +148,7 @@
 
   // ---------- the family's kids ----------
   async function fetchKids() {
+    const gen = authGen;
     const token = await accessToken();
     if (!token) return [];
     const rows = await http(CONFIG.supabaseUrl + '/rest/v1/rpc/get_my_family', {
@@ -154,6 +169,7 @@
       skin: p.character_skin,
       color: COLORS[i % COLORS.length],
     }));
+    if (gen !== authGen) return [];
     store.set('kids', kids);
     return kids;
   }
@@ -220,6 +236,7 @@
     if (usesCloud(who)) {
       try {
         const cloud = await cloudGet(who, gameId);
+        rec = store.get(k) || rec; // the game may have saved while we waited
         if (cloud) {
           const cs = cloud.state && typeof cloud.state === 'object' ? cloud.state : null;
           const cloudAt = cs ? cs.savedAt || 0 : 0;
@@ -270,9 +287,21 @@
         res = await cloudPut(who, gameId, rec, keepalive);
       } catch (e) {
         if (e.status !== 409) throw e;
-        // Someone else saved in between. This device's newest play wins; keep theirs as a backup.
+        // Another device saved in between. The newest play wins; the other is kept as a backup.
         const cloud = await cloudGet(who, gameId);
-        if (cloud && cloud.state) store.set('backup.' + who.key + '.' + gameId, cloud.state);
+        const cs = cloud && cloud.state && typeof cloud.state === 'object' ? cloud.state : null;
+        if (cs && (cs.savedAt || 0) > rec.savedAt) {
+          store.set('backup.' + who.key + '.' + gameId, rec);
+          const latest = store.get(k);
+          if (latest && latest.savedAt === rec.savedAt)
+            store.set(k, { data: cs.data, savedAt: cs.savedAt, rev: cloud.revision, dirty: false });
+          else if (latest) {
+            store.set(k, Object.assign(latest, { rev: cloud.revision }));
+            schedule(who, gameId, 0);
+          }
+          return;
+        }
+        if (cs) store.set('backup.' + who.key + '.' + gameId, cs);
         rec.rev = cloud ? cloud.revision : 0;
         res = await cloudPut(who, gameId, rec, keepalive);
       }
