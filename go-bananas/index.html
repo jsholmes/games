@@ -4,11 +4,8 @@
 <!-- moved --><script>/* The games moved to https://jsholmes-games.pages.dev. On the old address, bring the saved games along. */(function(){var L=location;if(L.hostname!=='jsholmes.github.io')return;var p=L.pathname,b='/games';if(p.indexOf(b)!==0||/[?&]stay(=|&|$)/.test(L.search))return;var to=(p.slice(b.length)||'/')+L.search+L.hash,d={},n=0;try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k==='family.session')continue;d[k]=localStorage.getItem(k);n++;}}catch(e){}var u='https://jsholmes-games.pages.dev'+(n?'/move/#'+encodeURIComponent(JSON.stringify({to:to,data:d})):to);if(u.length<1500000)L.replace(u);})();</script><!-- /moved -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
 <title>Go Bananas!</title>
 <link rel="icon" href="../img/go-bananas.png">
-<link rel="apple-touch-icon" href="../img/go-bananas.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sniglet:wght@400;800&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
 <style>
@@ -56,6 +53,14 @@
   #toast { position:fixed; bottom:max(130px,calc(env(safe-area-inset-bottom) + 120px)); left:50%; transform:translateX(-50%); z-index:7; background:rgba(255,250,240,.96);
     border-radius:18px; padding:8px 16px; font-weight:800; font-size:18px; box-shadow:0 4px 0 rgba(0,0,0,.15); opacity:0; transition:opacity .4s; pointer-events:none; text-align:center; max-width:92vw; }
 </style>
+<!-- app: lets this be installed and played offline. Made by tools/make-apps.py -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="../img/app/go-bananas-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Go Bananas!">
+<script>if("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("../sw.js", { scope: "../", updateViaCache: "none" }).then(() => navigator.serviceWorker.ready).then((r) => r.active && r.active.postMessage({ type: "save-everything" })).catch(() => {});</script>
+<!-- /app -->
 </head>
 <body>
 <canvas id="game"></canvas>

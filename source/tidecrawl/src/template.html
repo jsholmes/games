@@ -7,6 +7,14 @@
 <meta name="claude:search" content="Tidecrawl is a retro pixel-art side-scrolling evolution game. You begin as a tiny Cambrian sea creature, bite and eat real prehistoric animals to earn points, and spend them in an evolution menu on jaws, fins, lungs, limbs and whole new body plans until your lineage crawls out of the ocean and lays the first shelled egg. It plays like a 16-bit action game, with a choice of a virtual stick and buttons or tap-to-move controls on phones and keyboard controls on a computer, and includes a field guide to the species you meet.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <style>/*CSS*/</style>
+<!-- app: lets this be installed and played offline. Made by tools/make-apps.py -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="../img/app/tidecrawl-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tidecrawl">
+<script>if("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("../sw.js", { scope: "../", updateViaCache: "none" }).then(() => navigator.serviceWorker.ready).then((r) => r.active && r.active.postMessage({ type: "save-everything" })).catch(() => {});</script>
+<!-- /app -->
 </head>
 <body>
 <div id="app">
