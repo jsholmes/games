@@ -55,6 +55,19 @@ body {
 #status.seen { background: var(--danger); color: #fff; }
 #stage { position: relative; line-height: 0; }
 canvas { display: block; border-radius: 10px; box-shadow: 0 10px 40px rgba(0,0,0,.5); outline: none; }
+/* Touch controls: a floating stick wherever a finger lands on the house, plus Throw and Pause buttons. Only shown on touch screens. */
+canvas { touch-action: none; -webkit-user-select: none; user-select: none; }
+#touch { display: none; }
+body.touch #touch { display: block; }
+body.touch #hint .keys { display: none; }
+#hint .tap { display: none; }
+body.touch #hint .tap { display: inline; }
+#stick { position: absolute; width: 110px; height: 110px; margin: -55px 0 0 -55px; border-radius: 50%; background: rgba(238,240,255,.12); border: 2px solid rgba(238,240,255,.35); pointer-events: none; }
+#knob { position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; margin: -24px 0 0 -24px; border-radius: 50%; background: rgba(255,227,154,.75); }
+.tbtn { position: absolute; border: 0; border-radius: 50%; font-family: var(--display); font-weight: 800; color: #1b1a33; cursor: pointer; touch-action: none; -webkit-user-select: none; user-select: none; line-height: 1; }
+#tthrow { right: 14px; bottom: 14px; width: 84px; height: 84px; font-size: 20px; background: rgba(255,143,177,.85); box-shadow: 0 4px 0 rgba(120,40,70,.6); }
+#tthrow:active { transform: translateY(2px); }
+#tpause { right: 10px; top: 10px; width: 44px; height: 44px; font-size: 18px; background: rgba(238,240,255,.25); color: var(--ink); }
 #hint { font-size: 12px; color: var(--muted); text-align: center; }
 #hint kbd { font-family: var(--body); font-weight: 800; color: var(--ink); background: #252b5c; border-radius: 4px; padding: 1px 6px; }
 #overlay {
@@ -120,9 +133,14 @@ canvas { display: block; border-radius: 10px; box-shadow: 0 10px 40px rgba(0,0,0
   </div>
   <div id="stage">
     <canvas id="game" tabindex="0" aria-label="Midnight Milk Run game"></canvas>
+    <div id="touch">
+      <div id="stick" hidden><div id="knob"></div></div>
+      <button class="tbtn" id="tthrow" aria-label="Throw toy">Throw</button>
+      <button class="tbtn" id="tpause" aria-label="Pause">II</button>
+    </div>
     <div id="overlay"><div id="card"></div></div>
   </div>
-  <div id="hint"><kbd>Arrows</kbd>/<kbd>WASD</kbd> crawl · <kbd>Space</kbd> throw toy · <kbd>P</kbd> pause · <kbd>M</kbd> sound</div>
+  <div id="hint"><span class="keys"><kbd>Arrows</kbd>/<kbd>WASD</kbd> crawl · <kbd>Space</kbd> throw toy · <kbd>P</kbd> pause · <kbd>M</kbd> sound</span><span class="tap">Drag on the house to crawl · tap <b>Throw</b> to throw a toy</span></div>
 </div>
 
 <script>
@@ -386,6 +404,40 @@ addEventListener("keyup", e => { keys[e.key.toLowerCase()] = false; });
 addEventListener("blur", () => { for (const k in keys) keys[k] = false; if (mode === "play") togglePause(); });
 canvas.addEventListener("pointerdown", () => { canvas.focus(); audio(); });
 
+// Touch: put a finger down anywhere on the house and drag to crawl that way.
+const stick = { id: null, ox: 0, oy: 0, x: 0, y: 0 };
+const stickEl = document.getElementById("stick"), knobEl = document.getElementById("knob");
+const STICK_R = 45;
+function useTouch() { document.body.classList.add("touch"); }
+if (matchMedia("(pointer: coarse)").matches) useTouch();
+canvas.addEventListener("pointerdown", e => {
+  if (e.pointerType === "mouse" || stick.id !== null) return;
+  useTouch(); e.preventDefault();
+  const r = canvas.parentElement.getBoundingClientRect();
+  stick.id = e.pointerId; stick.ox = e.clientX - r.left; stick.oy = e.clientY - r.top; stick.x = stick.y = 0;
+  stickEl.style.left = stick.ox + "px"; stickEl.style.top = stick.oy + "px"; knobEl.style.transform = "";
+  stickEl.hidden = false;
+  try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+});
+canvas.addEventListener("pointermove", e => {
+  if (e.pointerId !== stick.id) return;
+  const r = canvas.parentElement.getBoundingClientRect();
+  let dx = e.clientX - r.left - stick.ox, dy = e.clientY - r.top - stick.oy;
+  const d = Math.hypot(dx, dy);
+  if (d > STICK_R) { dx *= STICK_R / d; dy *= STICK_R / d; }
+  stick.x = dx / STICK_R; stick.y = dy / STICK_R;
+  knobEl.style.transform = `translate(${dx}px, ${dy}px)`;
+});
+function endStick(e) { if (e.pointerId !== stick.id) return; stick.id = null; stick.x = stick.y = 0; stickEl.hidden = true; }
+canvas.addEventListener("pointerup", endStick);
+canvas.addEventListener("pointercancel", endStick);
+function tapButton(el, fn) {
+  el.addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); audio(); fn(); });
+  el.addEventListener("click", e => { if (e.detail === 0) fn(); });   // keyboard / screen reader press
+}
+tapButton(document.getElementById("tthrow"), () => { if (mode === "play") throwToy(); });
+tapButton(document.getElementById("tpause"), () => { if (mode === "play" || mode === "paused") togglePause(); });
+
 function primary() {
   if (mode === "title") playSlot(lastSlot());
   else if (mode === "over") playSlot(slot);
@@ -560,6 +612,7 @@ function update(dt) {
   let mx = 0, my = 0;
   if (keys.arrowleft || keys.a) mx -= 1; if (keys.arrowright || keys.d) mx += 1;
   if (keys.arrowup || keys.w) my -= 1; if (keys.arrowdown || keys.s) my += 1;
+  if (!mx && !my && stick.id !== null && Math.hypot(stick.x, stick.y) > 0.3) { mx = stick.x; my = stick.y; }
   baby.moving = !!(mx || my);
   if (baby.moving) {
     const l = Math.hypot(mx, my), sp = 125;
