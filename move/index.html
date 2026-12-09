@@ -28,7 +28,7 @@
     if (pack && typeof pack.to === 'string') {
       // Only ever open a page on this same site.
       var target = new URL(pack.to, location.origin);
-      if (target.origin === location.origin) to = target.pathname + target.search + target.hash;
+      if (target.origin === location.origin) to = target.href;
     }
     var fromOldSite = false;
     try { fromOldSite = new URL(document.referrer).origin === OLD_SITE; } catch (e) {}
