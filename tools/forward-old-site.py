@@ -20,7 +20,7 @@ rebuild those two afterwards (see source/README.md).
 import pathlib
 import re
 
-NEW_SITE = "https://jsholmes-games.pages.dev"
+NEW_SITE = "https://pandafox.games"
 OLD_HOST = "jsholmes.github.io"
 OLD_BASE = "/games"
 

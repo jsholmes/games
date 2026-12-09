@@ -1,6 +1,6 @@
 # Kit & Addie's Games
 
-A family collection of small browser games, published with Cloudflare Pages at https://jsholmes-games.pages.dev/.
+A family collection of small browser games, published with Cloudflare Pages at https://pandafox.games/.
 
 ## Layout
 
