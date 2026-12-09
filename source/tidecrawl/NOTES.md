@@ -108,7 +108,9 @@ buttons on phones and keyboard controls on a computer, and includes a field guid
 
 - No human has played it. Balance comes from the bot, which hunts more efficiently and less carefully
   than a person. A first run could be shorter or longer than 30 to 60 minutes.
-- Sound and music were never heard, only checked not to throw. They may be too loud, too quiet or grating.
+- Sound effects were never heard, only checked not to throw. The music has been rendered to files
+  (`npm run music` writes `shots/music/*.mp3`) and its levels measured, but the in-game balance of
+  music against effects has not been checked by ear.
 - Not tested on a real phone or in Safari or Firefox.
 - All bosses share one telegraph / charge / rest brain, so they can feel alike.
 - Level shapes are simple (height map plus mounds, pillars, arches, tunnels, pools, bridges). Land
@@ -149,3 +151,11 @@ buttons on phones and keyboard controls on a computer, and includes a field guid
 - **Tutorial** (`src/15-tutorial.js`). A new player's first stage runs six steps that each wait for the action: swim to a marker, eat a scrap, bite an animal until it drops meat, eat the meat, dash, evolve. The text follows the controls in use (keys, stick and buttons, or tap), the button being asked for flashes, markers are drawn over the darkness, the player cannot be hurt, other hints are held back, and the first purchase is topped up to 15 points once per player. "Skip tutorial" is in the pause menu while it runs; "How to play" on the title replays it. `save.tut` is 1 until it is finished or skipped.
 - **Controls choice.** On a touch screen a new player picks TAP ("easiest") or STICK ("more control") from a screen that explains both, before the first stage. The Controls row on the title and in the pause menu opens the same screen instead of flipping the setting blind.
 - Tests: `test/tut.js` (desk, phone, land: every step done with real keys or touches, both touch schemes), `test/slots.js` (desk: move of a save written by the previous build, two players, rename, erase, blocked storage). `tap.js`, `learn.js` and `t3.js` were updated for the new screens.
+
+## Hidden traits made visible (9 Dec, after a playtest)
+
+Looks only: nothing here changes the rules.
+
+- **Bolder marks** (`08-vert.js`): eggs show as a small window in the belly (speckled roe, one yolky egg, or a white shelled egg); the air pouch and lungs are a pale blue air sac with a dark rim; the lateral line is a solid stripe; ears are a small round eardrum; thicker skin has more speckles; the metabolism tints are stronger.
+- **Evolve menu**: the pixels that change blink on the "after" picture (`diffSpr` in `14-ui.js`), so even a small change is easy to spot. It is skipped when most of the body changes, as with a new body plan.
+- **Things your traits do** (`traitFx` in `11-player.js`): lungs or an air pouch gulp air at the surface and leave a trail of bubbles in dead water; a fast metabolism beats the tail quicker and leaves speed streaks, a slow one beats lazily; camouflage fades you while you keep still; after a death you hatch from your own kind of egg at the spawning ground (`G.hatch`); the lateral line sends ripple rings out from a buried hunter; ears show sound waves by your head when they pick something up.

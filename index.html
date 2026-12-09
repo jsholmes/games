@@ -3,11 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Our Games">
 <meta name="theme-color" content="#fff8ec">
-<link rel="apple-touch-icon" href="img/cat-attack.png">
 <link rel="icon" href="img/cat-attack.png">
 <title>Kit &amp; Addie's Games</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -49,17 +45,39 @@ a.game img{display:block;width:100%;aspect-ratio:1;object-fit:cover;background:#
 .play svg{width:20px;height:20px;margin-left:3px}
 @media (max-width:560px){.grid{grid-template-columns:repeat(2,1fr)}.name{font-size:19px}}
 .empty{font-size:22px;color:var(--soft);margin:4px 6px;font-weight:600}
+/* Installing the app, and whether the games are saved for playing without internet */
+#app{text-align:center;color:var(--soft);font-size:18px;font-weight:600;margin:8px 0 0}
+#app p{margin:6px 0}
+#install{font:inherit;font-size:22px;font-weight:800;color:#fff;background:var(--dad);border:0;border-radius:999px;
+  padding:10px 26px;box-shadow:0 4px 0 #0b5a4a;cursor:pointer}
+#install:active{transform:translateY(2px);box-shadow:0 2px 0 #0b5a4a}
+[hidden]{display:none!important}
 </style>
+<!-- app: lets this be installed and played offline. Made by tools/make-apps.py -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="img/app/launcher-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Our Games">
+<script>if("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js", { scope: "./", updateViaCache: "none" }).then(() => navigator.serviceWorker.ready).then((r) => r.active && r.active.postMessage({ type: "save-everything" })).catch(() => {});</script>
+<!-- /app -->
 </head>
 <body>
 <main>
   <h1><span class="k">Kit</span> &amp; <span class="a">Addie</span>'s Games</h1>
   <section class="kit" aria-labelledby="kit-h"><h2 id="kit-h"><span class="badge" aria-hidden="true">K</span>Kit's games</h2><div class="grid" id="kit"></div></section>
   <section class="addie" aria-labelledby="addie-h"><h2 id="addie-h"><span class="badge" aria-hidden="true">A</span>Addie's games</h2><div class="grid" id="addie"></div></section>
-  <section class="dad" aria-labelledby="dad-h"><h2 id="dad-h"><span class="badge" aria-hidden="true">D</span>Dad's games</h2><div class="grid" id="dad"></div></section>
+  <section class="dad" aria-labelledby="dad-h"><h2 id="dad-h"><span class="badge" aria-hidden="true">D</span>Daddy's apps</h2><div class="grid" id="dad"></div></section>
+  <footer id="app">
+    <button id="install" hidden>Put all the games on this device</button>
+    <p id="ios-tip" hidden>To keep these games on this device, tap <b>Share</b>, then <b>Add to Home Screen</b>.</p>
+    <p id="offline"></p>
+  </footer>
 </main>
 <script>
 // To add a game: add a line to the right list. "url" is where the game lives, "img" is a square picture.
+// "short" (optional) is a shorter name for under the app icon. For a game in this repo, then run
+// python3 tools/make-apps.py so it can be installed and played offline too.
 const GAMES = {
   kit: [
     { name: "Cat Attack",  url: "https://jsholmes.github.io/cat-attack/",       img: "img/cat-attack.png" },
@@ -76,15 +94,16 @@ const GAMES = {
     { name: "Little Wings",      url: "https://jsholmes.github.io/best-tree-friends/little-wings/", img: "img/little-wings.png" },
     { name: "Fern's Spa",        url: "https://jsholmes.github.io/best-tree-friends/ferns-spa/",    img: "img/ferns-spa.png" },
     { name: "Jungle Dash",       url: "jungle-dash/",   img: "img/jungle-dash.png" },
-    { name: "The Hunt for the Golden Stone", url: "golden-stone/", img: "img/golden-stone.png" },
-    { name: "The Cloud Castle Mystery", url: "cloud-mystery/", img: "img/cloud-mystery.png" },
+    { name: "The Hunt for the Golden Stone", short: "Golden Stone", url: "golden-stone/", img: "img/golden-stone.png" },
+    { name: "The Cloud Castle Mystery", short: "Cloud Castle", url: "cloud-mystery/", img: "img/cloud-mystery.png" },
     { name: "Starlight Stables", url: "starlight-stables/", img: "img/starlight-stables.png" },
-    { name: "Sunny Acres Farm", url: "sunny-acres/", img: "img/sunny-acres.png" },
+    { name: "Sunny Acres Farm", short: "Sunny Acres", url: "sunny-acres/", img: "img/sunny-acres.png" },
     { name: "Lo que comemos", url: "lo-que-comemos/", img: "img/lo-que-comemos.png" },
   ],
   dad: [
     { name: "Tide­crawl", url: "tidecrawl/", img: "img/tidecrawl.png" },  // soft hyphen: lets the name wrap on narrow cards
     { name: "Deep Time", url: "deep-time/", img: "img/deep-time.png" },
+    { name: "Brain­Blades", url: "https://brainblades.pages.dev/", img: "img/brainblades.png" },  // its own app on its own website; soft hyphen as above
   ],
 };
 const PLAY = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 2.5v15l13-7.5z" fill="currentColor"/></svg>';
@@ -98,6 +117,38 @@ for (const who of Object.keys(GAMES)) {
     a.querySelector(".name").textContent = g.name;
     box.appendChild(a);
   }
+}
+
+// ---- The app: installing it, and saving every game for playing without internet (see sw.js) ----
+// (A "Who's playing?" sign-in for saves shared across games can go here later.)
+const installed = matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches || navigator.standalone;
+const isApple = /iPad|iPhone|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+if (isApple && !installed) document.getElementById("ios-tip").hidden = false;
+let installPrompt = null;
+addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault(); installPrompt = e; document.getElementById("install").hidden = false;
+});
+document.getElementById("install").onclick = async () => {
+  if (!installPrompt) return;
+  installPrompt.prompt(); await installPrompt.userChoice; installPrompt = null;
+  document.getElementById("install").hidden = true;
+};
+addEventListener("appinstalled", () => { document.getElementById("install").hidden = true; });
+
+const localGames = Object.values(GAMES).flat().map((g) => g.url).filter((u) => !/^https?:/.test(u));
+// done: the helper's report after saving (sent on every visit); before it arrives, only say "saving" if pages are missing.
+async function showOffline(done) {
+  if (!("caches" in window)) return;
+  const saved = await Promise.all(localGames.map((u) => caches.match(new URL(u, location.href).href, { cacheName: "kit-addie-games-v1" })));
+  const allPages = saved.every(Boolean);
+  const box = document.getElementById("offline");
+  if (done && allPages && !done.missing) box.textContent = "✓ Most of these games work without internet now.";
+  else if (done && allPages) box.textContent = "A few games still need internet to finish saving. Open this page again later.";
+  else box.textContent = navigator.onLine ? "Saving the games so they work without internet…" : "";
+}
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.addEventListener("message", (e) => { if (e.data && e.data.type === "saved") showOffline(e.data); });
+  navigator.serviceWorker.ready.then(() => showOffline());   // the app block in <head> asks the helper to save everything
 }
 </script>
 </body>

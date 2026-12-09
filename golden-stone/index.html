@@ -3,8 +3,6 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
 <title>The Hunt for the Golden Stone</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Nunito:wght@700;900&display=swap" rel="stylesheet">
@@ -92,6 +90,14 @@ h2{margin:.1em 0 .4em;font-size:26px}
 #mapTip{position:absolute;left:50%;bottom:3%;transform:translateX(-50%);background:rgba(90,55,20,.85);color:#fff3d6;font-weight:900;font-size:16px;padding:6px 14px;border-radius:12px;white-space:nowrap;pointer-events:none}
 .zbtn{display:block;width:100%;text-align:left}
 </style>
+<!-- app: lets this be installed and played offline. Made by tools/make-apps.py -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="../img/app/golden-stone-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Golden Stone">
+<script>if("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("../sw.js", { scope: "../", updateViaCache: "none" }).then(() => navigator.serviceWorker.ready).then((r) => r.active && r.active.postMessage({ type: "save-everything" })).catch(() => {});</script>
+<!-- /app -->
 </head>
 <body>
 <div id="loading">✨ Loading the magic world… ✨</div>
@@ -167,7 +173,7 @@ h2{margin:.1em 0 .4em;font-size:26px}
   <button class="btn alt" id="shopClose">Close</button>
 </div></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" integrity="sha512-dLxUelApnYxpLt6K2iomGngnHO83iUvZytA3YjDUCjT0HDOHKXnVYdf3hU4JjM8uEhxf9nD1/ey98U3t2vZ0qQ==" crossorigin="anonymous"></script>
 <script>
 'use strict';
 if(!window.THREE){document.getElementById('loading').textContent='The game needs the internet to load its 3D world. Check the Wi‑Fi and reload!';throw new Error('no three')}
