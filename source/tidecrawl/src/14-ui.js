@@ -175,7 +175,8 @@ function drawMap(dt){uiBegin(dt);const sv=G.save,n=STAGES.length,ty=round(H*.3);
   else if(def.event){txt('! '+def.event.t,8,y,'#ff9a40');y+=10;const L=wrapTxt(def.event.d,W-16),mx=max(1,floor((py+ph-y-2)/9));L.slice(0,mx).forEach((l,k)=>txt(l,8,y+k*9,'#c8d4f0'));}
   else txtBlock(def.intro,8,y,W-16,'#c8d4f0');
   const bw=floor((W-12)/3)-2,by=H-17;
-  const a=button(4,by,bw,15,lk?'LOCKED':'START',true,'#2f8a5c',!!lk),b=button(6+bw,by,bw,15,Input.mode==='key'?'E: EVOLVE':'EVOLVE',false,'#8a5a2c'),c=button(8+bw*2,by,bw,15,Input.mode==='key'?'G: GUIDE':'GUIDE',false);
+  const show=lk&&def.needGrade&&(i===0||sv.cleared[i-1]),a=show?button(4,by,bw,15,'SHOW ME',true,'#8a6a1c'):button(4,by,bw,15,lk?'LOCKED':'START',true,'#2f8a5c',!!lk),b=button(6+bw,by,bw,15,Input.mode==='key'?'E: EVOLVE':'EVOLVE',false,'#8a5a2c'),c=button(8+bw*2,by,bw,15,Input.mode==='key'?'G: GUIDE':'GUIDE',false);
+  if((a||UI.ok)&&show){openEvolve('map');evoGoto(GRADES[def.needGrade].id);return;}
   if(a||UI.ok){if(lk)sfx('no');else{sfx('open');startStage(i);return;}}
   if(b||take('evo')){openEvolve('map');return;}if(c||take('guide')){openGuide('map');return;}
   if(take('pause')){G.state='title';TI.sel=0;TI.scanAt=-9;drawPadButtons();}}
@@ -184,6 +185,7 @@ const EV={tab:0,sel:0,ret:'play',msg:'',msgT:0,confirm:'',pk:'',pv:null,quiz:nul
 function evoGoto(id){const isG=id[0]==='g'&&id.length===2,r=isG?'form':TR[id].r;EV.tab=REGIONS.findIndex(x=>x.id===r);EV.sel=optionsOf(r).findIndex(x=>x.id===id);EV.confirm='';}
 function openEvolve(ret){EV.ret=ret;EV.hist=[];EV.need={};EV.msg='';EV.msgT=0;EV.confirm='';EV.quiz=null;G.state='evolve';sfx('open');hintDone('evo');
   if(!G.save.hints.evoSeen){G.save.hints.evoSeen=1;EV.tab=G.save.build.t.tailfold?2:6;EV.sel=0;}
+  if(G.evoGo&&ret==='play'&&G.time-G.evoGo.at<9){evoGoto(G.evoGo.id);}G.evoGo=null;
   if(tutIs('evo')){EV.msg=Input.mode==='touch'?'Choose one you can afford, then tap EVOLVE':'Choose one you can afford, then press Z';EV.msgT=7;}drawPadButtons();}
 function closeEvolve(){G.state=EV.ret;sfx('sel');
   // tutorial: looking is enough when there is nothing the player could have bought
