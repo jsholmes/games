@@ -3339,7 +3339,8 @@ const Tut = {
     const [n, html, pulse] = this.text(); p.innerHTML = `<div class="cap">How to play &middot; ${n}</div><div class="tt">${html}</div>`; if (pulse && Input.mode === 'touch') $(pulse).classList.add('tutp'); this.mode_ = Input.mode; UI.goal(''); },
   next() { this.i++; if (this.i >= this.STEPS.length) return this.finish(false); this.enter(); },
   // keep the practice animal in reach (Game.draw points at it with a marker)
-  tend(dt) { const o = this.pet, e = Player.e; if (!o || !o.alive) return false;
+  // (a world rebuild, e.g. a change of graphics quality, empties the simulation without marking its animals dead: the animal must still be in it)
+  tend(dt) { const o = this.pet, e = Player.e; if (!o || !o.alive || Sim.ents.indexOf(o) < 0) { this.pet = null; return false; }
     if (hyp(o.x - e.x, o.z - e.z) > World.viewLen * 7) { Sim.remove(o); this.pet = null; return false; }
     return true; },
   update(dt) {
