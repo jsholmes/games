@@ -37,14 +37,14 @@ function drawTitle(dt){uiBegin(dt);const st=stageCache.cambrian||(stageCache.cam
   if(live)txt(fitTxt(GRADES[sv.build.g].n+', '+STAGES[clamp(sv.stage||0,0,STAGES.length-1)].n,W-8),W/2,by-11,'#c8f4ff',1,'#0a1c30');
   if(G.storeOk===false)txt('This browser will not keep your save.',W/2,4,'#ffb0a0',1,'#200808');
   if(act>=0){const s=items[act];sfx('open');
-    if(act===0){if(live){G.state='map';MAP.sel=clamp(sv.stage||0,0,STAGES.length-1);music('ocean');drawPadButtons();}else if(any)openSlots();else openName(0,'title');}
+    if(act===0){if(live){G.state='map';MAP.sel=clamp(sv.stage||0,0,STAGES.length-1);music('title');drawPadButtons();}else if(any)openSlots();else openName(0,'title');}
     else if(s==='Players')openSlots();else if(s==='How to play'){const at=sv.stage;G.tutWant=true;startStage(0);sv.stage=at;}   // a replay does not move your place on the map
     else if(s.indexOf('Controls')===0)openCtl('title');else toggleMute();}
   txt(Input.mode!=='touch'?'arrows / WASD, Z, X, E':Lay.tap?'touch to move, hold a creature to bite':'stick + buttons',W/2,H-11,'rgba(255,255,255,.6)',1);}
 // ---------------- players: one save slot each ----------------
 const SL={sel:0,x:0,confirm:-1,csel:1};
 function openSlots(){slotScan();SL.sel=Store.live?Store.cur:max(0,Store.info.findIndex(o=>o));SL.x=0;SL.confirm=-1;G.state='slots';sfx('open');drawPadButtons();}
-function toMap(){G.state='map';MAP.sel=clamp(G.save.stage||0,0,STAGES.length-1);music('ocean');drawPadButtons();}
+function toMap(){G.state='map';MAP.sel=clamp(G.save.stage||0,0,STAGES.length-1);music('title');drawPadButtons();}
 function drawSlots(dt){uiBegin(dt);ctx.fillStyle='#0c1428';ctx.fillRect(0,0,W,H);
   txt('WHO IS PLAYING?',W/2,6,'#fff2c0',1,'#402010',W>=260?2:1);
   const y0=26,bh=16,rh=min(36,floor((H-y0-bh-8)/SLOTS)),x=6,w=W-12,two=rh>=27;
@@ -119,7 +119,7 @@ function drawCtl(dt){uiBegin(dt);ctx.fillStyle='#0c1428';ctx.fillRect(0,0,W,H);
 function introCard(){showCard({title:'520 MILLION YEARS AGO',lines:['The sea is warm and shallow, and full of new kinds of animal.','You are a soft sliver of muscle the size of a fingertip, with a stiff rod along your back.','Eat. Change. Your descendants have a long way to go.'],art:'sea',next:()=>startStage(0)});}
 // ---------------- story cards ----------------
 let CARD=null;
-function showCard(c){CARD=c;CARD.t=0;G.state='card';music(c.music===undefined?'ocean':c.music);}
+function showCard(c){CARD=c;CARD.t=0;G.state='card';music(c.music===undefined?'tide':c.music);}
 function dimetro(){const S=new Spr(98,54);
   S.cols(30,64,x=>{const u=(x-30)/34;return[37-Math.pow(sin(u*PI),.7)*31-(x%3===0?2:0),37];});
   S.ell(46,41,25,6).poly([24,38,1,45,24,44]).poly([64,36,80,33,92,36,93,40,84,44,66,45]).rect(32,43,4,9).rect(58,43,4,9).rect(30,51,9,2).rect(56,51,9,2).fill('#1a0c14');
@@ -188,7 +188,7 @@ function closeEvolve(){G.state=EV.ret;sfx('sel');
   // tutorial: looking is enough when there is nothing the player could have bought
   if(tutIs('evo')&&!affordable().some(id=>id.indexOf('q:')!==0))tutEvent('evo');
   G.seenOk={};for(const id of affordable())G.seenOk[id]=1;G.canEvo=false;drawPadButtons();}
-function doBuy(o){const sv=G.save,b=sv.build,P=G.P,isG=o.id[0]==='g'&&o.id.length===2,cost=netCost(b,o),lost=swapOut(b,o).map(t=>t.n);
+function doBuy(o){MUS.tier++;const sv=G.save,b=sv.build,P=G.P,isG=o.id[0]==='g'&&o.id.length===2,cost=netCost(b,o),lost=swapOut(b,o).map(t=>t.n);
   sv.ep-=cost;applyBuy(b,o);const oldHp=G.S.hp;refreshPlayer();P.hp=isG?G.S.hp:min(G.S.hp,P.hp+(G.S.hp-oldHp>0?G.S.hp-oldHp:0)+G.S.hp*.3);P.morph=1;P.moist=100;P.breath=100;
   if(isG){sv.seen[o.id]=1;sfx('grade');}else sfx('evolve');EV.msg='Evolved: '+o.n+(lost.length?'  (lost '+lost.join(', ')+')':'');EV.msgT=3;EV.pk='';saveGame();G.canEvo=anyAffordable();tutEvent('evo');}
 function doRegress(o){const sv=G.save;delete sv.build.t[o.id];sv.ep+=refundOf(o);refreshPlayer();sfx('no');EV.msg='Lost: '+o.n+'  (+'+refundOf(o)+' back)';EV.msgT=3;EV.pk='';saveGame();}
@@ -357,7 +357,7 @@ function drawPause(dt){uiBegin(dt);drawWorld();dim(.72);if(PA.msgT>0)PA.msgT-=dt
   else if(s.indexOf('Sound')===0)toggleMute();
   else if(s.indexOf('Controls')===0)openCtl('pause');
   else if(s==='Skip tutorial'){tutDone(true);G.state='play';drawPadButtons();}
-  else if(s==='Back to map'){G.tut=null;saveGame();G.state='map';MAP.sel=G.stageIdx;music('ocean');drawPadButtons();}}
+  else if(s==='Back to map'){G.tut=null;saveGame();G.state='map';MAP.sel=G.stageIdx;music('title');drawPadButtons();}}
 function drawDead(dt){uiBegin(dt);G.deadT+=dt;drawWorld();dim(min(.7,G.deadT*.6));const y=round(H*.3);
   txt('Your line carries on',W/2,y,'#fff2c0',1,'#402010',W>=300?2:1);
   if(G.deadT>.6)txt('A sibling hatches at the last spawning ground.',W/2,y+24,'#d8e8ff',1);
@@ -370,7 +370,7 @@ function drawClear(dt){uiBegin(dt);G.cardT+=dt;drawWorld();dim(min(.78,G.cardT))
   if(G.cardT>.8){txtBlock(CLEAR_TXT[i]||'',16,y+38,W-32,'#d8e8ff');txt('Points: '+IC.ep+G.save.ep+'     Species met: '+Object.keys(G.save.seen).length,W/2,H-34,'#ffe070',1);}
   if(G.cardT>1.4){if(((G.tick>>4)&1))txt(Input.mode==='touch'?'tap to go on':'press Z or ENTER',W/2,H-18,'#90f090',1);
     if(UI.ok||UI.click){if(i===4&&!G.save.landCard){G.save.landCard=1;saveGame();showCard({title:'OUT OF THE WATER',lines:['You haul yourself onto the mud and breathe.','The land is quiet. There are no footprints here but those of insects and their kin.','Your skin still dries in the sun, and your eggs still need a pond. The shore is only the beginning.'],art:'shore',music:'land',next:()=>{G.state='map';MAP.sel=5;}});}
-      else if(i===STAGES.length-1)ending();else{G.state='map';MAP.sel=min(STAGES.length-1,i+1);music('ocean');drawPadButtons();}}}}
+      else if(i===STAGES.length-1)ending();else{G.state='map';MAP.sel=min(STAGES.length-1,i+1);music('title');drawPadButtons();}}}}
 // Pixels of b that differ from a (both drawn centred), as a bright overlay. Null when nothing small changed.
 function diffSpr(a,b){try{const ga=a.c.getContext('2d').getImageData(0,0,a.w,a.h).data,gb=b.c.getContext('2d').getImageData(0,0,b.w,b.h).data;
   const ox=(b.w-a.w)>>1,oy=(b.h-a.h)>>1,c=mkCanvas(b.w,b.h),g=c.getContext('2d'),id=g.createImageData(b.w,b.h),o=id.data;let n=0,all=0;
@@ -380,4 +380,4 @@ function diffSpr(a,b){try{const ga=a.c.getContext('2d').getImageData(0,0,a.w,a.h
   if(!n||n>all*.6)return null;g.putImageData(id,0,0);return{c,w:b.w,h:b.h};}catch(e){return null;}}
 function ending(){const sv=G.save;sv.done=1;saveGame();const mins=max(1,round(sv.playT/60));
   showCard({title:'THE FIRST EGG ON DRY LAND',lines:['Inside a hollow stump, far from any pond, you lay a clutch of shelled eggs.','Each one holds its own small sea. Your young will hatch as tiny copies of you and never need the water.','It took 200 million years to get here from the Cambrian shallows.'],art:'nest',music:'land',next:()=>{
-    showCard({title:'NEXT: THE PERMIAN',lines:['The swamps are drying into red plains. Something with a sail on its back is watching from the ridge.','To be continued.','Your run: about '+mins+' min, '+sv.deaths+' deaths, '+Object.keys(sv.seen).length+' species met.'],art:'permian',music:'boss',next:()=>{G.state='title';TI.sel=0;TI.scanAt=-9;music('ocean');drawPadButtons();}});}});}
+    showCard({title:'NEXT: THE PERMIAN',lines:['The swamps are drying into red plains. Something with a sail on its back is watching from the ridge.','To be continued.','Your run: about '+mins+' min, '+sv.deaths+' deaths, '+Object.keys(sv.seen).length+' species met.'],art:'permian',music:'boss',next:()=>{G.state='title';TI.sel=0;TI.scanAt=-9;music('title');drawPadButtons();}});}});}
