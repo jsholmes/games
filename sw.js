@@ -23,8 +23,10 @@ self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     for (const key of await caches.keys()) if (key.startsWith('kit-addie-games-') && key !== CACHE) await caches.delete(key);
     await self.clients.claim();
-    await saveEverything();
   })());
+  // Not waited for: pages must not be held up while every game downloads. The home page
+  // also asks for this on each visit, so a download cut short is finished later.
+  saveEverything();
 });
 
 // The home page asks for a fill-in on every visit, so games added later are saved too.
@@ -60,9 +62,10 @@ async function networkFirst(event, req) {
     fromNet.catch(() => null),
     new Promise((resolve) => setTimeout(resolve, PAGE_WAIT_MS, null)),
   ]);
-  if (quick) return quick;
+  if (quick && quick.ok) return quick;
   const saved = await cache.match(req.url, { ignoreSearch: true });
   if (saved) return saved;
+  if (quick) return quick;                 // a real error page (say a 404) when nothing is saved
   return fromNet.catch(() => new Response(
     '<!doctype html><meta name="viewport" content="width=device-width"><title>No internet</title>' +
     '<p style="font:24px system-ui;text-align:center;margin-top:30vh">This game hasn\'t been saved yet.<br>' +
@@ -105,7 +108,8 @@ async function fill() {
       let res = await cache.match(url);
       if (!res) {
         try {
-          res = await fetch(url, { mode: inScope(url) ? 'same-origin' : 'cors', credentials: 'omit' });
+          res = await fetch(url, { mode: inScope(url) ? 'same-origin' : 'cors', credentials: 'omit',
+            signal: AbortSignal.timeout(30000) });
           if (storable(res)) await cache.put(url, res.clone()); else res = null;
         } catch { res = null; }
       }

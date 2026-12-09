@@ -81,6 +81,7 @@ def add_head_block(page, prefix, stem, short, manifest_href):
     html = page.read_text()
     html = re.sub(re.escape(START) + r'.*?' + re.escape(END) + r'\n', '', html, flags=re.S)
     html = OLD_TAGS.sub('', html)
+    scope = prefix or './'
     block = (f'{START} lets this be installed and played offline. Made by tools/make-apps.py -->\n'
              f'<link rel="manifest" href="{manifest_href}">\n'
              f'<link rel="apple-touch-icon" href="{prefix}img/app/{stem}-180.png">\n'
@@ -88,7 +89,7 @@ def add_head_block(page, prefix, stem, short, manifest_href):
              f'<meta name="mobile-web-app-capable" content="yes">\n'
              f'<meta name="apple-mobile-web-app-title" content="{short}">\n'
              f'<script>if("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker'
-             f'.register("{prefix}sw.js", {{ scope: "{prefix or './'}", updateViaCache: "none" }}).catch(() => {{}});</script>\n'
+             f'.register("{prefix}sw.js", {{ scope: "{scope}", updateViaCache: "none" }}).catch(() => {{}});</script>\n'
              f'{END}\n')
     if '</head>' not in html:
         sys.exit(f'{page}: no </head>')
