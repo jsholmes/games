@@ -74,5 +74,5 @@ const rows = T => T.ev(() => [...document.querySelectorAll('#slots .slot')].map(
   ok(d.old && d.btn === 'Continue as Player 1', 'the old save is left in place and still offered as Player 1');
   await T.page.click('#t-start'); await T.frames(3); ok(await T.ev(o => __game.Game.gen === o.gen && __game.Player.mp === o.mp && !!__game.Player.genome.i.cranium, JSON.parse(FX.save)), 'and it still loads'); ok(await T.ev(() => !!localStorage.getItem('deeptime.v1.save')), 'the old key is still there afterwards');
   console.log('    errors: ' + T.errors.length); fails += T.errors.length; await T.browser.close();
-  console.log(fails ? 'SLOTS: ' + fails + ' FAILED' : 'SLOTS: all checks pass');
+  console.log(fails ? 'SLOTS: ' + fails + ' FAILED' : 'SLOTS: all checks pass'); if (fails) process.exitCode = 1;
 })().catch(e => { console.error(e); process.exit(1); });

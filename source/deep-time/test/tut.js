@@ -105,5 +105,5 @@ let fails = 0; const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + 
   if (TOUCH) await P.tap('#p-skip'); else await P.click('#p-skip'); await T.frames(3); s = await info(); ok(s.st === 'title' && !s.on, 'Skip ends the practice and returns to the title');
   ok(before === await T.ev(() => localStorage.getItem('deeptime.v1.slot1')), 'practice did not touch the saved game');
   console.log('  console errors: ' + T.errors.length); T.errors.slice(0, 5).forEach(e => console.log('    ' + e.slice(0, 200))); fails += T.errors.length;
-  console.log(fails ? `TUTORIAL ${MODE}: ${fails} FAILED` : `TUTORIAL ${MODE}: all checks pass`); await T.browser.close();
+  console.log(fails ? `TUTORIAL ${MODE}: ${fails} FAILED` : `TUTORIAL ${MODE}: all checks pass`); await T.browser.close(); if (fails) process.exitCode = 1;
 })().catch(e => { console.error(e); process.exit(1); });
