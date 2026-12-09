@@ -75,7 +75,13 @@ async function networkFirst(event, req) {
 
 async function savedFirst(event, req, refresh) {
   const cache = await caches.open(CACHE);
-  const saved = await cache.match(req.url);
+  let saved = await cache.match(req.url);
+  // A page that gives a file's fingerprint (integrity) gets a saved copy only if it still matches,
+  // so a bad download is thrown away and fetched again instead of being kept forever.
+  if (saved && req.integrity && !(await matches(saved.clone(), req.integrity))) {
+    await cache.delete(req.url);
+    saved = null;
+  }
   if (saved && !refresh) return saved;   // versioned CDN files never change, so don't ask again
   const fromNet = fetch(req).then((res) => {
     // A no-cors answer can't be read, and would break a later cors request for the same file.
@@ -87,6 +93,20 @@ async function savedFirst(event, req, refresh) {
     return saved;
   }
   return fromNet;
+}
+
+async function matches(res, integrity) {
+  const bytes = await res.arrayBuffer();
+  let known = false;
+  for (const want of integrity.split(/\s+/)) {
+    const [alg, hash] = want.split(/-(.*)/s);
+    const name = { sha256: 'SHA-256', sha384: 'SHA-384', sha512: 'SHA-512' }[alg];
+    if (!name) continue;
+    known = true;
+    const got = btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest(name, bytes))));
+    if (got === hash) return true;
+  }
+  return !known;
 }
 
 // ---- Saving everything ----
