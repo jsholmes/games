@@ -243,19 +243,19 @@ function drawEvolve(dt){uiBegin(dt);const sv=G.save,b=sv.build,ep=sv.ep;
   txt((IC.pip.repeat(tier)+IC.pip0.repeat(3-tier))+' '+TIER_NAME[tier],tx,y,['','#90d8f0','#f0c060','#f08060'][tier]);y+=9;
   if(isG&&o.like){txt(o.like,tx,y,'#8a98c0');y+=9;}
   // Everything below the title scrolls as one column. What is needed comes first, so it can never be pushed off.
-  const by=H-19,vy=y,vh=by-2-vy,items=[],sbw=4,cw2=tw2-sbw;
+  const by=H-19,vy=y,lockNow=s==='lock',vh=(lockNow?H-4:by-2)-vy,items=[],sbw=4,cw2=tw2-sbw;
   const add=(t,c)=>{wrapTxt(t,cw2).forEach(l=>items.push({h:9,d:yy=>txt(l,tx,yy,c)}));};
   const need=needsOf(b,o),sw=swapOut(b,o),QZ=QUIZ[o.id],qz=quizReady(o);
   const rows=s==='lock'?needRows(b,o):[],todo=rows.filter(r=>!r.done);EV.need={};for(const r of todo)EV.need[r.tab]=1;
   let jump='';
-  if(s==='lock'){items.push({h:10,d:yy=>{txt('NEEDS',tx,yy,'#ffd860');txt(todo.length+' to go',tx+cw2,yy,'#c8a850',2);}});
-    const rh2=Lay.touch?13:11;
-    rows.forEach(r=>{const tab=REGIONS.find(x=>x.id===r.tab).n,rt=r.done?'':tab+' '+IC.ep+r.cost,nm=(r.then?IC.r+' ':'')+r.n,two=!r.done&&txtW(nm)+txtW(rt)+16>cw2;
+  if(s==='lock'){items.push({h:10,d:yy=>{txt('NEEDS',tx,yy,'#ffd860');txt(Input.mode==='key'?'Z: go to step':'tap a step',tx+cw2,yy,'#c8a850',2);}});
+    const rh2=Lay.touch?16:13,first=todo[0];
+    rows.forEach(r=>{const tab=REGIONS.find(x=>x.id===r.tab).n,rt=r.done?'':tab+' '+IC.ep+r.cost,nm=(r.then?IC.r+' ':'')+r.n,two=!r.done&&txtW(nm)+txtW(rt)+24>cw2;
       items.push({h:two?rh2+8:rh2,d:yy=>{const hh=two?rh2+8:rh2,vis=yy>=vy-2&&yy+hh<=vy+vh+2;
-        if(!r.done){ctx.fillStyle='#24345c';ctx.fillRect(tx-1,yy,cw2+1,hh-1);ctx.fillStyle='#ffd860';ctx.fillRect(tx-1,yy,1,hh-1);}
+        if(!r.done){const hot=r===first;ctx.fillStyle=hot&&((G.tick>>4)&1)?'#fff6b0':'#ffd860';ctx.fillRect(tx-1,yy,cw2+1,hh-1);ctx.fillStyle=hot?'#3a5490':'#2a3c68';ctx.fillRect(tx,yy+1,cw2-1,hh-3);if(!two)txt(IC.r,tx+cw2-7,yy+floor((rh2-8)/2),'#fff6b0');}
         const ty2=yy+floor((rh2-8)/2);txt(r.done?IC.ok:IC.lock,tx+2,ty2,r.done?'#70e088':'#ffd860');
-        txt(fitTxt(nm,cw2-12-(two||r.done?0:txtW(rt)+4)),tx+10,ty2,r.done?'#70a880':'#ffffff');
-        if(!r.done)txt(rt,tx+cw2-2,two?ty2+9:ty2,'#ffe070',2);
+        txt(fitTxt(nm,cw2-12-(two||r.done?0:txtW(rt)+12)),tx+10,ty2,r.done?'#70a880':'#ffffff');
+        if(!r.done)txt(rt,tx+cw2-(two?2:10),two?ty2+9:ty2,'#ffe070',2);
         const c=UI.tap;if(!r.done&&vis&&c&&c.x>=tx-1&&c.x<tx+cw2&&c.y>=yy&&c.y<yy+hh)jump=r.id;}});});
     items.push({h:3,d:()=>{}});}
   if(o.plus)add('+ '+o.plus,'#90e8a0');if(o.minus)add('- '+o.minus,'#f0a088');
@@ -277,11 +277,10 @@ function drawEvolve(dt){uiBegin(dt);const sv=G.save,b=sv.build,ep=sv.ep;
   const cost=netCost(b,o);let lab='',col='#2f8a5c',dis=false,act='';
   if(qz){lab='BONUS QUESTION';col='#2c6c9c';act='quiz';}
   else if(s==='ok'){lab='EVOLVE  '+IC.ep+cost;act='buy';}else if(s==='poor'){lab='Need '+(cost-ep)+' more';dis=true;}
-  else if(s==='lock'&&todo.length){lab=fitTxt('GO TO: '+todo[0].n.replace(/ form$/,''),dw-12);col='#8a6a1c';act='go';}
   else if(s==='lock'||s==='blocked'){lab='LOCKED';dis=true;}else if(s==='late'){lab='NOT POSSIBLE';dis=true;}else if(s==='cur'){lab='YOUR FORM';dis=true;}
   else if(s==='own'){if(canRegress(b,o)){lab=EV.confirm===o.id?'SURE? +'+refundOf(o)+' back':'GIVE UP (+'+refundOf(o)+')';col='#8a3838';act='reg';}else{lab='OWNED';dis=true;}}
-  const press=button(dx+3,by,dw-6,15,lab,!dis,col,dis)||UI.ok;
-  if(jump||(press&&act==='go')){EV.hist.push(o.id);evoGoto(jump||todo[0].id);EV.msg='BACK returns to '+o.n;EV.msgT=2.5;sfx('sel');}
+  const press=lockNow?UI.ok:(button(dx+3,by,dw-6,15,lab,!dis,col,dis)||UI.ok);
+  if(jump||(press&&lockNow&&todo.length)){EV.hist.push(o.id);evoGoto(jump||todo[0].id);EV.msg='BACK returns to '+o.n;EV.msgT=2.5;sfx('sel');}
   else if(press){if(act==='quiz')openQuiz(o.id);else if(act==='buy'){doBuy(o);if(quizReady(o))openQuiz(o.id);}else if(act==='reg'){if(EV.confirm===o.id){EV.confirm='';doRegress(o);}else{EV.confirm=o.id;sfx('sel');}}else sfx('no');}
   if(EV.msgT>0){EV.msgT-=dt;const m=fitTxt(EV.msg,W-8);ctx.fillStyle='rgba(20,60,30,.95)';ctx.fillRect(0,H-33,W,11);txt(m,W/2,H-31,'#c8ffd0',1);}
   // Enter both confirms and toggles this menu: do not close it on the press that just opened a question
