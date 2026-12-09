@@ -49,7 +49,11 @@ function tapAxis(){const tp=Input.tap,P=G.P,S=G.S,cam=G.cam,dt=DT,o={x:0,y:0};tp
   if(d<4){if(!tp.down)tp.has=false;return o;}
   // after the finger lifts, give up on a spot that cannot be reached
   if(!tp.down){if(d<tp.best-1){tp.best=d;tp.stall=0;}else{tp.stall+=dt;if(tp.stall>.8){tp.has=false;return o;}}}
-  const k=min(1,d/12);o.x=dx/d*k;o.y=dy/d*k;return o;}
+  const k=min(1,d/12);o.x=dx/d*k;o.y=dy/d*k;
+  // swimming into a wall towards a spot beyond it: after a moment, rise to get over it rather than stay pinned
+  if(P.inWater&&abs(o.x)>.5&&abs(dx)>P.w){if(abs(P.x-(tp.lastX||0))<.15)tp.blockT=(tp.blockT||0)+dt;else tp.blockT=0;tp.lastX=P.x;
+    if(tp.blockT>.25){o.y=-1;o.x*=.5;}}else tp.blockT=0;
+  return o;}
 function updatePlayer(){const P=G.P,S=G.S,st=G.st,dt=DT;
   const a=Lay.tap?tapAxis():axis();let ix=a.x,iy=a.y;const m=hypot(ix,iy);if(m>1){ix/=m;iy/=m;}
   const hop=Lay.tap&&Input.tap.hop;Input.tap.hop=false;
@@ -59,7 +63,7 @@ function updatePlayer(){const P=G.P,S=G.S,st=G.st,dt=DT;
   const land=!P.inWater;
   // meters
   const z=G.zone;let slow=1;
-  P.en=max(0,P.en-S.up*dt*(z.cold?1.6:1));
+  P.en=max(0,P.en-S.up*dt*(z.cold?1.6:1)*(st.def.hunger||1));
   const starving=P.en<=0;if(starving){slow*=.8;if(P.hp>S.hp*.25)envDamage(.6*dt);hint('starve');}
   P.noDmg+=dt;if(!starving&&P.noDmg>3&&P.hp<S.hp)P.hp=min(S.hp,P.hp+S.hp*.012*S.regen*dt);
   const needAir=(z.dead&&P.inWater)||(land&&S.lung<1);

@@ -147,10 +147,15 @@ function drawCard(dt){uiBegin(dt);const c=CARD;c.t+=dt;drawCardArt(c.art,c.t);co
   if(UI.ok||UI.click||UI.back){if(!done)c.t=999;else{sfx('sel');const nx=c.next;CARD=null;nx();}}}
 // ---------------- map ----------------
 const MAP={sel:0};
-function stageLock(i){const sv=G.save;if(i>0&&!sv.cleared[i-1])return'Cross '+STAGES[i-1].n+' first';
+function stageLock(i){const sv=G.save,pv=prevOf(i);if(pv.length&&!pv.some(k=>sv.cleared[k]))return'Cross '+STAGES[pv[0]].n+' first';
   const def=STAGES[i];if(def.needGrade&&!hasForm(sv.build,def.needGrade)){const g=GRADES[def.needGrade],miss=g.req.filter(r=>!sv.build.t[r]).map(r=>TR[r].n);
     return'Needs the '+g.n+' form'+(miss.length?' ('+miss.join(' + ')+')':'');}return'';}
-function drawMap(dt){uiBegin(dt);const sv=G.save,n=STAGES.length,ty=round(H*.3);
+// Map order and places: the main line runs left to right; a sea-route stage sits above the stage it forks beside.
+function mapOrder(){const o=[];for(let i=0;i<STAGES.length;i++)if(!STAGES[i].route)o.push(i);
+  for(let i=0;i<STAGES.length;i++)if(STAGES[i].route){const p=prevOf(i)[0],at=o.indexOf(nextOf(p).find(k=>!STAGES[k].route));o.splice(at+1,0,i);}return o;}
+function mapPos(i,nx,ty){const d=STAGES[i];if(d.route){const p=prevOf(i)[0],twin=nextOf(p).find(k=>!STAGES[k].route);return[nx(twin),ty-10];}
+  const fork=prevOf(i).some(p=>nextOf(p).some(k=>STAGES[k].route));return[nx(i),fork?ty+8:ty+((i&1)?5:-5)];}
+function drawMap(dt){uiBegin(dt);const sv=G.save,n=STAGES.filter(d=>!d.route).length,ty=round(H*.3),ord=mapOrder();
   ctx.fillStyle='#0c1428';ctx.fillRect(0,0,W,H);
   // timeline band: sea then land
   const nx=i=>round(20+(W-40)*i/(n-1)),sx=round((nx(4)+nx(5))/2);
@@ -158,16 +163,17 @@ function drawMap(dt){uiBegin(dt);const sv=G.save,n=STAGES.length,ty=round(H*.3);
   ctx.fillStyle='#e8d49a';ctx.fillRect(sx-1,ty-17,2,34);ctx.fillStyle='rgba(255,255,255,.25)';for(let x=0;x<sx;x+=9)ctx.fillRect(x+(floor(G.time*2)&3),ty-17+((x*7)%30),4,1);
   txt('DEEP TIME',6,5,'#fff2c0',0,'#402010');txt(IC.ep+' '+sv.ep,W-6,5,'#ffe070',2,'#402800');if(sv.name)txt(fitTxt(sv.name,W-150),W/2,5,'#bfe8ff',1);
   txt('OCEAN',4,ty-27,'#7ac8f0');txt('LAND',W-4,ty-27,'#a8d878',2);
-  if(UI.nav==='left'&&MAP.sel>0){MAP.sel--;sfx('sel');}if(UI.nav==='right'&&MAP.sel<n-1){MAP.sel++;sfx('sel');}
-  for(let i=0;i<n;i++){const x=nx(i),y=ty+((i&1)?5:-5),lk=stageLock(i),cl=sv.cleared[i];
-    if(i<n-1){ctx.fillStyle='rgba(255,255,255,.35)';const x2=nx(i+1),y2=ty+(((i+1)&1)?5:-5);for(let k=1;k<5;k++)ctx.fillRect(round(lerp(x,x2,k/5)),round(lerp(y,y2,k/5)),1,1);}
-    ctx.fillStyle='#0a0e1c';ctx.fillRect(x-5,y-5,10,10);ctx.fillStyle=lk?'#59607a':cl?'#58c878':'#ffd860';ctx.fillRect(x-4,y-4,8,8);
-    if(cl)txt(IC.ok,x-2,y-3,'#0a3018');else if(lk)txt(IC.lock,x-2,y-3,'#1c2030');else txt(String(i+1),x-(i===0?1:2),y-3,'#402800');
+  {const at=max(0,ord.indexOf(MAP.sel));if(UI.nav==='left'&&at>0){MAP.sel=ord[at-1];sfx('sel');}if(UI.nav==='right'&&at<ord.length-1){MAP.sel=ord[at+1];sfx('sel');}
+   if(UI.nav==='up'||UI.nav==='down'){const p=prevOf(MAP.sel)[0],tw=p===undefined?[]:nextOf(p);if(tw.length>1){const k=tw.find(q=>q!==MAP.sel&&(UI.nav==='up')===!!STAGES[q].route);if(k!==undefined){MAP.sel=k;sfx('sel');}}}}
+  for(const i of ord){const [x,y]=mapPos(i,nx,ty),lk=stageLock(i),cl=sv.cleared[i];
+    for(const j of nextOf(i)){ctx.fillStyle='rgba(255,255,255,.35)';const [x2,y2]=mapPos(j,nx,ty);for(let k=1;k<5;k++)ctx.fillRect(round(lerp(x,x2,k/5)),round(lerp(y,y2,k/5)),1,1);}
+    ctx.fillStyle='#0a0e1c';ctx.fillRect(x-5,y-5,10,10);const sea=!!STAGES[i].route;ctx.fillStyle=lk?'#59607a':cl?'#58c878':sea?'#7ad0ff':'#ffd860';ctx.fillRect(x-4,y-4,8,8);if(sea)txt('SEA',x-8,y-4,'#9fe0ff',2,'#081830');else if(y===ty+8)txt('RIVER',x-8,y-4,'#ffe8a0',2,'#201808');
+    if(cl)txt(IC.ok,x-2,y-3,'#0a3018');else if(lk)txt(IC.lock,x-2,y-3,'#1c2030');else{const num=String(ord.indexOf(i)+1-ord.slice(0,ord.indexOf(i)).filter(k=>STAGES[k].route).length-(STAGES[i].route?1:0));txt(num,x-(num==='1'?1:2),y-3,'#402800');}
     if(STAGES[i].event&&!lk)txt('!',x+5,y-9,'#ff9a40',0,'#200800');
     if(i===MAP.sel){ctx.fillStyle='#ffffff';const b=(G.tick>>3)&1;ctx.fillRect(x-7-b,y-7-b,3,1);ctx.fillRect(x-7-b,y-7-b,1,3);ctx.fillRect(x+5+b,y-7-b,3,1);ctx.fillRect(x+7+b,y-7-b,1,3);
       ctx.fillRect(x-7-b,y+7+b,3,1);ctx.fillRect(x-7-b,y+5+b,1,3);ctx.fillRect(x+5+b,y+7+b,3,1);ctx.fillRect(x+7+b,y+5+b,1,3);
-      if(G.spr){const s=G.spr.f[floor(G.time*4)&3];blit(s,clamp(x,s.w/2+2,W-s.w/2-2),y+12+s.h/2);}}
-    if(hit(x-12,ty-20,24,40)){MAP.sel=i;sfx('sel');}}
+      if(G.spr){const s=G.spr.f[floor(G.time*4)&3],twin=y!==ty+5&&y!==ty-5;blit(s,clamp(x,s.w/2+2,W-s.w/2-2),twin?(STAGES[i].route?y-9-s.h/2:y+7+s.h/2):y+12+s.h/2);}}
+    const twin=y!==ty+5&&y!==ty-5;if((twin?hit(x-12,y-9,24,18):hit(x-12,ty-20,24,40))&&MAP.sel!==i){MAP.sel=i;sfx('sel');}}
   const i=MAP.sel,def=STAGES[i],lk=stageLock(i),py=ty+22,ph=H-py-20;panel(3,py,W-6,ph,'#141c38');
   let y=py+4;txt(def.n,8,y,'#fff6d0');txt(sv.cleared[i]?'crossed':lk?'locked':'open',W-8,y,sv.cleared[i]?'#58c878':lk?'#a0a8c0':'#ffd860',2);y+=10;
   txt(def.per+', '+def.ma,8,y,'#9fc8f0');y+=11;
@@ -175,7 +181,7 @@ function drawMap(dt){uiBegin(dt);const sv=G.save,n=STAGES.length,ty=round(H*.3);
   else if(def.event){txt('! '+def.event.t,8,y,'#ff9a40');y+=10;const L=wrapTxt(def.event.d,W-16),mx=max(1,floor((py+ph-y-2)/9));L.slice(0,mx).forEach((l,k)=>txt(l,8,y+k*9,'#c8d4f0'));}
   else txtBlock(def.intro,8,y,W-16,'#c8d4f0');
   const bw=floor((W-12)/3)-2,by=H-17;
-  const show=lk&&def.needGrade&&(i===0||sv.cleared[i-1]),a=show?button(4,by,bw,15,'SHOW ME',true,'#8a6a1c'):button(4,by,bw,15,lk?'LOCKED':'START',true,'#2f8a5c',!!lk),b=button(6+bw,by,bw,15,Input.mode==='key'?'E: EVOLVE':'EVOLVE',false,'#8a5a2c'),c=button(8+bw*2,by,bw,15,Input.mode==='key'?'G: GUIDE':'GUIDE',false);
+  const pvs=prevOf(i),show=lk&&def.needGrade&&(!pvs.length||pvs.some(k=>sv.cleared[k])),a=show?button(4,by,bw,15,'SHOW ME',true,'#8a6a1c'):button(4,by,bw,15,lk?'LOCKED':'START',true,'#2f8a5c',!!lk),b=button(6+bw,by,bw,15,Input.mode==='key'?'E: EVOLVE':'EVOLVE',false,'#8a5a2c'),c=button(8+bw*2,by,bw,15,Input.mode==='key'?'G: GUIDE':'GUIDE',false);
   if((a||UI.ok)&&show){openEvolve('map');evoGoto(GRADES[def.needGrade].id);return;}
   if(a||UI.ok){if(lk)sfx('no');else{sfx('open');startStage(i);return;}}
   if(b||take('evo')){openEvolve('map');return;}if(c||take('guide')){openGuide('map');return;}
@@ -393,10 +399,10 @@ const CLEAR_TXT=['Seventy million years pass. The seas deepen and fill with shel
  'Forests rise. Their roots hold the mud and their fallen trunks will one day be coal.','The coal forests spread across the world, and the air grows thick with oxygen.','The climate dries. The great rainforest breaks into islands of green.',''];
 function drawClear(dt){uiBegin(dt);G.cardT+=dt;drawWorld();dim(min(.78,G.cardT));const i=G.stageIdx,def=STAGES[i],y=round(H*.2);
   txt(def.n,W/2,y,'#fff2c0',1,'#402010',txtW(def.n,2)<W-8?2:1);txt('crossed',W/2,y+20,'#90f090',1);
-  if(G.cardT>.8){txtBlock(CLEAR_TXT[i]||'',16,y+38,W-32,'#d8e8ff');txt('Points: '+IC.ep+G.save.ep+'     Species met: '+Object.keys(G.save.seen).length,W/2,H-34,'#ffe070',1);}
+  if(G.cardT>.8){txtBlock(def.clearTxt||CLEAR_TXT[i]||'',16,y+38,W-32,'#d8e8ff');txt('Points: '+IC.ep+G.save.ep+'     Species met: '+Object.keys(G.save.seen).length,W/2,H-34,'#ffe070',1);}
   if(G.cardT>1.4){if(((G.tick>>4)&1))txt(Input.mode==='touch'?'tap to go on':'press Z or ENTER',W/2,H-18,'#90f090',1);
     if(UI.ok||UI.click){if(i===4&&!G.save.landCard){G.save.landCard=1;saveGame();showCard({title:'OUT OF THE WATER',lines:['You haul yourself onto the mud and breathe.','The land is quiet. There are no footprints here but those of insects and their kin.','Your skin still dries in the sun, and your eggs still need a pond. The shore is only the beginning.'],art:'shore',music:'land',next:()=>{G.state='map';MAP.sel=5;}});}
-      else if(i===STAGES.length-1)ending();else{G.state='map';MAP.sel=min(STAGES.length-1,i+1);music('title');drawPadButtons();}}}}
+      else if(def.nest)ending();else if(def.survival)survivalCards(def);else{G.state='map';MAP.sel=G.save.stage;music('title');drawPadButtons();}}}}
 // Pixels of b that differ from a (both drawn centred), as a bright overlay. Null when nothing small changed.
 function diffSpr(a,b){try{const ga=a.c.getContext('2d').getImageData(0,0,a.w,a.h).data,gb=b.c.getContext('2d').getImageData(0,0,b.w,b.h).data;
   const ox=(b.w-a.w)>>1,oy=(b.h-a.h)>>1,c=mkCanvas(b.w,b.h),g=c.getContext('2d'),id=g.createImageData(b.w,b.h),o=id.data;let n=0,all=0;
@@ -404,6 +410,15 @@ function diffSpr(a,b){try{const ga=a.c.getContext('2d').getImageData(0,0,a.w,a.h
     const j=(ax>=0&&ay>=0&&ax<a.w&&ay<a.h)?(ay*a.w+ax)*4:-1;
     if(j<0||ga[j+3]!==gb[i+3]||ga[j]!==gb[i]||ga[j+1]!==gb[i+1]||ga[j+2]!==gb[i+2]){o[i]=255;o[i+1]=250;o[i+2]=170;o[i+3]=235;n++;}}
   if(!n||n>all*.6)return null;g.putImageData(id,0,0);return{c,w:b.w,h:b.h};}catch(e){return null;}}
+// After a survival chapter: what the bottleneck took, then where the route goes next.
+function survivalCards(def){const L=G.lost||{lost:[],back:0,safe:true},sv=G.save,i=G.stageIdx;
+  const lines=L.safe?['Your lineage came through untouched: its lifeline saw it through.',def.survival.why]
+    :L.lost.length?['Only the smaller, hardier ones survived. Your lineage is one size smaller.','Lost: '+L.lost.join(', ')+'. Back: '+IC.ep+' '+L.back]
+    :['Your lineage was small enough to slip through.',def.survival.why];
+  const toMap=()=>{G.state='map';MAP.sel=sv.stage;music('title');drawPadButtons();};
+  showCard({title:'THE SURVIVORS',lines,art:'sea',music:'title',next:()=>{
+    if(nextOf(i).length)toMap();
+    else showCard({title:'TO BE CONTINUED',lines:['Your lineage swims on into the next age of the sea.','That part of the story comes in a later update.','Until then, the land route goes on from the river mouth.'],art:'sea',music:'title',next:()=>{sv.stage=4;MAP.sel=4;toMap();}});}});}
 function ending(){const sv=G.save;sv.done=1;saveGame();const mins=max(1,round(sv.playT/60));
   showCard({title:'THE FIRST EGG ON DRY LAND',lines:['Inside a hollow stump, far from any pond, you lay a clutch of shelled eggs.','Each one holds its own small sea. Your young will hatch as tiny copies of you and never need the water.','It took 200 million years to get here from the Cambrian shallows.'],art:'nest',music:'land',next:()=>{
     showCard({title:'NEXT: THE PERMIAN',lines:['The swamps are drying into red plains. Something with a sail on its back is watching from the ridge.','To be continued.','Your run: about '+mins+' min, '+sv.deaths+' deaths, '+Object.keys(sv.seen).length+' species met.'],art:'permian',music:'boss',next:()=>{G.state='title';TI.sel=0;TI.scanAt=-9;music('title');drawPadButtons();}});}});}
