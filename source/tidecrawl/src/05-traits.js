@@ -132,6 +132,16 @@ function needsOf(b,o){const out=[];
   if(b.g<o.g)out.push(GRADES[o.g].n+' form');
   for(const r of(o.req||[]))if(!b.t[r])out.push(TR[r].n);
   return out;}
+// The steps still between the player and option o, in the order to do them: the form before it, then each
+// part with the parts it is built on first. Rows: {id,n,tab,cost,done,then} (then = built on the row above).
+function needRows(b,o){const rows=[],seen={},isG=o.id[0]==='g'&&o.id.length===2;
+  const form=gi=>{const g=GRADES[gi];rows.push({id:g.id,n:g.n+' form',tab:'form',cost:netCost(b,g),done:b.g>=gi,then:false});};
+  const part=(id,then)=>{if(seen[id])return;seen[id]=1;const t=TR[id],done=!!b.t[id];let sub=false;
+    if(!done)for(const r of(t.req||[]))if(!b.t[r]){part(r,false);sub=true;}
+    rows.push({id,n:t.n,tab:t.r,cost:netCost(b,t),done,then:sub});};
+  if(isG){const gi=+o.id[1];if(gi>0)form(gi-1);for(const r of o.req)part(r,false);}
+  else{if(o.g>0)form(o.g);for(const r of(o.req||[]))part(r,false);}
+  return rows;}
 function tooLate(b,o){return o.gx!==undefined&&b.g>o.gx;}
 function requiredBy(b,id){// owned things that depend on trait id
   const out=[];for(const t of TRAITS)if(b.t[t.id]&&(t.req||[]).includes(id))out.push(t.n);

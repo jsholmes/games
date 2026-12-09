@@ -5,7 +5,7 @@
   "scripts": {
     "build": "node build.js",
     "publish": "node build.js && cp dist/index.html ../../tidecrawl/index.html",
-    "test": "node test/shot.js desk test/tut.js && node test/shot.js phone test/tut.js && node test/shot.js desk test/slots.js && node test/shot.js phone test/tap.js && node test/shot.js desk test/learn.js && node test/shot.js desk test/mash.js && node test/shot.js desk test/bot.js && node test/shot.js desk test/musiclive.js",
+    "test": "node test/shot.js desk test/tut.js && node test/shot.js phone test/tut.js && node test/shot.js desk test/slots.js && node test/shot.js phone test/tap.js && node test/shot.js desk test/learn.js && node test/shot.js desk test/mash.js && node test/shot.js desk test/needs.js && node test/shot.js desk test/bot.js && node test/shot.js desk test/musiclive.js",
     "music": "node test/music.js"
   },
   "devDependencies": {
