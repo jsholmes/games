@@ -419,6 +419,20 @@ const kidButtons = (page) => page.$$eval('.fam-kid', (bs) => bs.map((b) => b.tex
     await context.close();
   });
 
+  await test('changing the stars later keeps the note, and the note is never shown again on the home page', async () => {
+    const { context, page } = await device(browser, cloud, { before: signedInAs({ id: KIT, name: 'Kit' }) });
+    await page.goto(home);
+    await page.click('.slot:has(a[href="go-bananas/"]) button.rate');
+    assert.equal(await page.inputValue('#rate-note'), '');
+    await page.click('#rate .stars button:nth-child(4)');
+    await page.click('#rate-send');
+    await page.waitForSelector('#rate-who >> text=Dad will see it');
+    await page.waitForFunction((k) => !JSON.parse(localStorage.getItem(k)).dirty, 'family.save.kid:' + KIT + '.pandafox-feedback', { timeout: 5000 });
+    const r = cloud.saves[KIT + '/pandafox-feedback'].state.data.ratings['go-bananas/'];
+    assert.equal(r.stars, 4); assert.equal(r.note, 'More gorillas!');
+    await context.close();
+  });
+
   await test('with nobody picked yet, Rate it asks who is playing first', async () => {
     const { context, page } = await device(browser, cloud, { before: { 'pandafox.recent': JSON.stringify(['go-bananas/']) } });
     await page.goto(home);

@@ -324,7 +324,9 @@ async function openRating(g) {
   document.getElementById("rate-name").textContent = g.name.replace(/\u00ad/g, "");
   document.getElementById("rate-ask").hidden = false; document.getElementById("rate-done").hidden = true;
   const old = myRatings()[g.url];
-  setStars(old ? old.stars : 0); note.value = old ? old.note || "" : "";
+  setStars(old ? old.stars : 0);
+  note.value = "";   // a sent note is never shown again here: on a shared iPad another kid could read it (only feedback/ shows notes)
+  note.placeholder = old && old.note ? "You sent Dad a note already. Write here to send a new one." : "I liked… / It would be cool if…";
   rateDlg.showModal();
 }
 sendBtn.onclick = async () => {
@@ -332,7 +334,8 @@ sendBtn.onclick = async () => {
   sendBtn.disabled = true;
   const save = (await Family.load(FEEDBACK)) || {};   // asks "Who's playing?" first if nobody has picked yet
   const ratings = Object.assign({}, save.ratings);
-  ratings[rating.url] = { stars, note: note.value.trim().slice(0, 500), game: rating.name.replace(/\u00ad/g, ""), img: rating.img, at: Date.now() };
+  const before = ratings[rating.url];
+  ratings[rating.url] = { stars, note: note.value.trim().slice(0, 500) || (before && before.note) || "", game: rating.name.replace(/\u00ad/g, ""), img: rating.img, at: Date.now() };
   Family.save(FEEDBACK, { ratings });
   const p = Family.player();
   document.getElementById("rate-who").textContent = p.guest || !Family.signedIn()
