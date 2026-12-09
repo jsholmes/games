@@ -122,6 +122,39 @@ not yet said whether that voice is right. The rest is not recorded, because the 
 games were built in could not download audio from ElevenLabs; the files need another route
 into the repository.
 
+### Tidecrawl grows into a branching tree (9 December)
+
+John asked to make Tidecrawl "much bigger / longer / more replayable" in three ways: "multiple
+valid paths through the game so that different players can evolve different things and still
+make it through", bigger environments, and "more eras of fish". This applies to **Tidecrawl
+only** for now. The full plan, with a diagram, is the doc "Tidecrawl: the branching map"
+(https://claude.ai/artifact/8x8NMfj1jbWsb8Dkz7v6Ks). What he decided:
+
+- **Different endings.** Nine branches (placoderm, shark and ray, ray-finned fish, lobe-fin fish,
+  amphibian, mammal, reptile, pterosaur, dinosaur to bird) with about 30 endings, each a real
+  kind of animal, chosen by the body you have built. Not one ending per branch: "not just bat or
+  whale for mammal". One ending is a person: "yes you should be able to evolve to a person".
+- **All the way to today, "and even the future"**, on both the sea route and the land route, with
+  flight on land and routes back to the sea ("back to seas for sure!").
+- **Length.** About 3 to 5 hours per ending, in era chapters of 30 to 45 minutes; 15 hours or
+  more to see every ending.
+- **Mass extinctions** are survival chapters, warned a chapter ahead. A body that does not fit
+  comes out smaller, with half the cost of lost parts refunded. Never a game over.
+- **When your branch really died out** (placoderms, pterosaurs, mosasaurs), "players should carry
+  on as a surviving cousin, but it should be really clear that YOU died out and you get an option
+  of a few cousins", with a free respec "so you can see what things DID work".
+- **Record of Evolution** (from E.V.O.): save bodies and switch back to one, but switching costs
+  points, because "otherwise it's like a free respec".
+- **Replay.** A new run keeps no power. It keeps the album, the tree of endings found, and starts
+  at any era already reached.
+- **Bosses are not playable**, though a branch can grow into something like one.
+- **Wild Evolution** after the first ending: strange combinations (claws on a shark, wings on a
+  fish) are allowed, but "you have to get there through some process that is at least
+  plausible". Creations are marked as imagined. Mythical creatures (unicorns, dragons) are for a
+  possible v3 after the expansion.
+- **Order.** "bigger and branching 1st", then new eras, released in waves "and we get a chance to
+  polish as we go". Later waves are planned separately.
+
 ### How changes reach the site
 
 The games are published from this repository, at John's request, so the children can play on
@@ -164,5 +197,7 @@ In the order they were last discussed:
 5. **More of the world**, from the premise: later eras after the two built so far, and one day
    "expansions could unlock alien worlds". Eras, species and traits were kept in data tables
    for this reason.
-
-Nothing beyond this list has been discussed.
+6. **Tidecrawl's branching expansion** (see "Tidecrawl grows into a branching tree" above), in
+   waves: first the body plans become a branching tree, the first four chapters get bigger with
+   hazards that more than one body can pass, the first survival chapters and the Placoderm branch
+   arrive, along with the Record of Evolution, album and endings tree; then the new eras.
