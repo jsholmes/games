@@ -159,3 +159,14 @@ Looks only: nothing here changes the rules.
 - **Bolder marks** (`08-vert.js`): eggs show as a small window in the belly (speckled roe, one yolky egg, or a white shelled egg); the air pouch and lungs are a pale blue air sac with a dark rim; the lateral line is a solid stripe; ears are a small round eardrum; thicker skin has more speckles; the metabolism tints are stronger.
 - **Evolve menu**: the pixels that change blink on the "after" picture (`diffSpr` in `14-ui.js`), so even a small change is easy to spot. It is skipped when most of the body changes, as with a new body plan.
 - **Things your traits do** (`traitFx` in `11-player.js`): lungs or an air pouch gulp air at the surface and leave a trail of bubbles in dead water; a fast metabolism beats the tail quicker and leaves speed streaks, a slow one beats lazily; camouflage fades you while you keep still; after a death you hatch from your own kind of egg at the spawning ground (`G.hatch`); the lateral line sends ripple rings out from a buried hunter; ears show sound waves by your head when they pick something up.
+
+## Evolve menu: saying how to get a locked thing (December 2026)
+
+- **Needs come first.** In the detail panel the NEEDS list is drawn straight after the name, before the plus and minus lines and the bonus question text. Before this, the single "Needs:" line was last and was cut off on the desktop-sized layout.
+- **One row per step** (`needRows` in `05-traits.js`): the form before it, then each part, with the parts it is built on listed first. A row shows a tick or a padlock, the tab it is in and its cost. An arrow in front of a name means "built on the row above".
+- **Rows are the links.** Tapping or clicking a missing step jumps to it (`evoGoto`). With keys or the OK button, Z or OK on a locked thing goes to the first missing step, which blinks. BACK returns to where you came from (`EV.hist`) before it closes the menu. There is no button under a locked thing.
+- **Tabs that hold a missing step get a gold frame** (`EV.need`).
+- **The panel scrolls** when its text is too long: finger drag or mouse wheel (`Input.scroll`), with a bar at the right and a blinking "more". A tap only counts as a tap if the finger did not move (`Input.tapUp`). There is no key for scrolling yet.
+- **"Show me".** On the map, a level that is waiting on a body plan shows SHOW ME instead of LOCKED and opens the menu on that body plan. At the estuary exit the banner ends with "Press E to see how" and the menu opens on the missing thing (`G.evoGo`).
+- John's rule for this menu: explain, do not steer. No recommended path, no goal tracker.
+- Checked at iMac, iPad and iPhone sizes, upright and sideways.
