@@ -67,7 +67,7 @@ a.game img{display:block;width:100%;aspect-ratio:1;object-fit:cover;background:#
   <h1><span class="k">Kit</span> &amp; <span class="a">Addie</span>'s Games</h1>
   <section class="kit" aria-labelledby="kit-h"><h2 id="kit-h"><span class="badge" aria-hidden="true">K</span>Kit's games</h2><div class="grid" id="kit"></div></section>
   <section class="addie" aria-labelledby="addie-h"><h2 id="addie-h"><span class="badge" aria-hidden="true">A</span>Addie's games</h2><div class="grid" id="addie"></div></section>
-  <section class="dad" aria-labelledby="dad-h"><h2 id="dad-h"><span class="badge" aria-hidden="true">D</span>Dad's games</h2><div class="grid" id="dad"></div></section>
+  <section class="dad" aria-labelledby="dad-h"><h2 id="dad-h"><span class="badge" aria-hidden="true">D</span>Daddy's apps</h2><div class="grid" id="dad"></div></section>
   <footer id="app">
     <button id="install" hidden>Put all the games on this device</button>
     <p id="ios-tip" hidden>To keep these games on this device, tap <b>Share</b>, then <b>Add to Home Screen</b>.</p>
@@ -135,17 +135,19 @@ document.getElementById("install").onclick = async () => {
 addEventListener("appinstalled", () => { document.getElementById("install").hidden = true; });
 
 const localGames = Object.values(GAMES).flat().map((g) => g.url).filter((u) => !/^https?:/.test(u));
-async function showOffline() {
+// done: the helper's report after saving (sent on every visit); before it arrives, only say "saving" if pages are missing.
+async function showOffline(done) {
   if (!("caches" in window)) return;
   const saved = await Promise.all(localGames.map((u) => caches.match(new URL(u, location.href).href, { cacheName: "kit-addie-games-v1" })));
-  const n = saved.filter(Boolean).length;
-  document.getElementById("offline").textContent = n === localGames.length
-    ? "✓ Most of these games work without internet now."
-    : navigator.onLine ? "Saving the games so they work without internet…" : "";
+  const allPages = saved.every(Boolean);
+  const box = document.getElementById("offline");
+  if (done && allPages && !done.missing) box.textContent = "✓ Most of these games work without internet now.";
+  else if (done && allPages) box.textContent = "A few games still need internet to finish saving. Open this page again later.";
+  else box.textContent = navigator.onLine ? "Saving the games so they work without internet…" : "";
 }
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.addEventListener("message", (e) => { if (e.data && e.data.type === "saved") showOffline(); });
-  navigator.serviceWorker.ready.then(showOffline);   // the app block in <head> asks the helper to save everything
+  navigator.serviceWorker.addEventListener("message", (e) => { if (e.data && e.data.type === "saved") showOffline(e.data); });
+  navigator.serviceWorker.ready.then(() => showOffline());   // the app block in <head> asks the helper to save everything
 }
 </script>
 </body>

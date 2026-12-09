@@ -122,17 +122,20 @@ async function fill() {
   const cache = await caches.open(CACHE);
   const seen = new Set([SCOPE]);
   const queue = [{ url: SCOPE, depth: 0 }];
-  let saved = 0;
+  let saved = 0, missing = 0;   // missing: CDN code (three.js, fonts) that could not be saved
   const worker = async () => {
     while (queue.length) {
       const { url, depth } = queue.shift();
       let res = await cache.match(url);
       if (!res) {
+        let unreachable = false;   // a 404 just means a wrong guess; no answer or a server error means try again later
         try {
           res = await fetch(url, { mode: inScope(url) ? 'same-origin' : 'cors', credentials: 'omit',
             signal: AbortSignal.timeout(30000) });
+          if (res.status >= 500) unreachable = true;
           if (storable(res)) await cache.put(url, res.clone()); else res = null;
-        } catch { res = null; }
+        } catch { res = null; unreachable = true; }
+        if (!res && unreachable && onCdn(url)) missing++;
       }
       if (!res) continue;
       saved++;
@@ -149,7 +152,7 @@ async function fill() {
   // A few at a time. Workers that find the queue empty stop early, so keep starting them
   // until a round adds nothing new.
   while (queue.length) await Promise.all([1, 2, 3, 4, 5, 6].map(worker));
-  for (const client of await self.clients.matchAll()) client.postMessage({ type: 'saved', files: saved });
+  for (const client of await self.clients.matchAll()) client.postMessage({ type: 'saved', files: saved, missing });
 }
 
 // Reads a page, script or style sheet and picks out the addresses of files it loads:
