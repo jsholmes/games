@@ -50,7 +50,7 @@ function placePlayer(cp){const st=G.st,P=G.P,c=cp>=0?st.def.cps[cp]:(st.def.star
   P.x=c*T+4;P.y=fy>wt+18?max(wt+14,fy-38):fy-P.h/2-1;P.vx=P.vy=0;
   for(let i=0;i<30&&boxSolid(st,P.x,P.y,P.w,P.h);i++)P.y-=4;
   P.inWater=isWater(st,P.x,P.y);P.wasWater=P.inWater;G.cam.x=clamp(P.x-W/2,0,max(0,st.pw-W));G.cam.y=clamp(P.y-H/2,0,max(0,st.ph-H));}
-function gateNeeds(){const S=G.S,o=[];if(S.grade<5)o.push('the Fishapod form');if(S.lung<1)o.push('Working lungs');return o;}
+function gateNeeds(){const S=G.S,o=[];if(!hasForm(G.save.build,5))o.push('the Fishapod form');if(S.lung<1)o.push('Working lungs');return o;}
 function computeZone(){const z={cold:false,dead:false,fx:0,fy:0,fire:false,rain:false},P=G.P,c=P.x/T,r=P.y/T,zs=G.st.def.zones;
   if(zs)for(const q of zs){if(c<q.c0||c>q.c1)continue;if(q.t==='cold'){z.cold=true;hint('cold');}else if(r>=q.r0&&r<=q.r1){
     if(q.t==='dead'&&P.inWater){z.dead=true;if(G.S.lung<1)hint('dead');}if(q.t==='cur'&&P.inWater){z.fx+=q.fx;z.fy+=q.fy;}}}
@@ -85,13 +85,13 @@ function updateWorld(){const P=G.P,st=G.st,dt=DT,def=st.def;G.stageT+=dt;
   if(G.tut)tutUpdate(dt);
   // nudges (held back while the hands-on tutorial is running)
   if(G.stageIdx===0){if(G.stageT>7&&!G.S.sight)hint('blind');if(!G.save.hints.bite&&G.stageT>10)for(const e of G.ents)if(!e.dead&&!e.hidden&&abs(e.x-P.x)<46&&abs(e.y-P.y)<36){hint('bite');break;}
-    if(G.stageT>70)hint('goal');if(G.save.build.g>=1&&G.stageT>20)hint('dash');}
+    if(G.stageT>70)hint('goal');if(GRADES[G.save.build.g].lvl>=1&&G.stageT>20)hint('dash');}
   if(!G.bot){if(!G.save.hints.guide&&G.newSeen>0)hint('guide');
     if(!G.save.hints.marks)for(const e of G.ents)if(!e.dead&&!e.hidden&&abs(e.x-P.x)<40&&abs(e.y-P.y)<34){hint('marks');break;}}
   if((G.tick%30)===0){G.canEvo=anyAffordable();if(G.canEvo)hint('evo');}
   // checkpoints, gate, exit
   def.cps.forEach((c,i)=>{if(i>G.cp&&P.x>c*T){G.cp=i;sfx('cp');pop(P.x,P.y-14,'Spawning ground reached','#c8f4ff');}});
-  if(def.gate==='land'&&P.x>(def.exit-64)*T){const need=gateNeeds();if(need.length){G.gateT-=dt;if(G.gateT<=0){G.gateT=7;hintText('To leave the water you need: '+need.join(' and '));}}}
+  if(def.gate==='land'&&P.x>(def.exit-64)*T){const need=gateNeeds();if(need.length){G.gateT-=dt;if(G.gateT<=0){G.gateT=7;G.evoGo={id:G.save.build.g<5?'g5':'lungs',at:G.time};hintText('To leave the water you need: '+need.join(' and ')+'. '+(Input.mode==='touch'?'Tap EVOLVE':'Press E')+' to see how.',7);}}}
   if(P.x>def.exit*T){if(def.gate==='land'&&gateNeeds().length){P.x=def.exit*T;P.vx=-40;}else stageClear();}
   // camera
   const cam=G.cam,tx=P.x-W/2+P.face*W*.1,ty=P.y-H*(P.inWater?.5:.58);
@@ -100,7 +100,7 @@ function updateWorld(){const P=G.P,st=G.st,dt=DT,def=st.def;G.stageT+=dt;
   if(take('evo'))openEvolve('play');else if(take('pause'))openPause();
   if(take('guide'))openGuide('play');
 }
-function affordable(){const b=G.save.build,ep=G.save.ep,o=[];if(b.g<8&&optState(b,GRADES[b.g+1],ep)==='ok')o.push(GRADES[b.g+1].id);for(const t of TRAITS)if(optState(b,t,ep)==='ok')o.push(t.id);
+function affordable(){const b=G.save.build,ep=G.save.ep,o=[];for(const g of childrenOf(b.g))if(optState(b,g,ep)==='ok')o.push(g.id);for(const t of TRAITS)if(optState(b,t,ep)==='ok')o.push(t.id);
   if(!G.bot)for(const id in QUIZ)if(quizReady(optById(id)))o.push('q:'+id);return o;}
 // only nag about options that became affordable since the menu was last looked at
 function anyAffordable(){const seen=G.seenOk||{};return affordable().some(id=>!seen[id]);}

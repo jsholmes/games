@@ -262,10 +262,10 @@ function prof(pts,u){if(u<=pts[0][0])return pts[0][1];for(let i=1;i<pts.length;i
 
 // ---- 03-input.js ----
 // Input: keyboard and touch are both first-class. Whichever is used last decides the hints shown.
-const Input={mode:'',held:{},press:{},click:null,stick:{x:0,y:0,id:null,ox:0,oy:0},ptr:{},any:false};
+const Input={mode:'',held:{},press:{},click:null,scroll:0,tapUp:null,drag:null,stick:{x:0,y:0,id:null,ox:0,oy:0},ptr:{},any:false};
 const KEYMAP={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',
   Space:'bite',KeyZ:'bite',KeyX:'dash',ShiftLeft:'dash',ShiftRight:'dash',KeyE:'evo',Enter:'evo',KeyP:'pause',Escape:'pause',
-  KeyM:'mute',KeyG:'guide',Backspace:'back'};
+  KeyM:'mute',KeyG:'guide',Backspace:'back',PageDown:'pgdn',BracketRight:'pgdn',PageUp:'pgup',BracketLeft:'pgup'};
 function setMode(m){if(Input.mode===m)return;Input.mode=m;Lay.touch=(m==='touch');document.body.classList.toggle('touch',Lay.touch);layout();}
 function take(n){if(Input.press[n]){Input.press[n]=0;return true;}return false;}
 function axis(){const h=Input.held,s=Input.stick;return{x:clamp((h.right?1:0)-(h.left?1:0)+s.x,-1,1),y:clamp((h.down?1:0)-(h.up?1:0)+s.y,-1,1)};}
@@ -318,16 +318,20 @@ function ptDown(e){audioUnlock();const touch=e.pointerType==='touch'||e.pointerT
       stickSet(x,y);if(e.cancelable)e.preventDefault();return;}
   }
   if(x>=Lay.cx&&x<Lay.cx+Lay.cw&&y>=Lay.cy&&y<Lay.cy+Lay.ch)Input.click={x:(x-Lay.cx)/Lay.cw*W,y:(y-Lay.cy)/Lay.ch*H};
+  if(Input.click)Input.drag={id:e.pointerId,x0:x,y0:y,y:y,moved:false};
   if(e.cancelable&&touch)e.preventDefault();}
-function ptMove(e){if(Input.stick.id===e.pointerId){stickSet(e.clientX,e.clientY);if(e.cancelable)e.preventDefault();}
+function ptMove(e){const dg=Input.drag;if(dg&&dg.id===e.pointerId){if(abs(e.clientY-dg.y0)>8||abs(e.clientX-dg.x0)>8)dg.moved=true;if(dg.moved)Input.scroll-=(e.clientY-dg.y)/Lay.ch*H;dg.y=e.clientY;}
+  if(Input.stick.id===e.pointerId){stickSet(e.clientX,e.clientY);if(e.cancelable)e.preventDefault();}
   if(Input.tap.id===e.pointerId){Input.tap.sx=e.clientX;Input.tap.sy=e.clientY;if(e.cancelable)e.preventDefault();}}
-function ptUp(e){const a=Input.ptr[e.pointerId];
+function ptUp(e){const dg=Input.drag;if(dg&&dg.id===e.pointerId){if(!dg.moved)Input.tapUp={x:(dg.x0-Lay.cx)/Lay.cw*W,y:(dg.y0-Lay.cy)/Lay.ch*H};Input.drag=null;}
+  const a=Input.ptr[e.pointerId];
   if(a){delete Input.ptr[e.pointerId];Input.held[a]=0;for(const id in PBTN)if(PBTN[id]===a)$(id).style.transform='';}
   if(Input.tap.id===e.pointerId){const tp=Input.tap;tp.id=null;tp.down=false;tp.lock=null;tp.overE=null;tp.overT=0;}
   if(Input.stick.id===e.pointerId){const s=Input.stick;s.id=null;s.x=0;s.y=0;
     if(!Lay.low){const el=$('stk'),r=el._r;el.style.left=round(r.x)+'px';el.style.top=round(r.y)+'px';}moveKnob(0,0);}}
 const appEl=$('app');
 appEl.addEventListener('pointerdown',ptDown,{passive:false});
+window.addEventListener('wheel',e=>{Input.scroll+=e.deltaY/Lay.ch*H;},{passive:true});
 window.addEventListener('pointermove',ptMove,{passive:false});
 window.addEventListener('pointerup',ptUp);window.addEventListener('pointercancel',ptUp);
 appEl.addEventListener('touchstart',e=>{if(e.cancelable)e.preventDefault();},{passive:false});
@@ -690,21 +694,21 @@ boss:{bpm:152,bar:16,bass:'drive',arp:'chip',lv:.07,bv:.26,
 const GRADES=[
  {id:'g0',n:'Early chordate',like:'like Pikaia',hp:10,bite:2,swim:50,walk:4,jump:0,up:.45,w:15,h:6,c:0,req:[],
   plus:'A soft sliver of muscle with a stiff rod along the back.',minus:''},
- {id:'g1',n:'Jawless fish',like:'like Haikouichthys',hp:16,bite:3,swim:62,walk:4,jump:0,up:.55,w:17,h:7,c:70,req:['tailfold','eyes'],
+ {id:'g1',from:0,n:'Jawless fish',like:'like Haikouichthys',hp:16,bite:3,swim:62,walk:4,jump:0,up:.55,w:17,h:7,c:70,req:['tailfold','eyes'],
   plus:'A true head: skull, brain and gills. Tougher, faster, better bite.',minus:'A bigger, busier body needs more food.'},
- {id:'g2',n:'Jawed fish',like:'like Entelognathus',hp:24,bite:7,swim:72,walk:4,jump:0,up:.65,w:17,h:8,c:140,req:['gills'],
+ {id:'g2',from:1,n:'Jawed fish',like:'like Entelognathus',hp:24,bite:7,swim:72,walk:4,jump:0,up:.65,w:17,h:8,c:140,req:['gills'],
   plus:'The front gill arches become hinged jaws. Paired fins steer. Bite doubles.',minus:'Jaws replace the rasping mouth. Hungrier.'},
- {id:'g3',n:'Bony fish',like:'like Guiyu',hp:32,bite:10,swim:80,walk:4,jump:0,up:.75,w:19,h:9,c:220,req:[],
+ {id:'g3',from:2,n:'Bony fish',like:'like Guiyu',hp:32,bite:10,swim:80,walk:4,jump:0,up:.75,w:19,h:9,c:220,req:[],
   plus:'A skeleton of true bone: stronger and faster. The gut can now grow an air pouch.',minus:'Bone is costly to build and carry: more food.'},
- {id:'g4',n:'Lobe-finned fish',like:'like Eusthenopteron',hp:40,bite:12,swim:78,walk:9,jump:0,up:.85,w:21,h:9,c:320,req:[],
+ {id:'g4',from:3,n:'Lobe-finned fish',like:'like Eusthenopteron',hp:40,bite:12,swim:78,walk:9,jump:0,up:.85,w:21,h:9,c:320,req:[],
   plus:'Fleshy fins with bones inside. They can push off the bottom.',minus:'Stout fins: a touch slower in open water.'},
- {id:'g5',n:'Fishapod',like:'like Tiktaalik',hp:50,bite:14,swim:68,walk:28,jump:72,up:.95,w:23,h:8,c:440,req:['pouch'],
+ {id:'g5',from:4,land:1,n:'Fishapod',like:'like Tiktaalik',hp:50,bite:14,swim:68,walk:28,jump:72,up:.95,w:23,h:8,c:440,req:['pouch'],
   plus:'Flat head, a neck, and wrists. You can haul out and prop yourself up on mud.',minus:'Slower swimmer. In air your skin dries out.'},
- {id:'g6',n:'Early tetrapod',like:'like Ichthyostega',hp:60,bite:16,swim:58,walk:46,jump:114,up:1.05,w:25,h:9,c:560,req:['lungs'],
+ {id:'g6',from:5,land:1,n:'Early tetrapod',like:'like Ichthyostega',hp:60,bite:16,swim:58,walk:46,jump:114,up:1.05,w:25,h:9,c:560,req:['lungs'],
   plus:'Fins become limbs with digits. You walk on land.',minus:'Limbs drag in water. Still must stay damp and breed in water.'},
- {id:'g7',n:'Amphibian-grade walker',like:'like Pederpes',hp:70,bite:19,swim:50,walk:60,jump:150,up:1.15,w:25,h:10,c:680,req:[],
+ {id:'g7',from:6,land:1,n:'Amphibian-grade walker',like:'like Pederpes',hp:70,bite:19,swim:50,walk:60,jump:150,up:1.15,w:25,h:10,c:680,req:[],
   plus:'Strong limbs and spine lift the belly clear of the ground. Faster, jumps higher.',minus:'Tail fin and lateral line are lost. Poorer swimmer.'},
- {id:'g8',n:'First amniote',like:'like Hylonomus',hp:76,bite:22,swim:40,walk:78,jump:172,up:1.15,w:23,h:8,c:800,req:['waterproof','shell'],
+ {id:'g8',from:7,land:1,n:'First amniote',like:'like Hylonomus',hp:76,bite:22,swim:40,walk:78,jump:172,up:1.15,w:23,h:8,c:800,req:['waterproof','shell'],
   plus:'Lays shelled eggs on dry land. Free of the water at last.',minus:'A land animal now: a weak swimmer.'}
 ];
 const REGIONS=[{id:'form',n:'FORM'},{id:'jaws',n:'JAWS'},{id:'head',n:'HEAD'},{id:'body',n:'BODY'},{id:'back',n:'BACK'},
@@ -794,9 +798,27 @@ const TRAITS=[
   plus:'An egg with its own pond inside. You can breed on dry land.',minus:'Each egg is a big investment: more food.'}
 ];
 const TR={};for(const t of TRAITS)TR[t.id]=t;
+// ---- body plans form a tree ----
+// GRADES[i].from is the parent body plan (an index), so a lineage can split into branches. A build's
+// form b.g is an index into GRADES. Helpers below never assume the indexes run in one line.
+// Parts that a body plan cannot keep: t.lose lists body plans that drop the part (it is lost when your
+// form is one of them or descends from one). The older t.gx ("last grade that keeps it") becomes
+// lose:[gx+1] on the main line.
+for(let i=0;i<GRADES.length;i++){const g=GRADES[i];g.i=i;g.lvl=g.from===undefined?0:GRADES[g.from].lvl+1;
+  if(g.art===undefined)g.art=i;if(g.land===undefined&&g.from!==undefined)g.land=GRADES[g.from].land||0;}
+for(const t of TRAITS){if(!t.lose)t.lose=t.gx!==undefined?[t.gx+1]:[];if(!t.from)t.from=t.req||[];}
 function newBuild(){return{g:0,t:{}};}
-function nameOf(id){return id[0]==='g'&&id.length===2?GRADES[+id[1]].n:TR[id].n;}
-function traitActive(b,t){return b.t[t.id]&&(t.gx===undefined||b.g<=t.gx);}
+function isGradeId(id){return /^g\d+$/.test(id);}
+function gradeOf(id){return GRADES[+id.slice(1)];}
+function optOf(id){return isGradeId(id)?gradeOf(id):TR[id];}
+// the chain of body plans from the start to form gi, oldest first
+function lineOf(gi){const out=[];for(let i=gi;i!==undefined;i=GRADES[i].from)out.unshift(i);return out;}
+// is body plan gi your form now or one of your ancestors?
+function hasForm(b,gi){for(let i=b.g;i!==undefined;i=GRADES[i].from)if(i===gi)return true;return false;}
+function childrenOf(gi){return GRADES.filter(g=>g.from===gi);}
+function nameOf(id){return optOf(id).n;}
+function traitLost(b,t){for(const gi of t.lose)if(hasForm(b,gi))return true;return false;}
+function traitActive(b,t){return b.t[t.id]&&!traitLost(b,t);}
 function calcStats(b){const g=GRADES[b.g];
   const s={hp:g.hp,bite:g.bite,swim:g.swim,walk:g.walk,jump:g.jump,up:g.up,armor:0,acc:1,bcd:.38,emax:100,notice:1,dashCd:.9,dashMul:1,
     regen:1,lung:0,dry:1,thorns:0,pierce:0,pen:.15,rhp:.8,size:0,speed:1,sight:0,sense:0,hear:0,reachLand:0,biteWater:1,landEgg:0,camo:0,keen:0,reachB:0};
@@ -805,43 +827,59 @@ function calcStats(b){const g=GRADES[b.g];
   // mastered innovations (bonus questions answered correctly, 05b-quiz.js)
   let mm=[];try{mm=masteryMods(b);}catch(e){}
   for(const m of mm)for(const k in m){if(k[k.length-1]==='M')s[k.slice(0,-1)]*=m[k];else s[k]+=m[k];}
-  if(b.g>=1)s.sight=1;
+  if(g.lvl>=1)s.sight=1;
   s.swim*=s.speed;s.walk*=s.speed;s.armor=min(.6,s.armor);s.hp=round(s.hp);s.lung=min(1,s.lung);
   s.bite=round(s.bite*10)/10;s.emax=round(s.emax);
   const sm=[1,1.25,1.5][s.size];s.w=round(g.w*sm);s.h=s.size===2?17:round(g.h*(s.size?1.3:1));
-  s.reach=6+s.w*.2+s.reachB;s.pen=max(.02,s.pen);s.land=b.g>=5;s.grade=b.g;
+  s.reach=6+s.w*.2+s.reachB;s.pen=max(.02,s.pen);s.land=!!g.land;s.grade=b.g;s.lvl=g.lvl;
   return s;}
 // What stops an option from being bought. Returns list of human-readable needs (empty = available).
 function needsOf(b,o){const out=[];
-  if(o.id[0]==='g'&&o.id.length===2){const gi=+o.id[1];
-    if(gi>b.g+1)out.push(GRADES[gi-1].n+' form');
+  if(isGradeId(o.id)){if(o.from!==undefined&&o.from!==b.g&&!hasForm(b,o.i)){const line=lineOf(o.from);
+      for(const i of line)if(!hasForm(b,i)){out.push(GRADES[i].n+' form');break;}}
     for(const r of o.req)if(!b.t[r])out.push(TR[r].n);return out;}
-  if(b.g<o.g)out.push(GRADES[o.g].n+' form');
-  for(const r of(o.req||[]))if(!b.t[r])out.push(TR[r].n);
+  if(!hasForm(b,o.g))out.push(GRADES[o.g].n+' form');
+  for(const r of o.from)if(!b.t[r])out.push(TR[r].n);
   return out;}
-function tooLate(b,o){return o.gx!==undefined&&b.g>o.gx;}
+// too late: a part your body plan has dropped, or a body plan on a branch your lineage did not take
+function reachable(b,gi){return hasForm(b,gi)||lineOf(gi).includes(b.g);}
+function tooLate(b,o){if(isGradeId(o.id))return!reachable(b,o.i);return traitLost(b,o)||!reachable(b,o.g);}
+// The steps still between the player and option o, in the order to do them: the form before it, then each
+// part with the parts it is built on first. Rows: {id,n,tab,cost,done,then} (then = built on the row above).
+function needRows(b,o){const rows=[],seen={};
+  const form=gi=>{const g=GRADES[gi];rows.push({id:g.id,n:g.n+' form',tab:'form',cost:netCost(b,g),done:hasForm(b,gi),then:false});};
+  const part=(id,then)=>{if(seen[id])return;seen[id]=1;const t=TR[id],done=!!b.t[id];let sub=false;
+    if(!done)for(const r of t.from)if(!b.t[r]){part(r,false);sub=true;}
+    rows.push({id,n:t.n,tab:t.r,cost:netCost(b,t),done,then:sub});};
+  if(isGradeId(o.id)){if(o.from!==undefined)form(o.from);for(const r of o.req)part(r,false);}
+  else{if(o.g>0)form(o.g);for(const r of o.from)part(r,false);}
+  return rows;}
 function requiredBy(b,id){// owned things that depend on trait id
-  const out=[];for(const t of TRAITS)if(b.t[t.id]&&(t.req||[]).includes(id))out.push(t.n);
-  for(let i=1;i<=b.g;i++)if(GRADES[i].req.includes(id))out.push(GRADES[i].n);
+  const out=[];for(const t of TRAITS)if(b.t[t.id]&&t.from.includes(id))out.push(t.n);
+  for(const i of lineOf(b.g))if(GRADES[i].req.includes(id))out.push(GRADES[i].n);
   return out;}
 function swapOut(b,o){// traits removed (half refunded) when buying o
   const out=[];
-  if(o.id[0]==='g'&&o.id.length===2){const gi=+o.id[1];for(const t of TRAITS)if(b.t[t.id]&&t.gx!==undefined&&t.gx<gi)out.push(t);return out;}
+  if(isGradeId(o.id)){const nb={g:o.i,t:b.t};for(const t of TRAITS)if(b.t[t.id]&&!traitLost(b,t)&&traitLost(nb,t))out.push(t);return out;}
   if(o.ex)for(const t of TRAITS)if(t.ex===o.ex&&t.id!==o.id&&b.t[t.id])out.push(t);
   return out;}
 function refundOf(t){return floor(t.c/2);}
 function netCost(b,o){let c=o.c;for(const t of swapOut(b,o))c-=refundOf(t);return c;}
 // state: 'own','cur' (current grade),'ok','poor','lock','late','blocked'
-function optState(b,o,ep){const isG=o.id[0]==='g'&&o.id.length===2;
-  if(isG){const gi=+o.id[1];if(gi<b.g)return'own';if(gi===b.g)return'cur';}
+function optState(b,o,ep){const isG=isGradeId(o.id);
+  if(isG){if(o.i===b.g)return'cur';if(hasForm(b,o.i))return'own';if(tooLate(b,o))return'late';}
   else{if(b.t[o.id])return'own';if(tooLate(b,o))return'late';}
   if(needsOf(b,o).length)return'lock';
   if(!isG)for(const t of swapOut(b,o))if(requiredBy(b,t.id).length)return'blocked';
   return ep>=netCost(b,o)?'ok':'poor';}
 function applyBuy(b,o){for(const t of swapOut(b,o))delete b.t[t.id];
-  if(o.id[0]==='g'&&o.id.length===2)b.g=+o.id[1];else b.t[o.id]=1;}
-function canRegress(b,o){return!(o.id[0]==='g'&&o.id.length===2)&&b.t[o.id]&&requiredBy(b,o.id).length===0;}
-function optionsOf(region){return region==='form'?GRADES:TRAITS.filter(t=>t.r===region);}
+  if(isGradeId(o.id))b.g=o.i;else b.t[o.id]=1;}
+function canRegress(b,o){return!isGradeId(o.id)&&b.t[o.id]&&requiredBy(b,o.id).length===0;}
+// The FORM tab lists your own line, then every body plan you could still become (nearest first).
+// Branches your lineage did not take are left out.
+function optionsOf(region){if(region!=='form')return TRAITS.filter(t=>t.r===region);
+  const b=G.save.build,line=lineOf(b.g);
+  return line.map(i=>GRADES[i]).concat(GRADES.filter(g=>!hasForm(b,g.i)&&reachable(b,g.i)).sort((x,y)=>x.lvl-y.lvl||x.i-y.i));}
 
 // ---- 05b-quiz.js ----
 // Bonus questions: "How did it really happen?" One question per big innovation.
@@ -921,12 +959,11 @@ const QUIZ={
   why:'Every reptile, bird and mammal, people included, descends from those small egg-layers.',
   m:{hpM:1.1,biteM:1.1},bonus:'Fully adapted: health and bite +10%.'}
 };
-function isGradeId(id){return id[0]==='g'&&id.length===2;}
-function optById(id){return isGradeId(id)?GRADES[+id[1]]:TR[id];}
+function optById(id){return optOf(id);}
 function quizState(id){try{return(G.save.quiz&&G.save.quiz[id])|0;}catch(e){return 0;}}
 function quizWon(o){return!!QUIZ[o.id]&&quizState(o.id)===1;}
 // does this build have the thing the question is about?
-function ownsOpt(b,id){return isGradeId(id)?(+id[1]>0&&+id[1]<=b.g):!!b.t[id];}
+function ownsOpt(b,id){return isGradeId(id)?(gradeOf(id).lvl>0&&hasForm(b,gradeOf(id).i)):!!b.t[id];}
 // a question can be asked now: you own the thing, have not mastered it, and are not waiting after a miss
 function quizReady(o){if(!QUIZ[o.id])return false;const sv=G.save,st=quizState(o.id);if(st===1||!ownsOpt(sv.build,o.id))return false;
   return st!==2||sv.total>=((sv.quizAt&&sv.quizAt[o.id])||0)+QUIZ_RETRY;}
@@ -1337,7 +1374,7 @@ function drawVert(L,f,open){
 // The player's look, derived from the current build.
 const P_DIMS=[[15,5],[17,7],[17,8],[19,9],[21,9],[25,7],[27,8],[28,9],[29,7]];
 const P_COL=['#f09aa8','#ee8a5c','#ee763a','#ee763a','#e36f36','#d5743a','#cb6c38','#c26236','#c45a2e'];
-function lookOf(b){const g=b.g,t={};for(const tr of TRAITS)if(traitActive(b,tr))t[tr.id]=1;
+function lookOf(b){const g=GRADES[b.g].art,t={};for(const tr of TRAITS)if(traitActive(b,tr))t[tr.id]=1;
   let body=P_COL[g];if(t.slowmet)body=mixHex(body,'#7f88ad',.5);if(t.fastmet)body=mixHex(body,'#ff2a1a',.42);
   if(t.waterproof&&g<8)body=mixHex(body,'#a8923a',.3);
   const d=P_DIMS[g],L={plan:g,len:d[0],ht:d[1]-(t.stream?1:0),sz:[1,1.25,1.55][(t.sizeM?1:0)+(t.sizeL?1:0)],body,belly:'#fbe6b8',fin:'#ffc246',
@@ -1970,7 +2007,7 @@ function placePlayer(cp){const st=G.st,P=G.P,c=cp>=0?st.def.cps[cp]:(st.def.star
   P.x=c*T+4;P.y=fy>wt+18?max(wt+14,fy-38):fy-P.h/2-1;P.vx=P.vy=0;
   for(let i=0;i<30&&boxSolid(st,P.x,P.y,P.w,P.h);i++)P.y-=4;
   P.inWater=isWater(st,P.x,P.y);P.wasWater=P.inWater;G.cam.x=clamp(P.x-W/2,0,max(0,st.pw-W));G.cam.y=clamp(P.y-H/2,0,max(0,st.ph-H));}
-function gateNeeds(){const S=G.S,o=[];if(S.grade<5)o.push('the Fishapod form');if(S.lung<1)o.push('Working lungs');return o;}
+function gateNeeds(){const S=G.S,o=[];if(!hasForm(G.save.build,5))o.push('the Fishapod form');if(S.lung<1)o.push('Working lungs');return o;}
 function computeZone(){const z={cold:false,dead:false,fx:0,fy:0,fire:false,rain:false},P=G.P,c=P.x/T,r=P.y/T,zs=G.st.def.zones;
   if(zs)for(const q of zs){if(c<q.c0||c>q.c1)continue;if(q.t==='cold'){z.cold=true;hint('cold');}else if(r>=q.r0&&r<=q.r1){
     if(q.t==='dead'&&P.inWater){z.dead=true;if(G.S.lung<1)hint('dead');}if(q.t==='cur'&&P.inWater){z.fx+=q.fx;z.fy+=q.fy;}}}
@@ -2005,13 +2042,13 @@ function updateWorld(){const P=G.P,st=G.st,dt=DT,def=st.def;G.stageT+=dt;
   if(G.tut)tutUpdate(dt);
   // nudges (held back while the hands-on tutorial is running)
   if(G.stageIdx===0){if(G.stageT>7&&!G.S.sight)hint('blind');if(!G.save.hints.bite&&G.stageT>10)for(const e of G.ents)if(!e.dead&&!e.hidden&&abs(e.x-P.x)<46&&abs(e.y-P.y)<36){hint('bite');break;}
-    if(G.stageT>70)hint('goal');if(G.save.build.g>=1&&G.stageT>20)hint('dash');}
+    if(G.stageT>70)hint('goal');if(GRADES[G.save.build.g].lvl>=1&&G.stageT>20)hint('dash');}
   if(!G.bot){if(!G.save.hints.guide&&G.newSeen>0)hint('guide');
     if(!G.save.hints.marks)for(const e of G.ents)if(!e.dead&&!e.hidden&&abs(e.x-P.x)<40&&abs(e.y-P.y)<34){hint('marks');break;}}
   if((G.tick%30)===0){G.canEvo=anyAffordable();if(G.canEvo)hint('evo');}
   // checkpoints, gate, exit
   def.cps.forEach((c,i)=>{if(i>G.cp&&P.x>c*T){G.cp=i;sfx('cp');pop(P.x,P.y-14,'Spawning ground reached','#c8f4ff');}});
-  if(def.gate==='land'&&P.x>(def.exit-64)*T){const need=gateNeeds();if(need.length){G.gateT-=dt;if(G.gateT<=0){G.gateT=7;hintText('To leave the water you need: '+need.join(' and '));}}}
+  if(def.gate==='land'&&P.x>(def.exit-64)*T){const need=gateNeeds();if(need.length){G.gateT-=dt;if(G.gateT<=0){G.gateT=7;G.evoGo={id:G.save.build.g<5?'g5':'lungs',at:G.time};hintText('To leave the water you need: '+need.join(' and ')+'. '+(Input.mode==='touch'?'Tap EVOLVE':'Press E')+' to see how.',7);}}}
   if(P.x>def.exit*T){if(def.gate==='land'&&gateNeeds().length){P.x=def.exit*T;P.vx=-40;}else stageClear();}
   // camera
   const cam=G.cam,tx=P.x-W/2+P.face*W*.1,ty=P.y-H*(P.inWater?.5:.58);
@@ -2020,7 +2057,7 @@ function updateWorld(){const P=G.P,st=G.st,dt=DT,def=st.def;G.stageT+=dt;
   if(take('evo'))openEvolve('play');else if(take('pause'))openPause();
   if(take('guide'))openGuide('play');
 }
-function affordable(){const b=G.save.build,ep=G.save.ep,o=[];if(b.g<8&&optState(b,GRADES[b.g+1],ep)==='ok')o.push(GRADES[b.g+1].id);for(const t of TRAITS)if(optState(b,t,ep)==='ok')o.push(t.id);
+function affordable(){const b=G.save.build,ep=G.save.ep,o=[];for(const g of childrenOf(b.g))if(optState(b,g,ep)==='ok')o.push(g.id);for(const t of TRAITS)if(optState(b,t,ep)==='ok')o.push(t.id);
   if(!G.bot)for(const id in QUIZ)if(quizReady(optById(id)))o.push('q:'+id);return o;}
 // only nag about options that became affordable since the menu was last looked at
 function anyAffordable(){const seen=G.seenOk||{};return affordable().some(id=>!seen[id]);}
@@ -2146,8 +2183,8 @@ function drawHUD(){const P=G.P,S=G.S,sv=G.save,bw=min(64,round(W*.2));
 // ---- 14-ui.js ----
 // Screens: title, map, evolution menu, field guide, pause, death, stage clear, story cards.
 // Immediate-mode: each screen draws itself and handles keyboard, stick and pointer in one pass.
-const UI={click:null,nav:'',ok:false,back:false,t:0};
-function uiBegin(dt){UI.click=Input.click;Input.click=null;UI.nav=navDir(dt);UI.ok=take('ok');UI.back=take('back');UI.t+=dt;
+const UI={click:null,nav:'',ok:false,back:false,t:0,scroll:0,tap:null};
+function uiBegin(dt){UI.click=Input.click;Input.click=null;UI.nav=navDir(dt);UI.ok=take('ok');UI.back=take('back');UI.t+=dt;UI.scroll=Input.scroll;Input.scroll=0;UI.tap=Input.tapUp;Input.tapUp=null;
   Input.press.bite=0;Input.press.dash=0;}
 function hit(x,y,w,h){const c=UI.click;return!!c&&c.x>=x&&c.x<x+w&&c.y>=y&&c.y<y+h;}
 function panel(x,y,w,h,bg,bd){ctx.fillStyle=bd||'#0a0e1c';ctx.fillRect(x,y,w,h);ctx.fillStyle=bg||'#182040';ctx.fillRect(x+1,y+1,w-2,h-2);
@@ -2294,7 +2331,7 @@ function drawCard(dt){uiBegin(dt);const c=CARD;c.t+=dt;drawCardArt(c.art,c.t);co
 // ---------------- map ----------------
 const MAP={sel:0};
 function stageLock(i){const sv=G.save;if(i>0&&!sv.cleared[i-1])return'Cross '+STAGES[i-1].n+' first';
-  const def=STAGES[i];if(def.needGrade&&sv.build.g<def.needGrade){const g=GRADES[def.needGrade],miss=g.req.filter(r=>!sv.build.t[r]).map(r=>TR[r].n);
+  const def=STAGES[i];if(def.needGrade&&!hasForm(sv.build,def.needGrade)){const g=GRADES[def.needGrade],miss=g.req.filter(r=>!sv.build.t[r]).map(r=>TR[r].n);
     return'Needs the '+g.n+' form'+(miss.length?' ('+miss.join(' + ')+')':'');}return'';}
 function drawMap(dt){uiBegin(dt);const sv=G.save,n=STAGES.length,ty=round(H*.3);
   ctx.fillStyle='#0c1428';ctx.fillRect(0,0,W,H);
@@ -2321,20 +2358,23 @@ function drawMap(dt){uiBegin(dt);const sv=G.save,n=STAGES.length,ty=round(H*.3);
   else if(def.event){txt('! '+def.event.t,8,y,'#ff9a40');y+=10;const L=wrapTxt(def.event.d,W-16),mx=max(1,floor((py+ph-y-2)/9));L.slice(0,mx).forEach((l,k)=>txt(l,8,y+k*9,'#c8d4f0'));}
   else txtBlock(def.intro,8,y,W-16,'#c8d4f0');
   const bw=floor((W-12)/3)-2,by=H-17;
-  const a=button(4,by,bw,15,lk?'LOCKED':'START',true,'#2f8a5c',!!lk),b=button(6+bw,by,bw,15,Input.mode==='key'?'E: EVOLVE':'EVOLVE',false,'#8a5a2c'),c=button(8+bw*2,by,bw,15,Input.mode==='key'?'G: GUIDE':'GUIDE',false);
+  const show=lk&&def.needGrade&&(i===0||sv.cleared[i-1]),a=show?button(4,by,bw,15,'SHOW ME',true,'#8a6a1c'):button(4,by,bw,15,lk?'LOCKED':'START',true,'#2f8a5c',!!lk),b=button(6+bw,by,bw,15,Input.mode==='key'?'E: EVOLVE':'EVOLVE',false,'#8a5a2c'),c=button(8+bw*2,by,bw,15,Input.mode==='key'?'G: GUIDE':'GUIDE',false);
+  if((a||UI.ok)&&show){openEvolve('map');evoGoto(GRADES[def.needGrade].id);return;}
   if(a||UI.ok){if(lk)sfx('no');else{sfx('open');startStage(i);return;}}
   if(b||take('evo')){openEvolve('map');return;}if(c||take('guide')){openGuide('map');return;}
   if(take('pause')){G.state='title';TI.sel=0;TI.scanAt=-9;drawPadButtons();}}
 // ---------------- evolution menu ----------------
-const EV={tab:0,sel:0,ret:'play',msg:'',msgT:0,confirm:'',buyT:0,confT:0,pk:'',pv:null,quiz:null};
-function openEvolve(ret){EV.ret=ret;EV.msg='';EV.msgT=0;EV.confirm='';EV.quiz=null;G.state='evolve';sfx('open');hintDone('evo');
+const EV={tab:0,sel:0,ret:'play',msg:'',msgT:0,confirm:'',pk:'',pv:null,buyT:0,confT:0,jumpT:0,quiz:null,scroll:0,hist:[],need:{}};
+function evoGoto(id){const isG=isGradeId(id),r=isG?'form':TR[id].r;EV.tab=REGIONS.findIndex(x=>x.id===r);EV.sel=optionsOf(r).findIndex(x=>x.id===id);EV.confirm='';}
+function openEvolve(ret){EV.ret=ret;EV.hist=[];EV.need={};EV.msg='';EV.msgT=0;EV.confirm='';EV.quiz=null;G.state='evolve';sfx('open');hintDone('evo');
   if(!G.save.hints.evoSeen){G.save.hints.evoSeen=1;EV.tab=G.save.build.t.tailfold?2:6;EV.sel=0;}
+  if(G.evoGo&&ret==='play'&&G.time-G.evoGo.at<9){evoGoto(G.evoGo.id);}G.evoGo=null;
   if(tutIs('evo')){EV.msg=Input.mode==='touch'?'Choose one you can afford, then tap EVOLVE':'Choose one you can afford, then press Z';EV.msgT=7;}drawPadButtons();}
 function closeEvolve(){G.state=EV.ret;sfx('sel');
   // tutorial: looking is enough when there is nothing the player could have bought
   if(tutIs('evo')&&!affordable().some(id=>id.indexOf('q:')!==0))tutEvent('evo');
   G.seenOk={};for(const id of affordable())G.seenOk[id]=1;G.canEvo=false;drawPadButtons();}
-function doBuy(o){MUS.tier++;const sv=G.save,b=sv.build,P=G.P,isG=o.id[0]==='g'&&o.id.length===2,cost=netCost(b,o),lost=swapOut(b,o).map(t=>t.n);
+function doBuy(o){MUS.tier++;const sv=G.save,b=sv.build,P=G.P,isG=isGradeId(o.id),cost=netCost(b,o),lost=swapOut(b,o).map(t=>t.n);
   sv.ep-=cost;applyBuy(b,o);const oldHp=G.S.hp;refreshPlayer();P.hp=isG?G.S.hp:min(G.S.hp,P.hp+(G.S.hp-oldHp>0?G.S.hp-oldHp:0)+G.S.hp*.3);P.morph=1;P.moist=100;P.breath=100;
   if(isG){sv.seen[o.id]=1;sfx('grade');}else sfx('evolve');EV.msg='Evolved: '+o.n+(lost.length?'  (lost '+lost.join(', ')+')':'');EV.msgT=3;EV.pk='';saveGame();G.canEvo=anyAffordable();tutEvent('evo');}
 function doRegress(o){const sv=G.save;delete sv.build.t[o.id];sv.ep+=refundOf(o);refreshPlayer();sfx('no');EV.msg='Lost: '+o.n+'  (+'+refundOf(o)+' back)';EV.msgT=3;EV.pk='';saveGame();}
@@ -2345,16 +2385,17 @@ function drawEvolve(dt){uiBegin(dt);const sv=G.save,b=sv.build,ep=sv.ep;
   if(EV.quiz){drawQuiz(dt);return;}
   // header
   txt('EVOLVE',5,4,'#fff2c0',0,'#402010');txt(fitTxt(GRADES[b.g].n,W-150),W/2-8,4,'#bfe8ff',1);txt(IC.ep+' '+ep,W-36,4,'#ffe070',2,'#402800');
-  if(button(W-32,1,31,13,'BACK',false,'#8a3838')){closeEvolve();return;}
+  if(button(W-32,1,31,13,'BACK',false,'#8a3838')){if(EV.hist.length){evoGoto(EV.hist.pop());sfx('sel');}else{closeEvolve();return;}}
   // tabs
   const tw=floor((W-4)/REGIONS.length),tx0=round((W-tw*REGIONS.length)/2);
-  if(UI.nav==='left'){EV.tab=(EV.tab+REGIONS.length-1)%REGIONS.length;EV.sel=0;EV.confirm='';sfx('sel');}
-  if(UI.nav==='right'){EV.tab=(EV.tab+1)%REGIONS.length;EV.sel=0;EV.confirm='';sfx('sel');}
+  if(UI.nav==='left'){EV.tab=(EV.tab+REGIONS.length-1)%REGIONS.length;EV.sel=0;EV.confirm='';EV.hist=[];sfx('sel');}
+  if(UI.nav==='right'){EV.tab=(EV.tab+1)%REGIONS.length;EV.sel=0;EV.confirm='';EV.hist=[];sfx('sel');}
   REGIONS.forEach((r,i)=>{const x=tx0+i*tw,on=i===EV.tab,opts=optionsOf(r.id),can=opts.some(o=>optState(b,o,ep)==='ok');
     panel(x,15,tw-1,13,on?'#3a6ab0':'#1a2244',on?'#fff6b0':'#0a0e1c');txt(r.n,x+(tw-1)/2,18,on?'#ffffff':'#9aa8d0',1);
+    if(EV.need[r.id]&&!on){const bl=(G.tick>>4)&1;ctx.fillStyle=bl?'#ffd860':'#c89020';ctx.fillRect(x,15,tw-1,1);ctx.fillRect(x,27,tw-1,1);ctx.fillRect(x,15,1,13);ctx.fillRect(x+tw-2,15,1,13);txt(r.n,x+(tw-1)/2,18,'#ffd860',1);}
     if(can){ctx.fillStyle='#70f080';ctx.fillRect(x+tw-5,16,3,3);}
     if(opts.some(o=>quizReady(o))){ctx.fillStyle='#7ac8ff';ctx.fillRect(x+1,16,3,3);}
-    if(hit(x,13,tw,16)&&!on){EV.tab=i;EV.sel=0;EV.confirm='';sfx('sel');}});
+    if(hit(x,13,tw,16)&&!on){EV.tab=i;EV.sel=0;EV.confirm='';EV.hist=[];sfx('sel');}});
   const reg=REGIONS[EV.tab],opts=optionsOf(reg.id);
   if(reg.id==='form'&&EV.fresh!==b.g){EV.fresh=b.g;}
   if(UI.nav==='up'){EV.sel=(EV.sel+opts.length-1)%opts.length;EV.confirm='';sfx('sel');}if(UI.nav==='down'){EV.sel=(EV.sel+1)%opts.length;EV.confirm='';sfx('sel');}
@@ -2372,7 +2413,7 @@ function drawEvolve(dt){uiBegin(dt);const sv=G.save,b=sv.build,ep=sv.ep;
   // detail
   const o=opts[EV.sel],isG=reg.id==='form',s=optState(b,o,ep),dx=LW+4,dw=W-dx-2,dy=ly;panel(dx,dy,dw,H-dy-2,'#121a34');
   const pk=o.id+'|'+b.g+'|'+Object.keys(b.t).join(',');
-  if(EV.pk!==pk){EV.pk=pk;const nb={g:b.g,t:Object.assign({},b.t)};if(s!=='own'&&s!=='cur'&&!(isG&&+o.id[1]<b.g)){for(const t of swapOut(nb,o))delete nb.t[t.id];if(isG)nb.g=+o.id[1];else nb.t[o.id]=1;
+  if(EV.pk!==pk){EV.pk=pk;const nb={g:b.g,t:Object.assign({},b.t)};if(s!=='own'&&s!=='cur'&&s!=='late'){for(const t of swapOut(nb,o))delete nb.t[t.id];if(isG)nb.g=o.i;else nb.t[o.id]=1;
       if(isG)for(const r of o.req)nb.t[r]=1;}EV.pv=(s==='own'||s==='cur')?null:playerSprites(nb);EV.diff=EV.pv?statDiff(G.S,calcStats(nb)):[];EV.dif=[];}
   const tall=H>=200,pvh=tall?34:26,f=floor(G.time*5)&3,cur=G.spr.f[f];
   ctx.fillStyle='#1c2c50';ctx.fillRect(dx+2,dy+2,dw-4,pvh);
@@ -2386,29 +2427,51 @@ function drawEvolve(dt){uiBegin(dt);const sv=G.save,b=sv.build,ep=sv.ep;
   txt(fitTxt(o.n+(quizWon(o)&&ownsOpt(b,o.id)?' +':''),tw2),tx,y,quizWon(o)&&ownsOpt(b,o.id)?'#ffd860':'#ffffff');y+=9;
   txt((IC.pip.repeat(tier)+IC.pip0.repeat(3-tier))+' '+TIER_NAME[tier],tx,y,['','#90d8f0','#f0c060','#f08060'][tier]);y+=9;
   if(isG&&o.like){txt(o.like,tx,y,'#8a98c0');y+=9;}
-  const lines=[];const add=(t,c)=>{wrapTxt(t,tw2).forEach(l=>lines.push([l,c]));};
-  if(o.plus)add('+ '+o.plus,'#90e8a0');if(o.minus)add('- '+o.minus,'#f0a088');
+  // Everything below the title scrolls as one column. What is needed comes first, so it can never be pushed off.
+  const by=H-19,vy=y,lockNow=s==='lock',vh=(lockNow?H-4:by-2)-vy,items=[],sbw=4,cw2=tw2-sbw;
+  const add=(t,c)=>{wrapTxt(t,cw2).forEach(l=>items.push({h:9,d:yy=>txt(l,tx,yy,c)}));};
   const need=needsOf(b,o),sw=swapOut(b,o),QZ=QUIZ[o.id],qz=quizReady(o);
-  if(QZ){if(quizWon(o))add('+ MASTERED. '+QZ.bonus,'#ffd860');else if(qz)add('? Bonus question ready. '+QZ.bonus,'#9fd8ff');
-    else if(ownsOpt(b,o.id))add('? Bonus question: eat a little more, then try again.','#7a98c0');else add('? Bonus question when you evolve this. '+QZ.bonus,'#7a98c0');}
-  if(s==='lock')add('Needs: '+need.join(', '),'#ffd860');
-  else if(s==='late')add('This body plan cannot grow it.','#a0a8c0');
+  const rows=s==='lock'?needRows(b,o):[],todo=rows.filter(r=>!r.done);EV.need={};for(const r of todo)EV.need[r.tab]=1;
+  let jump='';
+  if(s==='lock'){items.push({h:10,d:yy=>{txt('NEEDS',tx,yy,'#ffd860');txt(Input.mode==='key'?'Z: go to step':'tap a step',tx+cw2,yy,'#c8a850',2);}});
+    const rh2=Lay.touch?16:13,first=todo[0];
+    rows.forEach(r=>{const tab=REGIONS.find(x=>x.id===r.tab).n,rt=r.done?'':tab+' '+IC.ep+r.cost,nm=(r.then?IC.r+' ':'')+r.n,two=!r.done&&txtW(nm)+txtW(rt)+24>cw2;
+      items.push({h:two?rh2+8:rh2,d:yy=>{const hh=two?rh2+8:rh2,vis=yy>=vy-2&&yy+hh<=vy+vh+2;
+        if(!r.done){const hot=r===first;ctx.fillStyle=hot&&((G.tick>>4)&1)?'#fff6b0':'#ffd860';ctx.fillRect(tx-1,yy,cw2+1,hh-1);ctx.fillStyle=hot?'#3a5490':'#2a3c68';ctx.fillRect(tx,yy+1,cw2-1,hh-3);if(!two)txt(IC.r,tx+cw2-7,yy+floor((rh2-8)/2),'#fff6b0');}
+        const ty2=yy+floor((rh2-8)/2);txt(r.done?IC.ok:IC.lock,tx+2,ty2,r.done?'#70e088':'#ffd860');
+        txt(fitTxt(nm,cw2-12-(two||r.done?0:txtW(rt)+12)),tx+10,ty2,r.done?'#70a880':'#ffffff');
+        if(!r.done)txt(rt,tx+cw2-(two?2:10),two?ty2+9:ty2,'#ffe070',2);
+        const c=UI.tap;if(!r.done&&vis&&c&&c.x>=tx-1&&c.x<tx+cw2&&c.y>=yy&&c.y<yy+hh)jump=r.id;}});});
+    items.push({h:3,d:()=>{}});}
+  if(o.plus)add('+ '+o.plus,'#90e8a0');if(o.minus)add('- '+o.minus,'#f0a088');
+  if(s==='late')add('This body plan cannot grow it.','#a0a8c0');
   else if(s==='blocked')add('Cannot swap: '+requiredBy(b,sw[0].id)[0]+' depends on '+sw[0].n+'.','#ffd860');
   else if(s==='ok'||s==='poor'){if(sw.length)add((isG?'You lose ':'Replaces ')+sw.map(t=>t.n).join(', ')+' (half its cost back).','#ffd860');}
   else if(s==='own'&&!isG){const rb=requiredBy(b,o.id);if(rb.length)add('Kept for good: '+rb[0]+' is built on it.','#a0a8c0');else if(tooLate(b,o))add('Vestigial now.','#a0a8c0');}
-  const maxL=floor((H-21-y)/9);lines.slice(0,maxL).forEach((l,i)=>txt(l[0],tx,y+i*9,l[1]));
-  if(EV.diff&&EV.diff.length&&s!=='own'&&s!=='cur'){let yy=y+min(lines.length,maxL)*9+2,xx=tx;for(const d of EV.diff){const w=txtW(d[0])+6;if(xx+w>tx+tw2+6){xx=tx;yy+=9;}if(yy>H-29)break;txt(d[0],xx,yy,d[1]?'#b0f0a0':'#f0b090');xx+=w;}}
+  if(EV.diff&&EV.diff.length&&s!=='own'&&s!=='cur'){let line=[],xx=0;const flush=()=>{if(!line.length)return;const L=line;items.push({h:9,d:yy=>L.forEach(e=>txt(e[0],tx+e[2],yy,e[1]?'#b0f0a0':'#f0b090'))});line=[];xx=0;};
+    items.push({h:2,d:()=>{}});for(const d of EV.diff){const w=txtW(d[0])+6;if(xx+w>cw2+6)flush();line.push([d[0],d[1],xx]);xx+=w;}flush();}
+  if(QZ){items.push({h:2,d:()=>{}});if(quizWon(o))add('+ MASTERED. '+QZ.bonus,'#ffd860');else if(qz)add('? Bonus question ready. '+QZ.bonus,'#9fd8ff');
+    else if(ownsOpt(b,o.id))add('? Bonus question: eat a little more, then try again.','#7a98c0');else add('? Bonus question when you evolve this. '+QZ.bonus,'#7a98c0');}
+  let total=0;for(const it of items)total+=it.h;const maxS=max(0,total-vh);
+  if(EV.spk!==pk){EV.spk=pk;EV.scroll=0;}EV.scroll=clamp(EV.scroll+UI.scroll+((Input.held.pgdn?1:0)-(Input.held.pgup?1:0))*dt*90,0,maxS);
+  ctx.save();ctx.beginPath();ctx.rect(dx+1,vy,dw-2,vh);ctx.clip();let yy=vy-round(EV.scroll);
+  for(const it of items){if(yy+it.h>vy&&yy<vy+vh)it.d(yy);yy+=it.h;}ctx.restore();
+  if(maxS>0){const bx=dx+dw-4,th=max(8,round(vh*vh/total)),ty3=vy+round((vh-th)*EV.scroll/maxS);ctx.fillStyle='#0a0e1c';ctx.fillRect(bx,vy,2,vh);ctx.fillStyle='#8aa0d8';ctx.fillRect(bx,ty3,2,th);
+    if(EV.scroll<maxS-1){ctx.fillStyle='rgba(18,26,52,.9)';ctx.fillRect(dx+1,vy+vh-9,dw-6,9);if((G.tick>>4)&1)txt(Input.mode==='key'?'more '+IC.d+'  press ]':'more '+IC.d,dx+dw/2,vy+vh-8,'#9fc8f0',1);}}
   // action button
-  const by=H-19,cost=netCost(b,o);let lab='',col='#2f8a5c',dis=false,act='';
+  const cost=netCost(b,o);let lab='',col='#2f8a5c',dis=false,act='';
   if(qz){lab='BONUS QUESTION';col='#2c6c9c';act='quiz';}
   else if(s==='ok'){lab='EVOLVE  '+IC.ep+cost;act='buy';}else if(s==='poor'){lab='Need '+(cost-ep)+' more';dis=true;}
   else if(s==='lock'||s==='blocked'){lab='LOCKED';dis=true;}else if(s==='late'){lab='NOT POSSIBLE';dis=true;}else if(s==='cur'){lab='YOUR FORM';dis=true;}
   else if(s==='own'){if(canRegress(b,o)&&Date.now()-(EV.buyT||0)<1500){lab='OWNED';dis=true;}else if(canRegress(b,o)){lab=EV.confirm===o.id?'SURE? +'+refundOf(o)+' back':'GIVE UP (+'+refundOf(o)+')';col='#8a3838';act='reg';}else{lab='OWNED';dis=true;}}
-  const press=button(dx+3,by,dw-6,15,lab,!dis,col,dis)||UI.ok;
-  if(press){if(act==='quiz')openQuiz(o.id);else if(act==='buy'){doBuy(o);EV.buyT=Date.now();if(quizReady(o))openQuiz(o.id);}else if(act==='reg'){if(EV.confirm===o.id&&Date.now()-EV.confT>400){EV.confirm='';doRegress(o);}else if(EV.confirm!==o.id){EV.confirm=o.id;EV.confT=Date.now();sfx('sel');}}else sfx('no');}
+  // a quick second press just after a jump must not buy the step you landed on
+  const press=(lockNow?UI.ok:(button(dx+3,by,dw-6,15,lab,!dis,col,dis)||UI.ok))&&Date.now()-(EV.jumpT||0)>400;
+  if(jump||(press&&lockNow&&todo.length)){EV.hist.push(o.id);evoGoto(jump||todo[0].id);EV.jumpT=Date.now();Input.press.evo=0;EV.msg='BACK returns to '+o.n;EV.msgT=2.5;sfx('sel');}
+  else if(press){if(act==='quiz')openQuiz(o.id);else if(act==='buy'){doBuy(o);EV.buyT=Date.now();if(quizReady(o))openQuiz(o.id);}else if(act==='reg'){if(EV.confirm===o.id&&Date.now()-EV.confT>400){EV.confirm='';doRegress(o);}else if(EV.confirm!==o.id){EV.confirm=o.id;EV.confT=Date.now();sfx('sel');}}else sfx('no');}
   if(EV.msgT>0){EV.msgT-=dt;const m=fitTxt(EV.msg,W-8);ctx.fillStyle='rgba(20,60,30,.95)';ctx.fillRect(0,H-33,W,11);txt(m,W/2,H-31,'#c8ffd0',1);}
   // Enter both confirms and toggles this menu: do not close it on the press that just opened a question
-  if(!EV.quiz&&(UI.back||take('evo')||take('pause')))closeEvolve();}
+  if(!EV.quiz&&UI.back&&EV.hist.length){evoGoto(EV.hist.pop());sfx('sel');}
+  else if(!EV.quiz&&(UI.back||take('evo')||take('pause')))closeEvolve();}
 // Bonus question card. Phase 1: choose one of three answers. Phase 2: the real answer, why, and what you won.
 function openQuiz(id){EV.quiz={id,order:quizOrder(id),sel:0,picked:-1,right:false,t:0};sfx('open');}
 function drawQuiz(dt){const sv=G.save,Q=EV.quiz,q=QUIZ[Q.id],o=optById(Q.id),x=6,w=W-12;let y=6;
@@ -2453,7 +2516,7 @@ function openGuide(ret){GD.ret=ret;G.state='guide';sfx('open');G.newSeen=0;
   if(G.lastStudy){const i=guideList().findIndex(e=>e.id===G.lastStudy);if(i>=0)GD.sel=i;G.lastStudy=null;}drawPadButtons();}
 function guideSprite(e){if(e.line!==undefined){if(!e.spr){const t={};if(e.line>=1)t.tailfold=1;e.spr=drawVert(lookOf({g:e.line,t}),0,false);}return e.spr;}const s=sprOf(e.id);return s[min(1,s.length-1)][0].w>s[0][0].w&&e.ai==='ambush'?s[1][0]:s[0][floor(G.time*3)%s[0].length];}
 function drawGuide(dt){uiBegin(dt);const L=guideList(),sv=G.save;ctx.fillStyle='#10182c';ctx.fillRect(0,0,W,H);
-  const known=e=>!!sv.seen[e.id]||(e.line!==undefined&&e.line<=sv.build.g);let cnt=0;for(const e of L)if(known(e))cnt++;
+  const known=e=>!!sv.seen[e.id]||(e.line!==undefined&&hasForm(sv.build,e.line));let cnt=0;for(const e of L)if(known(e))cnt++;
   let stud=0,tot=0;for(const e of L)if(e.line===undefined){tot++;if(studyOf(e.id)===3)stud++;}
   txt('FIELD GUIDE',5,4,'#fff2c0',0,'#402010');txt(cnt+'/'+L.length+' found  '+stud+'/'+tot+' studied',W-36,4,'#9fc8f0',2);
   if(button(W-32,1,31,13,'BACK',false,'#8a3838')||UI.back||take('guide')||take('pause')){G.state=GD.ret;sfx('sel');drawPadButtons();return;}
@@ -2627,12 +2690,12 @@ function drawFire(){const f=G.fire,cam=G.cam,st=G.st;
 // inputs a person has: it steers, bites, eats, buys evolutions and crosses every stage.
 const BOT_ORDER=['tailfold','eyes','g1','gills','g2','teeth','sizeM','g3','scales','pouch','g4','lungs','g5','jawmus','thickskin','g6','g7','yolk','waterproof','shell','g8','limbs','backbone','sizeL'];
 const BOT_GOAL=[1,2,3,4,5,6,7,8,8];
-function botBuy(){const sv=G.save,b=sv.build;for(const id of BOT_ORDER){const o=id[0]==='g'&&id.length===2?GRADES[+id[1]]:TR[id],s=optState(b,o,sv.ep);
+function botBuy(){const sv=G.save,b=sv.build;for(const id of BOT_ORDER){const o=optOf(id),s=optState(b,o,sv.ep);
   if(s==='ok'){doBuy(o);return;}if(s==='poor')return;}}
 function botStep(){const P=G.P,S=G.S,st=G.st,B=G.botS,h=Input.held,def=st.def,si=G.stageIdx;
   h.left=h.right=h.up=h.down=0;h.bite=0;if(P.dead)return;
   if((G.tick%20)===0)botBuy();
-  const ready=G.save.build.g>=BOT_GOAL[si]&&(def.gate!=='land'||!gateNeeds().length);
+  const ready=GRADES[G.save.build.g].lvl>=BOT_GOAL[si]&&(def.gate!=='land'||!gateNeeds().length);
   let limit=def.exit*T+40;if(!ready)limit=si===4?(def.exit-80)*T:(def.boss&&!G.bossDown?def.boss.a0*T-70:(def.exit-30)*T);
   if(B.dir===undefined)B.dir=1;
   if(!ready){if(P.x>limit-10)B.dir=-1;else if(P.x<max(70,limit-1500))B.dir=1;}else B.dir=1;
@@ -2734,7 +2797,7 @@ function frame(t){requestAnimationFrame(frame);let dt=(t-lastT)/1000;lastT=t;if(
   if(take('mute'))toggleMute();
   render(dt);musicTick();
   const p=Input.press;if(was!=='play'||G.state!=='play'){for(const k in p)p[k]=0;}else{p.ok=0;p.back=0;if(n>0){p.bite=0;p.dash=0;}}
-  Input.click=null;
+  Input.click=null;Input.scroll=0;Input.tapUp=null;
   const cpu=performance.now()-t0,pf=G.perf;pf.n++;pf.sum+=dt*1000;pf.max=max(pf.max,dt*1000);pf.cpu+=cpu;pf.cpuMax=max(pf.cpuMax||0,cpu);
   if(Lay.touch&&(G.tick&31)===0){drawPadButtons();const tb=tutBtn(),bl=(G.tick>>5)&1;$('bE').style.filter=(G.canEvo||tb==='bE')&&G.state==='play'&&bl?'brightness(1.5)':'';
     $('bA').style.filter=tb==='bA'&&bl?'brightness(1.7)':'';$('bB').style.filter=tb==='bB'&&bl?'brightness(1.7)':'';
@@ -2751,12 +2814,12 @@ layout();G.state='title';music('title');requestAnimationFrame(frame);
 // ---- test hook (harmless for players: nothing calls it) ----
 window.__held=o=>{Input.held=Object.assign({},o);};
 window.Input_dbg=()=>{const o={};for(const k in Input.held)if(Input.held[k])o[k]=1;return o;};
-window.__game={G,audio:()=>({ctx:Snd.ac&&Snd.ac.state,tune:Snd.tune,pos:MUS.M&&MUS.M.pos,step:MUS.M&&MUS.M.step,tier:MUS.tier,order:MUS.M&&MUS.M.order&&MUS.M.order.map(o=>o.id).join(' ')}),music,sprOf,playerSprites,DECO,RNG,ITEM,STAGES,SPECIES,TRAITS,GRADES,
+window.__game={G,optOf,optState,childrenOf,applyBuy,lineOf,hasForm,traitActive,audio:()=>({ctx:Snd.ac&&Snd.ac.state,tune:Snd.tune,pos:MUS.M&&MUS.M.pos,step:MUS.M&&MUS.M.step,tier:MUS.tier,order:MUS.M&&MUS.M.order&&MUS.M.order.map(o=>o.id).join(' ')}),music,sprOf,playerSprites,DECO,RNG,ITEM,STAGES,SPECIES,TRAITS,GRADES,
   state:()=>G.state,view:()=>({W,H,SCALE,DPR,touch:Lay.touch,split:Lay.split}),
   newGame(){Store.cur=0;Store.live=true;G.save=freshSave();G.save.name='Tester';G.tut=null;G.P=newPlayer();refreshPlayer();G.state='map';MAP.sel=0;},
   Store,SL,CT,NM,TI,slots(){slotScan();return Store.info;},slotNew,slotUse,slotErase,tutOn(){G.tutWant=true;startStage(0);},tutStep:()=>G.tut?TUT_STEPS[G.tut.i]:null,tutDone,openCtl,openSlots,openName,
   start(i){startStage(i);},grant(n){G.save.ep+=n;G.save.total+=n;},
-  buy(id){const o=id[0]==='g'&&id.length===2?GRADES[+id[1]]:TR[id];const s=optState(G.save.build,o,G.save.ep);if(s!=='ok')return s;doBuy(o);return'ok';},
+  buy(id){const o=optOf(id);const s=optState(G.save.build,o,G.save.ep);if(s!=='ok')return s;doBuy(o);return'ok';},
   unlock(n){for(let i=0;i<n;i++)G.save.cleared[i]=1;},
   fast(n){for(let i=0;i<n;i++)step();},
   tp(col){const P=G.P;P.x=col*T;const st=G.st;P.y=min(st.floor[col]*T-P.h/2-1,max(st.wt[col]+20,st.floor[col]*T-40));G.cam.x=clamp(P.x-W/2,0,st.pw-W);},
