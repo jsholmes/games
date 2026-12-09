@@ -7,6 +7,8 @@ still publishes this repository, so every page carries a tiny script (between th
 kept in the browser there and hands them to move/index.html on the new address, which
 copies them in and opens the same game. If the saves are too big to fit in a link,
 the player simply stays on the old address, where everything still works.
+The grown-up's sign-in (family.session) is left behind on purpose: it is a secret,
+and signing in again on the new address is easy.
 
 Run this after changing NEW_SITE, or after adding a game page:
     python3 tools/forward-old-site.py
@@ -28,7 +30,7 @@ SNIPPET = (
     "(function(){var L=location;if(L.hostname!=='" + OLD_HOST + "')return;"
     "var p=L.pathname,b='" + OLD_BASE + "';if(p.indexOf(b)!==0)return;"
     "var to=(p.slice(b.length)||'/')+L.search+L.hash,d={},n=0;"
-    "try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);d[k]=localStorage.getItem(k);n++;}}catch(e){}"
+    "try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k==='family.session')continue;d[k]=localStorage.getItem(k);n++;}}catch(e){}"
     "var u='" + NEW_SITE + "'+(n?'/move/#'+encodeURIComponent(JSON.stringify({to:to,data:d})):to);"
     # Browsers refuse very long links; then stay here rather than arrive without the saves.
     "if(u.length<1500000)L.replace(u);"
