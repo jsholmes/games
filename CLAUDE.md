@@ -9,6 +9,7 @@ A family collection of small browser games, published with GitHub Pages at https
 - Two games, `tidecrawl/` and `deep-time/`, are built from source in `source/`. Do not edit their `index.html` by hand: see `source/README.md` for how to build, test and publish them.
   Before changing either of them, read `source/PREMISE.md` (what was asked for) and `source/DIRECTION.md` (what has been decided since, what is still open, and what comes next).
 - Every other game is a single hand-written `index.html` and is edited directly.
+- `family/family.js` is the shared "Who's playing?" picker and save system, backed by the Brainblades family account. New saving should go through it: see `family/README.md`.
 
 ## Pull requests
 

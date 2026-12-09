@@ -1,0 +1,230 @@
+// Checks family.js with Go Bananas! in a real browser, with the sign-in and save servers faked.
+// Run from the repo root:  node family/test/family.test.js
+const { chromium } = require('playwright');
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const assert = require('assert');
+
+const ROOT = path.resolve(__dirname, '../..');
+const SUPA = 'https://ewyrannakvccsvuuvtpy.supabase.co';
+const API = 'https://brainblades-api.prue-starfield-cloudflare.workers.dev';
+const KIT = '11111111-1111-1111-1111-111111111111';
+const ADDIE = '22222222-2222-2222-2222-222222222222';
+
+function serve() {
+  const types = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png' };
+  const server = http.createServer((req, res) => {
+    let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    if (p.endsWith('/')) p += 'index.html';
+    const f = path.join(ROOT, p);
+    if (!f.startsWith(ROOT) || !fs.existsSync(f)) return res.writeHead(404).end();
+    res.writeHead(200, { 'Content-Type': types[path.extname(f)] || 'application/octet-stream' });
+    fs.createReadStream(f).pipe(res);
+  });
+  return new Promise((r) => server.listen(0, () => r(server)));
+}
+
+// A pretend Supabase + Brainblades server, shared by every "device" in a test.
+function fakeCloud() {
+  const cloud = { saves: {}, puts: [], codesSent: [] };
+  cloud.attach = async (context) => {
+    await context.route('https://fonts.googleapis.com/**', (r) => r.fulfill({ status: 200, body: '' }));
+    await context.route(SUPA + '/**', async (route) => {
+      const req = route.request();
+      const url = new URL(req.url());
+      const body = req.postDataJSON ? (() => { try { return req.postDataJSON(); } catch (e) { return null; } })() : null;
+      const json = (status, obj) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(obj) });
+      if (url.pathname === '/auth/v1/otp') {
+        cloud.codesSent.push(body);
+        return json(200, {});
+      }
+      if (url.pathname === '/auth/v1/verify') {
+        if (body.token !== '123456') return json(400, { msg: 'bad code' });
+        return json(200, { access_token: 'tok', refresh_token: 'ref', expires_in: 3600, user: { email: body.email } });
+      }
+      if (url.pathname === '/rest/v1/rpc/get_my_family') {
+        assert.equal(req.headers()['authorization'], 'Bearer tok');
+        return json(200, [{
+          family_id: 'f', family_name: 'Holmes', role: 'parent', member_player_profile_id: null,
+          profiles: [
+            { player_profile_id: KIT, local_profile_id: 'kit', display_name: 'Kit', character_skin: 'x' },
+            { player_profile_id: ADDIE, local_profile_id: 'addie', display_name: 'Addie', character_skin: 'y' },
+          ],
+        }]);
+      }
+      return json(404, {});
+    });
+    await context.route(API + '/**', async (route) => {
+      const req = route.request();
+      assert.equal(req.headers()['authorization'], 'Bearer tok');
+      const m = new URL(req.url()).pathname.match(/learners\/([^/]+)\/games\/([^/]+)\/state$/);
+      const k = m[1] + '/' + m[2];
+      const cur = cloud.saves[k] || { revision: 0, state: null };
+      const json = (status, obj) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(obj) });
+      if (req.method() === 'GET') return json(200, { learnerId: m[1], gameId: m[2], revision: cur.revision, state: cur.state });
+      if (req.method() === 'PUT') {
+        const b = req.postDataJSON();
+        cloud.puts.push({ k, b });
+        if (b.expectedRevision !== cur.revision) return json(409, { error: 'Game state is at revision ' + cur.revision });
+        cloud.saves[k] = { revision: cur.revision + 1, state: b.state };
+        return json(200, { learnerId: m[1], gameId: m[2], revision: cur.revision + 1, state: b.state });
+      }
+      return json(405, {});
+    });
+  };
+  return cloud;
+}
+
+async function device(browser, cloud, { key = 'anon-key', before } = {}) {
+  const context = await browser.newContext({ viewport: { width: 1000, height: 760 } });
+  if (cloud) await cloud.attach(context);
+  else await context.route('https://**', (r) => r.abort());
+  await context.addInitScript(([k, init]) => {
+    window.FAMILY_CONFIG = { supabaseAnonKey: k };
+    if (init && !sessionStorage.getItem('seeded')) {
+      sessionStorage.setItem('seeded', '1');
+      for (const [a, b] of Object.entries(init)) localStorage.setItem(a, b);
+    }
+  }, [key, before || null]);
+  const page = await context.newPage();
+  page.on('pageerror', (e) => { throw e; });
+  return { context, page };
+}
+
+const ls = (page, k) => page.evaluate((k) => JSON.parse(localStorage.getItem(k)), k);
+const kidButtons = (page) => page.$$eval('.fam-kid', (bs) => bs.map((b) => b.textContent.replace(/^\S+/, '').trim() || b.textContent));
+
+(async () => {
+  const server = await serve();
+  const base = `http://localhost:${server.address().port}/go-bananas/`;
+  const browser = await chromium.launch();
+  let passed = 0;
+  const test = async (name, fn) => { await fn(); passed++; console.log('ok -', name); };
+
+  await test('without the cloud key, Just play works and keeps the old best monkey', async () => {
+    const { context, page } = await device(browser, null, { key: '', before: { gobananasBest: '4' } });
+    await page.goto(base);
+    await page.waitForSelector('.fam-wrap');
+    assert.equal(await page.$('text=Grown-up: sign in'), null, 'no sign-in without a key');
+    await page.click('.fam-kid >> text=Just play');
+    await page.waitForFunction(() => document.getElementById('who').style.display === '');
+    assert.match(await page.textContent('#best'), /biggest so far/);
+    const rec = await ls(page, 'family.save.guest.go-bananas');
+    assert.equal(rec.data.best, 4);
+    // Next visit goes straight in, with no picker.
+    await page.reload();
+    await page.waitForFunction(() => document.getElementById('who').style.display === '');
+    assert.equal(await page.$('.fam-wrap'), null);
+    await context.close();
+  });
+
+  const cloud = fakeCloud();
+  await test('a grown-up signs in with an emailed code and a kid picks their name', async () => {
+    const { context, page } = await device(browser, cloud, { before: { gobananasBest: '3' } });
+    await page.goto(base);
+    await page.click('text=Grown-up: sign in');
+    await page.fill('.fam-in', 'parent@example.com');
+    await page.click('text=Send code');
+    await page.waitForSelector('.fam-in.code');
+    assert.deepEqual(cloud.codesSent[0], { email: 'parent@example.com', create_user: false });
+    await page.fill('.fam-in.code', '000000');
+    await page.waitForSelector('text=That code did not work');
+    await page.fill('.fam-in.code', '123456');
+    await page.waitForSelector('.fam-kid >> text=Kit');
+    const names = await page.$$eval('.fam-kid', (bs) => bs.map((b) => b.innerText.split('\n').pop().trim()));
+    assert.deepEqual(names, ['Kit', 'Addie', 'Just play']);
+    await page.click('.fam-kid >> text=Kit');
+    await page.waitForFunction(() => document.getElementById('whoName').textContent === 'Kit');
+    // The old save on this device became Kit's and is uploaded.
+    await page.waitForFunction(() => !JSON.parse(localStorage.getItem('family.save.kid:11111111-1111-1111-1111-111111111111.go-bananas')).dirty);
+    assert.equal(cloud.saves[KIT + '/go-bananas'].state.data.best, 3);
+    // Playing saves a new best, which reaches the cloud after a short wait.
+    await page.evaluate(() => { Family.save('go-bananas', { best: 6 }); });
+    await page.waitForFunction(() => !JSON.parse(localStorage.getItem('family.save.kid:11111111-1111-1111-1111-111111111111.go-bananas')).dirty, null, { timeout: 5000 });
+    assert.equal(cloud.saves[KIT + '/go-bananas'].state.data.best, 6);
+    assert.equal(cloud.saves[KIT + '/go-bananas'].revision, 2);
+    await context.close();
+  });
+
+  await test("Kit's save follows Kit to another device, and Addie starts fresh", async () => {
+    const { context, page } = await device(browser, cloud, {
+      before: {
+        'family.session': JSON.stringify({ access_token: 'tok', refresh_token: 'ref', expires_at: Date.now() / 1000 + 3600, email: 'parent@example.com' }),
+        'family.kids': JSON.stringify([
+          { key: 'kid:' + KIT, id: KIT, name: 'Kit' },
+          { key: 'kid:' + ADDIE, id: ADDIE, name: 'Addie' },
+        ]),
+      },
+    });
+    await page.goto(base);
+    await page.click('.fam-kid >> text=Kit');
+    await page.waitForFunction(() => /biggest so far/.test(document.getElementById('best').textContent));
+    assert.equal(await page.evaluate(() => window.__game && 1), 1);
+    const rec = await ls(page, 'family.save.kid:' + KIT + '.go-bananas');
+    assert.equal(rec.data.best, 6);
+    // Switch to Addie: the page reloads and Addie has no best yet.
+    await page.click('#whoBtn');
+    await Promise.all([page.waitForNavigation(), page.click('.fam-kid >> text=Addie')]);
+    await page.waitForFunction(() => document.getElementById('whoName').textContent === 'Addie');
+    assert.equal(await page.textContent('#best'), '');
+    await context.close();
+  });
+
+  await test('two devices saving at once: the newest play wins and the other is kept as a backup', async () => {
+    const seed = {
+      'family.session': JSON.stringify({ access_token: 'tok', refresh_token: 'ref', expires_at: Date.now() / 1000 + 3600 }),
+      'family.player': JSON.stringify({ key: 'kid:' + KIT, id: KIT, name: 'Kit' }),
+    };
+    const a = await device(browser, cloud, { before: seed });
+    await a.page.goto(base);
+    await a.page.waitForFunction(() => document.getElementById('whoName').textContent === 'Kit');
+    // Meanwhile another device moves the cloud save on.
+    cloud.saves[KIT + '/go-bananas'] = { revision: 5, state: { savedAt: 1, data: { best: 2 } } };
+    await a.page.evaluate(() => Family.save('go-bananas', { best: 9 }));
+    await a.page.waitForFunction(() => !JSON.parse(localStorage.getItem('family.save.kid:11111111-1111-1111-1111-111111111111.go-bananas')).dirty, null, { timeout: 5000 });
+    assert.equal(cloud.saves[KIT + '/go-bananas'].state.data.best, 9);
+    assert.equal(cloud.saves[KIT + '/go-bananas'].revision, 6);
+    const backup = await ls(a.page, 'family.backup.kid:' + KIT + '.go-bananas');
+    assert.equal(backup.data.best, 2);
+    await a.context.close();
+  });
+
+  await test('offline: saves stay on the device and the game still works', async () => {
+    const { context, page } = await device(browser, null, {
+      before: {
+        'family.session': JSON.stringify({ access_token: 'tok', refresh_token: 'ref', expires_at: Date.now() / 1000 + 3600 }),
+        'family.player': JSON.stringify({ key: 'kid:' + KIT, id: KIT, name: 'Kit' }),
+        ['family.save.kid:' + KIT + '.go-bananas']: JSON.stringify({ data: { best: 7 }, savedAt: 5, rev: 6, dirty: false }),
+      },
+    });
+    await page.goto(base);
+    await page.waitForFunction(() => /biggest so far/.test(document.getElementById('best').textContent));
+    await page.evaluate(() => Family.save('go-bananas', { best: 8 }));
+    const rec = await ls(page, 'family.save.kid:' + KIT + '.go-bananas');
+    assert.equal(rec.data.best, 8);
+    assert.equal(rec.dirty, true);
+    await context.close();
+  });
+
+  for (const [w, h, name] of [[390, 700, 'phone'], [1024, 1366, 'ipad']]) {
+    await test('picker fits on a ' + name, async () => {
+      const context = await browser.newContext({ viewport: { width: w, height: h } });
+      await context.route('https://**', (r) => r.abort());
+      await context.addInitScript(() => { window.FAMILY_CONFIG = { supabaseAnonKey: 'k' }; });
+      const page = await context.newPage();
+      await page.goto(base);
+      const box = await (await page.waitForSelector('.fam-card')).boundingBox();
+      assert(box.x >= 0 && box.x + box.width <= w && box.y >= 0 && box.y + box.height <= h, JSON.stringify(box));
+      if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, 'picker-' + name + '.png') });
+      await context.close();
+    });
+  }
+
+  await browser.close();
+  server.close();
+  console.log(`\n${passed} passed`);
+})().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});
