@@ -18,7 +18,7 @@ const out=path.join(__dirname,'../shots/music');fs.mkdirSync(out,{recursive:true
       const secs=steps*c.sd+3,sr=22050,ac=new OfflineAudioContext(1,Math.ceil(secs*sr),sr);
       const dest=ac.createGain();dest.gain.value=T.MUS_LEVEL;dest.connect(ac.destination); // the game's music level
       const M={ac,dest,out:dest};T.musBus(M);M.out=ac.createGain();M.out.connect(dest);M.echo.delayTime.value=c.sd*3;
-      M.song=c;M.pos=0;M.step=0;for(let i=0,t=.05;i<steps;i++,t+=c.sd){T.musStep(M,t);T.musAdvance(M);}
+      M.song=c;M.order=c.order;M.loop=c.loop;M.pos=0;M.step=0;for(let i=0,t=.05;i<steps;i++,t+=c.sd){T.musStep(M,t);T.musAdvance(M);}
       const buf=await ac.startRendering(),d=buf.getChannelData(0);let pk=0,ss=0;for(const v of d){const a=Math.abs(v);if(a>pk)pk=a;ss+=v*v;}
       const pcm=new Int16Array(d.length);for(let i=0;i<d.length;i++)pcm[i]=Math.max(-1,Math.min(1,d[i]))*32767;
       let bin='';const u8=new Uint8Array(pcm.buffer);for(let i=0;i<u8.length;i+=8192)bin+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));

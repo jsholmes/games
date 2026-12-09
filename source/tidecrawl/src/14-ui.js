@@ -188,7 +188,7 @@ function closeEvolve(){G.state=EV.ret;sfx('sel');
   // tutorial: looking is enough when there is nothing the player could have bought
   if(tutIs('evo')&&!affordable().some(id=>id.indexOf('q:')!==0))tutEvent('evo');
   G.seenOk={};for(const id of affordable())G.seenOk[id]=1;G.canEvo=false;drawPadButtons();}
-function doBuy(o){const sv=G.save,b=sv.build,P=G.P,isG=o.id[0]==='g'&&o.id.length===2,cost=netCost(b,o),lost=swapOut(b,o).map(t=>t.n);
+function doBuy(o){MUS.tier++;const sv=G.save,b=sv.build,P=G.P,isG=o.id[0]==='g'&&o.id.length===2,cost=netCost(b,o),lost=swapOut(b,o).map(t=>t.n);
   sv.ep-=cost;applyBuy(b,o);const oldHp=G.S.hp;refreshPlayer();P.hp=isG?G.S.hp:min(G.S.hp,P.hp+(G.S.hp-oldHp>0?G.S.hp-oldHp:0)+G.S.hp*.3);P.morph=1;P.moist=100;P.breath=100;
   if(isG){sv.seen[o.id]=1;sfx('grade');}else sfx('evolve');EV.msg='Evolved: '+o.n+(lost.length?'  (lost '+lost.join(', ')+')':'');EV.msgT=3;EV.pk='';saveGame();G.canEvo=anyAffordable();tutEvent('evo');}
 function doRegress(o){const sv=G.save;delete sv.build.t[o.id];sv.ep+=refundOf(o);refreshPlayer();sfx('no');EV.msg='Lost: '+o.n+'  (+'+refundOf(o)+' back)';EV.msgT=3;EV.pk='';saveGame();}

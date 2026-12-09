@@ -25,8 +25,9 @@ title:{bpm:120,bar:16,bass:'eighth',arp:'chip',
   order:'I A B A+ C B+ A+',loop:1},
 
 // First seas (Cambrian, Ordovician): the game's original tune, played note for note to start, then grown
-// into a full song. Section O is the original four bars, notes and sound exactly as they were; it plays
-// twice, then once more with drums, before anything new comes in.
+// into a full song. Section O is the original four bars, notes and sound exactly as they were. In the
+// first seas each evolution adds one small step (drums, then new sounds, then arpeggios, then each new
+// part), and every version loops back to the original.
 tide:{bpm:92,bar:16,bass:'eighth',arp:'chip',duty:.5,
   drums:{
     'none+':{k:'x.......x.......',s:'....x.......x...',h:'..x...x...x...x.'},
@@ -38,13 +39,19 @@ tide:{bpm:92,bar:16,bass:'eighth',arp:'chip',duty:.5,
     O:{ch:'Am F | C G | Am F | C G',orig:1,dr:'none',arp:'',fill:0,
       lead:'A4/2 C5/2 E5/2 C5/2 F4/2 A4/2 C5/2 A4/2 | C5/2 E5/2 G5/2 E5/2 G4/2 B4/2 D5/2 B4/2 | E5/2 r/2 D5/2 C5/2 A4/2 r/2 C5/2 r/2 | E5/2 r/2 G5/2 E5/2 D5/2 r/2 B4/2 r/2',
       bl:'A2/4 r/4 F2/4 r/4 | C3/4 r/4 G2/4 r/4 | A2/4 r/4 F2/4 r/4 | C3/4 r/4 G2/4 G2/4'},
+    // the same four bars, one small step at a time: new lead and bouncing bass, then chip arpeggios too
+    Ob:{ch:'Am F | C G | Am F | C G',dr:'none+',arp:'',fill:0,
+      lead:'A4/2 C5/2 E5/2 C5/2 F4/2 A4/2 C5/2 A4/2 | C5/2 E5/2 G5/2 E5/2 G4/2 B4/2 D5/2 B4/2 | E5/2 r/2 D5/2 C5/2 A4/2 r/2 C5/2 r/2 | E5/2 r/2 G5/2 E5/2 D5/2 r/2 B4/2 r/2'},
+    Oa:{ch:'Am F | C G | Am F | C G',dr:'main',
+      lead:'A4/2 C5/2 E5/2 C5/2 F4/2 A4/2 C5/2 A4/2 | C5/2 E5/2 G5/2 E5/2 G4/2 B4/2 D5/2 B4/2 | E5/2 r/2 D5/2 C5/2 A4/2 r/2 C5/2 r/2 | E5/2 r/2 G5/2 E5/2 D5/2 r/2 B4/2 r/2'},
     A:{ch:'Am | F | C | G | Am | F | Dm | E',
       lead:'A4/2 C5/2 E5/2 A5/8 G5/2 | F5/2 E5/2 C5/2 A4/6 C5/4 | C5/2 E5/2 G5/2 C6/8 B5/2 | B5/4 A5/2 G5/2 D5/8 | A4/2 C5/2 E5/2 A5/6 B5/2 C6/2 | A5/4 F5/2 A5/2 C6/8 | D6/4 C6/2 A5/2 F5/4 D5/4 | E5/2 G#5/2 B5/2 E6/10'},
     B:{ch:'F | G | Em | Am | Dm | G | F | E',pad:1,
       lead:'A5/2 r/2 G5/2 F5/2 C5/8 | B5/2 r/2 A5/2 G5/2 D5/8 | G5/2 r/2 F#5/2 E5/2 B4/4 E5/4 | C6/12 B5/2 A5/2 | F5/2 r/2 E5/2 D5/2 A5/8 | B5/2 r/2 A5/2 G5/2 D6/8 | C6/4 A5/4 F5/4 A5/4 | G#5/8 B5/8'},
     C:{ch:'Am | F | C | G | Am | F | C | G',pad:1,dr:'soft',bass:'half',arp:'roll',duty:.25,fill:1,
       lead:'A5/4 C6/4 E6/4 C6/4 | F5/4 A5/4 C6/4 A5/4 | C6/4 E6/4 G6/4 E6/4 | G5/4 B5/4 D6/4 B5/4 | E6/4 r/4 D6/4 C6/4 | A5/4 r/4 C6/4 r/4 | E6/4 r/4 G6/4 E6/4 | D6/4 r/4 B5/4 r/4'}},
-  order:'O O O+ A O+ B C A+ O+',loop:0},
+  grow:['O','O O+','O O+ Ob','O O+ Ob Oa','O O+ Ob Oa A','O O+ Ob Oa A Oa B','O O+ Ob Oa A Oa B C'],
+  order:'O O+ Ob Oa A Oa B C A+ Oa',loop:0},
 
 // Silurian reef: slow and floating, with dreamy chords and bubbling arpeggios.
 ocean:{bpm:88,bar:16,bass:'half',arp:'up',av:.026,duty:.5,lv:.07,
@@ -62,6 +69,7 @@ ocean:{bpm:88,bar:16,bass:'half',arp:'up',av:.026,duty:.5,lv:.07,
     C:{ch:'Bm | G | Bm | G | Em | F#m | G | A',dr:'soft',bass:'long',arp:'chip',pad:1,fill:1,
       lead:'r/4 F#6/1 r/1 D6/1 r/1 B5/1 r/7 | r/16 | r/4 F#6/1 r/1 D6/1 r/1 B5/1 r/7 | r/8 B5/1 r/1 D6/1 r/1 G6/4 | r/16 | r/8 A5/2 C#6/2 F#6/4 | r/16 | E6/4 C#6/4 A5/8',
       cm:'D5/8 F#5/8 | G5/8 B4/8 | D5/8 F#5/8 | B5/8 G5/8 | E5/8 G5/8 | F#5/8 A5/8 | B5/8 D6/8 | C#6/8 E6/8'}},
+  grow:['I A','A B','A B A+ C'],
   order:'I A B A+ C B+',loop:1},
 
 // Devonian reef and estuary: busier, with a funky bass and a call and answer in the break.
@@ -81,6 +89,7 @@ reef:{bpm:116,bar:16,bass:'funk',arp:'chip',
     C:{ch:'Bb | C | Am7 | Dm7 | Bb | C | F | F',dr:'brk',arp:'up',fill:1,
       lead:'r/8 F5/2 G5/2 A5/4 | G5/2 E5/2 C5/12 | r/8 E5/2 G5/2 C6/4 | A5/16 | r/8 D6/2 C6/2 Bb5/4 | C6/2 Bb5/2 G5/12 | A5/16 | r/16',
       cm:'D5/2 F5/2 Bb4/4 r/8 | r/16 | C5/2 E5/2 A4/4 r/8 | r/8 D5/2 F5/2 A5/4 | F5/2 D5/2 Bb4/4 r/8 | r/16 | r/8 C5/2 F5/2 A5/4 | C6/2 A5/2 F5/2 C5/2 r/8'}},
+  grow:['I A','A B','A B A+ C'],
   order:'I A B A+ C B+ A+',loop:1},
 
 // First steps on land: a bouncy walking tune.
@@ -100,6 +109,7 @@ land:{bpm:126,bar:16,bass:'pump',arp:'chip',
     C:{ch:'G | A | F#m | Bm | G | A | D | D',dr:'brk',bass:'walk',arp:'',fill:1,
       lead:'D6/2 r/2 B5/2 r/2 G5/2 r/6 | E6/2 r/2 C#6/2 r/2 A5/2 r/6 | F#6/2 r/2 C#6/2 r/2 A5/2 r/6 | B5/2 A5/2 F#5/2 D5/2 B4/8 | G5/2 A5/2 B5/2 D6/2 B5/4 G5/4 | A5/2 B5/2 C#6/2 E6/2 C#6/4 A5/4 | D6/12 r/4 | r/8 A5/2 B5/2 C#6/4',
       cm:'r/8 G5/2 B5/2 D6/4 | r/8 A5/2 C#6/2 E6/4 | r/8 F#5/2 A5/2 C#6/4 | r/16 | r/16 | r/16 | r/4 A5/2 F#5/2 D5/8 | r/16'}},
+  grow:['I A','A B','A B A+ C'],
   order:'I A B A+ C B+ A+',loop:1},
 
 // Coal swamp and deep forest: slow, damp and a little mysterious.
@@ -117,6 +127,7 @@ swamp:{bpm:96,bar:16,bass:'half',arp:'roll',duty:.5,lv:.065,
       lead:'E5/4 A5/4 C6/8 | B5/4 A5/4 F#5/8 | G5/4 B5/4 D6/8 | E6/6 D6/2 B5/8 | C6/4 B5/4 A5/4 E5/4 | F#5/4 A5/4 D#6/8 | E6/16 | r/16'},
     C:{ch:'Em | Em | C | C | Am | Am | B | B',dr:'soft',bass:'long',arp:'up',pad:1,fill:1,
       lead:'r/16 | G5/2 F#5/2 E5/12 | r/16 | G5/2 A5/2 B5/12 | r/16 | C6/2 B5/2 A5/12 | r/8 F#5/8 | D#5/16'}},
+  grow:['I A','A B','A B A+ C'],
   order:'I A B A+ C B+',loop:1},
 
 // Boss fights: fast and driving.

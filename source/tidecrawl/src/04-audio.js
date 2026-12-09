@@ -98,9 +98,14 @@ function songC(name){const def=SONGS[name];if(!def)return null;if(def._c)return 
       else if(arp==='roll'&&s%4===0){const t=tones(c,57+ao);arpAt[s]={t:[t[(s>>2)%t.length]+((s>>3)%2?12:0)],len:4};}
       if(sd.pad&&chg){let e=s+1;while(e<n&&ch[e]===c)e++;padAt[s]={t:tones(c,53),len:e-s};}}
     secs[k]=Object.assign({},sd,{n,bars:bars.length,ch,leadAt:at(ld.ev),cmAt:at(cm.ev),bassAt,arpAt,padAt});}
-  const order=def.order.trim().split(/\s+/).map(t=>({k:t.replace('+',''),plus:t.endsWith('+')}));
-  order.forEach(o=>{if(!secs[o.k])warn.push('order names missing section '+o.k);});
-  def._c={name,def,B,secs,order,loop:def.loop||0,sd:15/def.bpm,warn};return def._c;}
+  const ord=str=>{const o=str.trim().split(/\s+/).map(t=>({k:t.replace('+',''),plus:t.endsWith('+'),id:t}));
+    o.forEach(x=>{if(!secs[x.k])warn.push('order names missing section '+x.k);});return o;};
+  const order=ord(def.order),grow=(def.grow||[]).map(g=>({order:ord(g),loop:g.trim()[0]==='I'?1:0}));
+  def._c={name,def,B,secs,order,loop:def.loop||0,grow,sd:15/def.bpm,warn};return def._c;}
+// Songs with a grow list start small and add parts as the player evolves during a stage:
+// grow[0] plays (and repeats) until the first evolution, grow[1] until the second, and so on;
+// after the last one the full order plays. MUS.tier counts the evolutions.
+function musOrder(S,tier){return tier<S.grow.length?S.grow[tier]:{order:S.order,loop:S.loop};}
 // voices; M is a mixer {ac, out, echo, waves, nb}, so the same player can render offline for tests
 function musBus(M){const a=M.ac;M.waves={};
   for(const d of [.125,.25,.5]){const N=32,re=new Float32Array(N),im=new Float32Array(N);for(let n=1;n<N;n++)re[n]=2*Math.sin(n*Math.PI*d)/(n*Math.PI);M.waves[d]=a.createPeriodicWave(re,im);}
@@ -141,7 +146,7 @@ function vDrum(M,t,k,acc){const v=acc?1.3:1;
   else if(k==='o')vNoise(M,t,.16,.14*v,'highpass',6500);
   else if(k==='t')vSweep(M,t,230,105,.18,.38*v,'sine');}
 // play one step (a sixteenth note) of the current section at time t
-function musStep(M,t){const S=M.song,o=S.order[M.pos],sec=S.secs[o.k],i=M.step,B=S.B,bi=i%B,def=S.def,sd=S.sd,lv=def.lv||.075;
+function musStep(M,t){const S=M.song,o=M.order[M.pos],sec=S.secs[o.k],i=M.step,B=S.B,bi=i%B,def=S.def,sd=S.sd,lv=def.lv||.075;
   if(sec.orig){ // the game's first tune exactly as it used to sound (plain square lead, triangle bass, no echo), only louder so it sits level with the rest of the song
     const k=1.25/MUS_LEVEL,L=sec.leadAt[i],b=sec.bassAt[i];
     if(L)for(const e of L)vSweep(M,t,mf(e.n),mf(e.n),e.len*sd*.9,.045*k,'square');
@@ -155,8 +160,12 @@ function musStep(M,t){const S=M.song,o=S.order[M.pos],sec=S.secs[o.k],i=M.step,B
   const p=sec.padAt[i];if(p)vPad(M,t,p.t,p.len*sd,def.pv||.035);}
   const lastBar=i>=sec.n-B,dn=sec.dr||'main',dk=lastBar&&sec.fill!==0&&(sec.fill||dn==='main')?'fill':(o.plus&&def.drums[dn+'+'])?dn+'+':dn,dp=def.drums[dk];
   if(dp)for(const k in dp){const c=dp[k][bi];if(c&&c!=='.')vDrum(M,t,k,c==='X');}}
-function musAdvance(M){const S=M.song;M.step++;if(M.step>=S.secs[S.order[M.pos].k].n){M.step=0;M.pos++;if(M.pos>=S.order.length)M.pos=S.loop;}}
-const MUS={M:null,back:null};
+function musAdvance(M){const S=M.song;M.step++;if(M.step<S.secs[M.order[M.pos].k].n)return;M.step=0;
+  const w=musOrder(S,MUS.tier);
+  if(w.order!==M.order){ // the player evolved: go straight to the first part they have not heard yet
+    const had=new Set(M.order.map(o=>o.id));M.order=w.order;M.loop=w.loop;const p=M.order.findIndex(o=>!had.has(o.id));M.pos=p<0?M.loop:p;}
+  else{M.pos++;if(M.pos>=M.order.length)M.pos=M.loop;}}
+const MUS={M:null,back:null,tier:99};
 function music(name){Snd.want=name;}
 function musicTick(){const a=Snd.ac;if(!a||a.state!=='running')return;
   if(!MUS.M){MUS.M={ac:a,dest:Snd.mg,out:null};musBus(MUS.M);}
@@ -164,9 +173,9 @@ function musicTick(){const a=Snd.ac;if(!a||a.state!=='running')return;
   if(Snd.want!==Snd.tune){
     if(M.out){const g=M.out;g.gain.setTargetAtTime(0,a.currentTime,.06);setTimeout(()=>{try{g.disconnect();}catch(e){}},1500);}
     // after a boss, the stage song picks up again at the section it had reached
-    if(Snd.want==='boss'&&M.song)MUS.back={name:Snd.tune,pos:M.pos};
-    Snd.tune=Snd.want;M.song=songC(Snd.tune);M.pos=0;M.step=0;
-    if(MUS.back&&MUS.back.name===Snd.tune&&M.song){M.pos=MUS.back.pos;MUS.back=null;}
+    if(Snd.want==='boss'&&M.song)MUS.back={name:Snd.tune,pos:M.pos,order:M.order,loop:M.loop};
+    Snd.tune=Snd.want;M.song=songC(Snd.tune);M.pos=0;M.step=0;if(M.song){const w=musOrder(M.song,MUS.tier);M.order=w.order;M.loop=w.loop;}
+    if(MUS.back&&MUS.back.name===Snd.tune&&M.song){M.pos=MUS.back.pos;M.order=MUS.back.order;M.loop=MUS.back.loop;MUS.back=null;}
     M.out=a.createGain();M.out.connect(Snd.mg);if(M.song)M.echo.delayTime.setValueAtTime(M.song.sd*3,a.currentTime);
     M.next=a.currentTime+.08;}
   if(!M.song||Snd.mute)return;
