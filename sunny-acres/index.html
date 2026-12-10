@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Sunny Acres Farm</title>
-<meta name="claude:search" content="A cozy farm game for kids, made for touch screens. You make a farmer, feed, pet and brush farm animals, grow veggies, sell eggs, milk and crops at a country store, and unlock fancier animals, barns and decorations as your farm levels up. Bright cartoon farm with chickens, cows, sheep, alpacas and a unicorn.">
+<meta name="claude:search" content="A cozy farm game for kids, made for touch screens. You make a farmer, feed, pet and brush farm animals, grow veggies, sell eggs, milk and crops at a country store, and unlock fancier animals, barns and decorations as your farm levels up. You can go inside your cozy farmhouse to cook, sit on the couch and sleep. Bright cartoon farm with chickens, cows, sheep, alpacas and a unicorn.">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 html,body{margin:0;height:100%;overflow:hidden;background:#8fd16a;font-family:"Trebuchet MS","Chalkboard SE","Comic Sans MS",sans-serif;color:#3b2a1d;touch-action:none}
@@ -98,7 +98,7 @@ input[type=text]{font-size:22px;padding:8px 12px;border-radius:14px;border:3px s
   <div id="hudR">
     <button class="rb" id="tractB" onclick="toggleTractor()" style="display:none">🚜</button>
     <button class="rb" onclick="goStore()">🏪 Store</button>
-    <button class="rb" onclick="goHome()">🏡 Home</button>
+    <button class="rb" id="homeB" onclick="goHome()">🏡 Home</button>
     <button class="rb" onclick="pauseGame()">⏸</button>
   </div>
 </div>
@@ -207,7 +207,7 @@ const DAYLEN=240,SUNSET=60,NIGHT=120,CYCLE=DAYLEN+SUNSET+NIGHT;
 
 function newWorld(){const plots=[];for(let i=0;i<12;i++)plots.push({c:null,g:0,w:false,r:false});
  return{farm:'Sunny Acres',f:{name:'',skin:SKIN[1],hair:HAIR[1],style:'ponytail',hat:'straw',outfit:OUTFIT[0],shirt:SHIRT[0]},coins:15,earned:0,lvl:1,animals:[],plots:4,P:plots,seeds:{carrot:4},basket:{},treats:0,barn:0,trough:false,sprinkler:false,tractor:false,onTractor:false,gbrush:false,decor:[],day:1,tod:0,px:760,py:560,nid:1};}
-function save(){if(!W||cur<0)return;W.px=P.x;W.py=P.y;worlds[cur]=W;try{localStorage.setItem('sunny-acres-worlds',JSON.stringify(worlds))}catch(e){}}
+function save(){if(!W||cur<0)return;W.px=inside?HOUSE.door.x:P.x;W.py=inside?HOUSE.door.y+20:P.y;const ot=W.onTractor;if(inside)W.onTractor=wasTractor;worlds[cur]=W;try{localStorage.setItem('sunny-acres-worlds',JSON.stringify(worlds))}catch(e){}W.onTractor=ot;}
 function addAnimal(t,name,x,y){const a={id:W.nid++,t,n:name,x:x||565,y:y||720,tx:null,ty:null,wait:Math.random()*2,dir:1,food:90,water:90,love:80,clean:90,prod:Math.random()*.3,ready:false,mv:false,joy:0,sleep:false,ph:Math.random()*6};W.animals.push(a);return a;}
 
 /* ---------- sound ---------- */
@@ -498,7 +498,7 @@ function drawGround(c,tm,night){
 }
 
 /* ---------- particles ---------- */
-function fx(x,y,txt,opt){opt=opt||{};parts.push({x,y,vx:opt.vx||rnd(-15,15),vy:opt.vy||-50,life:opt.life||1.3,max:opt.life||1.3,txt,s:opt.s||26});}
+function fx(x,y,txt,opt){opt=opt||{};parts.push({x,y,in:inside,vx:opt.vx||rnd(-15,15),vy:opt.vy||-50,life:opt.life||1.3,max:opt.life||1.3,txt,s:opt.s||26});}
 function burst(x,y,e,n){for(let i=0;i<(n||5);i++)fx(x+rnd(-20,20),y+rnd(-10,10),e,{vx:rnd(-50,50),vy:rnd(-90,-40),s:22});}
 
 /* ---------- game logic ---------- */
@@ -514,17 +514,18 @@ function isNight(){return W.tod>=DAYLEN+SUNSET;}
 function isEvening(){return W.tod>=DAYLEN;}
 
 function blocked(x,y){
+ if(inside)return blockedIn(x,y);
  if(x<30||y<70||x>WW-30||y>WH-20)return true;
  for(const r of [HOUSE.r,STORE.r,barnRect()])if(x>r.x0&&x<r.x1&&y>r.y0&&y<r.y1+10)return true;
  const dx=(x-POND.x)/(POND.rx+5),dy=(y-POND.y)/(POND.ry+5);if(dx*dx+dy*dy<1)return true;
  return false;}
 
-function walkTo(x,y,cb,fast){P.tx=x;P.ty=y;P.onArrive=cb||null;P.fast=!!fast;}
+function walkTo(x,y,cb,fast){if(P.sit&&P.stand){P.x=P.stand.x;P.y=P.stand.y;}P.sit=null;P.tx=x;P.ty=y;P.onArrive=cb||null;P.fast=!!fast;}
 
 function update(dt){
  T+=dt;
  W.tod+=dt*(sleeping?28:1);
- if(W.tod>=CYCLE){W.tod-=CYCLE;W.day++;if(sleeping){sleeping=false;$('hud').style.opacity=1;}toast('☀️ Good morning! Day '+W.day);hud();}
+ if(W.tod>=CYCLE){W.tod-=CYCLE;W.day++;if(sleeping){sleeping=false;if(inside){P.x=340;P.y=410;}}toast('☀️ Good morning! Day '+W.day);hud();}
  const night=isNight();
  // player
  if(P.tx!=null&&!sleeping){const dx=P.tx-P.x,dy=P.ty-P.y,d=Math.hypot(dx,dy);
@@ -551,10 +552,10 @@ function update(dt){
    if(d<4){a.tx=null;a.mv=false;a.wait=rnd(1.5,5);if(night)a.sleep=true;}
    else{const st=Math.min(d,ANIM[a.t].sp*dt);a.x+=dx/d*st;a.y+=dy/d*st;a.dir=dx>0?1:-1;a.mv=true;a.ph+=dt;}}
   else if(!night){a.wait-=dt;if(a.wait<=0){a.tx=rnd(PEN.x0+50,PEN.x1-50);a.ty=rnd(PEN.y0+60,PEN.y1-30);const br=barnRect();if(a.tx>br.x0-30&&a.tx<br.x1+30&&a.ty<br.y1+20)a.ty=br.y1+40;}}
-  if(night&&a.sleep&&Math.random()<dt*.5)fx(a.x+10,a.y-50,'💤',{vy:-25,vx:8,s:16,life:2});
+  if(night&&a.sleep&&!inside&&Math.random()<dt*.5)fx(a.x+10,a.y-50,'💤',{vy:-25,vx:8,s:16,life:2});
  }
  // plots
- for(let i=0;i<W.plots;i++){const p=W.P[i];if(p.c&&!p.r&&(p.w||W.sprinkler)){p.g+=dt;if(p.g>=CROPS[p.c].grow){p.r=true;const r=plotRect(i);burst(r.x+r.w/2,r.y+r.h/2,'✨',3);}}}
+ for(let i=0;i<W.plots;i++){const p=W.P[i];if(p.c&&!p.r&&(p.w||W.sprinkler)){p.g+=dt;if(p.g>=CROPS[p.c].grow){p.r=true;const r=plotRect(i);if(!inside)burst(r.x+r.w/2,r.y+r.h/2,'✨',3);}}}
  for(const d of W.decor)if(d.wig>0)d.wig=Math.max(0,d.wig-dt);
  // particles
  for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=20*dt;p.life-=dt;}parts=parts.filter(p=>p.life>0);
@@ -570,6 +571,10 @@ function draw(){
  cx.setTransform(DPR,0,0,DPR,0,0);
  if(!W){cx.fillStyle='#8fd16a';cx.fillRect(0,0,VW,VH);return;}
  const vw=VW/SC,vh=VH/SC;
+ if(inside){cam.x=vw>=RW?(RW-vw)/2:clamp(P.x-vw/2,0,RW-vw);cam.y=vh>=RH?(RH-vh)/2:clamp(P.y-60-vh/2,0,RH-vh);
+  cx.setTransform(DPR*SC,0,0,DPR*SC,-cam.x*DPR*SC,-cam.y*DPR*SC);drawInside(cx,T);drawParts();
+  if(sleeping){cx.setTransform(DPR,0,0,DPR,0,0);cx.fillStyle='rgba(20,20,50,.45)';cx.fillRect(0,0,VW,VH);cx.font='bold 40px "Trebuchet MS",sans-serif';cx.textAlign='center';cx.fillStyle='#fff';cx.fillText('Z z z . . .',VW/2,VH*.2);}
+  return;}
  cam.x=vw>=WW?(WW-vw)/2:clamp(P.x-vw/2,0,WW-vw);cam.y=vh>=WH?(WH-vh)/2:clamp(P.y-60-vh/2,0,WH-vh);
  cx.setTransform(DPR*SC,0,0,DPR*SC,-cam.x*DPR*SC,-cam.y*DPR*SC);
  const night=isNight(),tm=T;
@@ -592,9 +597,13 @@ function draw(){
  // wild ducks in the pond
  for(let i=0;i<2;i++){const a=tm*.25+i*3;drawAnimal(cx,'duck',POND.x+Math.cos(a)*170,POND.y+Math.sin(a)*55+8,Math.sin(a)>0?-1:1,0,false,false,.8);}
  for(const f of flies){if(night)circ(cx,f.x,f.y,3,'rgba(255,240,120,'+(.5+.5*Math.sin(tm*5+f.a))+')');else{const w=Math.abs(Math.sin(tm*14+f.a))*6;ell(cx,f.x-3,f.y,w,4,f.c);ell(cx,f.x+3,f.y,w,4,f.c);}}
- // name tags
- for(const p of parts){cx.globalAlpha=Math.min(1,p.life/p.max*2);if(/^\+/.test(p.txt)){cx.font='bold '+p.s+'px "Trebuchet MS",sans-serif';cx.textAlign='center';cx.lineWidth=5;cx.strokeStyle='#fff';cx.strokeText(p.txt,p.x,p.y);cx.fillStyle='#c0761a';cx.fillText(p.txt,p.x,p.y);}else emo(cx,p.txt,p.x,p.y,p.s);}
+ drawParts();drawRest(night);
+}
+function drawParts(){
+ for(const p of parts){if(!!p.in!==inside)continue;cx.globalAlpha=Math.min(1,p.life/p.max*2);if(/^\+/.test(p.txt)){cx.font='bold '+p.s+'px "Trebuchet MS",sans-serif';cx.textAlign='center';cx.lineWidth=5;cx.strokeStyle='#fff';cx.strokeText(p.txt,p.x,p.y);cx.fillStyle='#c0761a';cx.fillText(p.txt,p.x,p.y);}else emo(cx,p.txt,p.x,p.y,p.s);}
  cx.globalAlpha=1;
+}
+function drawRest(night){const tm=T;
  // sky tint
  cx.setTransform(DPR,0,0,DPR,0,0);
  let tint=null;
@@ -615,6 +624,114 @@ function drawAnimalBubble(c,a,tm){
  emo(c,ic,a.x,top-17+b,22);
 }
 
+/* ---------- inside the farmhouse ---------- */
+const RW=1100,RH=720;
+let inside=false,wasTractor=false;
+const RECIPES=[
+ {k:'salad',need:['lettuce','tomato','carrot']},
+ {k:'bread',need:['corn','egg']},
+ {k:'cookies',need:['egg','milk']},
+ {k:'cake',need:['egg','milk','strawberry']},
+ {k:'pie',need:['pumpkin','egg','milk']},
+ {k:'rainbowcake',need:['rainbow','egg','milk','strawberry']}
+];
+Object.assign(ITEMS,{salad:{n:'Salad',e:'🥗',p:20},bread:{n:'Corn bread',e:'🍞',p:18},cookies:{n:'Cookies',e:'🍪',p:16},cake:{n:'Strawberry cake',e:'🎂',p:28},pie:{n:'Pumpkin pie',e:'🥧',p:34},rainbowcake:{n:'Rainbow cupcakes',e:'🧁',p:75}});
+const EDIBLE=['egg','duckegg','cheese','milk','carrot','lettuce','strawberry','corn','tomato','watermelon','salad','bread','cookies','cake','pie','rainbowcake','pumpkin'];
+const ROOMBLOCK=[{x0:55,y0:200,x1:305,y1:430},{x0:305,y0:200,x1:375,y1:300},{x0:835,y0:200,x1:965,y1:300},{x0:965,y0:200,x1:1075,y1:305},{x0:70,y0:555,x1:310,y1:650},{x0:750,y0:455,x1:890,y1:525},{x0:555,y0:200,x1:725,y1:265}];
+function blockedIn(x,y){if(x<50||x>RW-40||y<275||y>RH-6)return true;for(const r of ROOMBLOCK)if(x>r.x0&&x<r.x1&&y>r.y0&&y<r.y1)return true;return false;}
+function enterHouse(){clearSel();inside=true;wasTractor=!!W.onTractor;W.onTractor=false;P.x=550;P.y=680;P.tx=null;P.sit=null;P.dir=1;parts=[];hud();ding();toast('🏡 Home sweet home!');}
+function exitHouse(){inside=false;P.sit=null;W.onTractor=wasTractor;P.x=HOUSE.door.x;P.y=HOUSE.door.y+20;P.tx=null;parts=[];hud();save();}
+function inBox(w,x0,y0,x1,y1){return w.x>x0&&w.x<x1&&w.y>y0&&w.y<y1;}
+function sitAt(x,y,dir){walkTo(x,y+48,()=>{P.stand={x:P.x,y:P.y};P.x=x;P.y=y;P.sit=true;P.dir=dir||1;toast('So cozy! 😊');});}
+function tapInside(w){
+ if(inBox(w,470,650,630,725)){walkTo(550,700,exitHouse);return;}
+ if(inBox(w,55,120,305,435)){walkTo(330,400,bedTap);return;}
+ if(inBox(w,305,180,375,300)){W.lamp=!W.lamp;snd(W.lamp?900:500,.08);toast(W.lamp?'💡 Lamp on':'Lamp off');return;}
+ if(inBox(w,965,70,1075,305)){walkTo(1010,340,openFridge);return;}
+ if(inBox(w,835,150,965,300)){walkTo(900,330,openBake);return;}
+ if(inBox(w,760,60,840,205)){walkTo(800,300,()=>{paused=true;openSetup(true);});return;}
+ if(inBox(w,555,60,725,265)){burst(640,190,'✨',4);snd(200,.3,'sawtooth',.02);if(w.y<115)showLevels();else toast(`🔥 Toasty warm! Your ${W.lvl} ⭐ on the shelf = your farm level`);return;}
+ if(inBox(w,385,55,525,195)){toast(isNight()?'🌙 Look at all the stars!':isEvening()?'🌅 What a pretty sunset!':'☀️ What a sunny day on the farm!');return;}
+ if(inBox(w,70,520,310,655)){sitAt(190,612,1);return;}
+ if(Math.hypot(w.x-700,w.y-490)<45){sitAt(700,505,1);return;}
+ if(Math.hypot(w.x-940,w.y-490)<45){sitAt(940,505,-1);return;}
+ if(inBox(w,1000,560,1090,690)){burst(1045,600,'🌿',3);toast('A happy little plant 🪴');return;}
+ walkTo(w.x,w.y);
+}
+function bedTap(){if(isEvening()){goSleep();}else toast("Not sleepy yet! Come back when the sun goes down 🌅");}
+function openFridge(){const ks=Object.keys(W.basket).filter(k=>W.basket[k]>0&&EDIBLE.includes(k));
+ showPop(`<h2>🧊 Fridge</h2>${ks.length?'<p>Tap something to have a snack!</p>'+ks.map(k=>`<button class="big gray" style="font-size:20px" onclick="eatSnack('${k}')">${ITEMS[k].e} ×${W.basket[k]}</button>`).join(''):'<p>The fridge is empty! Collect eggs and milk and pick veggies, and they go here too.</p>'}<br><button class="big green" onclick="closePop()">Close</button>`);}
+function eatSnack(k){if(!W.basket[k])return;W.basket[k]--;if(!W.basket[k])delete W.basket[k];closePop();hud();fx(P.x,P.y-110,'😋',{vy:-40,s:34});snd(500,.1);setTimeout(()=>snd(700,.12),100);toast(`Yum! ${ITEMS[k].e} So tasty!`);}
+function canBake(r){const need={};r.need.forEach(k=>need[k]=(need[k]||0)+1);for(const k in need)if((W.basket[k]||0)<need[k])return false;return true;}
+function openBake(){
+ showPop(`<h2>🍳 Kitchen</h2><p>Cook yummy things! They sell for lots of coins at the store.</p>`+RECIPES.map((r,i)=>{const ok=canBake(r),it=ITEMS[r.k];
+  return `<div class="srow" style="${ok?'background:#dff3cf':''}"><span class="em">${it.e}</span><span class="grow"><b>${it.n}</b> · sells for 🪙${it.p}<br>${r.need.map(n=>`<span style="opacity:${(W.basket[n]||0)>0?1:.35}">${ITEMS[n].e}</span>`).join(' + ')}</span><button class="buy ${ok?'':'no'}" onclick="bake(${i})">Cook!</button></div>`;}).join('')+`<button class="big green" onclick="closePop()">Close</button>`);}
+function bake(i){const r=RECIPES[i];if(!canBake(r)){toast('You need: '+r.need.map(n=>ITEMS[n].e).join(' '));return;}
+ r.need.forEach(k=>{W.basket[k]--;if(!W.basket[k])delete W.basket[k];});addItem(r.k,1);closePop();ding();burst(900,200,'✨',5);fx(900,170,ITEMS[r.k].e,{vy:-70,s:40,life:2});toast(`You made ${ITEMS[r.k].e} ${ITEMS[r.k].n}! Sell it at the store 🏪`);save();}
+function drawInside(c,tm){
+ const night=isNight(),ev=isEvening();
+ // walls & floor
+ c.fillStyle='#3b2a1d';c.fillRect(-400,-400,RW+800,RH+800);
+ c.fillStyle='#fff1c9';c.fillRect(0,0,RW,262);
+ for(let x=20;x<RW;x+=44){c.fillStyle='rgba(240,170,120,.22)';c.fillRect(x,0,14,262);}
+ for(let x=20;x<RW;x+=88)for(let y=30;y<240;y+=60)circ(c,x+29,y,4,'rgba(255,140,170,.35)');
+ fr(c,0,240,RW,22,0,'#d9a066');
+ c.fillStyle='#c98c55';c.fillRect(0,262,RW,RH-262);
+ for(let y=262;y<RH;y+=38){c.fillStyle='rgba(0,0,0,.07)';c.fillRect(0,y,RW,3);for(let x=((y/38)%2)*90;x<RW;x+=180)c.fillRect(x,y,3,38);}
+ // window
+ const sky=night?'#1d2a5a':ev?'#ffb27a':'#a8dcf7';
+ fr(c,380,52,150,148,10,'#fff');fr(c,390,62,130,128,6,sky);
+ if(night){for(let i=0;i<7;i++)circ(c,400+(i*37)%115,72+(i*53)%100,2,'#fff');circ(c,490,90,14,'#fff6c2');circ(c,496,85,12,sky);}
+ else if(ev)circ(c,455,175,22,'#ff7b3a');else{circ(c,485,92,16,'#ffe066');ell(c,425,140,26,10,'#fff');ell(c,445,132,18,10,'#fff');}
+ if(!night){ell(c,455,182,70,10,'#6cc556');}
+ line(c,455,62,455,190,'#fff',5);line(c,390,126,520,126,'#fff',5);
+ fr(c,370,46,24,170,8,'#f7a8c8');fr(c,516,46,24,170,8,'#f7a8c8');fr(c,366,40,178,10,5,'#b07440');
+ // fireplace with level stars
+ fr(c,560,96,160,168,6,'#b5654a');for(let y=106;y<260;y+=20)for(let x=(y/20%2)*20+566;x<714;x+=40)fr(c,x,y,34,14,3,'#c97a5e');
+ fr(c,548,86,184,16,6,'#8a5530');fr(c,592,150,96,114,40,'#3a2418');
+ for(let i=0;i<4;i++){const f=Math.sin(tm*9+i*2)*5;poly(c,[600+i*20,262,614+i*20,222+f-(i%2)*12,628+i*20,262],i%2?'#ffb347':'#ff7b3a');poly(c,[606+i*20,262,614+i*20,240+f,622+i*20,262],'#ffe066');}
+ fr(c,604,256,72,8,3,'#6b4423');
+ for(let i=0;i<W.lvl;i++)emo(c,'⭐',572+i*27,74,22);
+ // mirror
+ ell(c,800,135,40,66,'#e2b85a');ell(c,800,135,32,58,'#d8f0ff');ell(c,788,115,8,22,'rgba(255,255,255,.7)',.3);
+ // picture of the farm
+ fr(c,155,60,90,64,6,'#b07440');fr(c,162,67,76,50,3,'#a8dcf7');fr(c,162,97,76,20,0,'#8fd16a');fr(c,186,82,26,20,2,'#d9443a');poly(c,[182,84,199,72,216,84],'#7a3a2a');
+ // sort the furniture with the player
+ const L=[];
+ L.push({y:430,f:()=>drawBed(c)});
+ L.push({y:300,f:()=>{fr(c,310,230,58,70,6,'#b07440');fr(c,316,246,46,8,3,'#8a5530');fr(c,331,196,6,36,2,'#8a5530');poly(c,[315,200,353,200,344,170,324,170],W.lamp?'#fff3a8':'#ffd6e6');if(W.lamp){c.fillStyle='rgba(255,230,140,.25)';c.beginPath();c.arc(334,200,70,0,7);c.fill();}}});
+ L.push({y:300,f:()=>{fr(c,838,190,124,110,8,'#f6efe4');fr(c,838,180,124,16,6,'#9aa4b0');circ(c,870,188,10,'#555');circ(c,930,188,10,'#555');fr(c,852,214,96,62,6,'#555');fr(c,858,220,84,50,4,night||ev?'#ff9a3c':'#7a7a7a');for(let i=0;i<4;i++)circ(c,860+i*27,286,4,'#c0c0c0');}});
+ L.push({y:305,f:()=>{fr(c,968,72,104,232,14,'#e8f4fb');line(c,970,160,1070,160,'#b8cad6',3);fr(c,1052,96,8,44,4,'#9aa4b0');fr(c,1052,176,8,60,4,'#9aa4b0');emo(c,'🍓',990,110,18);emo(c,'📝',1020,200,18);}});
+ L.push({y:650,f:()=>drawCouch(c)});
+ L.push({y:525,f:()=>{ell(c,820,524,74,14,'rgba(0,0,0,.12)');fr(c,814,470,12,54,4,'#8a5530');ell(c,820,474,80,24,'#b07440');ell(c,820,470,74,20,'#fff');for(let i=0;i<8;i++)circ(c,760+i*17,470+Math.sin(i)*6,3,'#ff8fc8');emo(c,'🌻',820,452,30);}});
+ [[700,1],[940,-1]].forEach(([x,d])=>L.push({y:510,f:()=>{fr(c,x-22,470,44,8,3,'#b07440');fr(c,x-22,478,6,34,2,'#8a5530');fr(c,x+16,478,6,34,2,'#8a5530');fr(c,x-(d>0?24:-16),420,8,58,3,'#b07440');}}));
+ L.push({y:690,f:()=>{fr(c,1015,630,60,56,10,'#e0703f');ell(c,1045,610,26,20,'#4fa83b');ell(c,1030,590,14,22,'#5cb847',-.4);ell(c,1060,590,14,22,'#5cb847',.4);}});
+ const py=P.sit?(P.x<400?651:511):P.y;
+ if(!sleeping)L.push({y:py,f:()=>drawFarmer(c,P.x,P.y,W.f,tm,P.mv,1,!!P.sit)});
+ // rug & door mat first
+ ell(c,520,520,180,72,'#e86a8a');ell(c,520,520,150,56,'#ffd6e6');ell(c,520,520,100,36,'#e86a8a');
+ fr(c,480,690,140,30,10,'#8a5530');c.fillStyle='#fff8ec';c.font='bold 16px "Trebuchet MS",sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('🚪 OUTSIDE',550,705);
+ L.sort((a,b)=>a.y-b.y).forEach(o=>o.f());
+ // lighting
+ if(night){c.fillStyle=W.lamp?'rgba(40,30,80,.18)':'rgba(20,25,70,.42)';c.fillRect(-400,-400,RW+800,RH+800);c.fillStyle='rgba(255,170,80,.18)';c.beginPath();c.arc(640,220,170,0,7);c.fill();}
+}
+function drawBed(c){
+ fr(c,58,140,250,130,18,'#b07440');fr(c,70,152,226,20,8,'#c98c55');
+ fr(c,66,236,234,196,16,'#fff');
+ ell(c,182,268,70,22,'#fff8ec');
+ if(sleeping){circ(c,182,262,20,W.f.skin);c.save();c.beginPath();c.arc(182,262,20.5,0,7);c.clip();c.fillStyle=W.f.hair;c.fillRect(160,238,44,14);c.restore();eye(c,175,265,3.3,true);eye(c,189,265,3.3,true);blush(c,170,272,4);blush(c,194,272,4);
+  if(Math.random()<.02)fx(210,230,'💤',{vy:-30,vx:10,s:20,life:2});}
+ fr(c,66,sleeping?282:300,234,(sleeping?150:132),16,'#a98bff');
+ for(let y=(sleeping?298:316);y<420;y+=30)for(let x=84;x<290;x+=30)circ(c,x,y,5,'#ffd6e6');
+ fr(c,66,sleeping?282:300,234,14,8,'#c8b6ff');
+}
+function drawCouch(c){
+ ell(c,190,650,130,12,'rgba(0,0,0,.14)');
+ fr(c,74,540,232,72,20,'#3fae9a');fr(c,64,582,40,66,14,'#35998a');fr(c,276,582,40,66,14,'#35998a');
+ fr(c,98,596,184,46,12,'#4cc2ad');line(c,190,600,190,640,'#3fae9a',3);
+ fr(c,110,556,44,36,10,'#ffd34d');fr(c,226,556,44,36,10,'#ff8fc8');
+}
+
 /* ---------- input ---------- */
 let ptr=null;
 function toWorld(sx,sy){return{x:sx/SC+cam.x,y:sy/SC+cam.y};}
@@ -624,7 +741,7 @@ function hitPlot(w){for(let i=0;i<12;i++){const r=plotRect(i);if(w.x>r.x&&w.x<r.
 function inR(w,r,pad){pad=pad||0;return w.x>r.x0-pad&&w.x<r.x1+pad&&w.y>r.y0-pad&&w.y<r.y1+pad;}
 cv.addEventListener('pointerdown',e=>{if(!running||paused||sleeping)return;snd(1,.01,'sine',.0001);
  const w=toWorld(e.clientX,e.clientY);ptr={id:e.pointerId,sx:e.clientX,sy:e.clientY,t:performance.now(),drag:null,moved:false,ground:false};
- const d=hitDecor(w);if(d&&!hitAnimal(w)){ptr.dec=d;ptr.off={x:d.x-w.x,y:d.y-w.y};}
+ const d=!inside&&hitDecor(w);if(d&&!hitAnimal(w)){ptr.dec=d;ptr.off={x:d.x-w.x,y:d.y-w.y};}
 });
 cv.addEventListener('pointermove',e=>{if(!ptr||e.pointerId!==ptr.id)return;const w=toWorld(e.clientX,e.clientY);
  if(Math.hypot(e.clientX-ptr.sx,e.clientY-ptr.sy)>12)ptr.moved=true;
@@ -638,6 +755,7 @@ cv.addEventListener('pointerup',e=>{if(!ptr||e.pointerId!==ptr.id)return;const p
 cv.addEventListener('pointercancel',()=>{ptr=null;});
 
 function tap(w){
+ if(inside){tapInside(w);return;}
  const a=hitAnimal(w);
  if(a){selectAnimal(a);return;}
  const d=hitDecor(w);if(d){d.wig=.6;burst(d.x,d.y-DECOR[d.t].h/2,'💖',3);pop();toast('Drag it to move it anywhere!');return;}
@@ -710,7 +828,7 @@ function plant(i,k){W.seeds[k]--;W.P[i]={c:k,g:0,w:false,r:false};const r=plotRe
 
 /* ---------- store ---------- */
 let tab='sell';
-function goStore(t){if(t)tab=t;clearSel();const d=Math.hypot(P.x-STORE.door.x,P.y-STORE.door.y);if(d<160)openStore();else{walkTo(STORE.door.x,STORE.door.y,openStore,true);toast('Walking to the store 🏪');}}
+function goStore(t){if(t)tab=t;clearSel();if(inside)exitHouse();const d=Math.hypot(P.x-STORE.door.x,P.y-STORE.door.y);if(d<160)openStore();else{walkTo(STORE.door.x,STORE.door.y,openStore,true);toast('Walking to the store 🏪');}}
 function openStore(){if(!W)return;$('store').classList.add('on');renderStore();}
 function closeStore(){$('store').classList.remove('on');save();}
 function lockTxt(l){return `<button class="buy no">🔒 Level ${l}</button>`;}
@@ -745,17 +863,13 @@ function buyStuff(id){const s=STUFF.find(x=>x.id===id);if(s.own())return;if(!spe
 function buyDecor(k){if(!spend(DECOR[k].cost))return;let x=clamp(P.x+P.dir*120,60,WW-60),y=clamp(P.y+40,140,WH-30);if(blocked(x,y)){x=1140;y=420;}W.decor.push({t:k,x,y,wig:1});closeStore();ding();toast(`Drag your ${DECOR[k].n.toLowerCase()} anywhere you like!`);save();}
 
 /* ---------- home, pause, popups ---------- */
-function goHome(){clearSel();const d=Math.hypot(P.x-HOUSE.door.x,P.y-HOUSE.door.y);const open=()=>{
- const ev=isEvening();
- showPop(`<h2>🏡 Home sweet home</h2>${ev?'<p>The sun is going down. Time for bed?</p>':'<p>It\'s daytime! You can sleep when the sun goes down 🌅</p>'}
- ${ev?'<button class="big blue" onclick="goSleep()">😴 Go to sleep</button><br>':''}
- <button class="big pink" onclick="closePop();openSetup(true)">👩‍🌾 Change how I look</button><br><button class="big gray" onclick="closePop()">Back outside</button>`);};
- if(d<160)open();else{walkTo(HOUSE.door.x,HOUSE.door.y,open,true);}}
-function goSleep(){closePop();sleeping=true;clearSel();P.x=HOUSE.door.x;P.y=HOUSE.door.y;P.tx=null;}
+function goHome(){clearSel();if(inside){exitHouse();return;}const d=Math.hypot(P.x-HOUSE.door.x,P.y-HOUSE.door.y);
+ if(d<120)enterHouse();else walkTo(HOUSE.door.x,HOUSE.door.y,enterHouse,true);}
+function goSleep(){closePop();sleeping=true;clearSel();P.tx=null;P.sit=null;}
 function pauseGame(){paused=true;showPop(`<h2>⏸ Paused</h2><button class="big green" onclick="closePop()">▶ Keep playing</button><br><button class="big blue" onclick="closePop();showLevels()">⭐ My farm level</button><br><button class="big gray" onclick="exitWorld()">🚪 Exit to start</button>`);}
 function showPop(h){$('popIn').innerHTML=h;$('pop').classList.add('on');}
 function closePop(){$('pop').classList.remove('on');paused=false;}
-function exitWorld(){save();closePop();running=false;W=null;cur=-1;clearSel();$('hud').classList.remove('on');showStart();}
+function exitWorld(){save();if(inside)W.onTractor=wasTractor;inside=false;P.sit=null;P.stand=null;closePop();running=false;W=null;cur=-1;clearSel();$('hud').classList.remove('on');showStart();}
 function showLevels(){let h='<h2>⭐ Farm levels</h2><p>Earn coins to make your farm grow!</p>';LV.forEach((v,i)=>{const l=i+1,got=W.lvl>=l;const nw=[];for(const k in ANIM)if(ANIM[k].lvl===l)nw.push(ANIM[k].n);
  h+=`<div class="srow" style="${got?'background:#dff3cf':''}"><span class="em">${got?'⭐':'🔒'}</span><span class="grow"><b>Level ${l}: ${LVNAME[i]}</b><br><small>${v?'Earn 🪙'+v+' total':'Start'}${nw.length?' · '+nw.join(', '):''}</small></span></div>`;});
  h+=`<p>You've earned 🪙 ${W.earned} so far!</p><button class="big green" onclick="closePop()">OK</button>`;showPop(h);}
@@ -770,7 +884,7 @@ function hud(bump){if(!W)return;$('coinP').textContent='🪙 '+W.coins;if(bump&&
  const l=W.lvl,lo=LV[l-1],hi=LV[l]||null;$('lvlT').textContent=`⭐ ${l} ${LVNAME[l-1]}`;$('lvlB').style.width=(hi?Math.min(100,(W.earned-lo)/(hi-lo)*100):100)+'%';
  $('basketP').textContent='🧺 '+basketCount();
  const ic=isNight()?'🌙':isEvening()?'🌅':'☀️';$('timeP').textContent=ic+' Day '+W.day;
- $('tractB').style.display=W.tractor?'':'none';$('tractB').classList.toggle('on',!!W.onTractor);}
+ $('tractB').style.display=W.tractor&&!inside?'':'none';$('homeB').textContent=inside?'🚪 Outside':'🏡 Home';$('tractB').classList.toggle('on',!!W.onTractor);}
 
 /* ---------- start & setup ---------- */
 function showStart(){
@@ -804,10 +918,10 @@ function doneSetup(){$('setup').classList.remove('on');
 function playWorld(i){cur=i;W=worlds[i];
  W.animals.forEach(a=>{a.tx=null;a.mv=false;a.joy=0;a.sleep=false;});(W.decor||[]).forEach(d=>d.wig=0);
  startGame(false);}
-function startGame(first){$('start').classList.remove('on');P.x=W.px||760;P.y=W.py||560;P.tx=null;running=true;paused=false;sleeping=false;SEL=null;parts=[];
+function startGame(first){inside=false;P.sit=null;P.stand=null;$('start').classList.remove('on');P.x=W.px||760;P.y=W.py||560;P.tx=null;running=true;paused=false;sleeping=false;SEL=null;parts=[];
  $('hud').classList.add('on');hud();
  if(first)showPop(`<h1>Welcome to ${W.farm}! 🌻</h1><p>Hi ${W.f.name||'farmer'}! Here are two chickens, <b>Clucky</b> and <b>Pip</b>, and some carrot seeds 🥕</p>
- <p>👆 Tap the ground to walk.<br>🐔 Tap an animal to feed it, pet it and brush it.<br>🥚 Happy animals give you goodies!<br>🥕 Tap the brown garden to plant seeds.<br>🏪 Sell your goodies at the store for coins.<br>⭐ Earn coins to unlock fancier stuff!</p><button class="big green" onclick="closePop()">Let's go!</button>`);
+ <p>👆 Tap the ground to walk.<br>🐔 Tap an animal to feed it, pet it and brush it.<br>🥚 Happy animals give you goodies!<br>🥕 Tap the brown garden to plant seeds.<br>🏪 Sell your goodies at the store for coins.<br>🏡 Go inside your house to cook and sleep.<br>⭐ Earn coins to unlock fancier stuff!</p><button class="big green" onclick="closePop()">Let's go!</button>`);
  else toast('Welcome back to '+W.farm+'! 🌻');}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save();});
 
