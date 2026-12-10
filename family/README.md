@@ -32,7 +32,7 @@
   - `Family.peek(gameId, key)` reads a player's save on this device without switching to them (for "Kit: Early chordate" lines).
   - `Family.save(...)` returns false if this device could not keep the save (storage full or blocked).
   - `Family.save(gameId, data, { player: key })` saves for that player even if someone else is now picked (save the one leaving before you switch).
-  - `Family.backup(gameId, key)` is the save that lost the last time two copies disagreed, so a game whose progress only grows (like stars) can merge it back in.
+  - `Family.merge(gameId, (a, b) => joined)` is for games whose progress can be joined, like stars per level. When two devices disagree, the game gets one save holding both (through `onSaveReplaced` if it was already playing) instead of one side winning.
   - `Family.onPickerClose(fn)` is called whenever the picker closes, so a game listing the kids can redraw them (a grown-up may have signed in or out there).
   - `Family.onSaveReplaced(fn)` tells the game when a newer save from another device replaced one here (`{ key, gameId, data }`), so it can switch to it instead of saving over it.
   - `Family.save(gameId, data, { fallback: true })` saves an old device save for the player, but it only counts if no online save turns up.

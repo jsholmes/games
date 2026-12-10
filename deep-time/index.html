@@ -494,7 +494,12 @@ body[data-st="evo"] #saved { bottom:calc(env(safe-area-inset-bottom,0px) + 72px)
         if (cloud && !(rec && cloud.revision < (rec.rev || 0))) {
           const cs = cloud.state && typeof cloud.state === 'object' ? cloud.state : null;
           const cloudAt = cs ? cs.savedAt || 0 : 0;
-          if (cs && (!rec || !rec.dirty || cloudAt > rec.savedAt)) {
+          const both = cs && rec && rec.dirty && rec.rev !== cloud.revision && merges[gameId] ? joined(gameId, rec.data, cs.data) : null;
+          if (both != null) {
+            // Both copies moved on: keep one save holding both, and upload it.
+            store.set('backup.' + who.key + '.' + gameId, { data: cs.data, savedAt: cloudAt });
+            rec = { data: both, savedAt: Math.max(Date.now(), cloudAt + 1), rev: cloud.revision, dirty: true };
+          } else if (cs && (!rec || !rec.dirty || cloudAt > rec.savedAt)) {
             if (rec && rec.dirty) store.set('backup.' + who.key + '.' + gameId, rec);
             rec = { data: cs.data, savedAt: cloudAt, rev: cloud.revision, dirty: false };
           } else if (rec) {
@@ -536,6 +541,11 @@ body[data-st="evo"] #saved { bottom:calc(env(safe-area-inset-bottom,0px) + 72px)
 
   const timers = {};
   const replaced = []; // games told when a newer save from another device replaces theirs
+  const merges = {}; // gameId -> fn(a, b): joins two copies of a save (Family.merge)
+  const tell = (key, gameId, data) => replaced.forEach((f) => { try { f({ key, gameId, data }); } catch (e) {} });
+  function joined(gameId, a, b) {
+    try { const d = merges[gameId](a, b); return d == null ? null : d; } catch (e) { return null; }
+  }
   const busy = {};
   function schedule(who, gameId, wait) {
     const id = who.key + '|' + gameId;
@@ -558,16 +568,22 @@ body[data-st="evo"] #saved { bottom:calc(env(safe-area-inset-bottom,0px) + 72px)
         // Another device saved in between. The newest play wins; the other is kept as a backup.
         const cloud = await cloudGet(who, gameId);
         const cs = cloud && cloud.state && typeof cloud.state === 'object' ? cloud.state : null;
+        const latest0 = store.get(k) || rec;
+        const both = cs && merges[gameId] ? joined(gameId, latest0.data, cs.data) : null;
+        if (both != null) {
+          // The game can join the two: keep one save holding both, tell the game, and upload it.
+          store.set('backup.' + who.key + '.' + gameId, cs);
+          store.set(k, { data: both, savedAt: Math.max(Date.now(), (cs.savedAt || 0) + 1), rev: cloud.revision, dirty: true });
+          if (JSON.stringify(both) !== JSON.stringify(latest0.data)) tell(who.key, gameId, both);
+          schedule(who, gameId, 0);
+          return;
+        }
         if (cs && (cs.savedAt || 0) > rec.savedAt) {
           store.set('backup.' + who.key + '.' + gameId, rec);
           const latest = store.get(k);
           if (latest && latest.savedAt === rec.savedAt) {
             store.set(k, { data: cs.data, savedAt: cs.savedAt, rev: cloud.revision, dirty: false });
-            replaced.forEach((f) => {
-              try {
-                f({ key: who.key, gameId, data: cs.data });
-              } catch (e) {}
-            });
+            tell(who.key, gameId, cs.data);
           }
           else if (latest) {
             store.set(k, Object.assign(latest, { rev: cloud.revision }));
@@ -890,11 +906,10 @@ body[data-st="evo"] #saved { bottom:calc(env(safe-area-inset-bottom,0px) + 72px)
       const rec = store.get(recKey(key, checkGameId(gameId)));
       return rec ? rec.data : null;
     },
-    // The save that lost the last time two copies of a player's save disagreed (null if none).
-    // A game whose progress only grows, like stars, can merge it back in so nothing earned is lost.
-    backup(gameId, key) {
-      const rec = store.get('backup.' + key + '.' + checkGameId(gameId));
-      return rec ? rec.data : null;
+    // For games whose progress can be joined (like stars per level): fn(a, b) returns one save
+    // holding both. When two devices disagree, the joined save is kept instead of picking a winner.
+    merge(gameId, fn) {
+      merges[checkGameId(gameId)] = fn;
     },
     // True while a player's save on this device is an old one brought over with { fallback: true }
     // that has not been checked against an online save yet. A game reopening it should keep saving

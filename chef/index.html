@@ -965,13 +965,11 @@ if (window.Family) {
   const bestOf = (a, b) => { const n = Math.max(a.stars.length, b.stars.length), st = [];
     for (let i = 0; i < n; i++) st[i] = Math.max(a.stars[i] || 0, b.stars[i] || 0); return { stars: st }; };
   const adds = (a, b) => a.stars.some((v, i) => v > (b.stars[i] || 0));   // a has stars b lacks
+  // When two devices disagree (say, stars earned offline here and others elsewhere), keep both.
+  Family.merge("chef", (a, b) => bestOf(fixSave(a) || { stars:[] }, fixSave(b) || { stars:[] }));
   Family.load("chef", { legacy: oldSave }).then(s => {
-    const got = fixSave(s) || { stars:[] };
-    // If this device and another disagreed (say, stars earned offline here), the losing copy was kept: join it back in.
-    let other = null; try { other = fixSave(Family.backup("chef", Family.player().key)); } catch(e) {}
-    save = other ? bestOf(got, other) : got;
+    save = fixSave(s) || { stars:[] };
     saveReady = true;
-    if (adds(save, got)) store();
     $("levels").style.opacity = "";
     $("whoName").textContent = Family.player().name;
     $("who").style.display = "";

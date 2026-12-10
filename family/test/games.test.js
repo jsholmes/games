@@ -97,6 +97,23 @@ const GAMES = {
       await context.close();
     });
 
+    if (g.conflict) await test(id + ': another device saves first, then this one earns more: both are kept', async () => {
+      const cloud = fakeCloud();
+      cloud.saves[KIT + '/' + id] = { revision: 1, state: { savedAt: 1, data: g.cloud } };
+      const { context, page } = await device(browser, cloud, { before: signedIn() });
+      await page.goto(url);
+      await g.shows(page);
+      // The other device saves now, so this device's next save is the newer one.
+      cloud.saves[KIT + '/' + id] = { revision: 2, state: { savedAt: Date.now() - 1000, data: g.conflict.other } };
+      await g.earn(page);
+      if (g.conflict.leave) await g.conflict.leave(page);
+      await page.waitForFunction((k) => { const r = JSON.parse(localStorage.getItem(k)); return r && r.rev >= 3 && !r.dirty; },
+        'family.save.kid:' + KIT + '.' + id, { timeout: 15000 });
+      assert.ok(g.conflict.both(cloud.saves[KIT + '/' + id].state.data), 'online now: ' + JSON.stringify(cloud.saves[KIT + '/' + id].state.data));
+      await g.conflict.shows(page);
+      await context.close();
+    });
+
     if (g.offline) await test(id + ': stars earned offline here and others online elsewhere are joined when the game opens', async () => {
       const cloud = fakeCloud();
       cloud.saves[KIT + '/' + id] = { revision: 2, state: { savedAt: Date.now() + 60000, data: g.offline.cloud } };
