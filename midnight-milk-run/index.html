@@ -376,7 +376,13 @@ function writeSaves(s) {
   if (replaced) return;
   for (let i = 0; i < NS; i++) if (JSON.stringify(s[i] || null) !== JSON.stringify(M.slots[i])) M.t[i] = Date.now();
   M = fixM({ slots: s, t: M.t, last: slot });
-  if (Fam) { if (saveReady) Fam.save("midnight-milk-run", M); return; }
+  if (Fam) {
+    if (!saveReady) return;
+    // Another tab may have saved a newer game in another slot: join it in first, so this tab never sends
+    // an older copy of that slot back.
+    try { const me = Fam.player(), latest = me && Fam.peek("midnight-milk-run", me.key); if (latest) M = joinM(M, latest); } catch (e) {}
+    Fam.save("midnight-milk-run", M); return;
+  }
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(M.slots)); localStorage.setItem(LAST_KEY, String(slot)); } catch (e) {}
 }
 function lastSlot() { return M.last; }

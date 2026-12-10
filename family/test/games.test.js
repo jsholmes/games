@@ -696,6 +696,26 @@ const GAMES = {
           assert.equal(cloud.saves[KIT + '/midnight-milk-run'].state.data.slots[0].score, 800);
           await context.close();
         },
+        // Another tab for the same kid saved a game in slot 2: starting slot 1 in this older tab doesn't send
+        // slot 2 back empty.
+        'an older tab never undoes another tab\'s slot': async ({ browser, url, signedIn }) => {
+          const cloud = fakeCloud();
+          cloud.saves[KIT + '/midnight-milk-run'] = { revision: 1, state: { savedAt: 1, data: { slots: [g(3, 500)], t: [5], last: 0 } } };
+          const { context, page } = await device(browser, cloud, { before: signedIn() });
+          await page.goto(url);
+          await shows(page, ['Night 3 · 500 pts']);
+          const k = 'family.save.kid:' + KIT + '.midnight-milk-run';
+          await page.waitForFunction((k) => { const r = JSON.parse(localStorage.getItem(k)); return r && !r.dirty; }, k);
+          // What the other tab did: saved Night 2 in slot 2 and sent it.
+          const other = { slots: [g(3, 500), g(2, 200)], t: [5, Date.now()], last: 1 };
+          cloud.saves[KIT + '/midnight-milk-run'] = { revision: 2, state: { savedAt: 2, data: other } };
+          await page.evaluate(([k, d]) => { const r = JSON.parse(localStorage.getItem(k)); r.data = d; r.rev = 2; r.dirty = false; localStorage.setItem(k, JSON.stringify(r)); }, [k, other]);
+          await page.click('#card .slotbtn[data-slot="0"]');
+          await page.waitForFunction((k) => { const r = JSON.parse(localStorage.getItem(k)); return r && r.rev >= 3 && !r.dirty; }, k, { timeout: 15000 });
+          const d = cloud.saves[KIT + '/midnight-milk-run'].state.data;
+          assert.ok(d.slots[1] && d.slots[1].score === 200, JSON.stringify(d));
+          await context.close();
+        },
         // Pressing 1 or tapping a slot before this kid's slots have loaded does nothing.
         'slots wait for the save to load': async ({ browser, url, signedIn }) => {
           const cloud = fakeCloud();
