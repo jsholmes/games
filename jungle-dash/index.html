@@ -233,6 +233,17 @@ function fixBlob(d){
   for (const w of d.worlds.map(fixWorld)) if (w && !seen[w.id] && !(gone[w.id] >= w.t)) { seen[w.id] = 1; worlds.push(w); }
   return { worlds, cur: typeof d.cur === 'string' ? d.cur : '', gone };
 }
+// A gift sent to a world (each has an id, gid) must not be lost when the other copy of that world wins:
+// the winner also gets any gift waiting in the other copy that neither copy has opened yet (got).
+function keepGifts(win, lose){
+  const got = new Set((win.got||[]).concat(lose.got||[]));
+  const have = new Set((win.inbox||[]).map(g => g.gid));
+  const add = (lose.inbox||[]).filter(g => g && g.gid && !have.has(g.gid) && !got.has(g.gid));
+  const inbox = (win.inbox||[]).filter(g => !g || !g.gid || !got.has(g.gid)).concat(add);
+  if (add.length || inbox.length !== (win.inbox||[]).length) win.inbox = inbox;
+  if (got.size > (win.got||[]).length) win.got = [...got].slice(-200);
+  return win;
+}
 // Two copies join world by world: the newer copy of each world wins, a deleted world stays deleted,
 // and a new hero nobody has named yet only comes along from this device's own copy.
 function joinBlobs(a, b){
@@ -240,7 +251,7 @@ function joinBlobs(a, b){
   const gone = Object.assign({}, a.gone); for (const k in b.gone) gone[k] = Math.max(gone[k] || 0, b.gone[k]);
   const theirs = {}; for (const w of b.worlds) theirs[w.id] = w;
   const out = [], seen = {};
-  for (const w of a.worlds) { const o = theirs[w.id]; out.push(o && o.t > w.t ? o : w); seen[w.id] = 1; }
+  for (const w of a.worlds) { const o = theirs[w.id]; out.push(o ? keepGifts(o.t > w.t ? o : w, o.t > w.t ? w : o) : w); seen[w.id] = 1; }
   for (const w of b.worlds) if (!seen[w.id] && !blank(w)) out.push(w);
   return { worlds: out.filter(w => !(gone[w.id] >= w.t)), cur: a.cur, gone };
 }
@@ -1229,7 +1240,7 @@ const $ = id => document.getElementById(id);
 function show(id){ for (const o of ['menu','creator','pause','over','levels','worlds','gifts','present']) $(o).classList.toggle('show', o===id); $('hud').style.display = (id===null && state==='play') ? 'flex' : 'none'; }
 function heroName(){ return SAVE.name || 'Hero'; }
 function menu(){
-  if (SAVE.inbox && SAVE.inbox.length) { const box = SAVE.inbox; SAVE.inbox = []; save(); showPresent(box); return; }
+  if (SAVE.inbox && SAVE.inbox.length) { const box = SAVE.inbox; SAVE.inbox = []; SAVE.got = (SAVE.got||[]).concat(box.map(g => g.gid).filter(Boolean)).slice(-200); save(); showPresent(box); return; }
   state='menu'; newGame(); show('menu');
   $('menuHi').textContent = SAVE.name ? 'Go, '+SAVE.name+'! Run, jump and grab the stars!' : 'Run, jump and grab the stars!';
   $('menuStats').innerHTML = '🌍 World '+(CUR+1)+(SAVE.name?' ('+esc(SAVE.name)+')':'')+'<br>⭐ '+SAVE.bank+' stars &nbsp; · &nbsp; 🗺️ Level '+(SAVE.reached+1)+' &nbsp; · &nbsp; 🏆 Best: '+SAVE.best+' m';
@@ -1321,7 +1332,7 @@ $('gGive').onclick = () => {
   const id = gPick, label = itemInfo(id).label;
   if (!takeFromMe(id)) { $('gMsg').textContent='Oops, you don\'t have that anymore.'; return; }
   if (gTo==='code') { const code = makeCode(id); save(); gPick=null; openGifts(); $('gCode').textContent=code; $('gCodeBox').style.display=''; $('gMsg').textContent='🎁 '+label+' is wrapped up!'; }
-  else { const w = to; w.inbox = (w.inbox||[]).concat([{ id, from: SAVE.name || ('World '+(CUR+1)) }]); const who = w.name || ('World '+(WORLDS.indexOf(w)+1)); save(); gPick=null; openGifts(); $('gMsg').textContent='🎁 You sent '+label+' to '+who+'! They get it next time they play.'; }
+  else { const w = to; w.inbox = (w.inbox||[]).concat([{ id, from: SAVE.name || ('World '+(CUR+1)), gid: newId() }]); const who = w.name || ('World '+(WORLDS.indexOf(w)+1)); save(); gPick=null; openGifts(); $('gMsg').textContent='🎁 You sent '+label+' to '+who+'! They get it next time they play.'; }
   SFX.buy();
 };
 $('gOpen').onclick = () => {

@@ -463,6 +463,30 @@ const GAMES = {
           assert.equal(await page.inputValue('#gIn'), 'HALF-TYP');
           await context.close();
         },
+        // Kit sends 5 stars to Kitty here while Kitty's world is played further on the iPad: the gift still arrives.
+        'a gift sent here survives the other world being played elsewhere': async ({ browser, url, signedIn }) => {
+          const cloud = fakeCloud();
+          cloud.saves[KIT + '/jungle-dash'] = { revision: 1, state: { savedAt: 1, data: { worlds: [kit, w('b', 'Kitty', 0)], cur: 'a', gone: {} } } };
+          const { context, page } = await device(browser, cloud, { before: signedIn() });
+          let letGo; const held = new Promise((ok) => { letGo = ok; });
+          await context.route('**/games/jungle-dash/state', async (r) => { if (r.request().method() === 'PUT') await held; r.fallback(); });
+          await page.goto(url);
+          await ready(page);
+          await page.click('#giftsBtn');
+          await page.click('#gItems .sw >> text=5');
+          await page.click('#gWho .sw >> text=Kitty');
+          await page.click('#gGive');
+          const later = Date.now() + 60000;
+          cloud.saves[KIT + '/jungle-dash'] = { revision: 9, state: { savedAt: later, data: { worlds: [kit, w('b', 'Kitty', 50, later)], cur: 'a', gone: {} } } };
+          letGo();
+          await page.waitForFunction((k) => { const r = JSON.parse(localStorage.getItem(k)); return r && r.rev >= 10 && !r.dirty; }, 'family.save.kid:' + KIT + '.jungle-dash', { timeout: 15000 });
+          const d = cloud.saves[KIT + '/jungle-dash'].state.data;
+          const kitty = d.worlds.find((x) => x.id === 'b');
+          assert.equal(kitty.bank, 50);
+          assert.ok(kitty.inbox && kitty.inbox.some((g) => g.id === 's5'), 'gift waiting: ' + JSON.stringify(kitty.inbox));
+          assert.equal(d.worlds.find((x) => x.id === 'a').bank, 7);
+          await context.close();
+        },
         // Tapping Play or Worlds before this kid's worlds have loaded does nothing.
         'the menu waits for the save to load': async ({ browser, url, signedIn }) => {
           const cloud = fakeCloud();
