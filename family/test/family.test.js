@@ -227,6 +227,17 @@ const kidButtons = (page) => page.$$eval('.fam-kid', (bs) => bs.map((b) => b.tex
     assert.equal(own.saves[KIT + '/test-game'].state.data.x, 'kit-old');
     assert.equal(await page.evaluate((id) => Family.peek('test-game', 'kid:' + id).x, ADDIE), 'online');
     assert.equal(await page.evaluate(() => Family.player().name), 'Kit');
+    // Saving the same old save again (say after a reload) keeps it a fallback; a real change gets a time.
+    const times = await page.evaluate((id) => {
+      const k = 'family.save.kid:' + id + '.again';
+      Family.save('again', { x: 1 }, { player: 'kid:' + id, fallback: true });
+      Family.save('again', { x: 1 }, { player: 'kid:' + id });
+      const a = JSON.parse(localStorage.getItem(k)).savedAt;
+      Family.save('again', { x: 2 }, { player: 'kid:' + id });
+      return [a, JSON.parse(localStorage.getItem(k)).savedAt];
+    }, ADDIE);
+    assert.equal(times[0], 0);
+    assert.ok(times[1] > 0);
     // A grown-up signs out mid-game: the kid's game still saves on this device.
     const after = await page.evaluate((id) => {
       localStorage.removeItem('family.kids');

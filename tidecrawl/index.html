@@ -345,7 +345,11 @@ background:#8a3838;border:3px solid #0a0e1c;border-radius:0;touch-action:manipul
     if (!who) return;
     const k = recKey(who.key, gameId);
     const old = store.get(k) || {};
-    store.set(k, { data, savedAt: opts && opts.fallback ? 0 : now(), rev: old.rev || 0, dirty: true });
+    // Saving the same thing again keeps its time, so an old save brought over (time 0) stays a fallback
+    // until the game really changes, even after a reload.
+    const same = old.data !== undefined && JSON.stringify(old.data) === JSON.stringify(data);
+    if (same && !old.dirty) return;
+    store.set(k, { data, savedAt: opts && opts.fallback ? 0 : same ? old.savedAt : now(), rev: old.rev || 0, dirty: true });
     if (usesCloud(who)) schedule(who, gameId, 1500);
   }
 
@@ -3726,7 +3730,7 @@ function famSwap(){if(!Store.famNext)return false;if(G.state!=='title'&&G.state!
   const sv=parseSave(JSON.stringify(Store.famNext));Store.famNext=null;if(sv){sv.name=cleanName(Store.fam.name,0);G.save=sv;Store.live=true;slotEnter();}return true;}
 function famNew(){G.save=freshSave();G.save.name=cleanName(Store.fam.name,0);G.save.tut=1;G.save.mute=Snd.mute;Store.live=true;saveGame(true);slotEnter();
   sfx('open');if(Lay.touch)openCtl('intro');else introCard();}
-function famLeave(){if(!Store.fam)return;saveGame(true);Store.fam=null;G.famWait=null;
+function famLeave(){G.famWait=null;if(!Store.fam)return;saveGame(true);Store.fam=null;G.famWait=null;
   const sv=slotLoad(Store.cur);if(sv){sv.name=cleanName(sv.name,Store.cur);G.save=sv;Store.live=true;}else{G.save=freshSave();Store.live=false;}slotEnter();}
 // The family's own picker (sign in, sign out, switch): opened from WHO IS PLAYING?.
 function famPicked(p){if(famSelf||!p)return;if(p.guest)famLeave();else famEnter(p,'map');}

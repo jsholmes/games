@@ -96,6 +96,10 @@ module.exports=async(page,{shot,name,errors})=>{
     s=await st(page);ok('a slow kid load shows as loading',s.wait,s);
     await row(page,0);await press(page,'Enter');await toState(page,'map');cloud.slow=false;await wait(900);s=await st(page);
     ok('a device slot picked while loading stays, and the late load is ignored',s.state==='map'&&!s.fam&&!s.wait&&s.name==='Kit'&&s.ep===42&&s.player==='Just play',s);
+    // Same, but "Just play" picked in the family picker while the first kid is still loading.
+    cloud.slow=true;await players(page);await row(page,100);await press(page,'Enter');await wait(200);
+    await ev(page,()=>window.Family.choose('guest'));cloud.slow=false;await wait(900);s=await st(page);
+    ok('Just play picked while loading cancels the kid',!s.fam&&!s.wait&&s.name==='Kit'&&s.ep===42,s);
     // Not signed in: no kid rows, a SIGN IN button next to BACK, and the slots work as before
     await ev(page,()=>{localStorage.removeItem('family.session');});await players(page);s=await st(page);
     ok('signed out: only the device slots',s.kids.length===0&&JSON.stringify(s.rows)==='[0,1,2,3,4]',s.rows);

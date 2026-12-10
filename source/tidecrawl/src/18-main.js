@@ -68,7 +68,7 @@ function famSwap(){if(!Store.famNext)return false;if(G.state!=='title'&&G.state!
   const sv=parseSave(JSON.stringify(Store.famNext));Store.famNext=null;if(sv){sv.name=cleanName(Store.fam.name,0);G.save=sv;Store.live=true;slotEnter();}return true;}
 function famNew(){G.save=freshSave();G.save.name=cleanName(Store.fam.name,0);G.save.tut=1;G.save.mute=Snd.mute;Store.live=true;saveGame(true);slotEnter();
   sfx('open');if(Lay.touch)openCtl('intro');else introCard();}
-function famLeave(){if(!Store.fam)return;saveGame(true);Store.fam=null;G.famWait=null;
+function famLeave(){G.famWait=null;if(!Store.fam)return;saveGame(true);Store.fam=null;G.famWait=null;
   const sv=slotLoad(Store.cur);if(sv){sv.name=cleanName(sv.name,Store.cur);G.save=sv;Store.live=true;}else{G.save=freshSave();Store.live=false;}slotEnter();}
 // The family's own picker (sign in, sign out, switch): opened from WHO IS PLAYING?.
 function famPicked(p){if(famSelf||!p)return;if(p.guest)famLeave();else famEnter(p,'map');}
