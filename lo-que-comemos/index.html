@@ -1,0 +1,1140 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#fff8ec">
+<title>¡Lo que comemos! — Vocabulario de comida</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap">
+<style>
+:root {
+  --bg: #fff8ec;
+  --bg-accent: #ffe9cf;
+  --card: #ffffff;
+  --ink: #2f2622;
+  --soft: #6d5d55;
+  --line: #eedcc5;
+  --pink: #e8437f;
+  --pink-dark: #b92c60;
+  --orange: #f47c2c;
+  --orange-dark: #c45912;
+  --green: #2ca85e;
+  --green-dark: #1d7d43;
+  --blue: #2f80ed;
+  --blue-dark: #1b5cb8;
+  --purple: #7b4fd6;
+  --purple-dark: #5831a8;
+  --yellow: #f7c948;
+  --yellow-dark: #c99714;
+  --red: #e04646;
+  --red-bg: #ffecec;
+  --ok-bg: #e7faee;
+  color-scheme: light;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body {
+  margin: 0;
+  min-height: 100dvh;
+  background: radial-gradient(circle at top right, var(--bg-accent), var(--bg) 55%);
+  color: var(--ink);
+  font-family: "Baloo 2", "Trebuchet MS", system-ui, sans-serif;
+}
+body {
+  padding: calc(16px + env(safe-area-inset-top, 0px)) max(14px, env(safe-area-inset-right, 0px))
+           calc(32px + env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px));
+}
+.wrap {
+  max-width: 820px;
+  margin: 0 auto;
+}
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.topbar-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 48px;
+  height: 48px;
+  padding: 0 14px;
+  border-radius: 16px;
+  border: 3px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 20px;
+  font-weight: 800;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: 0 4px 0 var(--line);
+  transition: transform .1s ease, box-shadow .1s ease;
+}
+.icon-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--line); }
+.pill-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--card);
+  border: 3px solid var(--line);
+  border-radius: 16px;
+  padding: 6px 14px;
+  font-size: 19px;
+  font-weight: 800;
+  box-shadow: 0 4px 0 var(--line);
+}
+.pill-stat .num { color: var(--orange); font-size: 22px; }
+
+.panel {
+  background: var(--card);
+  border: 3px solid var(--line);
+  border-radius: 28px;
+  padding: clamp(18px, 4vw, 30px);
+  box-shadow: 0 8px 0 var(--line);
+}
+h1 {
+  margin: 0;
+  font-size: clamp(32px, 6.5vw, 48px);
+  line-height: 1.05;
+  text-align: center;
+  color: var(--purple);
+}
+.subtitle {
+  margin: 6px 0 18px;
+  text-align: center;
+  font-size: clamp(17px, 3.2vw, 21px);
+  color: var(--soft);
+  font-weight: 600;
+}
+.section-label {
+  margin: 18px 0 10px;
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--soft);
+  text-align: center;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.chip {
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 2px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  cursor: pointer;
+  transition: all .12s ease;
+}
+.chip.active {
+  background: var(--purple);
+  border-color: var(--purple-dark);
+  color: #fff;
+}
+
+.mode-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+@media (max-width: 520px) {
+  .mode-grid { grid-template-columns: 1fr; }
+}
+.mode-btn {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+  padding: 16px 18px;
+  border-radius: 22px;
+  border: 0;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+  transition: transform .1s ease, filter .12s ease;
+}
+.mode-btn:hover { filter: brightness(1.04); }
+.mode-btn:active { transform: translateY(3px); }
+.mode-btn .mode-icon {
+  font-size: 38px;
+  line-height: 1;
+  flex: none;
+}
+.mode-btn .mode-title {
+  display: block;
+  font-size: 23px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+.mode-btn .mode-desc {
+  display: block;
+  font-size: 15px;
+  font-weight: 500;
+  opacity: .95;
+  line-height: 1.25;
+  margin-top: 2px;
+}
+.mode-pink { background: var(--pink); box-shadow: 0 5px 0 var(--pink-dark); }
+.mode-orange { background: var(--orange); box-shadow: 0 5px 0 var(--orange-dark); }
+.mode-green { background: var(--green); box-shadow: 0 5px 0 var(--green-dark); }
+.mode-blue { background: var(--blue); box-shadow: 0 5px 0 var(--blue-dark); }
+
+.menu-stats {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.game-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.game-title {
+  margin: 0;
+  font-size: clamp(22px, 4.5vw, 28px);
+  font-weight: 800;
+}
+.progress-track {
+  height: 18px;
+  background: var(--bg);
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  overflow: hidden;
+  margin-bottom: 18px;
+}
+.progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--green), var(--yellow));
+  border-radius: 999px;
+  transition: width .28s ease;
+}
+
+.prompt-box {
+  text-align: center;
+  margin-bottom: 18px;
+}
+.hero-img {
+  width: clamp(120px, 26vw, 170px);
+  height: clamp(120px, 26vw, 170px);
+  object-fit: contain;
+  display: block;
+  margin: 0 auto 10px;
+  border-radius: 22px;
+  background: #fff;
+  padding: 6px;
+}
+.hero-word {
+  font-size: clamp(26px, 5.5vw, 38px);
+  font-weight: 800;
+  line-height: 1.15;
+}
+.hero-sub {
+  font-size: 18px;
+  color: var(--soft);
+  font-weight: 600;
+  margin-top: 2px;
+}
+
+.speak-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 10px 22px;
+  border-radius: 999px;
+  border: 3px solid var(--yellow-dark);
+  background: var(--yellow);
+  color: var(--ink);
+  font: inherit;
+  font-size: 20px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 4px 0 var(--yellow-dark);
+  transition: transform .1s ease;
+}
+.speak-btn:active { transform: translateY(2px); }
+.speak-btn.big-listen {
+  padding: 18px 34px;
+  font-size: 26px;
+  margin: 10px 0 6px;
+}
+
+.speech-bubble {
+  position: relative;
+  background: #f2f8ff;
+  border: 3px solid var(--blue);
+  border-radius: 22px;
+  padding: 16px 20px;
+  margin: 12px auto 16px;
+  max-width: 560px;
+  text-align: center;
+}
+.speech-bubble .es-line {
+  font-size: clamp(22px, 4.8vw, 30px);
+  font-weight: 800;
+  color: var(--ink);
+  line-height: 1.2;
+}
+
+.choice-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+@media (max-width: 460px) {
+  .choice-grid.text-choices { grid-template-columns: 1fr; }
+}
+.choice-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 14px 12px;
+  border-radius: 20px;
+  border: 3px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: clamp(18px, 3.8vw, 22px);
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 4px 0 var(--line);
+  transition: transform .1s ease, border-color .15s ease, background .15s ease;
+  min-height: 70px;
+}
+.choice-card:hover:not(:disabled) { border-color: var(--purple); transform: translateY(-2px); }
+.choice-card:active:not(:disabled) { transform: translateY(2px); }
+.choice-card:disabled { cursor: default; }
+.choice-card img {
+  width: clamp(78px, 16vw, 112px);
+  height: clamp(78px, 16vw, 112px);
+  object-fit: contain;
+}
+.choice-card .sub {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--soft);
+}
+.choice-card.correct {
+  border-color: var(--green);
+  background: var(--ok-bg);
+  box-shadow: 0 4px 0 var(--green);
+}
+.choice-card.wrong {
+  border-color: var(--red);
+  background: var(--red-bg);
+  box-shadow: 0 4px 0 var(--red);
+}
+
+.feedback-bar {
+  margin-top: 16px;
+  padding: 12px 16px;
+  border-radius: 18px;
+  text-align: center;
+  font-size: 21px;
+  font-weight: 800;
+  min-height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.feedback-bar.ok { background: var(--ok-bg); color: var(--green-dark); }
+.feedback-bar.bad { background: var(--red-bg); color: #a82424; }
+.feedback-bar.empty { visibility: hidden; }
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(47, 38, 34, .55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 100;
+}
+.modal {
+  background: var(--card);
+  border: 4px solid var(--line);
+  border-radius: 28px;
+  padding: 28px 24px;
+  max-width: 440px;
+  width: 100%;
+  text-align: center;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .22);
+}
+.modal-emoji { font-size: 68px; line-height: 1; }
+.modal-stars { font-size: 40px; letter-spacing: 6px; margin: 8px 0 14px; }
+.action-row {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+.action-btn {
+  font: inherit;
+  font-size: 20px;
+  font-weight: 800;
+  padding: 11px 22px;
+  border-radius: 16px;
+  border: 0;
+  color: #fff;
+  cursor: pointer;
+}
+.action-btn.green { background: var(--green); box-shadow: 0 4px 0 var(--green-dark); }
+.action-btn.blue { background: var(--blue); box-shadow: 0 4px 0 var(--blue-dark); }
+.action-btn:active { transform: translateY(2px); }
+
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <div class="topbar-group">
+      <a class="icon-btn" href="../" aria-label="Volver al inicio">🏠</a>
+      <button class="icon-btn hidden" id="backBtn" type="button">← Menú</button>
+    </div>
+    <div class="topbar-group">
+      <div class="pill-stat hidden" id="hudScore">⭐ <span class="num" id="scoreNum">0</span></div>
+      <div class="pill-stat hidden" id="hudStreak">🔥 <span class="num" id="streakNum">0</span></div>
+      <button class="icon-btn" id="soundBtn" type="button" aria-label="Sonido">🔊</button>
+    </div>
+  </header>
+
+  <main class="panel" id="menuScreen">
+    <h1>¡Lo que comemos!</h1>
+    <p class="subtitle">Practica la comida, las bebidas y las frases en español</p>
+
+    <div class="menu-stats" id="menuStats">
+      <div class="pill-stat">⭐ <span class="num" id="totalStars">0</span> estrellas</div>
+      <div class="pill-stat">🏆 Mejor racha: <span class="num" id="bestStreak">0</span></div>
+    </div>
+
+    <div class="section-label">Grupo de comida (para Emparejar y Escuchar):</div>
+    <div class="chips" id="categoryChips"></div>
+
+    <div class="section-label">Elige un juego:</div>
+    <div class="mode-grid">
+      <button class="mode-btn mode-pink" type="button" data-mode="match">
+        <span class="mode-icon">🍎</span>
+        <span>
+          <span class="mode-title">Emparejar</span>
+          <span class="mode-desc">Une cada dibujo con su palabra en español</span>
+        </span>
+      </button>
+      <button class="mode-btn mode-orange" type="button" data-mode="listen">
+        <span class="mode-icon">👂</span>
+        <span>
+          <span class="mode-title">Escuchar</span>
+          <span class="mode-desc">Escucha a Beatriz y toca la comida correcta</span>
+        </span>
+      </button>
+      <button class="mode-btn mode-green" type="button" data-mode="restaurant">
+        <span class="mode-icon">🍽️</span>
+        <span>
+          <span class="mode-title">Restaurante</span>
+          <span class="mode-desc">Practica frases: me encanta, yo prefiero, yo quiero…</span>
+        </span>
+      </button>
+      <button class="mode-btn mode-blue" type="button" data-mode="sort">
+        <span class="mode-icon">📦</span>
+        <span>
+          <span class="mode-title">Ordenar</span>
+          <span class="mode-desc">Clasifica cada comida en su grupo correcto</span>
+        </span>
+      </button>
+    </div>
+  </main>
+
+  <main class="panel hidden" id="gameScreen">
+    <div class="game-header">
+      <h2 class="game-title" id="gameTitle"></h2>
+      <div class="pill-stat" id="qCounter">1 / 10</div>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+    <div id="gameArea"></div>
+    <div class="feedback-bar empty" id="feedbackBar" aria-live="polite"></div>
+  </main>
+</div>
+
+<div class="overlay hidden" id="resultOverlay" role="dialog" aria-modal="true">
+  <div class="modal">
+    <div class="modal-emoji" id="resultEmoji">🎉</div>
+    <h1 id="resultTitle" style="margin-top:8px">¡Excelente!</h1>
+    <p class="subtitle" id="resultText" style="margin-bottom:6px"></p>
+    <div class="modal-stars" id="resultStars">⭐⭐⭐</div>
+    <div class="action-row">
+      <button class="action-btn green" id="playAgainBtn" type="button">🔄 Otra vez</button>
+      <button class="action-btn blue" id="overlayMenuBtn" type="button">🏠 Menú</button>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+// All 117 ElevenLabs Beatriz audio clips (no Web Speech API anywhere)
+const AUDIO_MAP = {
+  'el aguacate': 'el-aguacate.mp3',
+  'las cerezas': 'las-cerezas.mp3',
+  'las frambuesas': 'las-frambuesas.mp3',
+  'las fresas': 'las-fresas.mp3',
+  'la lima': 'la-lima.mp3',
+  'el limón': 'el-limon.mp3',
+  'la manzana': 'la-manzana.mp3',
+  'la naranja': 'la-naranja.mp3',
+  'la pera': 'la-pera.mp3',
+  'el plátano': 'el-platano.mp3',
+  'la banana': 'la-banana.mp3',
+  'la sandía': 'la-sandia.mp3',
+  'el tomate': 'el-tomate.mp3',
+  'las uvas': 'las-uvas.mp3',
+  'la berenjena': 'la-berenjena.mp3',
+  'el brócoli': 'el-brocoli.mp3',
+  'la calabaza': 'la-calabaza.mp3',
+  'la cebolla': 'la-cebolla.mp3',
+  'los champiñones': 'los-champinones.mp3',
+  'los hongos': 'los-hongos.mp3',
+  'el coliflor': 'el-coliflor.mp3',
+  'la ensalada': 'la-ensalada.mp3',
+  'las espinacas': 'las-espinacas.mp3',
+  'los guisantes': 'los-guisantes.mp3',
+  'las judías verdes': 'las-judias-verdes.mp3',
+  'la lechuga': 'la-lechuga.mp3',
+  'las papas': 'las-papas.mp3',
+  'el pimiento': 'el-pimiento.mp3',
+  'la zanahoria': 'la-zanahoria.mp3',
+  'la carne': 'la-carne.mp3',
+  'los huevos': 'los-huevos.mp3',
+  'el jamón': 'el-jamon.mp3',
+  'los mariscos': 'los-mariscos.mp3',
+  'el pescado': 'el-pescado.mp3',
+  'el pollo': 'el-pollo.mp3',
+  'el bistec': 'el-bistec.mp3',
+  'los camarones': 'los-camarones.mp3',
+  'el arroz': 'el-arroz.mp3',
+  'los espaguetis': 'los-espaguetis.mp3',
+  'el maíz': 'el-maiz.mp3',
+  'el pan': 'el-pan.mp3',
+  'el pan tostado': 'el-pan-tostado.mp3',
+  'los panqueques': 'los-panqueques.mp3',
+  'la pasta': 'la-pasta.mp3',
+  'la leche': 'la-leche.mp3',
+  'el yogur': 'el-yogur.mp3',
+  'la mantequilla': 'la-mantequilla.mp3',
+  'el queso': 'el-queso.mp3',
+  'el aceite': 'el-aceite.mp3',
+  'el aceite de oliva': 'el-aceite-de-oliva.mp3',
+  'el agua': 'el-agua.mp3',
+  'el batido': 'el-batido.mp3',
+  'el café': 'el-cafe.mp3',
+  'el jugo': 'el-jugo.mp3',
+  'el jugo de manzana': 'el-jugo-de-manzana.mp3',
+  'el zumo de manzana': 'el-zumo-de-manzana.mp3',
+  'la limonada': 'la-limonada.mp3',
+  'el refresco': 'el-refresco.mp3',
+  'el té': 'el-te.mp3',
+  'el azúcar': 'el-azucar.mp3',
+  'el chocolate': 'el-chocolate.mp3',
+  'el chocolate caliente': 'el-chocolate-caliente.mp3',
+  'los churros': 'los-churros.mp3',
+  'los dulces': 'los-dulces.mp3',
+  'las galletas': 'las-galletas.mp3',
+  'el helado': 'el-helado.mp3',
+  'las papas fritas': 'las-papas-fritas.mp3',
+  'el pastel': 'el-pastel.mp3',
+  'el desayuno': 'el-desayuno.mp3',
+  'el almuerzo': 'el-almuerzo.mp3',
+  'la cena': 'la-cena.mp3',
+  'la merienda': 'la-merienda.mp3',
+  'cocinar': 'cocinar.mp3',
+  'cortar': 'cortar.mp3',
+  'hacer': 'hacer.mp3',
+  'mezclar': 'mezclar.mp3',
+  'servir': 'servir.mp3',
+  'bueno': 'bueno.mp3',
+  'malo': 'malo.mp3',
+  'delicioso': 'delicioso.mp3',
+  'sabroso': 'sabroso.mp3',
+  'picante': 'picante.mp3',
+  'rico': 'rico.mp3',
+  'saludable': 'saludable.mp3',
+  'dulce': 'dulce.mp3',
+  'salado': 'salado.mp3',
+  'amargo': 'amargo.mp3',
+  'me gusta': 'me-gusta.mp3',
+  'no me gusta': 'no-me-gusta.mp3',
+  'me encanta': 'me-encanta.mp3',
+  'yo prefiero': 'yo-prefiero.mp3',
+  '¡qué rico!': 'que-rico.mp3',
+  'mi comida favorita es': 'mi-comida-favorita-es.mp3',
+  'yo como': 'yo-como.mp3',
+  'yo no como': 'yo-no-como.mp3',
+  'me gustan': 'me-gustan.mp3',
+  'no me gustan': 'no-me-gustan.mp3',
+  'me encantan': 'me-encantan.mp3',
+  'me gustaría comer': 'me-gustaria-comer.mp3',
+  'yo quiero': 'yo-quiero.mp3',
+  '¿tienen helado?': 'tienen-helado.mp3',
+  '¿qué te gusta comer?': 'que-te-gusta-comer.mp3',
+  '¿te gusta?': 'te-gusta.mp3',
+  '¿qué prefieres?': 'que-prefieres.mp3',
+  '¿comes?': 'comes.mp3',
+  '¡correcto!': 'correcto.mp3',
+  '¡excelente!': 'excelente.mp3',
+  '¡muy bien!': 'muy-bien.mp3',
+  '¡buen intento!': 'buen-intento.mp3',
+  'no, intenta otra vez': 'no-intenta-otra-vez.mp3',
+  'sí': 'si.mp3',
+  'no': 'no.mp3',
+  'con': 'con.mp3',
+  'sin': 'sin.mp3',
+  'tiene': 'tiene.mp3',
+  'mucho': 'mucho.mp3',
+  'poco': 'poco.mp3'
+};
+
+const CATEGORIES = [
+  { id: 'all', label: 'Todas', emoji: '🍽️' },
+  { id: 'frutas', label: 'Frutas', emoji: '🍓' },
+  { id: 'verduras', label: 'Verduras', emoji: '🥦' },
+  { id: 'proteinas', label: 'Proteínas', emoji: '🍗' },
+  { id: 'granos', label: 'Granos', emoji: '🍞' },
+  { id: 'lacteos', label: 'Lácteos', emoji: '🧀' },
+  { id: 'bebidas', label: 'Bebidas', emoji: '🥤' },
+  { id: 'postres', label: 'Postres', emoji: '🍰' }
+];
+
+// Every concrete food item maps to its illustrated WebP in images/
+const FOODS = [
+  // Frutas
+  { es: 'el aguacate', en: 'avocado', cat: 'frutas', img: 'aguacate.webp' },
+  { es: 'las cerezas', en: 'cherries', cat: 'frutas', img: 'cerezas.webp' },
+  { es: 'las frambuesas', en: 'raspberries', cat: 'frutas', img: 'frambuesas.webp' },
+  { es: 'las fresas', en: 'strawberries', cat: 'frutas', img: 'fresas.webp' },
+  { es: 'la lima', en: 'lime', cat: 'frutas', img: 'lima.webp' },
+  { es: 'el limón', en: 'lemon', cat: 'frutas', img: 'limon.webp' },
+  { es: 'la manzana', en: 'apple', cat: 'frutas', img: 'manzana.webp' },
+  { es: 'la naranja', en: 'orange', cat: 'frutas', img: 'naranja.webp' },
+  { es: 'la pera', en: 'pear', cat: 'frutas', img: 'pera.webp' },
+  { es: 'el plátano', en: 'banana', cat: 'frutas', img: 'platano.webp' },
+  { es: 'la banana', en: 'banana', cat: 'frutas', img: 'platano.webp' },
+  { es: 'la sandía', en: 'watermelon', cat: 'frutas', img: 'sandia.webp' },
+  { es: 'el tomate', en: 'tomato', cat: 'frutas', img: 'tomate.webp' },
+  { es: 'las uvas', en: 'grapes', cat: 'frutas', img: 'uvas.webp' },
+  // Verduras
+  { es: 'la berenjena', en: 'eggplant', cat: 'verduras', img: 'berenjena.webp' },
+  { es: 'el brócoli', en: 'broccoli', cat: 'verduras', img: 'brocoli.webp' },
+  { es: 'la calabaza', en: 'pumpkin', cat: 'verduras', img: 'calabaza.webp' },
+  { es: 'la cebolla', en: 'onion', cat: 'verduras', img: 'cebolla.webp' },
+  { es: 'los champiñones', en: 'mushrooms', cat: 'verduras', img: 'champinones.webp' },
+  { es: 'los hongos', en: 'mushrooms', cat: 'verduras', img: 'champinones.webp' },
+  { es: 'el coliflor', en: 'cauliflower', cat: 'verduras', img: 'coliflor.webp' },
+  { es: 'la ensalada', en: 'salad', cat: 'verduras', img: 'ensalada.webp' },
+  { es: 'las espinacas', en: 'spinach', cat: 'verduras', img: 'espinacas.webp' },
+  { es: 'los guisantes', en: 'peas', cat: 'verduras', img: 'guisantes.webp' },
+  { es: 'las judías verdes', en: 'green beans', cat: 'verduras', img: 'judias-verdes.webp' },
+  { es: 'la lechuga', en: 'lettuce', cat: 'verduras', img: 'lechuga.webp' },
+  { es: 'las papas', en: 'potatoes', cat: 'verduras', img: 'papas.webp' },
+  { es: 'el pimiento', en: 'pepper', cat: 'verduras', img: 'pimiento.webp' },
+  { es: 'la zanahoria', en: 'carrot', cat: 'verduras', img: 'zanahoria.webp' },
+  // Proteínas
+  { es: 'la carne', en: 'meat', cat: 'proteinas', img: 'carne.webp' },
+  { es: 'los huevos', en: 'eggs', cat: 'proteinas', img: 'huevos.webp' },
+  { es: 'el jamón', en: 'ham', cat: 'proteinas', img: 'jamon.webp' },
+  { es: 'los mariscos', en: 'seafood', cat: 'proteinas', img: 'mariscos.webp' },
+  { es: 'el pescado', en: 'fish', cat: 'proteinas', img: 'pescado.webp' },
+  { es: 'el pollo', en: 'chicken', cat: 'proteinas', img: 'pollo.webp' },
+  { es: 'el bistec', en: 'steak', cat: 'proteinas', img: 'bistec.webp' },
+  { es: 'los camarones', en: 'shrimp', cat: 'proteinas', img: 'camarones.webp' },
+  // Granos
+  { es: 'el arroz', en: 'rice', cat: 'granos', img: 'arroz.webp' },
+  { es: 'los espaguetis', en: 'spaghetti', cat: 'granos', img: 'espaguetis.webp' },
+  { es: 'el maíz', en: 'corn', cat: 'granos', img: 'maiz.webp' },
+  { es: 'el pan', en: 'bread', cat: 'granos', img: 'pan.webp' },
+  { es: 'el pan tostado', en: 'toast', cat: 'granos', img: 'pan.webp' },
+  { es: 'los panqueques', en: 'pancakes', cat: 'granos', img: 'panqueques.webp' },
+  { es: 'la pasta', en: 'pasta', cat: 'granos', img: 'pasta.webp' },
+  // Lácteos y aceites
+  { es: 'la leche', en: 'milk', cat: 'lacteos', img: 'leche.webp' },
+  { es: 'el yogur', en: 'yogurt', cat: 'lacteos', img: 'yogur.webp' },
+  { es: 'la mantequilla', en: 'butter', cat: 'lacteos', img: 'mantequilla.webp' },
+  { es: 'el queso', en: 'cheese', cat: 'lacteos', img: 'queso.webp' },
+  { es: 'el aceite', en: 'oil', cat: 'lacteos', img: 'aceite.webp' },
+  { es: 'el aceite de oliva', en: 'olive oil', cat: 'lacteos', img: 'aceite.webp' },
+  // Bebidas
+  { es: 'el agua', en: 'water', cat: 'bebidas', img: 'agua.webp' },
+  { es: 'el batido', en: 'smoothie', cat: 'bebidas', img: 'batido.webp' },
+  { es: 'el café', en: 'coffee', cat: 'bebidas', img: 'cafe.webp' },
+  { es: 'el jugo', en: 'juice', cat: 'bebidas', img: 'jugo.webp' },
+  { es: 'el jugo de manzana', en: 'apple juice', cat: 'bebidas', img: 'jugo.webp' },
+  { es: 'el zumo de manzana', en: 'apple juice', cat: 'bebidas', img: 'jugo.webp' },
+  { es: 'la limonada', en: 'lemonade', cat: 'bebidas', img: 'limonada.webp' },
+  { es: 'el refresco', en: 'soda', cat: 'bebidas', img: 'refresco.webp' },
+  { es: 'el té', en: 'tea', cat: 'bebidas', img: 'te.webp' },
+  // Postres y meriendas
+  { es: 'el azúcar', en: 'sugar', cat: 'postres', img: 'azucar.webp' },
+  { es: 'el chocolate', en: 'chocolate', cat: 'postres', img: 'chocolate.webp' },
+  { es: 'el chocolate caliente', en: 'hot chocolate', cat: 'postres', img: 'chocolate-caliente.webp' },
+  { es: 'los churros', en: 'churros', cat: 'postres', img: 'churros.webp' },
+  { es: 'los dulces', en: 'candy', cat: 'postres', img: 'dulces.webp' },
+  { es: 'las galletas', en: 'cookies', cat: 'postres', img: 'galletas.webp' },
+  { es: 'el helado', en: 'ice cream', cat: 'postres', img: 'helado.webp' },
+  { es: 'las papas fritas', en: 'french fries', cat: 'postres', img: 'papas-fritas.webp' },
+  { es: 'el pastel', en: 'cake', cat: 'postres', img: 'pastel.webp' }
+];
+
+// Restaurant & opinion phrases — every entry uses real ElevenLabs clips
+const PHRASES = [
+  { sg: 'me gusta', pl: 'me gustan', en: 'I like', withFood: true },
+  { sg: 'no me gusta', pl: 'no me gustan', en: "I don't like", withFood: true },
+  { sg: 'me encanta', pl: 'me encantan', en: 'I love', withFood: true },
+  { sg: 'yo prefiero', pl: 'yo prefiero', en: 'I prefer', withFood: true },
+  { sg: 'me gustaría comer', pl: 'me gustaría comer', en: 'I would like to eat', withFood: true },
+  { sg: 'yo quiero', pl: 'yo quiero', en: 'I want', withFood: true },
+  { sg: 'yo como', pl: 'yo como', en: 'I eat', withFood: true },
+  { sg: 'yo no como', pl: 'yo no como', en: "I don't eat", withFood: true },
+  { sg: 'mi comida favorita es', pl: 'mi comida favorita es', en: 'My favorite food is', withFood: true },
+  { sg: '¡qué rico!', pl: '¡qué rico!', en: 'How delicious!', withFood: false },
+  { sg: '¿tienen helado?', pl: '¿tienen helado?', en: 'Do you have ice cream?', withFood: false },
+  { sg: '¿qué te gusta comer?', pl: '¿qué te gusta comer?', en: 'What do you like to eat?', withFood: false },
+  { sg: '¿te gusta?', pl: '¿te gusta?', en: 'Do you like it?', withFood: false },
+  { sg: '¿qué prefieres?', pl: '¿qué prefieres?', en: 'What do you prefer?', withFood: false },
+  { sg: '¿comes?', pl: '¿comes?', en: 'Do you eat it?', withFood: false }
+];
+
+const SAVE_KEY = 'lo_que_comemos_save_v2';
+let save = { stars: 0, bestStreak: 0 };
+try {
+  const raw = localStorage.getItem(SAVE_KEY);
+  if (raw) {
+    const parsed = JSON.parse(raw);
+    save.stars = Number(parsed.stars) || 0;
+    save.bestStreak = Number(parsed.bestStreak) || 0;
+  }
+} catch (_) {}
+
+function persistSave() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (_) {}
+}
+
+let soundEnabled = true;
+let selectedCategory = 'all';
+let currentMode = null;
+let score = 0;
+let streak = 0;
+let questionIndex = 0;
+let totalQuestions = 10;
+let answered = false;
+let roundToken = 0;
+let audioToken = 0;
+let currentAudio = null;
+
+function stopAudio() {
+  audioToken++;
+  if (currentAudio) {
+    currentAudio.onended = null;
+    currentAudio.onerror = null;
+    currentAudio.pause();
+    currentAudio.currentTime = 0;
+    currentAudio = null;
+  }
+}
+
+function speakSequence(keys) {
+  if (!soundEnabled || !keys || !keys.length) return;
+  stopAudio();
+  const myToken = audioToken;
+  const queue = keys.filter(k => AUDIO_MAP[k]);
+  let idx = 0;
+
+  function playNext() {
+    if (myToken !== audioToken || idx >= queue.length) return;
+    const file = AUDIO_MAP[queue[idx++]];
+    const audio = new Audio('audio/' + file);
+    currentAudio = audio;
+    audio.onended = playNext;
+    audio.onerror = playNext;
+    audio.play().catch(() => {});
+  }
+  playNext();
+}
+
+function speak(key) {
+  speakSequence([key]);
+}
+
+function isPlural(es) {
+  return es.startsWith('las ') || es.startsWith('los ');
+}
+
+function shuffle(arr) {
+  const copy = arr.slice();
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function getPool() {
+  if (selectedCategory === 'all') return FOODS;
+  return FOODS.filter(f => f.cat === selectedCategory);
+}
+
+function pickDistractors(pool, correct, count, keyFn) {
+  const used = new Set([keyFn(correct)]);
+  const out = [];
+  for (const item of shuffle(pool)) {
+    const k = keyFn(item);
+    if (!used.has(k)) {
+      used.add(k);
+      out.push(item);
+      if (out.length === count) break;
+    }
+  }
+  return out;
+}
+
+function updateMenuStats() {
+  document.getElementById('totalStars').textContent = save.stars;
+  document.getElementById('bestStreak').textContent = save.bestStreak;
+}
+
+function updateHud() {
+  document.getElementById('scoreNum').textContent = score;
+  document.getElementById('streakNum').textContent = streak;
+  document.getElementById('qCounter').textContent = `${Math.min(questionIndex, totalQuestions)} / ${totalQuestions}`;
+  const pct = Math.round(((questionIndex - 1) / totalQuestions) * 100);
+  document.getElementById('progressFill').style.width = `${Math.max(0, Math.min(100, pct))}%`;
+}
+
+function setFeedback(text, kind) {
+  const bar = document.getElementById('feedbackBar');
+  bar.textContent = text || '';
+  bar.className = 'feedback-bar ' + (kind || 'empty');
+}
+
+function returnToMenu() {
+  roundToken++;
+  stopAudio();
+  currentMode = null;
+  document.getElementById('resultOverlay').classList.add('hidden');
+  document.getElementById('gameScreen').classList.add('hidden');
+  document.getElementById('menuScreen').classList.remove('hidden');
+  document.getElementById('backBtn').classList.add('hidden');
+  document.getElementById('hudScore').classList.add('hidden');
+  document.getElementById('hudStreak').classList.add('hidden');
+  updateMenuStats();
+}
+
+function startGame(mode) {
+  roundToken++;
+  stopAudio();
+  currentMode = mode;
+  score = 0;
+  streak = 0;
+  questionIndex = 0;
+  totalQuestions = 10;
+
+  const titles = {
+    match: '🍎 Emparejar',
+    listen: '👂 Escuchar',
+    restaurant: '🍽️ Restaurante',
+    sort: '📦 Ordenar'
+  };
+  document.getElementById('gameTitle').textContent = titles[mode];
+  document.getElementById('resultOverlay').classList.add('hidden');
+  document.getElementById('menuScreen').classList.add('hidden');
+  document.getElementById('gameScreen').classList.remove('hidden');
+  document.getElementById('backBtn').classList.remove('hidden');
+  document.getElementById('hudScore').classList.remove('hidden');
+  document.getElementById('hudStreak').classList.remove('hidden');
+
+  nextQuestion();
+}
+
+function nextQuestion() {
+  if (questionIndex >= totalQuestions) {
+    endGame();
+    return;
+  }
+  roundToken++;
+  questionIndex++;
+  answered = false;
+  updateHud();
+  setFeedback('', 'empty');
+
+  if (currentMode === 'match') renderMatchQuestion();
+  else if (currentMode === 'listen') renderListenQuestion();
+  else if (currentMode === 'restaurant') renderRestaurantQuestion();
+  else if (currentMode === 'sort') renderSortQuestion();
+}
+
+function handleAnswer(isCorrect, clickedBtn, correctBtn, audioKeys, feedbackText) {
+  if (answered) return;
+  answered = true;
+  const myToken = roundToken;
+
+  document.querySelectorAll('#gameArea .choice-card').forEach(b => { b.disabled = true; });
+  if (clickedBtn) clickedBtn.classList.add(isCorrect ? 'correct' : 'wrong');
+  if (!isCorrect && correctBtn) correctBtn.classList.add('correct');
+
+  if (isCorrect) {
+    score++;
+    streak++;
+    if (streak > save.bestStreak) {
+      save.bestStreak = streak;
+      persistSave();
+    }
+    setFeedback(feedbackText || '¡Muy bien!', 'ok');
+    speakSequence(audioKeys && audioKeys.length ? audioKeys : ['¡muy bien!']);
+  } else {
+    streak = 0;
+    setFeedback(feedbackText || '¡Buen intento!', 'bad');
+    speakSequence(audioKeys && audioKeys.length ? ['no, intenta otra vez', ...audioKeys] : ['¡buen intento!']);
+  }
+  updateHud();
+
+  const delay = isCorrect ? 1300 : 1800;
+  setTimeout(() => {
+    if (myToken !== roundToken) return;
+    nextQuestion();
+  }, delay);
+}
+
+// MODE 1: MATCH (Picture + English -> pick Spanish word)
+function renderMatchQuestion() {
+  const pool = getPool();
+  const target = pool[Math.floor(Math.random() * pool.length)];
+  const distractors = pickDistractors(pool.length >= 4 ? pool : FOODS, target, 3, f => f.en);
+  const choices = shuffle([target, ...distractors]);
+
+  const area = document.getElementById('gameArea');
+  area.innerHTML = `
+    <div class="prompt-box">
+      <img class="hero-img" src="images/${target.img}" alt="${target.en}">
+      <div class="hero-word">${target.en}</div>
+      <button class="speak-btn" type="button" id="hintAudioBtn">🔊 Escuchar pista</button>
+    </div>
+    <div class="choice-grid text-choices" id="choices"></div>
+  `;
+  document.getElementById('hintAudioBtn').onclick = () => speak(target.es);
+
+  const grid = document.getElementById('choices');
+  let correctBtn = null;
+  choices.forEach(item => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'choice-card';
+    btn.textContent = item.es;
+    if (item === target) correctBtn = btn;
+    btn.onclick = () => {
+      const ok = item === target;
+      handleAnswer(ok, btn, correctBtn, [target.es], ok ? `¡Correcto! ${target.es}` : `Era: ${target.es}`);
+    };
+    grid.appendChild(btn);
+  });
+}
+
+// MODE 2: LISTEN (Audio -> pick illustrated food card)
+function renderListenQuestion() {
+  const pool = getPool();
+  const target = pool[Math.floor(Math.random() * pool.length)];
+  const distractors = pickDistractors(pool.length >= 4 ? pool : FOODS, target, 3, f => f.img);
+  const choices = shuffle([target, ...distractors]);
+
+  const area = document.getElementById('gameArea');
+  area.innerHTML = `
+    <div class="prompt-box">
+      <button class="speak-btn big-listen" type="button" id="listenBtn">🔊 Escuchar</button>
+      <div class="hero-sub">Toca la comida que escuchas</div>
+    </div>
+    <div class="choice-grid" id="choices"></div>
+  `;
+  document.getElementById('listenBtn').onclick = () => speak(target.es);
+
+  const grid = document.getElementById('choices');
+  let correctBtn = null;
+  choices.forEach(item => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'choice-card';
+    btn.innerHTML = `<img src="images/${item.img}" alt="${item.en}"><span class="sub">${item.en}</span>`;
+    if (item === target) correctBtn = btn;
+    btn.onclick = () => {
+      const ok = item === target;
+      handleAnswer(ok, btn, correctBtn, [ok ? '¡correcto!' : target.es], ok ? `¡Correcto! ${target.es}` : `Era: ${target.es} (${target.en})`);
+    };
+    grid.appendChild(btn);
+  });
+
+  speak(target.es);
+}
+
+// MODE 3: RESTAURANTE (All declared PHRASES with proper plural agreement & real audio)
+function renderRestaurantQuestion() {
+  const phrase = PHRASES[Math.floor(Math.random() * PHRASES.length)];
+  const food = FOODS[Math.floor(Math.random() * FOODS.length)];
+  const plural = isPlural(food.es);
+  const phraseKey = plural ? phrase.pl : phrase.sg;
+
+  const esSentence = phrase.withFood ? `${phraseKey} ${food.es}` : phraseKey;
+  const enSentence = phrase.withFood ? `${phrase.en} ${food.en}` : phrase.en;
+  const audioKeys = phrase.withFood ? [phraseKey, food.es] : [phraseKey];
+
+  const otherPhrases = pickDistractors(PHRASES, phrase, 3, p => p.en);
+  const choices = shuffle([
+    { label: enSentence, correct: true },
+    ...otherPhrases.map(p => ({
+      label: phrase.withFood && p.withFood ? `${p.en} ${food.en}` : p.en,
+      correct: false
+    }))
+  ]);
+
+  const area = document.getElementById('gameArea');
+  area.innerHTML = `
+    <div class="prompt-box">
+      ${phrase.withFood ? `<img class="hero-img" src="images/${food.img}" alt="${food.en}">` : '<div style="font-size:74px;line-height:1;margin-bottom:8px">🍽️</div>'}
+      <div class="speech-bubble">
+        <div class="es-line">“${esSentence}”</div>
+      </div>
+      <button class="speak-btn" type="button" id="phraseAudioBtn">🔊 Escuchar frase</button>
+    </div>
+    <div class="choice-grid text-choices" id="choices"></div>
+  `;
+  document.getElementById('phraseAudioBtn').onclick = () => speakSequence(audioKeys);
+
+  const grid = document.getElementById('choices');
+  let correctBtn = null;
+  choices.forEach(c => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'choice-card';
+    btn.textContent = c.label;
+    if (c.correct) correctBtn = btn;
+    btn.onclick = () => {
+      handleAnswer(c.correct, btn, correctBtn, [c.correct ? '¡excelente!' : phraseKey],
+        c.correct ? `¡Excelente! “${esSentence}”` : `Significa: ${enSentence}`);
+    };
+    grid.appendChild(btn);
+  });
+
+  speakSequence(audioKeys);
+}
+
+// MODE 4: SORT (Classify food into its exact food group)
+function renderSortQuestion() {
+  const food = FOODS[Math.floor(Math.random() * FOODS.length)];
+  const realCats = CATEGORIES.filter(c => c.id !== 'all');
+  const correctCat = realCats.find(c => c.id === food.cat);
+  const distractors = pickDistractors(realCats, correctCat, 3, c => c.id);
+  const choices = shuffle([correctCat, ...distractors]);
+
+  const area = document.getElementById('gameArea');
+  area.innerHTML = `
+    <div class="prompt-box">
+      <img class="hero-img" src="images/${food.img}" alt="${food.en}">
+      <div class="hero-word">${food.es}</div>
+      <div class="hero-sub">${food.en}</div>
+      <button class="speak-btn" type="button" id="sortAudioBtn">🔊 Escuchar</button>
+    </div>
+    <div class="choice-grid text-choices" id="choices"></div>
+  `;
+  document.getElementById('sortAudioBtn').onclick = () => speak(food.es);
+
+  const grid = document.getElementById('choices');
+  let correctBtn = null;
+  choices.forEach(cat => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'choice-card';
+    btn.textContent = `${cat.emoji} ${cat.label}`;
+    if (cat.id === correctCat.id) correctBtn = btn;
+    btn.onclick = () => {
+      const ok = cat.id === correctCat.id;
+      handleAnswer(ok, btn, correctBtn, [ok ? '¡muy bien!' : food.es],
+        ok ? `¡Muy bien! ${food.es} → ${correctCat.label}` : `${food.es} es de ${correctCat.label}`);
+    };
+    grid.appendChild(btn);
+  });
+
+  speak(food.es);
+}
+
+function endGame() {
+  document.getElementById('progressFill').style.width = '100%';
+  const pct = score / totalQuestions;
+  const stars = pct >= 0.9 ? 3 : pct >= 0.6 ? 2 : 1;
+  save.stars += stars;
+  persistSave();
+
+  document.getElementById('resultEmoji').textContent = stars === 3 ? '🏆' : stars === 2 ? '🎉' : '🌟';
+  document.getElementById('resultTitle').textContent = stars === 3 ? '¡Excelente!' : stars === 2 ? '¡Muy bien!' : '¡Buen intento!';
+  document.getElementById('resultText').textContent = `Acertaste ${score} de ${totalQuestions} preguntas.`;
+  document.getElementById('resultStars').textContent = '⭐'.repeat(stars);
+  document.getElementById('resultOverlay').classList.remove('hidden');
+
+  speak(stars === 3 ? '¡excelente!' : stars === 2 ? '¡muy bien!' : '¡buen intento!');
+}
+
+// Build category chips
+const chipBox = document.getElementById('categoryChips');
+CATEGORIES.forEach(cat => {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'chip' + (cat.id === selectedCategory ? ' active' : '');
+  btn.textContent = `${cat.emoji} ${cat.label}`;
+  btn.onclick = () => {
+    selectedCategory = cat.id;
+    chipBox.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+  };
+  chipBox.appendChild(btn);
+});
+
+document.querySelectorAll('.mode-btn').forEach(btn => {
+  btn.onclick = () => startGame(btn.dataset.mode);
+});
+document.getElementById('backBtn').onclick = returnToMenu;
+document.getElementById('overlayMenuBtn').onclick = returnToMenu;
+document.getElementById('playAgainBtn').onclick = () => { if (currentMode) startGame(currentMode); };
+document.getElementById('soundBtn').onclick = () => {
+  soundEnabled = !soundEnabled;
+  if (!soundEnabled) stopAudio();
+  document.getElementById('soundBtn').textContent = soundEnabled ? '🔊' : '🔇';
+};
+
+updateMenuStats();
+</script>
+</body>
+</html>
