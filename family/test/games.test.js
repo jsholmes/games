@@ -487,6 +487,24 @@ const GAMES = {
           assert.equal(d.worlds.find((x) => x.id === 'a').bank, 7);
           await context.close();
         },
+        // Kitty opened a 5-star gift on the iPad, but this device changed Kitty later without opening it: the gift
+        // stays waiting in the copy that wins, so its stars aren't lost.
+        'a gift opened only in the losing copy stays waiting': async ({ browser, url, signedIn }) => {
+          const g = { id: 's5', from: 'Kit', gid: 'g1' };
+          const cloud = fakeCloud();
+          cloud.saves[KIT + '/jungle-dash'] = { revision: 2, state: { savedAt: 9, data: { worlds: [kit, Object.assign(w('b', 'Kitty', 5, 9), { got: ['g1'], inbox: [] })], cur: 'a', gone: {} } } };
+          const later = Date.now() + 60000;
+          const here = { worlds: [kit, Object.assign(w('b', 'Kitty', 0, later), { inbox: [g], hair: 'bun' })], cur: 'a', gone: {} };
+          const before = Object.assign(signedIn(), { ['family.save.kid:' + KIT + '.jungle-dash']: JSON.stringify({ data: here, savedAt: 1, rev: 1, dirty: true }) });
+          const { context, page } = await device(browser, cloud, { before });
+          await page.goto(url);
+          await ready(page);
+          await page.waitForFunction((k) => { const r = JSON.parse(localStorage.getItem(k)); return r && r.rev >= 3 && !r.dirty; }, 'family.save.kid:' + KIT + '.jungle-dash', { timeout: 15000 });
+          const kitty = cloud.saves[KIT + '/jungle-dash'].state.data.worlds.find((x) => x.id === 'b');
+          assert.equal(kitty.bank, 0);
+          assert.ok(kitty.inbox.some((x) => x.gid === 'g1'), 'gift still waiting: ' + JSON.stringify(kitty));
+          await context.close();
+        },
         // Tapping Play or Worlds before this kid's worlds have loaded does nothing.
         'the menu waits for the save to load': async ({ browser, url, signedIn }) => {
           const cloud = fakeCloud();

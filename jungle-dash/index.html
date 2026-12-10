@@ -235,13 +235,17 @@ function fixBlob(d){
 }
 // A gift sent to a world (each has an id, gid) must not be lost when the other copy of that world wins:
 // the winner also gets any gift waiting in the other copy that neither copy has opened yet (got).
+// A gift still waiting in the winner stays there, even if the other copy opened it: the winner's stars
+// don't have it yet (the other copy's play is what lost).
 function keepGifts(win, lose){
+  const inbox0 = win.inbox || [];
   const got = new Set((win.got||[]).concat(lose.got||[]));
-  const have = new Set((win.inbox||[]).map(g => g.gid));
+  const have = new Set(inbox0.map(g => g && g.gid));
   const add = (lose.inbox||[]).filter(g => g && g.gid && !have.has(g.gid) && !got.has(g.gid));
-  const inbox = (win.inbox||[]).filter(g => !g || !g.gid || !got.has(g.gid)).concat(add);
-  if (add.length || inbox.length !== (win.inbox||[]).length) win.inbox = inbox;
-  if (got.size > (win.got||[]).length) win.got = [...got].slice(-200);
+  if (add.length) win.inbox = inbox0.concat(add);
+  const waiting = new Set((win.inbox||[]).map(g => g && g.gid));
+  const keep = [...got].filter(id => !waiting.has(id)).slice(-200);
+  if (keep.length !== (win.got||[]).length || keep.some((id, i) => id !== win.got[i])) win.got = keep;
   return win;
 }
 // Two copies join world by world: the newer copy of each world wins, a deleted world stays deleted,
