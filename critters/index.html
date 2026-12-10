@@ -721,9 +721,11 @@ function closeWin(become){
 $('becomeBtn').onclick = () => closeWin(true);
 $('stayBtn').onclick = () => closeWin(false);
 function switchTo(id){ if (!S.owned[id]) return; S.cur = id; sfx.level(); toast('✨ You are now ' + SP[id].name + '!'); updateHUD(); save(); }
+let joinLater = null;   // a save from another device that came in mid-battle: joined once the battle is over
 function endBattle(){
   B = null; mode = 'world'; P.safe = 1.5;
   $('battleUI').style.display='none'; $('hud').style.display='flex';
+  if (joinLater) { const t = joinLater; joinLater = null; joinTheirs(t); }   // the save just below sends it
   updateHUD(); save();
   fillWilds(true);
 }
@@ -887,12 +889,21 @@ if (Fam) {
     if (!e || e.gameId !== 'critters' || !me || e.key !== me.key) return;
     const theirs = fixSave(e.data);
     if (mode === 'title' || !S) { showCont(theirs); return; }
-    const both = joinSaves(S, theirs);
-    if (!both || (S.run && both.run !== S.run)) { location.reload(); return; }   // started over on the other device
-    const adds = Object.keys(S.owned).some(id => !theirs || better(S.owned[id], theirs.owned[id]) !== theirs.owned[id]);
-    S.owned = both.owned; S.champ = both.champ; S.run = both.run; S.started = both.started;
-    updateHUD(); if (adds) save();
+    // A battle (and its win, which levels up the critters) finishes first, so nothing it earns is lost.
+    if (mode === 'battle' || $('win').classList.contains('show')) { joinLater = theirs; return; }
+    if (joinTheirs(theirs)) save();
+    updateHUD();
   });
+}
+// Join another device's copy into this adventure, keeping each critter's object (the game may hold on to it).
+// Says whether this device had something the other copy lacks (so the joined copy needs sending).
+function joinTheirs(theirs){
+  const both = joinSaves(S, theirs);
+  if (!both || (S.run && both.run !== S.run)) { location.reload(); return false; }   // started over on the other device
+  const adds = !theirs || Object.keys(S.owned).some(id => better(S.owned[id], theirs.owned[id]) !== theirs.owned[id]) || (S.champ && !theirs.champ);
+  for (const id in both.owned) { if (S.owned[id]) Object.assign(S.owned[id], both.owned[id]); else S.owned[id] = both.owned[id]; }
+  S.champ = both.champ; S.run = both.run; S.started = both.started;
+  return adds;
 }
 let last = performance.now();
 let saveT = 0;
