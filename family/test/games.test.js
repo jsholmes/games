@@ -505,6 +505,32 @@ const GAMES = {
           assert.ok(kitty.inbox.some((x) => x.gid === 'g1'), 'gift still waiting: ' + JSON.stringify(kitty));
           await context.close();
         },
+        // The iPad sent Kitty a gift while this device played both worlds (so this device's copies win): the gift
+        // still reaches this page, and the next save here doesn't wipe it.
+        'a gift from another device survives when this device\'s copies win': async ({ browser, url, signedIn }) => {
+          const cloud = fakeCloud();
+          cloud.saves[KIT + '/jungle-dash'] = { revision: 1, state: { savedAt: 1, data: { worlds: [kit, w('b', 'Kitty', 0)], cur: 'a', gone: {} } } };
+          const { context, page } = await device(browser, cloud, { before: signedIn() });
+          let letGo; const held = new Promise((ok) => { letGo = ok; });
+          await context.route('**/games/jungle-dash/state', async (r) => { if (r.request().method() === 'PUT') await held; r.fallback(); });
+          await page.goto(url);
+          await ready(page);
+          await page.click('#makeBtn');
+          await page.click('#creator .sw >> nth=2');  // Kit changes here; the upload waits
+          await page.click('#doneBtn');
+          const g = { id: 's5', from: 'Iggy', gid: 'g2' };
+          cloud.saves[KIT + '/jungle-dash'] = { revision: 9, state: { savedAt: 9, data: { worlds: [kit, Object.assign(w('b', 'Kitty', 0), { inbox: [g] })], cur: 'a', gone: {} } } };
+          letGo();
+          const k = 'family.save.kid:' + KIT + '.jungle-dash';
+          await page.waitForFunction((k) => { const r = JSON.parse(localStorage.getItem(k)); return r && r.rev >= 10 && !r.dirty; }, k, { timeout: 15000 });
+          await page.click('#makeBtn');
+          await page.click('#creator .sw >> nth=3');  // another change here saves again
+          await page.click('#doneBtn');
+          await page.waitForFunction((k) => { const r = JSON.parse(localStorage.getItem(k)); return r && r.rev >= 11 && !r.dirty; }, k, { timeout: 15000 });
+          const kitty = cloud.saves[KIT + '/jungle-dash'].state.data.worlds.find((x) => x.id === 'b');
+          assert.ok(kitty.inbox && kitty.inbox.some((x) => x.gid === 'g2'), 'gift still waiting: ' + JSON.stringify(kitty));
+          await context.close();
+        },
         // Tapping Play or Worlds before this kid's worlds have loaded does nothing.
         'the menu waits for the save to load': async ({ browser, url, signedIn }) => {
           const cloud = fakeCloud();

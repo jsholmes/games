@@ -237,7 +237,10 @@ function fixBlob(d){
 // the winner also gets any gift waiting in the other copy that neither copy has opened yet (got).
 // A gift still waiting in the winner stays there, even if the other copy opened it: the winner's stars
 // don't have it yet (the other copy's play is what lost).
+// It works on a copy of the winner, so the joined save never changes either copy it was given (family.js
+// compares the joined save with its input to know whether to tell the page).
 function keepGifts(win, lose){
+  win = Object.assign({}, win);
   const inbox0 = win.inbox || [];
   const got = new Set((win.got||[]).concat(lose.got||[]));
   const have = new Set(inbox0.map(g => g && g.gid));
@@ -1464,10 +1467,16 @@ else {
     const d = joinBlobs({ worlds: WORLDS, cur: SAVE.id, gone: GONE }, e.data);
     // The world being played here was played further (or deleted) on the other device: start again from the
     // joined worlds (a reload, so nothing still running here, like a run, saves the old copy back).
+    // The same copy of this world can come back with a gift added from the other device: keep playing it,
+    // with that gift waiting in it.
+    const ci = d.worlds.findIndex(w => w.id === SAVE.id);
+    if (ci >= 0 && d.worlds[ci] !== SAVE && d.worlds[ci].t === SAVE.t) {
+      SAVE.inbox = d.worlds[ci].inbox; SAVE.got = d.worlds[ci].got; d.worlds[ci] = SAVE;
+    }
     if (!d.worlds.includes(SAVE)) { replaced = true; location.reload(); return; }
-    const mine = new Set(WORLDS);
+    const mine = {}; for (const w of WORLDS) mine[w.id] = w.t;
     WORLDS = d.worlds; GONE = d.gone; CUR = WORLDS.indexOf(SAVE);
-    for (const w of WORLDS) if (!mine.has(w)) SNAP[w.id] = snap(w);  // came from the other device: already stamped
+    for (const w of WORLDS) if (mine[w.id] !== w.t) SNAP[w.id] = snap(w);  // came from the other device: already stamped
     if (state === 'worlds') openWorlds(); else if (state === 'menu') menu(); else if (state === 'gifts') refreshGifts();
   });
 }
