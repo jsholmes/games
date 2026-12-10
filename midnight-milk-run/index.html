@@ -334,20 +334,21 @@ let mode = "title", night = 1, score = 0, lives = 3, best = 0, modeT = 0, toast 
 // ---- save slots (stored in this browser) ----
 const SAVE_KEY = "midnight-milk-saves", LAST_KEY = "midnight-milk-last";
 let slot = 0, pendingErase = -1;
-// M holds the 3 slots, when each last changed (t, so two devices' copies can be joined slot by slot)
-// and the slot played last.
+// M holds the 3 slots, when each last changed (t, so two devices' copies can be joined slot by slot),
+// the change time of the copy each was played on from (f), and the slot played last.
 const NS = 3;
 function fixM(m) {
   if (!m || !Array.isArray(m.slots)) m = { slots: [], t: [], last: 0 };
   if (!Array.isArray(m.t)) m.t = [];
-  const slots = [], t = [];
+  const slots = [], t = [], f = [];
   for (let i = 0; i < NS; i++) {
     const v = m.slots[i];
     slots[i] = v && typeof v === "object" && +v.night >= 1 ? { night: Math.floor(+v.night), score: Math.max(0, +v.score || 0), lives: Math.max(1, Math.min(9, +v.lives || 3)), best: Math.max(0, +v.best || 0), saved: +v.saved || 0 } : null;
     t[i] = +m.t[i] || 0;
+    f[i] = Array.isArray(m.f) && m.f[i] != null ? +m.f[i] || 0 : -1;   // -1: not known (an older save)
   }
   const last = +m.last >= 0 && +m.last < NS ? Math.floor(+m.last) : 0;
-  return { slots, t, last };
+  return { slots, t, f, last };
 }
 // The slots on this device (before family.js, or when it can't load).
 function deviceM() {
@@ -357,12 +358,26 @@ function deviceM() {
 }
 // Two copies join slot by slot: the newer of each wins (an erased slot has a time too, so it stays erased).
 // A slot never saved since the old device saves has time 0: then a game beats an empty slot.
+// If both copies were played on from the same older copy at once, the one that got further wins (an erase
+// loses to a game), so a device that started from an old night can't undo nights played elsewhere.
+function pickSlot(a, b, i) {
+  if (b.t[i] === a.t[i]) return !a.slots[i] && b.slots[i] ? b : a;
+  const known = a.f[i] >= 0 && b.f[i] >= 0;
+  if (!known) return b.t[i] > a.t[i] ? b : a;
+  if (a.f[i] >= b.t[i]) return a;   // a was played on from b's copy (or a later one)
+  if (b.f[i] >= a.t[i]) return b;
+  const ga = a.slots[i], gb = b.slots[i];
+  if (!ga || !gb) return ga ? a : gb ? b : (b.t[i] > a.t[i] ? b : a);
+  if (ga.night !== gb.night) return gb.night > ga.night ? b : a;
+  if (ga.score !== gb.score) return gb.score > ga.score ? b : a;
+  return b.t[i] > a.t[i] ? b : a;
+}
 function joinM(a, b) {
   a = fixM(a); b = fixM(b);
-  const m = { slots: [], t: [], last: a.last };
+  const m = { slots: [], t: [], f: [], last: a.last };
   for (let i = 0; i < NS; i++) {
-    const k = b.t[i] > a.t[i] || (b.t[i] === a.t[i] && !a.slots[i] && b.slots[i]) ? b : a;
-    m.slots[i] = k.slots[i]; m.t[i] = k.t[i];
+    const k = pickSlot(a, b, i);
+    m.slots[i] = k.slots[i]; m.t[i] = k.t[i]; m.f[i] = k.f[i];
   }
   return m;
 }
@@ -383,8 +398,8 @@ function writeSaves(s) {
   const stored = Fam && saveReady ? storedM() : null;
   // (Only while a night is being played: an erase on the slots screen is for the slot tapped, not this one.)
   if (stored && mode !== "title" && stored.t[slot] > M.t[slot]) { replaced = true; location.reload(); return; }
-  for (let i = 0; i < NS; i++) if (JSON.stringify(s[i] || null) !== JSON.stringify(M.slots[i])) M.t[i] = Date.now();
-  M = fixM({ slots: s, t: M.t, last: slot });
+  for (let i = 0; i < NS; i++) if (JSON.stringify(s[i] || null) !== JSON.stringify(M.slots[i])) { M.f[i] = Math.max(0, M.t[i]); M.t[i] = Date.now(); }
+  M = fixM({ slots: s, t: M.t, f: M.f, last: slot });
   if (Fam) {
     if (!saveReady) return;
     // Another tab may have saved a newer game in another slot: join it in first, so this tab never sends

@@ -777,6 +777,24 @@ const GAMES = {
           assert.equal(d.slots[0].score, 800);
           await context.close();
         },
+        // The iPad played slot 1 on to Night 5 (from the same Night 3 this device has open), and this device then
+        // starts its older Night 3 a moment later: the iPad's further game is kept, and this device goes back to it.
+        'starting an old copy of a slot never undoes nights played on another device': async ({ browser, url, signedIn }) => {
+          const cloud = fakeCloud();
+          cloud.saves[KIT + '/midnight-milk-run'] = { revision: 1, state: { savedAt: 1, data: { slots: [g(3, 500)], t: [5], f: [0], last: 0 } } };
+          const { context, page } = await device(browser, cloud, { before: signedIn() });
+          await page.goto(url);
+          await shows(page, ['Night 3 · 500 pts']);
+          const now = Date.now();
+          cloud.saves[KIT + '/midnight-milk-run'] = { revision: 9, state: { savedAt: now, data: { slots: [g(5, 800)], t: [now], f: [5], last: 0 } } };
+          await page.waitForTimeout(20);
+          await page.click('#card .slotbtn[data-slot="0"]');
+          await page.waitForEvent('load', { timeout: 20000 });
+          await shows(page, ['Night 5 · 800 pts']);
+          await page.waitForTimeout(4000);
+          assert.equal(cloud.saves[KIT + '/midnight-milk-run'].state.data.slots[0].score, 800);
+          await context.close();
+        },
         // Pressing 1 or tapping a slot before this kid's slots have loaded does nothing.
         'slots wait for the save to load': async ({ browser, url, signedIn }) => {
           const cloud = fakeCloud();
