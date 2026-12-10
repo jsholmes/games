@@ -795,6 +795,29 @@ const GAMES = {
           assert.equal(cloud.saves[KIT + '/midnight-milk-run'].state.data.slots[0].score, 800);
           await context.close();
         },
+        // Offline here, slot 1 is started twice from its old Night 3 while the iPad plays it on to Night 5: when the
+        // two meet, saving twice here doesn't count as having seen the iPad's game, so Night 5 is kept.
+        'saving an old copy twice never undoes nights played on another device': async ({ browser, url, signedIn }) => {
+          const cloud = fakeCloud();
+          cloud.saves[KIT + '/midnight-milk-run'] = { revision: 1, state: { savedAt: 1, data: { slots: [g(3, 500)], t: [100], f: [0], d: ['ipad'], last: 0 } } };
+          const { context, page } = await device(browser, cloud, { before: signedIn() });
+          let letGo; const held = new Promise((ok) => { letGo = ok; });
+          await context.route('**/games/midnight-milk-run/state', async (r) => { if (r.request().method() === 'PUT') await held; r.fallback(); });
+          await page.goto(url);
+          await shows(page, ['Night 3 · 500 pts']);
+          await page.click('#card .slotbtn[data-slot="0"]');
+          await page.waitForTimeout(30);
+          await toSlots(page);
+          await page.click('#card .slotbtn[data-slot="0"]');
+          cloud.saves[KIT + '/midnight-milk-run'] = { revision: 9, state: { savedAt: 150, data: { slots: [g(5, 800)], t: [150], f: [100], d: ['ipad'], last: 0 } } };
+          const reloaded = page.waitForEvent('load', { timeout: 20000 });
+          letGo();
+          await reloaded;
+          await shows(page, ['Night 5 · 800 pts']);
+          await page.waitForTimeout(4000);
+          assert.equal(cloud.saves[KIT + '/midnight-milk-run'].state.data.slots[0].score, 800);
+          await context.close();
+        },
         // Pressing 1 or tapping a slot before this kid's slots have loaded does nothing.
         'slots wait for the save to load': async ({ browser, url, signedIn }) => {
           const cloud = fakeCloud();
