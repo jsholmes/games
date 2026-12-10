@@ -5,7 +5,7 @@
   "scripts": {
     "build": "node build.js",
     "publish": "node build.js && cp dist/index.html ../../deep-time/index.html",
-    "test": "node test/full.js && node test/resume_cross.js && node test/tut.js keys && node test/tut.js touch && node test/slots.js && node test/rename.js && node test/rebuild.js"
+    "test": "node test/full.js && node test/resume_cross.js && node test/tut.js keys && node test/tut.js touch && node test/slots.js && node test/rename.js && node test/rebuild.js && node test/family.js"
   },
   "dependencies": {
     "three": "^0.187.0"

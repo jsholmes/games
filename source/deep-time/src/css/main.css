@@ -181,7 +181,7 @@ body[data-st="evo"] #saved { bottom:calc(env(safe-area-inset-bottom,0px) + 72px)
 @media (orientation:portrait) { #toast { top:max(20%,168px); } }
 /* round three: players (save slots), name entry, hands-on tutorial */
 #title { justify-content:flex-end; } .tmain { width:min(94vw,560px); display:flex; flex-direction:column; align-items:center; } #title .btn.go { min-width:230px; max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-#title .note { margin:6px 0 8px; font-size:12px; color:#dbe6e2; text-shadow:0 1px 3px rgba(0,0,0,.9), 0 0 8px rgba(0,0,0,.6); max-width:none; } #slots { width:100%; display:grid; grid-template-columns:1fr 1fr; gap:6px; margin:2px 0 8px; }
+#title .note { margin:6px 0 8px; font-size:12px; color:#dbe6e2; text-shadow:0 1px 3px rgba(0,0,0,.9), 0 0 8px rgba(0,0,0,.6); max-width:none; } #slots { width:100%; display:grid; grid-template-columns:1fr 1fr; gap:6px; margin:2px 0 8px; overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; flex-shrink:0; grid-auto-rows:min-content; }
 .slot { display:flex; min-width:0; border:1px solid var(--line); border-radius:10px; background:rgba(6,18,22,.62); backdrop-filter:blur(4px); overflow:hidden; } .slot.last { border-color:rgba(232,180,92,.75); } .slot.empty { border-style:dashed; background:rgba(6,18,22,.4); }
 .sl-go { flex:1; min-width:0; min-height:56px; padding:7px 10px; text-align:left; display:flex; flex-direction:column; justify-content:center; gap:1px; } .sl-go b { font-size:15px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .sl-go span { font-size:11.5px; color:#c4d2ce; line-height:1.25; } .sl-go small { font-size:10px; color:var(--dim); letter-spacing:.04em; }
 .slot.empty .sl-go b { color:var(--dim); font-weight:400; } .sl-go:active { background:rgba(111,208,192,.2); } .sl-del { flex:none; width:44px; border-left:1px solid var(--line); color:var(--dim); font-size:14px; } .sl-del:active { background:rgba(228,112,92,.3); color:#fff; }
@@ -208,3 +208,6 @@ body[data-st="evo"] #saved { bottom:calc(env(safe-area-inset-bottom,0px) + 72px)
 @media (orientation:landscape) and (max-height:480px) { #sight { max-width:205px; } #sight h3, #sight i { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } }      /* and sideways it stays under the buttons, clear of the toast line */
 /* rename button on a used slot row */
 .sl-ren { flex:none; width:50px; border-left:1px solid var(--line); color:var(--dim); font-size:9.5px; letter-spacing:.12em; text-transform:uppercase; } .sl-ren:active, .sl-ren:focus-visible { background:rgba(111,208,192,.25); color:#fff; outline:none; }
+
+/* family kids (saved online) */
+.slot.kid { background:rgba(8,40,36,.66); border-color:rgba(111,208,192,.5); } .slot.kid.last { border-color:rgba(232,180,92,.75); } .slot.kid .sl-go small { color:#9fe0d0; }

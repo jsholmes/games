@@ -428,9 +428,13 @@
     return f;
   }
   let wrap = null;
+  const closed = [];
   function closePicker() {
+    const was = !!wrap;
     if (wrap) wrap.remove();
     wrap = null;
+    // A game that lists the kids itself redraws them (a grown-up may have signed in or out).
+    if (was) closed.forEach((f) => { try { f(); } catch (e) {} });
   }
   function ensureStyle() {
     if (styled) return;
@@ -644,11 +648,23 @@
       const rec = store.get(recKey(key, checkGameId(gameId)));
       return rec ? rec.data : null;
     },
+    // True while a player's save on this device is an old one brought over with { fallback: true }
+    // that has not been checked against an online save yet. A game reopening it should keep saving
+    // it as a fallback until the kid makes real progress, so it can't beat a newer online game.
+    isFallback(gameId, key) {
+      const rec = store.get(recKey(key, checkGameId(gameId)));
+      return !!(rec && rec.dirty && !rec.savedAt);
+    },
     showPicker,
     // Called with { key, gameId, data } when a newer save from another device replaced a player's save here.
     // A game that keeps its save in memory should switch to data, so its next save does not undo it.
     onSaveReplaced(fn) {
       replaced.push(fn);
+    },
+    // Called whenever the picker closes, for games that show the kids themselves:
+    // a grown-up may have signed in or out there without picking anyone.
+    onPickerClose(fn) {
+      closed.push(fn);
     },
     // Called with the new player after a switch. Default: reload the page so the game starts fresh.
     onPlayerChange(fn) {

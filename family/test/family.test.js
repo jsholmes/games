@@ -238,6 +238,15 @@ const kidButtons = (page) => page.$$eval('.fam-kid', (bs) => bs.map((b) => b.tex
     }, ADDIE);
     assert.equal(times[0], 0);
     assert.ok(times[1] > 0);
+    // isFallback: true only while an old save brought over has not met an online save or real progress.
+    const fb = await page.evaluate((id) => {
+      const k = 'kid:' + id;
+      Family.save('fb-test', { x: 1 }, { player: k, fallback: true });
+      const a = Family.isFallback('fb-test', k);
+      Family.save('fb-test', { x: 2 }, { player: k });
+      return [a, Family.isFallback('fb-test', k), Family.isFallback('nothing-here', k)];
+    }, ADDIE);
+    assert.deepEqual(fb, [true, false, false]);
     // Storage full: save says so instead of pretending.
     const full = await page.evaluate((id) => {
       const orig = Storage.prototype.setItem;

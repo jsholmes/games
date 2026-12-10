@@ -20,7 +20,7 @@ module.exports=async(page,{shot,name,errors})=>{
       if(u.pathname==='/rest/v1/rpc/get_my_family')return json(200,[{family_id:'f',role:'parent',member_player_profile_id:null,profiles:[
         {player_profile_id:KIT,display_name:'Kit'},{player_profile_id:ADDIE,display_name:'Addie'}]}]);
       return json(404,{});});
-    await ctx.route(API+'/**',async route=>{const q=route.request(),m=new URL(q.url()).pathname.match(/learners\/([^/]+)\/games\/([^/]+)\/state$/),k=m[1]+'/'+m[2];
+    await ctx.route(API+'/**',async route=>{if(cloud.down)return route.abort();const q=route.request(),m=new URL(q.url()).pathname.match(/learners\/([^/]+)\/games\/([^/]+)\/state$/),k=m[1]+'/'+m[2];
       const cur=cloud.saves[k]||{revision:0,state:null},json=(s,o)=>route.fulfill({status:s,contentType:'application/json',body:JSON.stringify(o)});
       if(q.method()==='GET')while(cloud.slow)await new Promise(r=>setTimeout(r,50));
       if(q.method()==='GET')return json(200,{revision:cur.revision,state:cur.state});
@@ -108,12 +108,26 @@ module.exports=async(page,{shot,name,errors})=>{
     // A newer save waiting for Kit, then a device slot is picked: nothing breaks and the slot plays.
     await ev(page,()=>{const g=window.__game;g.Store.famNext=g.G.save;g.G.state='ctl';g.slotUse(0);g.G.state='map';});await wait(300);s=await st(page);
     ok('a waiting save is dropped when a device slot is picked',!s.fam&&s.name==='Kit'&&s.ep===42&&(await ev(page,()=>window.__game.Store.famNext))===null,s);
+    // Offline: a device slot moved over for Addie stays a fallback after a reload, until she plays on.
+    {cloud.down=true;const ctx3=await page.context().browser().newContext({viewport:page.viewportSize()});await attach(ctx3);const p3=await ctx3.newPage();
+      const oldAd={v:1,name:'Addie',ep:30,stage:0,build:{g:0,t:{tailfold:1}},tut:0,ctl:'pad',hints:{tutDone:1}};
+      await open(p3,seed({'tidecrawl.slot1.v1':JSON.stringify(oldAd),'tidecrawl.meta.v1':JSON.stringify({cur:1})}));
+      const enterAd=async()=>{await players(p3);await row(p3,101);await press(p3,'Enter');await toState(p3,'map');};
+      const fb=()=>ev(p3,k=>JSON.parse(localStorage.getItem('family.save.'+k+'.tidecrawl')),'kid:'+ADDIE);
+      await enterAd();ok('offline: the device Addie moves over as a fallback',(await fb()).savedAt===0);
+      await p3.reload();await p3.waitForTimeout(500);await enterAd();s=await st(p3);
+      ok('after a reload the moved-over game opens again',s.fam==='Addie'&&s.ep===30,s);
+      await ev(p3,()=>window.__game.saveGame(true));
+      ok('saving with no new progress keeps it a fallback, so it cannot beat her online game',(await fb()).savedAt===0,(await fb()).savedAt);
+      await ev(p3,()=>{const g=window.__game;g.G.save.ep=31;g.saveGame(true);});
+      ok('real progress makes it count',(await fb()).savedAt>0);
+      await ctx3.close();cloud.down=false;}
     // Not signed in: no kid rows, a SIGN IN button next to BACK, and the slots work as before
     await ev(page,()=>{localStorage.removeItem('family.session');});await players(page);s=await st(page);
     ok('signed out: only the device slots',s.kids.length===0&&JSON.stringify(s.rows)==='[0,1,2,3,4]',s.rows);
     await shot(name+'-family-signedout');
   }finally{if(ctx2)await ctx2.close();srv.close();}
   // the browser logs the pretend server's expected 409 (two devices saved at once); that one is not a problem
-  for(let i=errors.length-1;i>=0;i--)if(/status of 409/.test(errors[i]))errors.splice(i,1);
+  for(let i=errors.length-1;i>=0;i--)if(/status of 409|ERR_FAILED/.test(errors[i]))errors.splice(i,1);
   console.log(out.join('\n'));
 };

@@ -19,7 +19,11 @@ const have = fs.existsSync(adir) ? narr.map(l => l.id).filter(id => fs.existsSyn
 js = '\nconst NARR_LINES = ' + JSON.stringify(narr) + ';\nconst NARR_HAVE = ' + JSON.stringify(have) + ';\n' + js;
 console.log('narration: ' + narr.length + ' lines, ' + have.length + ' recordings found in dist/audio');
 let html = fs.readFileSync(path.join(src, 'index.html'), 'utf8');
-html = html.replace('/*__CSS__*/', () => css).replace('/*__JS__*/', () => js);
+// the family's shared player picker and online saves (see family/README.md), inlined so the game stays one file
+const fam = fs.readFileSync(path.join(root, '../../family/family.js'), 'utf8').replace(/<\/script/gi, '<\\/script');
+if (js.includes('</script')) { console.error('script close tag inside JS'); process.exit(1); }
+if (!html.includes('/*__FAMILY__*/')) { console.error('src/index.html has no /*__FAMILY__*/ spot'); process.exit(1); }
+html = html.replace('/*__FAMILY__*/', () => fam).replace('/*__CSS__*/', () => css).replace('/*__JS__*/', () => js);
 fs.mkdirSync(path.join(root, 'dist'), { recursive: true });
 fs.writeFileSync(path.join(root, 'dist', 'index.html'), html);
 console.log('built dist/index.html', (html.length / 1024).toFixed(0) + ' KB');
