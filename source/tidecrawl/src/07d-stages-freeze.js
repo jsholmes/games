@@ -1,0 +1,22 @@
+// The Great Freeze: the end-Ordovician extinction, a survival chapter on the main line between the Ordovician
+// Open Sea and the Silurian Reef. Pushed onto the end of the table so older stage indexes (and saves) do not move;
+// `next` links put it in its place, and `at` puts it in its place on the map.
+STAGES[1].next=[STAGES.length];
+STAGES.push(
+{id:'freeze',n:'The Great Freeze',per:'Late Ordovician',ma:'about 445 million years ago',era:0,at:1,lv:2,w:420,h:40,sea:4,seed:67,music:'tide',far:'reef',next:[2],
+ pal:{sky:['#c8d8e8','#eef4f8'],water:['#7ab4d0','#3a78a8','#1a3c6a'],g:['#d8dce0','#a0a8b4','#6a7080'],r:['#9aa4b8','#6a7488','#454c60'],far:'#2a5a88'},
+ // high banks (cols 70-96, 166-196, 272-300) between deep warm basins (106-156, 206-262, 310-366)
+ ground:[[0,10],[24,6],[60,6],[70,22],[96,22],[106,4],[156,4],[166,23],[196,23],[206,3],[262,3],[272,24],[300,24],[310,4],[366,4],[376,12],[420,12]],rough:.5,
+ feats:[['mound',130,10,4],['pillar',232,3,8],['mound',338,10,4]],
+ deco:[['brach',.06],['crinoid',.03],['rockS',.06]],scraps:0,hunger:1.5,startEn:.5,
+ spawns:[['conodont',10,410,7],['isotelus',20,410,4],['ortho',106,156,2],['ortho',206,262,2],['ortho',310,366,2],['astraspis',30,300,3],['jelly',40,400,3]],
+ // cold water sinks from the surface as you swim (columns 20 to 300), until only the bottoms of the deep basins stay warm
+ zones:[{t:'cold',c0:0,c1:420,r0:8,r1:40,sink:1,rmax:32,p0:20,p1:300}],
+ bonus:[[26,58,5],[110,152,6],[210,258,6],[314,362,5]],
+ cps:[66,162,268,372],exit:412,
+ survival:{lifeline:['slowmet','clutch'],
+  why:'Animals that needed little food, or laid huge numbers of eggs, bounced back fastest when the ice melted.'},
+ event:{t:'The great freeze',d:'Ice is growing and the sea is getting cold. The cold sinks deeper as you swim on. Stay down in the deep warm water and dash over the cold banks. Animals that eat little or lay lots of eggs keep their body. Others shrink one size.'},
+ clearTxt:'The ice melts and the seas rise again. Most of the reef builders and trilobites are gone, but the small and frugal swim on.',
+ intro:'At the end of the Ordovician, ice covers the south pole and the warm shallow seas drain away. This is the first of the five great extinctions.'}
+);

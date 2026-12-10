@@ -1,7 +1,7 @@
 // Autopilot used only by the test hook (window.__game.bot / run). It plays with the same
 // inputs a person has: it steers, bites, eats, buys evolutions and crosses every stage.
 const BOT_ORDER=['tailfold','eyes','g1','gills','g2','teeth','sizeM','g3','scales','pouch','g4','lungs','g5','jawmus','thickskin','g6','g7','yolk','waterproof','shell','g8','limbs','backbone','sizeL'];
-const BOT_GOAL=[1,2,3,4,5,6,7,8,8];
+const BOT_GOAL=[1,2,3,4,5,6,7,8,8,4,2];   // by stage index; 9 = The Dying Seas, 10 = The Great Freeze
 function botBuy(){const sv=G.save,b=sv.build;for(const id of BOT_ORDER){const o=optOf(id),s=optState(b,o,sv.ep);
   if(s==='ok'){doBuy(o);return;}if(s==='poor')return;}}
 function botStep(){const P=G.P,S=G.S,st=G.st,B=G.botS,h=Input.held,def=st.def,si=G.stageIdx;
