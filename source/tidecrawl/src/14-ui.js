@@ -171,10 +171,15 @@ function drawChoiceCard(c){if(c.selT===undefined)c.selT=0;const n=c.choices.leng
   if(UI.ok&&!dis)pick=c.sel;
   if(pick>=0){sfx('sel');const ch=c.choices[pick];CARD=null;c.pick(ch);}}
 function drawCard(dt){uiBegin(dt);const c=CARD;c.t+=dt;if(c.choices){drawChoiceCard(c);return;}drawCardArt(c.art,c.t);const hy=round(H*.56);
-  txt(c.title,W/2,hy+6,'#fff2c0',1,'#402010');let y=hy+19,shown=floor(c.t*38),n=0;
-  for(const l of c.lines){for(const w of wrapTxt(l,W-20)){if(n<shown)txt(w.slice(0,max(0,shown-n)),10,y,'#d8e8ff');n+=w.length;y+=9;}y+=2;}
-  const done=shown>=n;if(done&&((G.tick>>4)&1))txt(Input.mode==='touch'?'tap to go on':'press Z or ENTER',W-6,H-10,'#90f090',2);
-  if(UI.ok||UI.click||UI.back){if(!done)c.t=999;else{sfx('sel');const nx=c.next;CARD=null;nx();}}}
+  txt(c.title,W/2,hy+6,'#fff2c0',1,'#402010');
+  // lines that do not fit under the art go on to a second page (a tap turns it)
+  if(!c.pages||c.pagesW!==W||c.pagesH!==H){c.pagesW=W;c.pagesH=H;c.pi=0;c.tt=c.tt||0;const room=H-hy-20;c.pages=[[]];let h=0;
+    for(const l of c.lines){const rows=wrapTxt(l,W-20),need=rows.length*9+2;if(h&&h+need>room){c.pages.push([]);h=0;}c.pages[c.pages.length-1].push(rows);h+=need;}}
+  c.tt=(c.tt||0)+dt;let y=hy+19,shown=floor(c.tt*38),n=0;const last=c.pi>=c.pages.length-1;
+  for(const rows of c.pages[c.pi]){for(const w of rows){if(n<shown)txt(w.slice(0,max(0,shown-n)),10,y,'#d8e8ff');n+=w.length;y+=9;}y+=2;}
+  const done=shown>=n;if(done&&((G.tick>>4)&1))txt(last?(Input.mode==='touch'?'tap to go on':'press Z or ENTER'):(Input.mode==='touch'?'tap for more':'Z: more'),W-6,H-10,'#90f090',2);
+  if(!last)txt((c.pi+1)+'/'+c.pages.length,6,H-10,'#8090b0');
+  if(UI.ok||UI.click||UI.back){if(!done)c.tt=999;else if(!last){sfx('sel');c.pi++;c.tt=0;}else{sfx('sel');const nx=c.next;CARD=null;nx();}}}
 // ---------------- map ----------------
 const MAP={sel:0};
 function stageLock(i){const sv=G.save,pv=prevOf(i);if(pv.length&&!sv.cleared[i]&&!pv.some(k=>sv.cleared[k]))return'Cross '+STAGES[pv[0]].n+' first';
@@ -366,7 +371,9 @@ const GUIDE_LINE=[
  ['g5','Fishapod','about 375 million years ago','','Part fish, part four-legged animal. A flat head with eyes on top, a neck, lungs, and front fins that could bend at a wrist and prop up the body in the shallows. Tiktaalik is the best-known example.'],
  ['g6','Early tetrapod','about 365 million years ago','','The first animals with limbs and digits, often more than five per limb, still lived mostly in water. They breathed air, but their skin and their jelly-coated eggs tied them to it.'],
  ['g7','Amphibian-grade walker','about 350 to 320 million years ago','','By the Carboniferous many four-legged animals walked well on land, with stout limbs and a strong backbone. A bone that once braced the gills now carried ground tremors to the ear. They still laid their eggs in water.'],
- ['g8','First amniote','about 312 million years ago','','Amniotes wrap the embryo in membranes inside a shelled egg: a private pond that can be laid on dry land. With waterproof scaly skin as well, they could live far from water. Reptiles, birds and mammals all descend from them.']];
+ ['g8','First amniote','about 312 million years ago','','Amniotes wrap the embryo in membranes inside a shelled egg: a private pond that can be laid on dry land. With waterproof scaly skin as well, they could live far from water. Reptiles, birds and mammals all descend from them.'],
+ ['g9','Armoured fish','from about 430 million years ago','about 40 cm','Placoderms were jawed fishes with plates of bone over the head and chest, joined by a hinge so the head could tip back as the mouth opened. Coccosteus was a common one. A placoderm fossil called Materpiscis holds an unborn baby: the oldest known live birth. They all died out at the end of the Devonian, about 359 million years ago.'],
+ ['g10','Giant armoured fish','about 372 million years ago','about 3 to 4 m','Dunkleosteus was one of the first giant hunters with a backbone. It had no real teeth: bony blades in its jaws sharpened each other as they closed, and its bite could crack armour. It died out with the rest of the placoderms.']];
 let GUIDE_LIST=null;const GD={sel:0,top:0,ret:'map',page:0,pk:''};
 function guideList(){if(GUIDE_LIST)return GUIDE_LIST;const L=[];GUIDE_LINE.forEach((g,i)=>L.push({id:g[0],n:g[1],when:g[2],size:g[3],g:g[4],line:i}));
   const seen={};for(const st of STAGES){for(const s of st.spawns)if(!seen[s[0]]){seen[s[0]]=1;L.push(Object.assign({id:s[0]},SPECIES[s[0]]));}
@@ -462,7 +469,7 @@ function dieOutCards(def){const d=G.dieOut,sv=G.save,i=G.stageIdx,form=GRADES[sv
 // What the map says about a stage for this body, when the usual text would mislead.
 function mapNote(def){const b=G.save.build,d=def.survival&&def.survival.dieOut&&dieOutOf(b),k=STAGES.indexOf(def);
   if(d)return def.event.d.replace(/ Air-gulpers.*$/,'')+' The '+d.n+' will not come through this: no part can save them. What happens to your line here is history.';
-  if(def.route!=='sea'&&k>=4&&!reachable(b,5))return plural(GRADES[b.g].n)+' never grew legs, so this route ends at the river mouth for you. On the map, the SEA route goes on from the reef. '+def.event.d;
+  if(def.route!=='sea'&&mapMain().indexOf(k)>=mapMain().indexOf(4)&&!reachable(b,5))return plural(GRADES[b.g].n)+' never grew legs, so this route ends at the river mouth for you. On the map, the SEA route goes on from the reef. '+def.event.d;
   return null;}
 // what would have kept the body: the stage's lifeline parts by name, with the reason
 function lifeTip(def){const n=def.survival.lifeline.map(id=>TR[id].n);return'A lifeline would have kept it: '+n.join(' or ')+'. '+def.survival.why;}
