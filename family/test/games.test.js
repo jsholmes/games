@@ -67,13 +67,24 @@ const GAMES = {
           const cloud = fakeCloud();
           cloud.saves[KIT + '/fish'] = { revision: 1, state: { savedAt: 1, data: { best: 120, fish: 1 } } };
           const { context, page } = await device(browser, cloud, { before: signedIn() });
-          await context.route('**/games/fish/state', async (r) => { await new Promise((ok) => setTimeout(ok, 3000)); r.fallback(); });
+          // Hold the download back until the test lets it go.
+          let letGo; const held = new Promise((ok) => { letGo = ok; });
+          await context.route('**/games/fish/state', async (r) => { await held; r.fallback(); });
+          await context.addInitScript(() => { window.FAMILY_CONFIG = Object.assign(window.FAMILY_CONFIG || {}, { loadTimeoutMs: 120000 }); });
           await page.goto(url);
           await page.waitForFunction(() => window.__game && window.__game.state === 'title');
           await page.keyboard.press('Enter');
           await page.waitForTimeout(300);
           assert.equal(await page.evaluate(() => window.__game.state), 'title');
+          // A fish tapped while loading does nothing, since the save would undo it.
+          assert.equal(await page.evaluate(() => document.getElementById('play').disabled), true);
+          await page.$eval('#picker .pick:nth-child(3)', (b) => b.click());
+          assert.equal(await page.getAttribute('#picker .pick:nth-child(3)', 'aria-pressed'), 'false');
+          letGo();
           await bestIs(page, 120);
+          assert.equal(await page.getAttribute('#picker .pick:nth-child(2)', 'aria-pressed'), 'true');
+          await page.click('#picker .pick:nth-child(3)');
+          assert.equal(await page.getAttribute('#picker .pick:nth-child(3)', 'aria-pressed'), 'true');
           await page.keyboard.press('Enter');
           await page.waitForFunction(() => window.__game.state === 'play');
           await context.close();

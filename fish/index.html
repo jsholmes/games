@@ -1016,7 +1016,7 @@ function buildPicker() {
       pc.position.set(0, 0.05, 2.1); pc.lookAt(0, 0.02, 0); pr.render(ps, pc);
       c.getContext("2d").drawImage(pr.domElement, 0, 0); ps.remove(m.group); m.bodyMat.dispose(); m.finMat.dispose();
     }
-    b.onclick = () => { choice = i; mark(); store(); if (state === "title") { const p = player.pos.clone(); resetWorld(); player.pos.copy(p); } };
+    b.onclick = () => { if (!saveReady) return; choice = i; mark(); store(); if (state === "title") { const p = player.pos.clone(); resetWorld(); player.pos.copy(p); } };
     picker.appendChild(b);
   });
   if (pr) { pr.dispose(); pr.forceContextLoss(); }
@@ -1034,11 +1034,13 @@ $("loading").remove(); $("start").hidden = false;
 if (Fam) {
   Fam.hideBadge();
   $("play").disabled = true; $("play").style.opacity = ".5";
+  $("picker").style.opacity = ".5";   // fish picks wait for this kid's save too
   // Two devices' copies join: the bigger best size wins.
   if (Fam.merge) Fam.merge("fish", (a, b) => { a = fixSave(a); b = fixSave(b); return { best: Math.max(a.best, b.best), fish: a.fish }; });
   Fam.load("fish", { legacy: () => { const d = deviceSave(); return d.best || d.fish ? d : null; } }).then(d => {
     const was = choice; useSave(d); saveReady = true;
     $("play").disabled = false; $("play").style.opacity = "";
+    $("picker").style.opacity = "";
     $("whoName").textContent = Fam.player().name; $("who").hidden = false;
     markPick(); updateHud();
     if (state === "title" && choice !== was) { const p = player.pos.clone(); resetWorld(); player.pos.copy(p); }
