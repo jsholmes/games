@@ -361,7 +361,7 @@ function fixM(m) {
   const vs = Array.isArray(m.vs) ? m.vs : [];
   const out = { slots: [], t: [], v: [], vs: [], last: +m.last >= 0 && +m.last < NS ? Math.floor(+m.last) : 0 };
   for (let i = 0; i < NS; i++) {
-    let list = Array.isArray(vs[i]) ? vs[i].slice(0, 8).filter(x => x && typeof x === "object").map(x => ({ g: fixG(x.g), t: +x.t || 0, v: fixV(x.v) })) : [];
+    let list = Array.isArray(vs[i]) ? vs[i].slice(0, 48).filter(x => x && typeof x === "object").map(x => ({ g: fixG(x.g), t: +x.t || 0, v: fixV(x.v) })) : [];
     if (!list.length) list = [{ g: fixG(sl[i]), t: +tt[i] || 0, v: vv ? fixV(vv[i]) : null }];
     setSlot(out, i, settle(list));
   }
@@ -391,7 +391,7 @@ function settle(list) {
     if (keep.some(y => seen(y.v, x.v))) continue;   // the same version twice
     keep.push(x);
   }
-  return keep.slice(0, 6);
+  return keep;   // at most one per device: a device's new version has seen its own older ones
 }
 function setSlot(out, i, list) {
   out.vs[i] = list; out.slots[i] = list[0].g; out.t[i] = list[0].t;

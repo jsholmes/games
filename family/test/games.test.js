@@ -905,6 +905,24 @@ const GAMES = {
           assert.deepEqual([...new Set(got)], ['3,1']);
           await context.close();
         },
+        // Seven browsers each play slot 1 offline; then the six furthest restart after a game over. Whether the
+        // seven games meet before or after the restarts, the seventh game (the only one not restarted) is shown.
+        'many games played at once end the same whatever order they meet in': async ({ browser, url }) => {
+          const { context, page } = await device(browser, fakeCloud());
+          await page.goto(url);
+          const got = await page.evaluate(() => {
+            const { fixM, joinM } = window.__game;
+            const one = (n, t, v) => fixM({ slots: [{ night: n, score: n * 100, lives: 3 }], t: [t], v: [v], last: 0 });
+            const games = [], resets = [];
+            for (let k = 1; k <= 7; k++) games.push(one(k + 1, 1, { ['d' + k]: 1 }));
+            for (let k = 2; k <= 7; k++) resets.push(one(1, 2, { ['d' + k]: 2 }));
+            const all = (list) => list.reduce((m, x) => joinM(m, x));
+            const first = all([all(games), ...resets]), later = all([...resets, ...games]);
+            return [first.slots[0].night, later.slots[0].night];
+          });
+          assert.deepEqual(got, [2, 2]);
+          await context.close();
+        },
         // This device's clock jumps back after a game is saved here: erasing that slot still sticks.
         'an erase sticks even if the clock went back': async ({ browser, url, signedIn }) => {
           const cloud = fakeCloud();
