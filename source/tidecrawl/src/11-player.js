@@ -69,7 +69,9 @@ function updatePlayer(){const P=G.P,S=G.S,st=G.st,dt=DT;
   const starving=P.en<=0;if(starving){slow*=.8;if(P.hp>S.hp*.25)envDamage(.6*dt);hint('starve');}
   P.noDmg+=dt;if(!starving&&P.noDmg>3&&P.hp<S.hp)P.hp=min(S.hp,P.hp+S.hp*.012*S.regen*dt);
   const needAir=(z.dead&&P.inWater)||(land&&S.lung<1);
-  if(needAir&&S.lung<1){P.breath=max(0,P.breath-(land?26:15)*(1-S.lung)*dt);if(P.breath<=0){envDamage(S.hp*.05*dt);slow*=land?.6:.75;}}
+  // in a survival chapter, heavy armour burns more oxygen and running out hurts more
+  const sv2=!land&&st.def.survival;
+  if(needAir&&S.lung<1){P.breath=max(0,P.breath-(land?26:15)*(1-S.lung)*(sv2?1+S.armor*1.5:1)*dt);if(P.breath<=0){envDamage(S.hp*(sv2?.08:.05)*dt);slow*=land?.6:.75;}}
   else P.breath=min(100,P.breath+45*dt);
   if(land&&S.land&&S.dry>0&&!z.rain){P.moist=max(0,P.moist-8.5*S.dry*dt);if(P.moist<=0){envDamage(S.hp*.035*dt);slow*=.75;hint('dry');}}
   else if(!land||S.dry<=0)P.moist=min(100,P.moist+60*dt);

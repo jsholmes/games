@@ -94,7 +94,7 @@ function updateWorld(){const P=G.P,st=G.st,dt=DT,def=st.def;G.stageT+=dt;G.far=m
   if((G.tick%30)===0){G.canEvo=anyAffordable();if(G.canEvo)hint('evo');}
   // checkpoints, gate, exit
   def.cps.forEach((c,i)=>{if(i>G.cp&&P.x>c*T){G.cp=i;sfx('cp');pop(P.x,P.y-14,'Spawning ground reached','#c8f4ff');}});
-  if(def.gate==='land'&&P.x>(def.exit-64)*T){const need=gateNeeds();if(need.length){G.gateT-=dt;if(G.gateT<=0){G.gateT=7;G.evoGo={id:G.save.build.g<5?'g5':'lungs',at:G.time};hintText('To leave the water you need: '+need.join(' and ')+'. '+(Input.mode==='touch'?'Tap EVOLVE':'Press E')+' to see how.',7);}}}
+  if(def.gate==='land'&&P.x>(def.exit-64)*T){const need=gateNeeds();if(need.length){G.gateT-=dt;if(G.gateT<=0){G.gateT=7;if(!reachable(G.save.build,5)){hintText(plural(GRADES[G.save.build.g].n)+' never grew legs. Your lineage stays in the water: on the map, the SEA route goes on from the reef.',7);}else{G.evoGo={id:hasForm(G.save.build,5)?'lungs':'g5',at:G.time};hintText('To leave the water you need: '+need.join(' and ')+'. '+(Input.mode==='touch'?'Tap EVOLVE':'Press E')+' to see how.',7);}}}}
   if(P.x>def.exit*T){if(def.gate==='land'&&gateNeeds().length){P.x=def.exit*T;P.vx=-40;}else stageClear();}
   // camera
   const cam=G.cam,tx=P.x-W/2+P.face*W*.1,ty=P.y-H*(P.inWater?.5:.58);
@@ -125,7 +125,7 @@ function bottleneck(rule){const sv=G.save,b=sv.build,out={lost:[],back:0,safe:fa
   drop(b.t.sizeL?'sizeL':'sizeM');
   sv.ep+=out.back;refreshPlayer();return out;}
 function stageClear(){const sv=G.save,i=G.stageIdx;if(G.tut)tutDone();sv.cleared[i]=1;const nx=nextOf(i);if(nx.length)sv.stage=nx[0];
-  G.lost=STAGES[i].survival?bottleneck(STAGES[i].survival):null;sfx('clear');saveGame();music(null);
+  const sur=STAGES[i].survival;G.dieOut=sur&&sur.dieOut?dieOutOf(sv.build):null;if(G.dieOut)sv.dieOut={form:G.dieOut.form,stage:i};G.lost=sur&&!G.dieOut?bottleneck(sur):null;sfx('clear');saveGame();music(null);
   G.state='clear';G.cardT=0;}
 // ---------- drawing ----------
 let visionHole=null;
@@ -226,7 +226,7 @@ function drawHUD(){const P=G.P,S=G.S,sv=G.save,bw=min(64,round(W*.2));
   else if(S.land&&S.dry>0&&(P.moist<99.5||!P.inWater))hbar(4,22,bw,P.moist/100,'#5c9cf4','#102850','H2',P.moist<25);
   // survival chapter: show whether your body has a lifeline, lit while it is helping you
   const sr=G.st.def.survival;if(sr){const own=sr.lifeline.filter(id=>TR[id]&&traitActive(sv.build,TR[id])).map(id=>TR[id].n),y=P.breath<99.5?31:22,
-    lit=own.length&&G.inDead(P.x,P.y)&&S.lung>0;txt(own.length?'LIFELINE: '+own[0]:'NO LIFELINE',4,y,own.length?(lit&&((G.tick>>3)&1)?'#ffffff':'#90f0a0'):'#c8a0a8',0,'#101420');}
+    lit=own.length&&G.inDead(P.x,P.y)&&S.lung>0;const dd=sr.dieOut&&dieOutOf(sv.build);if(dd)txt('THE LAST '+dd.n.toUpperCase(),4,y,'#c8a0a8',0,'#101420');else txt(own.length?'LIFELINE: '+own[0]:'NO LIFELINE',4,y,own.length?(lit&&((G.tick>>3)&1)?'#ffffff':'#90f0a0'):'#c8a0a8',0,'#101420');}
   const ex=W-4-Lay.hudR;txt(IC.ep+' '+sv.ep,ex,4,'#ffe070',2,'#402800');
   if(G.canEvo&&((G.tick>>4)&1))txt(Input.mode==='touch'?'EVOLVE!':'E: EVOLVE!',ex,14,'#90f090',2,'#103010');
   if(Input.mode!=='touch'&&G.newSeen>0&&G.time-(G.newT||0)<15&&((G.tick>>5)&1))txt('G: GUIDE +'+G.newSeen,ex,23,'#9fd8ff',2,'#102030');

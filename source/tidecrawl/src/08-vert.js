@@ -129,5 +129,6 @@ function lookOf(b){const g=GRADES[b.g].art,t={};for(const tr of TRAITS)if(traitA
   L.scales=t.scales||(g===8);L.camo=t.camo;L.thick=t.thickskin&&!t.waterproof;L.waterproof=t.waterproof||g===8;
   L.gills=t.gills;L.pouch=t.pouch;L.lungs=t.lungs;L.latline=t.latline;L.backbone=t.backbone;L.limbs=t.limbs;L.webbed=t.webbed;L.fattail=t.fattail;
   L.eggs=t.shell?'shell':t.yolk?'yolk':t.clutch?'clutch':null;
+  const gl=GRADES[b.g].look;if(gl){for(const k in gl)if(k!=='body'&&k!=='szM')L[k]=gl[k];if(gl.body)L.body=mixHex(gl.body,L.body,.15);if(gl.szM)L.sz*=gl.szM;}
   return L;}
 function playerSprites(b){const L=lookOf(b),out={f:[],o:[]};for(let f=0;f<4;f++){out.f.push(drawVert(L,f,false));out.o.push(drawVert(L,f,true));}return out;}
