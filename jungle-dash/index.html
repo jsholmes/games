@@ -1310,6 +1310,9 @@ function openGifts(){
   const f=document.createElement('button'); f.className='sw'+(gTo==='code'?' on':''); f.textContent='📱 A friend on another iPad'; f.onclick=()=>{ gTo='code'; openGiftsKeep(); }; who.appendChild(f);
 }
 function openGiftsKeep(){ const msg=$('gMsg').textContent; openGifts(); $('gMsg').textContent=msg; }
+// Worlds joined in from another device while Gifts is open: redraw the choices, but keep a gift code
+// just made (it's already paid for) and anything typed in the code box.
+function refreshGifts(){ const code=$('gCode').textContent, box=$('gCodeBox').style.display, typed=$('gIn').value; openGiftsKeep(); $('gCode').textContent=code; $('gCodeBox').style.display=box; $('gIn').value=typed; }
 $('gGive').onclick = () => {
   if (!gPick) { $('gMsg').textContent='First pick a gift!'; return; }
   // gTo is the other world's id (not its place in the list, which can change when worlds join from another device).
@@ -1450,7 +1453,7 @@ else {
     const mine = new Set(WORLDS);
     WORLDS = d.worlds; GONE = d.gone; CUR = WORLDS.indexOf(SAVE);
     for (const w of WORLDS) if (!mine.has(w)) SNAP[w.id] = snap(w);  // came from the other device: already stamped
-    if (state === 'worlds') openWorlds(); else if (state === 'menu') menu(); else if (state === 'gifts') openGiftsKeep();
+    if (state === 'worlds') openWorlds(); else if (state === 'menu') menu(); else if (state === 'gifts') refreshGifts();
   });
 }
 })();
