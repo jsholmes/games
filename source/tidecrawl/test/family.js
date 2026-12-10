@@ -105,6 +105,9 @@ module.exports=async(page,{shot,name,errors})=>{
     cloud.slow=true;await players(page);await row(page,101);await press(page,'Enter');await wait(200);
     await row(page,100);await press(page,'Enter');await toState(page,'map');cloud.slow=false;await wait(900);s=await st(page);
     ok('picking the playing kid again cancels the other kid still loading',s.fam==='Kit'&&!s.wait&&s.player==='Kit',s);
+    // A newer save waiting for Kit, then a device slot is picked: nothing breaks and the slot plays.
+    await ev(page,()=>{const g=window.__game;g.Store.famNext=g.G.save;g.G.state='ctl';g.slotUse(0);g.G.state='map';});await wait(300);s=await st(page);
+    ok('a waiting save is dropped when a device slot is picked',!s.fam&&s.name==='Kit'&&s.ep===42&&(await ev(page,()=>window.__game.Store.famNext))===null,s);
     // Not signed in: no kid rows, a SIGN IN button next to BACK, and the slots work as before
     await ev(page,()=>{localStorage.removeItem('family.session');});await players(page);s=await st(page);
     ok('signed out: only the device slots',s.kids.length===0&&JSON.stringify(s.rows)==='[0,1,2,3,4]',s.rows);

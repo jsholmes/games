@@ -3708,7 +3708,7 @@ function famKids(){try{return famOn()?Family.kids():[];}catch(e){return [];}}
 let famSelf=false;   // true while the game itself picks a player, so its own change is not handled twice
 function famPick(key){famSelf=true;try{Family.choose(key);}catch(e){}famSelf=false;}
 // A device slot was picked: forget any family player, and any kid's save still loading.
-function famDrop(){G.famWait=null;let p=null;try{p=famOn()&&Family.player();}catch(e){}if(Store.fam||(p&&!p.guest)){Store.fam=null;famPick('guest');}}
+function famDrop(){G.famWait=null;let p=null;try{p=famOn()&&Family.player();}catch(e){}Store.famNext=null;Store.famOld=null;if(Store.fam||(p&&!p.guest)){Store.fam=null;famPick('guest');}}
 function famPeek(k){try{const d=Family.peek(FAM_ID,k.key);return d?parseSave(JSON.stringify(d)):null;}catch(e){return null;}}
 function famInfo(k){const o=Store.fam&&Store.fam.key===k.key&&Store.live?G.save:famPeek(k);
   return o?{name:cleanName(k.name,0),g:o.build.g,stage:clamp(o.stage||0,0,STAGES.length-1),done:!!o.done}:null;}
@@ -3726,11 +3726,11 @@ function famEnter(k,then){if(G.famWait&&G.famWait.key===k.key)return;saveGame(tr
   try{Family.load(FAM_ID).then(done,()=>done(null));}catch(e){done(null);}}
 // A newer save from another device replaced this kid's save here: use it (between stages, not mid-run).
 function famReplaced(e){if(Store.fam&&e&&e.gameId===FAM_ID&&e.key===Store.fam.key){Store.famNext=e.data;Store.famOld=null;famSwap();}}
-function famSwap(){if(!Store.famNext)return false;if(G.state!=='title'&&G.state!=='map'&&G.state!=='slots')return true;   // in a run (or paused): don't save over the newer game, swap later
+function famSwap(){if(!Store.famNext)return false;if(!Store.fam){Store.famNext=null;return false;}if(G.state!=='title'&&G.state!=='map'&&G.state!=='slots')return true;   // in a run (or paused): don't save over the newer game, swap later
   const sv=parseSave(JSON.stringify(Store.famNext));Store.famNext=null;if(sv){sv.name=cleanName(Store.fam.name,0);G.save=sv;Store.live=true;slotEnter();}return true;}
 function famNew(){G.save=freshSave();G.save.name=cleanName(Store.fam.name,0);G.save.tut=1;G.save.mute=Snd.mute;Store.live=true;saveGame(true);slotEnter();
   sfx('open');if(Lay.touch)openCtl('intro');else introCard();}
-function famLeave(){G.famWait=null;if(!Store.fam)return;saveGame(true);Store.fam=null;G.famWait=null;
+function famLeave(){G.famWait=null;if(!Store.fam)return;if(!Store.famNext)saveGame(true);Store.famNext=null;Store.famOld=null;Store.fam=null;G.famWait=null;
   const sv=slotLoad(Store.cur);if(sv){sv.name=cleanName(sv.name,Store.cur);G.save=sv;Store.live=true;}else{G.save=freshSave();Store.live=false;}slotEnter();}
 // The family's own picker (sign in, sign out, switch): opened from WHO IS PLAYING?.
 function famPicked(p){if(famSelf||!p)return;if(p.guest)famLeave();else famEnter(p,'map');}
