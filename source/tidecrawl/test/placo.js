@@ -35,14 +35,15 @@ module.exports=async(page,{shot,name,size,errors})=>{
   ok('the first card says plainly that your line died out',r&&r.title==='YOUR LINE DIED OUT',r);
   await wait(2500);await shot(name+'-placo-diedout');
   await tap();await tap();r=await ev(()=>window.__game.card());
-  ok('then a choice of three cousins',r&&r.title==='CHOOSE A COUSIN'&&r.n===3,r);
-  // a quick extra press must not pick straight away
-  r=await ev(()=>window.__game.card());ok('the choice card is still waiting',r&&r.title==='CHOOSE A COUSIN',r);
+  ok('then a choice of three cousins, none picked yet',r&&r.title==='CHOOSE A COUSIN'&&r.n===3&&r.sel===-1,r);
+  // mashing must not pick a cousin
+  for(let k=0;k<8;k++)await tap();await wait(1600);for(let k=0;k<4;k++)await tap();
+  r=await ev(()=>window.__game.card());ok('mashing does not choose a cousin',r&&r.title==='CHOOSE A COUSIN',r);
   await wait(800);await shot(name+'-placo-cousins');
   if(size.touch){const p=await ev(()=>{const g=window.__game,L=g.Lay,v=g.view(),cw=Math.floor((v.W-8)/3);return{x:L.cx+(4+2*cw+cw/2)/v.W*L.cw,y:L.cy+(v.H*.56*.5)/v.H*L.ch};});
     await page.touchscreen.tap(p.x,p.y);await wait(300);}
-  else{await page.keyboard.down('ArrowRight');await wait(200);await page.keyboard.up('ArrowRight');await wait(200);}
-  r=await ev(()=>window.__game.card());ok('moving right selects the lobe-finned fish',r&&r.sel===2,r);
+  else{for(let k=0;k<3;k++){await page.keyboard.down('ArrowRight');await wait(120);await page.keyboard.up('ArrowRight');await wait(150);}}
+  r=await ev(()=>window.__game.card());ok('moving right selects the lobe-finned fish',r&&r.sel===2,r);await wait(1000);
   await shot(name+'-placo-cousin-pick');
   if(size.touch){const p=await ev(()=>{const g=window.__game,L=g.Lay,v=g.view();return{x:L.cx+(v.W/2)/v.W*L.cw,y:L.cy+(v.H-12)/v.H*L.ch};});await page.touchscreen.tap(p.x,p.y);}
   else await page.keyboard.press('z');
@@ -50,7 +51,7 @@ module.exports=async(page,{shot,name,size,errors})=>{
   r=await ev(()=>{const g=window.__game,G=g.G,b=G.save.build;return{card:g.card(),g:b.g,t:Object.keys(b.t),ep:G.save.ep,gone:G.save.gone,spent:g.spentOn(b),
     placo:g.reachable(b,9),fish:g.reachable(b,5)};});
   ok('you become a lobe-finned fish with an air pouch and lungs',r.g===4&&r.t.includes('pouch')&&r.t.includes('lungs'),r);
-  ok('every point spent comes back, less the cousin body (free respec)',r.ep===40+Math.max(0,spent-r.spent),{ep:r.ep,before:spent,now:r.spent});
+  ok('points spent come back, less the cousin body (free respec)',r.ep===40+Math.max(0,spent-r.spent),{ep:r.ep,before:spent,now:r.spent});
   ok('the placoderm line is marked as gone and cannot be chosen again',r.gone&&r.gone[9]&&!r.placo,r);
   ok('the new lineage can reach the Fishapod',r.fish,r);
   ok('a FRESH START card follows',r.card&&r.card.title==='A FRESH START',r.card);

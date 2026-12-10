@@ -137,27 +137,38 @@ function drawCardArt(kind,t){const hy=round(H*.56);
     ctx.fillStyle='#7a9a5a';for(let k=0;k<9;k++){const x=(k*47+13)%W;ctx.fillRect(x,hy*.75-3-(k%3),1,4+(k%3));ctx.fillRect(x+2,hy*.75-2,1,3);}if(!CARD.spr)CARD.spr=playerSprites(G.save.build);const s=CARD.spr.f[0];blit(s,W/2-60,hy*.75-s.h/2+1);}
   else if(kind==='fossil'){['#2a2420','#3a3028','#4a3c30'].forEach((c,i)=>{ctx.fillStyle=c;ctx.fillRect(0,i*hy/3,W,hy/3+1);});
     ctx.fillStyle='#5c4c3c';for(let k=0;k<5;k++)ctx.fillRect(0,round(hy*(.2+k*.17)),W,1);
-    if(!CARD.fos){const s=playerSprites(G.save.build).f[0],c=mkCanvas(s.w,s.h),g=c.getContext('2d');g.drawImage(s.c,0,0);g.globalCompositeOperation='source-in';g.fillStyle='#c8b494';g.fillRect(0,0,s.w,s.h);CARD.fos={c,w:s.w,h:s.h};}
-    const F=CARD.fos;ctx.globalAlpha=.6+.15*sin(t*1.5);ctx.drawImage(F.c,round(W/2-F.w),round(hy*.55-F.h),F.w*2,F.h*2);ctx.globalAlpha=1;}
+    if(!CARD.fos){const s=playerSprites(G.save.build).f[0],tint=col=>{const c=mkCanvas(s.w,s.h),g=c.getContext('2d');g.drawImage(s.c,0,0);g.globalCompositeOperation='source-in';g.fillStyle=col;g.fillRect(0,0,s.w,s.h);return c;};
+      const bone=mkCanvas(s.w,s.h),bg=bone.getContext('2d');bg.drawImage(s.c,0,0);const im=bg.getImageData(0,0,s.w,s.h),d=im.data;
+      for(let q=0;q<d.length;q+=4){const v=(d[q]*.3+d[q+1]*.59+d[q+2]*.11)/255,l=60+v*170;d[q]=l;d[q+1]=l*.9;d[q+2]=l*.72;}bg.putImageData(im,0,0);
+      CARD.fos={dark:tint('#1e1812'),bone,w:s.w,h:s.h};}
+    const F=CARD.fos,k=max(2,min(4,floor(W*.4/F.w))),fw=F.w*k,fh=F.h*k,fx=round(W/2-fw/2),fy=round(hy*.52-fh/2);
+    ctx.fillStyle='#6a5a48';ctx.fillRect(fx-10,fy-8,fw+20,fh+16);ctx.fillStyle='#584a3a';ctx.fillRect(fx-8,fy-6,fw+16,fh+12);
+    for(const [dx,dy] of [[-k,0],[k,0],[0,-k],[0,k]])ctx.drawImage(F.dark,fx+dx,fy+dy,fw,fh);
+    ctx.globalAlpha=.8+.1*sin(t*1.5);ctx.drawImage(F.bone,fx,fy,fw,fh);ctx.globalAlpha=1;
+    }
   else if(kind==='permian'){['#3a1430','#7a2438','#c8443a','#f08a3c','#f8c860'].forEach((c,i)=>{ctx.fillStyle=c;ctx.fillRect(0,i*hy/5,W,hy/5+1);});
     ctx.fillStyle='#f8e8a0';ctx.beginPath();ctx.arc(W*.72,hy*.8,16,0,TAU);ctx.fill();
     ctx.fillStyle='#1a0c14';ctx.beginPath();ctx.moveTo(0,hy);ctx.lineTo(0,hy*.78);ctx.lineTo(W*.3,hy*.7);ctx.lineTo(W*.55,hy*.82);ctx.lineTo(W*.8,hy*.74);ctx.lineTo(W,hy*.84);ctx.lineTo(W,hy);ctx.fill();
     if(!CARD.dim)CARD.dim=dimetro();blit(CARD.dim,W*.3,hy*.705-24);}
   ctx.fillStyle='#0a0e1c';ctx.fillRect(0,hy,W,H-hy);ctx.fillStyle='#fff6b0';ctx.fillRect(0,hy,W,1);}
-function drawChoiceCard(c){const n=c.choices.length,hy=round(H*.56),cw=floor((W-8)/n);
+function drawChoiceCard(c){if(c.selT===undefined)c.selT=0;const n=c.choices.length,hy=round(H*.56),cw=floor((W-8)/n),ready=c.t>1.5;
   ['#0e2c4c','#124a6c','#1a6c8c'].forEach((k,i)=>{ctx.fillStyle=k;ctx.fillRect(0,i*hy/3,W,hy/3+1);});
   txt(c.title,W/2,4,'#fff2c0',1,'#402010');
-  if(UI.nav==='left'&&c.sel>0){c.sel--;sfx('sel');}if(UI.nav==='right'&&c.sel<n-1){c.sel++;sfx('sel');}
-  let pick=-1;c.choices.forEach((ch,k)=>{const x=4+k*cw,on=k===c.sel;
-    if(!ch.spr)ch.spr=playerSprites(ch.b);const s=ch.spr.f[on?floor(c.t*5)&3:0];
-    panel(x+1,16,cw-2,hy-18,on?'#2a5a8a':'#183a5c',on?'#fff6b0':'#0a0e1c');
-    blit(s,x+cw/2,16+(hy-18)*.42+(on?sin(c.t*2)*2:0),false);
-    txt(fitTxt(ch.n,cw-6),x+cw/2,hy-20,on?'#ffffff':'#c0d0e8',1);txt(fitTxt(txtW(ch.like)>cw-6?ch.like.replace(/^like /,''):ch.like,cw-6),x+cw/2,hy-11,'#a0b8d8',1);
-    if(hit(x+1,16,cw-2,hy-18)){if(on&&c.t>.6)pick=k;else{c.sel=k;sfx('sel');}}});
+  const choose=k=>{if(k!==c.sel){c.sel=k;c.selT=c.t;sfx('sel');}};
+  if(UI.nav==='left')choose(c.sel<0?0:max(0,c.sel-1));if(UI.nav==='right')choose(c.sel<0?0:min(n-1,c.sel+1));
+  let pick=-1;c.choices.forEach((ch,k)=>{const x=4+k*cw,on=k===c.sel,ph=hy-18;
+    if(!ch.spr)ch.spr=playerSprites(ch.b);const s=ch.spr.f[on?floor(c.t*5)&3:0],sc=min(3,max(1,floor((cw-8)/s.w)),max(1,floor(ph*.38/s.h)));
+    panel(x+1,16,cw-2,ph,on?'#2a5a8a':'#183a5c',on?'#fff6b0':'#0a0e1c');
+    const nl=wrapTxt(ch.n,cw-6),ll=wrapTxt(ch.like,cw-6),lines=nl.concat(ll),pts=ch.back>0?'+'+ch.back+' '+IC.ep:'no points back';
+    const top=16+ph-6-lines.length*9-10;
+    ctx.drawImage(s.c,round(x+cw/2-s.w*sc/2),round(16+(top-16)/2-s.h*sc/2+(on?sin(c.t*2)*2:0)),s.w*sc,s.h*sc);
+    lines.forEach((l,j)=>txt(l,x+cw/2,top+j*9,j<nl.length?(on?'#ffffff':'#c0d0e8'):'#a0b8d8',1));
+    txt(pts,x+cw/2,top+lines.length*9+1,ch.back>0?'#ffe070':'#a0a8c0',1);
+    if(hit(x+1,16,cw-2,ph))choose(k);});
   ctx.fillStyle='#0a0e1c';ctx.fillRect(0,hy,W,H-hy);ctx.fillStyle='#fff6b0';ctx.fillRect(0,hy,W,1);
-  let y=hy+6;for(const w of wrapTxt(c.choices[c.sel].c.note,W-20)){txt(w,10,y,'#d8e8ff');y+=9;}
-  const bw=min(120,W-20),by=H-20;if(button(W/2-bw/2,by,bw,15,'BECOME THIS COUSIN',true,'#2f8a5c')&&c.t>.6)pick=c.sel;
-  if(UI.ok&&c.t>.6)pick=c.sel;
+  let y=hy+6;const note=c.sel<0?c.intro:c.choices[c.sel].c.note;for(const w of wrapTxt(note,W-20)){txt(w,10,y,'#d8e8ff');y+=9;}
+  const bw=min(120,W-20),by=H-20,dis=c.sel<0||!ready||c.t-c.selT<.8;if(button(W/2-bw/2,by,bw,15,c.sel<0?'PICK ONE ABOVE':'BECOME THIS COUSIN',!dis,'#2f8a5c',dis)&&!dis)pick=c.sel;
+  if(UI.ok&&!dis)pick=c.sel;
   if(pick>=0){sfx('sel');const ch=c.choices[pick];CARD=null;c.pick(ch);}}
 function drawCard(dt){uiBegin(dt);const c=CARD;c.t+=dt;if(c.choices){drawChoiceCard(c);return;}drawCardArt(c.art,c.t);const hy=round(H*.56);
   txt(c.title,W/2,hy+6,'#fff2c0',1,'#402010');let y=hy+19,shown=floor(c.t*38),n=0;
@@ -197,7 +208,7 @@ function drawMap(dt){uiBegin(dt);const sv=G.save,n=STAGES.filter(d=>!d.route).le
   let y=py+4;txt(def.n,8,y,'#fff6d0');txt(sv.cleared[i]?'crossed':lk?'locked':'open',W-8,y,sv.cleared[i]?'#58c878':lk?'#a0a8c0':'#ffd860',2);y+=10;
   txt(def.per+', '+def.ma,8,y,'#9fc8f0');y+=11;
   if(lk){y+=txtBlock(IC.lock+' '+lk,8,y,W-16,'#ffb0a0');}
-  else if(def.event){txt('! '+def.event.t,8,y,'#ff9a40');y+=10;const L=wrapTxt(def.event.d,W-16),mx=max(1,floor((py+ph-y-2)/9));L.slice(0,mx).forEach((l,k)=>txt(l,8,y+k*9,'#c8d4f0'));}
+  else if(def.event){txt('! '+def.event.t,8,y,'#ff9a40');y+=10;const L=wrapTxt(mapNote(def)||def.event.d,W-16),mx=max(1,floor((py+ph-y-2)/9));L.slice(0,mx).forEach((l,k)=>txt(l,8,y+k*9,'#c8d4f0'));}
   else txtBlock(def.intro,8,y,W-16,'#c8d4f0');
   const bw=floor((W-12)/3)-2,by=H-17;
   const pvs=prevOf(i),show=lk&&def.needGrade&&(!pvs.length||pvs.some(k=>sv.cleared[k])),a=show?button(4,by,bw,15,'SHOW ME',true,'#8a6a1c'):button(4,by,bw,15,lk?'LOCKED':'START',true,'#2f8a5c',!!lk),b=button(6+bw,by,bw,15,Input.mode==='key'?'E: EVOLVE':'EVOLVE',false,'#8a5a2c'),c=button(8+bw*2,by,bw,15,Input.mode==='key'?'G: GUIDE':'GUIDE',false);
@@ -285,8 +296,9 @@ function drawEvolve(dt){uiBegin(dt);const sv=G.save,b=sv.build,ep=sv.ep;
         if(!r.done)txt(rt,tx+cw2-(two?2:10),two?ty2+9:ty2,'#ffe070',2);
         const c=UI.tap;if(!r.done&&vis&&c&&c.x>=tx-1&&c.x<tx+cw2&&c.y>=yy&&c.y<yy+hh)jump=r.id;}});});
     items.push({h:3,d:()=>{}});}
+  if(s==='late')add(lateWhy(b,o),'#ffd860');
   if(o.plus)add('+ '+o.plus,'#90e8a0');if(o.minus)add('- '+o.minus,'#f0a088');
-  if(s==='late')add(lateWhy(b,o),'#a0a8c0');
+  if(s==='late'){}
   else if(s==='blocked')add('Cannot swap: '+requiredBy(b,sw[0].id)[0]+' depends on '+sw[0].n+'.','#ffd860');
   else if(s==='ok'||s==='poor'){if(sw.length)add((isG?'You lose ':'Replaces ')+sw.map(t=>t.n).join(', ')+' (half its cost back).','#ffd860');}
   else if(s==='own'&&!isG){const rb=requiredBy(b,o.id);if(rb.length)add('Kept for good: '+rb[0]+' is built on it.','#a0a8c0');else if(tooLate(b,o))add('Vestigial now.','#a0a8c0');}
@@ -303,13 +315,13 @@ function drawEvolve(dt){uiBegin(dt);const sv=G.save,b=sv.build,ep=sv.ep;
   // action button
   const cost=netCost(b,o);let lab='',col='#2f8a5c',dis=false,act='';
   if(qz){lab='BONUS QUESTION';col='#2c6c9c';act='quiz';}
-  else if(s==='ok'){lab='EVOLVE  '+IC.ep+cost;act='buy';}else if(s==='poor'){lab='Need '+(cost-ep)+' more';dis=true;}
+  else if(s==='ok'){const fork=isG&&siblingsOf(o).some(g=>reachable(b,g.i));lab=fork&&EV.confirm===o.id?'SURE? '+IC.ep+cost:'EVOLVE  '+IC.ep+cost;act=fork?'fork':'buy';}else if(s==='poor'){lab='Need '+(cost-ep)+' more';dis=true;}
   else if(s==='lock'||s==='blocked'){lab='LOCKED';dis=true;}else if(s==='late'){lab='NOT POSSIBLE';dis=true;}else if(s==='cur'){lab='YOUR FORM';dis=true;}
   else if(s==='own'){if(canRegress(b,o)&&Date.now()-(EV.buyT||0)<1500){lab='OWNED';dis=true;}else if(canRegress(b,o)){lab=EV.confirm===o.id?'SURE? +'+refundOf(o)+' back':'GIVE UP (+'+refundOf(o)+')';col='#8a3838';act='reg';}else{lab='OWNED';dis=true;}}
   // a quick second press just after a jump must not buy the step you landed on
   const press=(lockNow?UI.ok:(button(dx+3,by,dw-6,15,lab,!dis,col,dis)||UI.ok))&&Date.now()-(EV.jumpT||0)>400;
   if(jump||(press&&lockNow&&todo.length)){EV.hist.push(o.id);evoGoto(jump||todo[0].id);EV.jumpT=Date.now();Input.press.evo=0;EV.msg='BACK returns to '+o.n;EV.msgT=2.5;sfx('sel');}
-  else if(press){if(act==='quiz')openQuiz(o.id);else if(act==='buy'){doBuy(o);EV.buyT=Date.now();if(quizReady(o))openQuiz(o.id);}else if(act==='reg'){if(EV.confirm===o.id&&Date.now()-EV.confT>400){EV.confirm='';doRegress(o);}else if(EV.confirm!==o.id){EV.confirm=o.id;EV.confT=Date.now();sfx('sel');}}else sfx('no');}
+  else if(press){if(act==='quiz')openQuiz(o.id);else if(act==='buy'){doBuy(o);EV.buyT=Date.now();if(quizReady(o))openQuiz(o.id);}else if(act==='fork'){if(EV.confirm===o.id&&Date.now()-EV.confT>400){EV.confirm='';doBuy(o);EV.buyT=Date.now();if(quizReady(o))openQuiz(o.id);}else if(EV.confirm!==o.id){EV.confirm=o.id;EV.confT=Date.now();EV.msg='A fork: '+siblingsOf(o).map(g=>g.n).join(', ')+' will be closed for good. Press again.';EV.msgT=3;sfx('sel');}}else if(act==='reg'){if(EV.confirm===o.id&&Date.now()-EV.confT>400){EV.confirm='';doRegress(o);}else if(EV.confirm!==o.id){EV.confirm=o.id;EV.confT=Date.now();sfx('sel');}}else sfx('no');}
   if(EV.msgT>0){EV.msgT-=dt;const m=fitTxt(EV.msg,W-8);ctx.fillStyle='rgba(20,60,30,.95)';ctx.fillRect(0,H-33,W,11);txt(m,W/2,H-31,'#c8ffd0',1);}
   // Enter both confirms and toggles this menu: do not close it on the press that just opened a question
   if(!EV.quiz&&UI.back&&EV.hist.length){evoGoto(EV.hist.pop());sfx('sel');}
@@ -434,10 +446,17 @@ function diffSpr(a,b){try{const ga=a.c.getContext('2d').getImageData(0,0,a.w,a.h
 function dieOutCards(def){const d=G.dieOut,sv=G.save,i=G.stageIdx,form=GRADES[sv.build.g];
   const after=()=>{G.dieOut=null;G.lost={lost:[],back:0,safe:true,cousin:1};survivalCards(def);};
   showCard({title:'YOUR LINE DIED OUT',lines:['Your lineage of '+d.n+' ends here, '+d.when+'.',d.why,'But cousins of yours came through. You carry on as one of them.'],art:'fossil',music:'title',next:()=>{
-    showCard({title:'CHOOSE A COUSIN',lines:[],art:'cousins',music:'title',sel:1,
-      choices:d.cousins.map(c=>({c,b:bodyFor(c.g,c.t),n:GRADES[c.g].n,like:GRADES[c.g].like})),
+    const spent=spentOn(sv.build);
+    showCard({title:'CHOOSE A COUSIN',lines:[],art:'cousins',music:'title',sel:-1,
+      intro:'Three cousins that survived. Look at each one, then choose who you carry on as. The points under each are what you get back to spend.',
+      choices:d.cousins.map(c=>{const b=bodyFor(c.g,c.t);return{c,b,n:GRADES[c.g].n,like:GRADES[c.g].like,back:max(0,spent-spentOn(b))};}),
       pick:ch=>{const back=becomeCousin(d,ch.c);saveGame();const kept=Object.keys(ch.b.t).filter(id=>ch.c.t.includes(id)).map(id=>TR[id].n);
-        showCard({title:'A FRESH START',lines:['You are now a '+ch.n.toLowerCase()+', '+ch.like+'.',(kept.length?'It already has: '+kept.join(', ')+'. ':'')+'Every point you spent comes back: '+IC.ep+' '+back+'.','Try other parts and see what did work. '+form.n+' is now a fossil in your story.'],art:'shore',music:'title',next:after});}});}});}
+        showCard({title:'A FRESH START',lines:['You are now a '+ch.n.toLowerCase()+', '+ch.like+'.',(kept.length?'It already has: '+kept.join(', ')+'. ':'')+(back>0?'The rest of the points you spent come back: '+IC.ep+' '+back+'.':'All your points went into this body.'),'Try other parts and see what did work. '+form.n+' is now a fossil in your story.'],art:'shore',music:'title',next:after});}});}});}
+// What the map says about a stage for this body, when the usual text would mislead.
+function mapNote(def){const b=G.save.build,d=def.survival&&def.survival.dieOut&&dieOutOf(b),k=STAGES.indexOf(def);
+  if(d)return def.event.d.replace(/ Air-gulpers.*$/,'')+' The '+d.n+' will not come through this: no part can save them. What happens to your line here is history.';
+  if(def.route!=='sea'&&k>=4&&!reachable(b,5))return plural(GRADES[b.g].n)+' never grew legs, so this route ends at the river mouth for you. On the map, the SEA route goes on from the reef. '+def.event.d;
+  return null;}
 function survivalCards(def){if(G.dieOut)return dieOutCards(def);const L=G.lost||{lost:[],back:0,safe:true},sv=G.save,i=G.stageIdx;
   const lines=L.cousin?['Your new lineage swims on into a changed sea.',def.survival.why]:L.safe?['Your lineage came through untouched: its lifeline saw it through.',def.survival.why]
     :L.lost.length?['Only the smaller, hardier ones survived. Your lineage is one size smaller.','Lost: '+L.lost.join(', ')+'. Back: '+IC.ep+' '+L.back]

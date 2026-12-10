@@ -221,6 +221,11 @@ function applyBuy(b,o){for(const t of swapOut(b,o))delete b.t[t.id];
 function canRegress(b,o){return!isGradeId(o.id)&&b.t[o.id]&&requiredBy(b,o.id).length===0;}
 // The FORM tab lists your own line, then every body plan you could still become (nearest first).
 // Branches your lineage did not take are left out.
+// Body plans that branch off your line but are closed to you are listed last, greyed, with the reason.
 function optionsOf(region){if(region!=='form')return TRAITS.filter(t=>t.r===region);
-  const b=G.save.build,line=lineOf(b.g);
-  return line.map(i=>GRADES[i]).concat(GRADES.filter(g=>!hasForm(b,g.i)&&reachable(b,g.i)).sort((x,y)=>x.lvl-y.lvl||x.i-y.i));}
+  const b=G.save.build,line=lineOf(b.g),rest=GRADES.filter(g=>!hasForm(b,g.i)).sort((x,y)=>x.ord-y.ord);
+  return line.map(i=>GRADES[i]).concat(rest.filter(g=>reachable(b,g.i)),rest.filter(g=>!reachable(b,g.i)));}
+// tree order: each branch is listed in one piece, main line first
+{let k=0;const walk=i=>{GRADES[i].ord=k++;for(const c of childrenOf(i))walk(c.i);};walk(0);}
+// the other body plans that branch from the same parent as o
+function siblingsOf(o){return o.from===undefined?[]:childrenOf(o.from).filter(g=>g!==o);}
