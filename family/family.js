@@ -185,7 +185,9 @@
     store.set('player', current);
     updateChip();
     while (waiting.length) waiting.shift()(current);
-    if (changed) listeners.forEach((f) => f(current));
+    // Unless the game handles it, a switch reloads the page so the right save loads.
+    // (Checked at switch time: a game's own script may run after a timer would.)
+    if (changed) (listeners.length ? listeners : [() => location.reload()]).forEach((f) => f(current));
   }
   function whenPlayer() {
     if (current) return Promise.resolve(current);
@@ -265,9 +267,11 @@
   }
 
   // opts.fallback: an old save brought over from before. It only counts if there is no online save yet.
+  // opts.player: save for this player key instead of whoever is playing now (a game switching players saves the one leaving).
   function save(gameId, data, opts) {
     checkGameId(gameId);
-    const who = current;
+    const pk = opts && opts.player;
+    const who = pk ? (pk === 'guest' ? GUEST : (store.get('kids') || []).find((k) => k.key === pk)) : current;
     if (!who) return;
     const k = recKey(who.key, gameId);
     const old = store.get(k) || {};
@@ -657,9 +661,5 @@
     },
     config: CONFIG,
   };
-  // Unless the game handles it, switching player reloads the page so the right save loads.
-  setTimeout(() => {
-    if (!listeners.length) listeners.push(() => location.reload());
-  }, 0);
   if (current) updateChip();
 })();

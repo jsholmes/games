@@ -20,8 +20,9 @@ module.exports=async(page,{shot,name,errors})=>{
       if(u.pathname==='/rest/v1/rpc/get_my_family')return json(200,[{family_id:'f',role:'parent',member_player_profile_id:null,profiles:[
         {player_profile_id:KIT,display_name:'Kit'},{player_profile_id:ADDIE,display_name:'Addie'}]}]);
       return json(404,{});});
-    await ctx.route(API+'/**',route=>{const q=route.request(),m=new URL(q.url()).pathname.match(/learners\/([^/]+)\/games\/([^/]+)\/state$/),k=m[1]+'/'+m[2];
+    await ctx.route(API+'/**',async route=>{const q=route.request(),m=new URL(q.url()).pathname.match(/learners\/([^/]+)\/games\/([^/]+)\/state$/),k=m[1]+'/'+m[2];
       const cur=cloud.saves[k]||{revision:0,state:null},json=(s,o)=>route.fulfill({status:s,contentType:'application/json',body:JSON.stringify(o)});
+      if(q.method()==='GET')while(cloud.slow)await new Promise(r=>setTimeout(r,50));
       if(q.method()==='GET')return json(200,{revision:cur.revision,state:cur.state});
       const b=q.postDataJSON();cloud.puts++;if(b.expectedRevision!==cur.revision)return json(409,{});
       cloud.saves[k]={revision:cur.revision+1,state:b.state};return json(200,{revision:cur.revision+1,state:b.state});});};
@@ -68,6 +69,18 @@ module.exports=async(page,{shot,name,errors})=>{
     for(let i=0;i<40&&(await st(p2)).wait;i++)await p2.waitForTimeout(100);
     s=await st(p2);ok("on another device Kit's online game is ready on the title",s.state==='title'&&s.live&&s.fam==='Kit'&&s.ep===50,s);
     await p2.waitForTimeout(200);await p2.screenshot({path:path.resolve(__dirname,'../shots/'+name+'-family-title.png')});
+    // Switching from one kid to another in the family picker saves the one leaving under their own name.
+    await ev(page,()=>window.__game.famEnter(window.Family.kids()[0],'map'));await wait(600);
+    await ev(page,()=>{window.__game.G.save.ep=77;});
+    await ev(page,k=>window.Family.choose(k),'kid:'+ADDIE);await wait(700);s=await st(page);
+    const peek=k=>ev(page,k=>{const d=window.Family.peek('tidecrawl',k);return d&&d.ep;},k);
+    const kp=await peek('kid:'+KIT),ap=await peek('kid:'+ADDIE);
+    ok('switching kids in the picker keeps each save with its own kid',s.fam==='Addie'&&kp===77&&ap===0,{fam:s.fam,kit:kp,addie:ap});
+    // A slow connection: picking a device slot while a kid's save is still loading keeps the device slot.
+    cloud.slow=true;await players(page);await row(page,100);await press(page,'Enter');await wait(200);
+    s=await st(page);ok('a slow kid load shows as loading',s.wait,s);
+    await row(page,0);await press(page,'Enter');await toState(page,'map');cloud.slow=false;await wait(900);s=await st(page);
+    ok('a device slot picked while loading stays, and the late load is ignored',s.state==='map'&&!s.fam&&!s.wait&&s.name==='Kit'&&s.ep===42&&s.player==='Just play',s);
     // Not signed in: no kid rows, a SIGN IN button next to BACK, and the slots work as before
     await ev(page,()=>{localStorage.removeItem('family.session');});await players(page);s=await st(page);
     ok('signed out: only the device slots',s.kids.length===0&&JSON.stringify(s.rows)==='[0,1,2,3,4]',s.rows);

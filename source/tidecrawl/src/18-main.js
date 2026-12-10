@@ -21,7 +21,7 @@ function saveMeta(){return lsSet(META_KEY,JSON.stringify({v:1,cur:Store.cur,move
 function oldSave(){const o=parseSave(lsGet(OLD_KEY));return o&&(o.total>0||o.build.g>0)?o:null;}
 // quiet: no on-screen notice. Before a player has been chosen there is nothing to save.
 function saveGame(quiet){if(!Store.live){G.saveOk=G.storeOk!==false;return G.saveOk;}
-  if(Store.fam){let ok=false;try{Family.save(FAM_ID,G.save);ok=!!Family.peek(FAM_ID,Store.fam.key);}catch(e){}G.saveOk=ok;if(!quiet)G.savedT=ok?1.6:6;return ok;}
+  if(Store.fam){let ok=false;try{Family.save(FAM_ID,G.save,{player:Store.fam.key});ok=!!Family.peek(FAM_ID,Store.fam.key);}catch(e){}G.saveOk=ok;if(!quiet)G.savedT=ok?1.6:6;return ok;}
   const ok=lsSet(slotKey(Store.cur),JSON.stringify(G.save));G.saveOk=ok;if(!quiet)G.savedT=ok?1.6:6;
   if(ok&&Store.pend&&Store.cur===0){Store.pend=false;saveMeta();}return ok;}
 function slotLoad(i){return parseSave(lsGet(slotKey(i)))||(i===0&&Store.pend?oldSave():null);}
@@ -29,7 +29,7 @@ function slotInfo(i){const o=slotLive()&&i===Store.cur?G.save:slotLoad(i);
   return o?{name:cleanName(o.name,i),g:o.build.g,stage:clamp(o.stage||0,0,STAGES.length-1),done:!!o.done}:null;}
 function slotScan(){Store.info=[];for(let i=0;i<SLOTS;i++)Store.info.push(slotInfo(i));}
 function slotEnter(){G.tut=null;G.P=newPlayer();refreshPlayer();saveMeta();slotScan();layout();}
-function slotUse(i){if(!(slotLive()&&i===Store.cur)){const o=slotLoad(i);if(!o)return false;saveGame(true);famDrop();G.save=o;o.name=cleanName(o.name,i);Store.cur=i;Store.live=true;}slotEnter();return true;}
+function slotUse(i){if(!(slotLive()&&i===Store.cur)){const o=slotLoad(i);if(!o)return false;saveGame(true);famDrop();G.save=o;o.name=cleanName(o.name,i);Store.cur=i;Store.live=true;}else famDrop();slotEnter();return true;}
 function slotNew(i,name){saveGame(true);famDrop();Store.cur=i;Store.live=true;G.save=freshSave();G.save.name=cleanName(name,i);G.save.tut=1;G.save.mute=Snd.mute;saveGame(true);slotEnter();}
 function slotRename(i,name){if(slotLive()&&i===Store.cur){G.save.name=cleanName(name,i);saveGame(true);}else{const o=slotLoad(i);if(o){o.name=cleanName(name,i);lsSet(slotKey(i),JSON.stringify(o));}}slotScan();}
 function slotErase(i){lsDel(slotKey(i));if(i===0&&Store.pend){Store.pend=false;saveMeta();}if(slotLive()&&i===Store.cur){Store.live=false;G.save=freshSave();G.tut=null;G.P=newPlayer();refreshPlayer();layout();}slotScan();}
@@ -42,7 +42,8 @@ function signedInFam(){try{return famOn()&&Family.signedIn();}catch(e){return fa
 function famKids(){try{return famOn()?Family.kids():[];}catch(e){return [];}}
 let famSelf=false;   // true while the game itself picks a player, so its own change is not handled twice
 function famPick(key){famSelf=true;try{Family.choose(key);}catch(e){}famSelf=false;}
-function famDrop(){if(Store.fam){Store.fam=null;famPick('guest');}}
+// A device slot was picked: forget any family player, and any kid's save still loading.
+function famDrop(){G.famWait=null;let p=null;try{p=famOn()&&Family.player();}catch(e){}if(Store.fam||(p&&!p.guest)){Store.fam=null;famPick('guest');}}
 function famPeek(k){try{const d=Family.peek(FAM_ID,k.key);return d?parseSave(JSON.stringify(d)):null;}catch(e){return null;}}
 function famInfo(k){const o=Store.fam&&Store.fam.key===k.key&&Store.live?G.save:famPeek(k);
   return o?{name:cleanName(k.name,0),g:o.build.g,stage:clamp(o.stage||0,0,STAGES.length-1),done:!!o.done}:null;}
@@ -53,7 +54,7 @@ function famEnter(k,then){if(G.famWait&&G.famWait.key===k.key)return;saveGame(tr
       const want=cleanName(k.name,0).toLowerCase();
       for(let i=0;i<SLOTS&&!sv;i++){const o=slotLoad(i);if(o&&cleanName(o.name,i).toLowerCase()===want){sv=o;old=true;}}}
     Store.fam={key:k.key,id:k.id,name:k.name};
-    if(sv){sv.name=cleanName(k.name,0);G.save=sv;Store.live=true;if(old)try{Family.save(FAM_ID,G.save,{fallback:true});}catch(e){}}
+    if(sv){sv.name=cleanName(k.name,0);G.save=sv;Store.live=true;if(old)try{Family.save(FAM_ID,G.save,{player:k.key,fallback:true});}catch(e){}}
     else{G.save=freshSave();Store.live=false;}
     slotEnter();
     if(then==='map'){if(Store.live){sfx('open');toMap();}else famNew();}};

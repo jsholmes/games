@@ -198,7 +198,11 @@ const kidButtons = (page) => page.$$eval('.fam-kid', (bs) => bs.map((b) => b.tex
         'family.kids': JSON.stringify([{ key: 'kid:' + KIT, id: KIT, name: 'Kit' }, { key: 'kid:' + ADDIE, id: ADDIE, name: 'Addie' }]),
       },
     });
-    await page.goto(base);
+    // A pretend game with its own player screen: it handles switching itself, so the page does not reload.
+    const own_url = new URL('../own-screen.html', base).href;
+    await context.route(own_url, (r) => r.fulfill({ status: 200, contentType: 'text/html',
+      body: '<!doctype html><body><script src="/family/family.js"></script><script>Family.hideBadge();Family.onPlayerChange(() => {});</script></body>' }));
+    await page.goto(own_url);
     await page.waitForFunction(() => window.Family);
     assert.deepEqual(await page.evaluate(() => Family.kids().map((k) => k.name)), ['Kit', 'Addie']);
     assert.equal(await page.evaluate(() => Family.choose('kid:nobody')), false);
@@ -210,11 +214,14 @@ const kidButtons = (page) => page.$$eval('.fam-kid', (bs) => bs.map((b) => b.tex
     }, ADDIE);
     assert.equal(addie, 'online');
     // Kit has nothing online: the old save goes up.
-    await page.evaluate(async (id) => {
-      Family.choose('kid:' + id);
+    let navs = 0;
+    page.on('framenavigated', () => navs++);
+    await page.evaluate((id) => Family.choose('kid:' + id), KIT);
+    await page.evaluate(async () => {
       Family.save('test-game', { x: 'kit-old' }, { fallback: true });
       await Family.load('test-game');
-    }, KIT);
+    });
+    assert.equal(navs, 0, 'a game that handles switching itself is not reloaded');
     await page.waitForTimeout(2200);
     assert.equal(own.saves[ADDIE + '/test-game'].state.data.x, 'online');
     assert.equal(own.saves[KIT + '/test-game'].state.data.x, 'kit-old');

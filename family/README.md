@@ -30,6 +30,7 @@
   - `Family.kids()` lists the kids once a grown-up has signed in on this device (empty otherwise).
   - `Family.choose(key)` makes a kid (`'kid:<id>'`) or `'guest'` the player, as if picked in the picker.
   - `Family.peek(gameId, key)` reads a player's save on this device without switching to them (for "Kit: Early chordate" lines).
+  - `Family.save(gameId, data, { player: key })` saves for that player even if someone else is now picked (save the one leaving before you switch).
   - `Family.save(gameId, data, { fallback: true })` saves an old device save for the player, but it only counts if no online save turns up.
 
 ## Where things are kept
