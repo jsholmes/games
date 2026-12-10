@@ -40,7 +40,53 @@ const GAMES = {
       shows: (page) => page.waitForFunction(() => document.getElementById('total').textContent.startsWith('⭐ 9 /')) },
     legacy: { before: { 'starchef-v1': JSON.stringify({ stars: [1, 1, 1, 1] }) },
       shows: (page) => page.waitForFunction(() => document.getElementById('total').textContent.startsWith('⭐ 4 /')) },
-  },  // Six worlds per kid; each world is one detective and their case.
+  },  // One adventure per kid: the critters caught, and which one you are.
+  critters: (() => {
+    const o = (lvl) => ({ lvl, xp: 0, hp: 20 });
+    const adv = (owned, cur = 'embercub', run = 'r1', started = 1) => ({ run, started, cur, owned, px: 0, py: 0 });
+    const cont = (page, name) => page.waitForFunction((n) => document.getElementById('starters').style.opacity === ''
+      && document.getElementById('contBtn').offsetParent && document.getElementById('contBtn').textContent.includes(n), name);
+    const has = (page, ids) => page.waitForFunction((w) => S ? w.every((id) => S.owned[id]) : false, ids);
+    return {
+      cloud: adv({ embercub: o(5), sproutle: o(4) }),
+      shows: (page) => cont(page, 'Embercub'),
+      // Keep playing, win a battle against a wild Zippit the normal way, and stay Embercub.
+      earn: async (page) => {
+        await page.click('#contBtn');
+        await page.evaluate(() => { const w = wilds[0]; w.id = 'zippit'; w.lvl = 2; startBattle(w); win(); });
+        await page.waitForSelector('#win.show', { timeout: 15000 });
+        await page.click('#stayBtn');
+      },
+      saved: (d) => d.owned.zippit && d.owned.sproutle && d.owned.embercub.lvl >= 5,
+      // Meanwhile Bubblim was caught on the iPad.
+      conflict: { other: adv({ embercub: o(5), sproutle: o(4), bubblim: o(3) }),
+        both: (d) => d.owned.zippit && d.owned.bubblim && d.owned.sproutle,
+        shows: (page) => has(page, ['zippit', 'bubblim', 'sproutle']) },
+      offline: { here: adv({ embercub: o(6), zippit: o(2) }), cloud: adv({ embercub: o(5), bubblim: o(3) }),
+        both: (d) => d.owned.zippit && d.owned.bubblim && d.owned.embercub.lvl === 6,
+        shows: (page) => cont(page, 'Embercub') },
+      legacy: { before: { critterQuest1: JSON.stringify({ cur: 'puddlepup', owned: { puddlepup: o(7) } }) },
+        shows: (page) => cont(page, 'Puddlepup') },
+      extra: {
+        // Started over on the iPad (a new adventure) after an older one was left unsent here: the new one wins.
+        'a new adventure started on another device wins over an older one': async ({ browser, url, signedIn }) => {
+          const cloud = fakeCloud();
+          cloud.saves[KIT + '/critters'] = { revision: 2, state: { savedAt: Date.now() + 60000, data: adv({ sproutle: o(3) }, 'sproutle', 'r2', 100) } };
+          const k = 'family.save.kid:' + KIT + '.critters';
+          const before = Object.assign(signedIn(), { [k]: JSON.stringify({ data: adv({ embercub: o(9) }), savedAt: Date.now() - 60000, rev: 1, dirty: true }) });
+          const { context, page } = await device(browser, cloud, { before });
+          await page.goto(url);
+          await cont(page, 'Sproutle');
+          await page.waitForFunction((k) => !JSON.parse(localStorage.getItem(k)).dirty, k, { timeout: 15000 });
+          const d = cloud.saves[KIT + '/critters'].state.data;
+          assert.equal(d.run, 'r2'); assert.ok(!d.owned.embercub);
+          await context.close();
+        },
+      },
+    };
+  })(),
+
+  // Six worlds per kid; each world is one detective and their case.
   'cloud-mystery': (() => {
     const kid = (name, solved) => ({ v: 1, name, skin: 1, hair: 0, coat: 0, solved, mute: true, cs: null, style: 1, hat: true });
     const names = (page, want) => page.waitForFunction((w) => { const g = document.getElementById('wgrid');

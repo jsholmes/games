@@ -99,6 +99,7 @@
 <!-- start -->
 <div class="overlay show" id="start"><div class="card">
   <h1>Critter Quest</h1>
+  <p id="who" style="display:none;margin:0 0 6px;font-weight:800;font-size:15px">Playing as <span id="whoName"></span> · <a href="#" id="whoBtn" style="color:inherit">switch</a></p>
   <p class="sub">Roam the land as a critter! Battle wild critters. When you win, they join your Critter Book, and you can choose to <b>become</b> them!</p>
   <div id="startCont" class="row" style="display:none;margin-bottom:8px">
     <button class="btn green" id="contBtn">Keep playing!</button>
@@ -135,6 +136,7 @@
   <button class="btn" id="champClose">Keep exploring</button>
 </div></div>
 
+<script src="../family/family.js?v=3"></script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
@@ -301,9 +303,28 @@ const sfx = {
 
 // ======================= SAVE =======================
 const SAVEKEY = 'critterQuest1';
-let S = null; // { cur, owned:{id:{lvl,xp,hp}}, px, py }
-function save(){ if (!S) return; S.px = P.x; S.py = P.y; try { localStorage.setItem(SAVEKEY, JSON.stringify(S)); } catch(e){} }
-function loadSave(){ try { const d = JSON.parse(localStorage.getItem(SAVEKEY)||'null'); if (d && d.cur && d.owned && SP[d.cur]) return d; } catch(e){} return null; }
+let S = null; // { run, started, cur, owned:{id:{lvl,xp,hp}}, px, py, champ }
+// With family.js each kid has their own critters that follow them to other devices.
+// Until that kid's save has loaded, the start buttons wait (so nobody starts over by mistake).
+const Fam = window.Family || null;
+let saveReady = !Fam;
+const fixSave = d => (d && d.cur && d.owned && typeof d.owned === 'object' && SP[d.cur]) ? d : null;
+function save(){ if (!S) return; S.px = P.x; S.py = P.y;
+  if (Fam) { if (saveReady) Fam.save('critters', S); return; }
+  try { localStorage.setItem(SAVEKEY, JSON.stringify(S)); } catch(e){} }
+function loadSave(){ try { return fixSave(JSON.parse(localStorage.getItem(SAVEKEY)||'null')); } catch(e){} return null; }
+// Two copies of one adventure (say, played offline here and on the iPad) join: every critter caught on either, at its best level.
+// Starting over begins a new adventure; the newer adventure wins over an older one.
+const better = (x, y) => !y || (x && (x.lvl > y.lvl || (x.lvl === y.lvl && x.xp >= y.xp))) ? x : y;
+function joinSaves(a, b){
+  a = fixSave(a); b = fixSave(b);
+  if (!a || !b) return a || b;
+  if (a.run && b.run && a.run !== b.run) return (b.started || 0) > (a.started || 0) ? b : a;
+  const owned = {};
+  for (const id of new Set([...Object.keys(a.owned), ...Object.keys(b.owned)])) if (SP[id]) owned[id] = better(a.owned[id], b.owned[id]);
+  // (A save from before online saves has no adventure id yet: it joins whichever one it meets.)
+  return Object.assign({}, a, { run: a.run || b.run, started: a.run ? a.started : b.started, owned, champ: !!(a.champ || b.champ) });
+}
 
 // ======================= STATS =======================
 const maxHp = (id,lvl) => Math.round((18 + lvl*6) * (SP[id].big?1.15:1));
@@ -823,16 +844,20 @@ function setupStart(){
     const sp = SP[id], b = document.createElement('button'); b.className='pick';
     const cnv = document.createElement('canvas'); cnv.width=300; cnv.height=260; b.appendChild(cnv);
     b.insertAdjacentHTML('beforeend', '<b>'+sp.name+'</b><span class="tag" style="background:'+TYPES[sp.type].color+'">'+TYPES[sp.type].emoji+' '+TYPES[sp.type].name+'</span>');
-    b.onclick = () => { unlockAudio(); newGame(id); };
+    b.onclick = () => { if (!saveReady) return; unlockAudio(); newGame(id); };
     box.appendChild(b); b._cnv = cnv; b._id = id;
   }
-  const old = loadSave();
-  if (old) { $('startCont').style.display='flex'; $('pickTitle').textContent = 'Or start over with...'; $('contBtn').textContent = 'Keep playing as ' + SP[old.cur].name + '!'; $('contBtn').onclick = () => { unlockAudio(); begin(old); }; }
+  showCont(Fam ? null : loadSave());
+}
+function showCont(old){
+  $('startCont').style.display = old ? 'flex' : 'none';
+  $('pickTitle').textContent = old ? 'Or start over with...' : 'Pick your first critter';
+  if (old) { $('contBtn').textContent = 'Keep playing as ' + SP[old.cur].name + '!'; $('contBtn').onclick = () => { unlockAudio(); begin(old); }; }
 }
 function drawStarters(){
   for (const b of $('starters').children) { const c = b._cnv.getContext('2d'); c.setTransform(2,0,0,2,0,0); c.clearRect(0,0,150,130); drawCritter(c, SP[b._id], 75, 72 - Math.abs(Math.sin(T*3 + b._id.length))*6, 38, 1, T); }
 }
-function newGame(id){ begin({ cur:id, owned:{ [id]:{ lvl:3, xp:0, hp:maxHp(id,3) } } }); }
+function newGame(id){ begin({ run: Math.random().toString(36).slice(2), started: Date.now(), cur:id, owned:{ [id]:{ lvl:3, xp:0, hp:maxHp(id,3) } } }); }
 function begin(data){
   S = data;
   if (S.px && !blockedAt(S.px,S.py)) { P.x=S.px; P.y=S.py; }
@@ -846,6 +871,29 @@ function begin(data){
 // ======================= LOOP =======================
 buildMap();
 setupStart();
+if (Fam) {
+  Fam.hideBadge();
+  $('starters').style.opacity = '.5';
+  if (Fam.merge) Fam.merge('critters', joinSaves);
+  Fam.load('critters', { legacy: loadSave }).then(d => {
+    saveReady = true; $('starters').style.opacity = '';
+    $('whoName').textContent = Fam.player().name; $('who').style.display = '';
+    if (mode === 'title') showCont(fixSave(d));
+  });
+  $('whoBtn').onclick = e => { e.preventDefault(); Fam.showPicker(); };
+  // Played on another device at the same time: keep every critter caught on either.
+  Fam.onSaveReplaced(e => {
+    const me = Fam.player();
+    if (!e || e.gameId !== 'critters' || !me || e.key !== me.key) return;
+    const theirs = fixSave(e.data);
+    if (mode === 'title' || !S) { showCont(theirs); return; }
+    const both = joinSaves(S, theirs);
+    if (!both || (S.run && both.run !== S.run)) { location.reload(); return; }   // started over on the other device
+    const adds = Object.keys(S.owned).some(id => !theirs || better(S.owned[id], theirs.owned[id]) !== theirs.owned[id]);
+    S.owned = both.owned; S.champ = both.champ; S.run = both.run; S.started = both.started;
+    updateHUD(); if (adds) save();
+  });
+}
 let last = performance.now();
 let saveT = 0;
 function loop(now){
