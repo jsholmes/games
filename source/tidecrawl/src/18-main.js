@@ -3,7 +3,9 @@
 const OLD_KEY='tidecrawl.save.v1',META_KEY='tidecrawl.meta.v1',SLOTS=4;
 // live: G.save belongs to slot cur. pend: the old single save could not be copied into slot 1 yet (storage full),
 // so slot 1 reads it where it lies until a save into slot 1 succeeds.
-const Store={cur:0,live:false,mute:false,pend:false,info:[]};
+// fam: the family kid (from family.js) whose online save is G.save, or null when a device slot is in use.
+const Store={cur:0,live:false,mute:false,pend:false,info:[],fam:null};
+const slotLive=()=>Store.live&&!Store.fam;
 const slotKey=i=>'tidecrawl.slot'+i+'.v1';
 function lsGet(k){try{return window.localStorage.getItem(k);}catch(e){return null;}}
 // Writes, then reads back: some browsers and embedded viewers refuse storage without throwing.
@@ -19,17 +21,50 @@ function saveMeta(){return lsSet(META_KEY,JSON.stringify({v:1,cur:Store.cur,move
 function oldSave(){const o=parseSave(lsGet(OLD_KEY));return o&&(o.total>0||o.build.g>0)?o:null;}
 // quiet: no on-screen notice. Before a player has been chosen there is nothing to save.
 function saveGame(quiet){if(!Store.live){G.saveOk=G.storeOk!==false;return G.saveOk;}
+  if(Store.fam){let ok=false;try{Family.save(FAM_ID,G.save);ok=!!Family.peek(FAM_ID,Store.fam.key);}catch(e){}G.saveOk=ok;if(!quiet)G.savedT=ok?1.6:6;return ok;}
   const ok=lsSet(slotKey(Store.cur),JSON.stringify(G.save));G.saveOk=ok;if(!quiet)G.savedT=ok?1.6:6;
   if(ok&&Store.pend&&Store.cur===0){Store.pend=false;saveMeta();}return ok;}
 function slotLoad(i){return parseSave(lsGet(slotKey(i)))||(i===0&&Store.pend?oldSave():null);}
-function slotInfo(i){const o=Store.live&&i===Store.cur?G.save:slotLoad(i);
+function slotInfo(i){const o=slotLive()&&i===Store.cur?G.save:slotLoad(i);
   return o?{name:cleanName(o.name,i),g:o.build.g,stage:clamp(o.stage||0,0,STAGES.length-1),done:!!o.done}:null;}
 function slotScan(){Store.info=[];for(let i=0;i<SLOTS;i++)Store.info.push(slotInfo(i));}
 function slotEnter(){G.tut=null;G.P=newPlayer();refreshPlayer();saveMeta();slotScan();layout();}
-function slotUse(i){if(!(Store.live&&i===Store.cur)){const o=slotLoad(i);if(!o)return false;saveGame(true);G.save=o;o.name=cleanName(o.name,i);Store.cur=i;Store.live=true;}slotEnter();return true;}
-function slotNew(i,name){saveGame(true);Store.cur=i;Store.live=true;G.save=freshSave();G.save.name=cleanName(name,i);G.save.tut=1;G.save.mute=Snd.mute;saveGame(true);slotEnter();}
-function slotRename(i,name){if(Store.live&&i===Store.cur){G.save.name=cleanName(name,i);saveGame(true);}else{const o=slotLoad(i);if(o){o.name=cleanName(name,i);lsSet(slotKey(i),JSON.stringify(o));}}slotScan();}
-function slotErase(i){lsDel(slotKey(i));if(i===0&&Store.pend){Store.pend=false;saveMeta();}if(Store.live&&i===Store.cur){Store.live=false;G.save=freshSave();G.tut=null;G.P=newPlayer();refreshPlayer();layout();}slotScan();}
+function slotUse(i){if(!(slotLive()&&i===Store.cur)){const o=slotLoad(i);if(!o)return false;saveGame(true);famDrop();G.save=o;o.name=cleanName(o.name,i);Store.cur=i;Store.live=true;}slotEnter();return true;}
+function slotNew(i,name){saveGame(true);famDrop();Store.cur=i;Store.live=true;G.save=freshSave();G.save.name=cleanName(name,i);G.save.tut=1;G.save.mute=Snd.mute;saveGame(true);slotEnter();}
+function slotRename(i,name){if(slotLive()&&i===Store.cur){G.save.name=cleanName(name,i);saveGame(true);}else{const o=slotLoad(i);if(o){o.name=cleanName(name,i);lsSet(slotKey(i),JSON.stringify(o));}}slotScan();}
+function slotErase(i){lsDel(slotKey(i));if(i===0&&Store.pend){Store.pend=false;saveMeta();}if(slotLive()&&i===Store.cur){Store.live=false;G.save=freshSave();G.tut=null;G.P=newPlayer();refreshPlayer();layout();}slotScan();}
+// ---- family players: kids from the family's Brainblades account (family/family.js) ----
+// When a grown-up has signed in on this device, each kid shows on WHO IS PLAYING? above the device slots.
+// A kid's game is saved on this device at once and online in the background, so it follows them to other devices.
+const FAM_ID='tidecrawl';
+const famOn=()=>{try{return !!(window.Family&&Family.config.supabaseAnonKey);}catch(e){return false;}};
+function signedInFam(){try{return famOn()&&Family.signedIn();}catch(e){return false;}}
+function famKids(){try{return famOn()?Family.kids():[];}catch(e){return [];}}
+let famSelf=false;   // true while the game itself picks a player, so its own change is not handled twice
+function famPick(key){famSelf=true;try{Family.choose(key);}catch(e){}famSelf=false;}
+function famDrop(){if(Store.fam){Store.fam=null;famPick('guest');}}
+function famPeek(k){try{const d=Family.peek(FAM_ID,k.key);return d?parseSave(JSON.stringify(d)):null;}catch(e){return null;}}
+function famInfo(k){const o=Store.fam&&Store.fam.key===k.key&&Store.live?G.save:famPeek(k);
+  return o?{name:cleanName(k.name,0),g:o.build.g,stage:clamp(o.stage||0,0,STAGES.length-1),done:!!o.done}:null;}
+// then: 'map' goes on to play (or starts a new game), 'title' just gets ready.
+function famEnter(k,then){if(G.famWait&&G.famWait.key===k.key)return;saveGame(true);famPick(k.key);G.famWait=k;
+  const done=d=>{if(G.famWait!==k)return;G.famWait=null;let sv=d?parseSave(JSON.stringify(d)):null,old=false;
+    if(!sv){// First time here: a device slot with the same name becomes theirs, unless an online save turns up later.
+      const want=cleanName(k.name,0).toLowerCase();
+      for(let i=0;i<SLOTS&&!sv;i++){const o=slotLoad(i);if(o&&cleanName(o.name,i).toLowerCase()===want){sv=o;old=true;}}}
+    Store.fam={key:k.key,id:k.id,name:k.name};
+    if(sv){sv.name=cleanName(k.name,0);G.save=sv;Store.live=true;if(old)try{Family.save(FAM_ID,G.save,{fallback:true});}catch(e){}}
+    else{G.save=freshSave();Store.live=false;}
+    slotEnter();
+    if(then==='map'){if(Store.live){sfx('open');toMap();}else famNew();}};
+  try{Family.load(FAM_ID).then(done,()=>done(null));}catch(e){done(null);}}
+function famNew(){G.save=freshSave();G.save.name=cleanName(Store.fam.name,0);G.save.tut=1;G.save.mute=Snd.mute;Store.live=true;saveGame(true);slotEnter();
+  sfx('open');if(Lay.touch)openCtl('intro');else introCard();}
+function famLeave(){if(!Store.fam)return;saveGame(true);Store.fam=null;G.famWait=null;
+  const sv=slotLoad(Store.cur);if(sv){sv.name=cleanName(sv.name,Store.cur);G.save=sv;Store.live=true;}else{G.save=freshSave();Store.live=false;}slotEnter();}
+// The family's own picker (sign in, sign out, switch): opened from WHO IS PLAYING?.
+function famPicked(p){if(famSelf||!p)return;if(p.guest)famLeave();else famEnter(p,'map');}
+function famOpen(){if(!famOn())return;try{if(Family.player())Family.showPicker();else Family.whenPlayer().then(famPicked);}catch(e){}}
 function toggleMute(){setMute(!Snd.mute);Store.mute=Snd.mute;G.save.mute=Snd.mute;saveMeta();}
 // Start-up: find the current player. The single save from before there were slots moves into slot 1, once.
 function bootStore(){let meta=null;try{meta=JSON.parse(lsGet(META_KEY)||'null');}catch(e){}
@@ -68,7 +103,10 @@ window.addEventListener('blur',()=>{if(G.state==='play'&&!G.bot)openPause();});
 window.addEventListener('pagehide',()=>saveGame());
 // ---- boot ----
 buildItems();
-G.storeOk=lsSet('tidecrawl.probe','1');bootStore();setMute(Store.mute);G.P=newPlayer();refreshPlayer();
+G.storeOk=lsSet('tidecrawl.probe','1');bootStore();
+if(famOn()){try{Family.hideBadge();Family.onPlayerChange(famPicked);const p=Family.signedIn()&&Family.player();
+  // A kid was playing last time: their online save loads behind the title screen.
+  if(p&&!p.guest&&famKids().some(k=>k.key===p.key)){Store.live=false;G.save=freshSave();famEnter(p,'title');}}catch(e){}}setMute(Store.mute);G.P=newPlayer();refreshPlayer();
 try{if(window.matchMedia&&window.matchMedia('(pointer: coarse)').matches)setMode('touch');}catch(e){}
 layout();G.state='title';music('title');requestAnimationFrame(frame);
 // ---- test hook (harmless for players: nothing calls it) ----
@@ -77,7 +115,7 @@ window.Input_dbg=()=>{const o={};for(const k in Input.held)if(Input.held[k])o[k]
 window.__game={G,setCtl,zoneBot,reachable,lateWhy,spentOn,DIEOUT,card:()=>CARD&&{title:CARD.title,lines:CARD.lines,sel:CARD.sel,n:CARD.choices?CARD.choices.length:0},mapSel:()=>MAP.sel,nextOf,prevOf,stageLock,bottleneck,zoneTop,optOf,optState,childrenOf,applyBuy,lineOf,hasForm,traitActive,audio:()=>({ctx:Snd.ac&&Snd.ac.state,tune:Snd.tune,pos:MUS.M&&MUS.M.pos,step:MUS.M&&MUS.M.step,tier:MUS.tier,order:MUS.M&&MUS.M.order&&MUS.M.order.map(o=>o.id).join(' ')}),music,sprOf,playerSprites,DECO,RNG,ITEM,STAGES,SPECIES,TRAITS,GRADES,
   state:()=>G.state,view:()=>({W,H,SCALE,DPR,touch:Lay.touch,split:Lay.split}),
   newGame(){Store.cur=0;Store.live=true;G.save=freshSave();G.save.name='Tester';G.tut=null;G.P=newPlayer();refreshPlayer();G.state='map';MAP.sel=0;},
-  Store,SL,CT,NM,TI,slots(){slotScan();return Store.info;},slotNew,slotUse,slotErase,tutOn(){G.tutWant=true;startStage(0);},tutStep:()=>G.tut?TUT_STEPS[G.tut.i]:null,tutDone,openCtl,openSlots,openName,
+  Store,SL,CT,NM,TI,famEnter,famLeave,famKids,slotRows,KID0,slots(){slotScan();return Store.info;},slotNew,slotUse,slotErase,tutOn(){G.tutWant=true;startStage(0);},tutStep:()=>G.tut?TUT_STEPS[G.tut.i]:null,tutDone,openCtl,openSlots,openName,
   start(i){startStage(i);},grant(n){G.save.ep+=n;G.save.total+=n;},
   buy(id){const o=optOf(id);const s=optState(G.save.build,o,G.save.ep);if(s!=='ok')return s;doBuy(o);return'ok';},
   unlock(n){for(let i=0;i<n;i++)G.save.cleared[i]=1;},

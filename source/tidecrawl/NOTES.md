@@ -223,3 +223,13 @@ The planning threads for waves 3 to 6 asked for these; build them into the same 
 - How you swam shows on the survivors card: seconds spent in the cold, and 20 points for 30 s or less. A careful route takes about 22 to 24 s, and swimming along the top takes 40 s or more. Skill earns points but never changes the extinction rule.
 - Orthocone hunters live in each deep basin, so the warm water is not a safe room.
 - Not done from the fun check: text is still small on a small iPhone (an old layout issue across the whole game). The survivors card still shows a plain sea instead of your creature before and after.
+
+## Family players and online saves (10 Dec)
+
+- `build.js` inlines `family/family.js` (a second `<script>` in `template.html`, `/*FAMILY*/`).
+- When a grown-up has signed in on this device, WHO IS PLAYING? lists the family kids (green rows) above the four device slots. Kid rows have no NAME or X: grown-ups manage kids in Brainblades.
+- A kid's game is `Store.fam` + `G.save`, saved with `Family.save('tidecrawl', ...)` (on the device at once, online in the background). Device slots are untouched.
+- First time a kid plays here with no online save, a device slot with the same name moves over (as a fallback that loses to any online save).
+- FAMILY / SIGN IN button next to BACK opens the family picker. Picking "Just play" there goes back to the device slot.
+- On boot, if the last player was a kid, their online save loads behind the title ("Loading Kit...").
+- Test: `node test/shot.js desk test/family.js` (pretend cloud, two devices).

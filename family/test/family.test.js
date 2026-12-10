@@ -189,6 +189,40 @@ const kidButtons = (page) => page.$$eval('.fam-kid', (bs) => bs.map((b) => b.tex
     await context.close();
   });
 
+  await test('a game with its own player screen: kids, choose, peek, and an old save that only counts if nothing is online', async () => {
+    const own = fakeCloud();
+    own.saves[ADDIE + '/test-game'] = { revision: 1, state: { savedAt: 1000, data: { x: 'online' } } };
+    const { context, page } = await device(browser, own, {
+      before: {
+        'family.session': JSON.stringify({ access_token: 'tok', refresh_token: 'ref', expires_at: Date.now() / 1000 + 3600 }),
+        'family.kids': JSON.stringify([{ key: 'kid:' + KIT, id: KIT, name: 'Kit' }, { key: 'kid:' + ADDIE, id: ADDIE, name: 'Addie' }]),
+      },
+    });
+    await page.goto(base);
+    await page.waitForFunction(() => window.Family);
+    assert.deepEqual(await page.evaluate(() => Family.kids().map((k) => k.name)), ['Kit', 'Addie']);
+    assert.equal(await page.evaluate(() => Family.choose('kid:nobody')), false);
+    // Addie already has an online save: her old device save is only a fallback, so the online one wins.
+    const addie = await page.evaluate(async (id) => {
+      Family.choose('kid:' + id);
+      Family.save('test-game', { x: 'old' }, { fallback: true });
+      return (await Family.load('test-game')).x;
+    }, ADDIE);
+    assert.equal(addie, 'online');
+    // Kit has nothing online: the old save goes up.
+    await page.evaluate(async (id) => {
+      Family.choose('kid:' + id);
+      Family.save('test-game', { x: 'kit-old' }, { fallback: true });
+      await Family.load('test-game');
+    }, KIT);
+    await page.waitForTimeout(2200);
+    assert.equal(own.saves[ADDIE + '/test-game'].state.data.x, 'online');
+    assert.equal(own.saves[KIT + '/test-game'].state.data.x, 'kit-old');
+    assert.equal(await page.evaluate((id) => Family.peek('test-game', 'kid:' + id).x, ADDIE), 'online');
+    assert.equal(await page.evaluate(() => Family.player().name), 'Kit');
+    await context.close();
+  });
+
   await test('two devices saving at once: the newest play wins and the other is kept as a backup', async () => {
     const seed = {
       'family.session': JSON.stringify({ access_token: 'tok', refresh_token: 'ref', expires_at: Date.now() / 1000 + 3600 }),

@@ -264,13 +264,14 @@
     return rec ? rec.data : null;
   }
 
-  function save(gameId, data) {
+  // opts.fallback: an old save brought over from before. It only counts if there is no online save yet.
+  function save(gameId, data, opts) {
     checkGameId(gameId);
     const who = current;
     if (!who) return;
     const k = recKey(who.key, gameId);
     const old = store.get(k) || {};
-    store.set(k, { data, savedAt: now(), rev: old.rev || 0, dirty: true });
+    store.set(k, { data, savedAt: opts && opts.fallback ? 0 : now(), rev: old.rev || 0, dirty: true });
     if (usesCloud(who)) schedule(who, gameId, 1500);
   }
 
@@ -606,6 +607,19 @@
     save,
     player: () => current,
     whenPlayer,
+    // For games with their own "who's playing" screen: the family's kids as last fetched
+    // (only when a grown-up is signed in), and a way to pick one of them, or 'guest'.
+    kids: () => (store.get('session') ? store.get('kids') || [] : []),
+    choose(key) {
+      const p = key === 'guest' ? GUEST : (store.get('kids') || []).find((k) => k.key === key);
+      if (p) choose(p);
+      return !!p;
+    },
+    // A copy of a player's save on this device, without waiting (null if none here yet).
+    peek(gameId, key) {
+      const rec = store.get(recKey(key, checkGameId(gameId)));
+      return rec ? rec.data : null;
+    },
     showPicker,
     // Called with the new player after a switch. Default: reload the page so the game starts fresh.
     onPlayerChange(fn) {

@@ -21,7 +21,7 @@ function drawTitle(dt){uiBegin(dt);const st=stageCache.cambrian||(stageCache.cam
   txt('from the sea to the shore',W/2,ty+sc*8+4,'#bfeaff',1,'#0a1c30');
   if(G.time-TI.scanAt>1){slotScan();TI.scanAt=G.time;}
   // One wide button for the obvious thing to do, then the rest two to a row.
-  const sv=G.save,live=Store.live,any=live||Store.info.some(o=>o),items=[live?'Continue: '+sv.name:any?'Choose player':'Start'];
+  const sv=G.save,wait=G.famWait,live=Store.live&&!wait,any=live||Store.info.some(o=>o)||famKids().length>0,items=[wait?'Loading '+cleanName(wait.name,0)+'...':live?'Continue: '+sv.name:any?'Choose player':'Start'];
   if(live)items.push('Players','How to play');items.push('Sound: '+(Snd.mute?'off':'on'));if(live&&Lay.touch)items.push(ctlLabel());
   const n=items.length;if(TI.sel>=n)TI.sel=0;
   const bw=min(150,W-16),cw=min(96,floor((W-10)/2)),by=round(H*.5),rh=20,k=TI.sel,col=i=>(i-1)&1;
@@ -37,27 +37,41 @@ function drawTitle(dt){uiBegin(dt);const st=stageCache.cambrian||(stageCache.cam
   if(live)txt(fitTxt(GRADES[sv.build.g].n+', '+STAGES[clamp(sv.stage||0,0,STAGES.length-1)].n,W-8),W/2,by-11,'#c8f4ff',1,'#0a1c30');
   if(G.storeOk===false)txt('This browser will not keep your save.',W/2,4,'#ffb0a0',1,'#200808');
   if(act>=0){const s=items[act];sfx('open');
-    if(act===0){if(live){G.state='map';MAP.sel=clamp(sv.stage||0,0,STAGES.length-1);music('title');drawPadButtons();}else if(any)openSlots();else openName(0,'title');}
+    if(act===0){if(wait){}else if(live){G.state='map';MAP.sel=clamp(sv.stage||0,0,STAGES.length-1);music('title');drawPadButtons();}else if(any)openSlots();else openName(0,'title');}
     else if(s==='Players')openSlots();else if(s==='How to play'){const at=sv.stage;G.tutWant=true;startStage(0);sv.stage=at;}   // a replay does not move your place on the map
     else if(s.indexOf('Controls')===0)openCtl('title');else toggleMute();}
   txt(Input.mode!=='touch'?'arrows / WASD, Z, X, E':Lay.tap?'touch to move, hold a creature to bite':'stick + buttons',W/2,H-11,'rgba(255,255,255,.6)',1);}
 // ---------------- players: one save slot each ----------------
 const SL={sel:0,x:0,confirm:-1,csel:1};
-function openSlots(){slotScan();SL.sel=Store.live?Store.cur:max(0,Store.info.findIndex(o=>o));SL.x=0;SL.confirm=-1;G.state='slots';sfx('open');drawPadButtons();}
+// Rows: family kids first (SL.sel = KID0+j), then the device slots (0..SLOTS-1), then BACK (SLOTS).
+const KID0=100;
+function slotRows(){const r=famKids().map((k,j)=>KID0+j);for(let i=0;i<SLOTS;i++)r.push(i);r.push(SLOTS);return r;}
+function openSlots(){slotScan();const kids=famKids(),fj=Store.fam?kids.findIndex(k=>k.key===Store.fam.key):-1;
+  SL.sel=fj>=0?KID0+fj:Store.live&&!Store.fam?Store.cur:kids.length?KID0:max(0,Store.info.findIndex(o=>o));SL.x=0;SL.confirm=-1;G.state='slots';sfx('open');drawPadButtons();}
 function toMap(){G.state='map';MAP.sel=clamp(G.save.stage||0,0,STAGES.length-1);music('title');drawPadButtons();}
 function drawSlots(dt){uiBegin(dt);ctx.fillStyle='#0c1428';ctx.fillRect(0,0,W,H);
   txt('WHO IS PLAYING?',W/2,6,'#fff2c0',1,'#402010',W>=260?2:1);
-  const y0=26,bh=16,rh=min(36,floor((H-y0-bh-8)/SLOTS)),x=6,w=W-12,two=rh>=27;
+  const kids=famKids(),K=kids.length,rows=slotRows(),fam=famOn(),y0=26,bh=16,rh=min(36,floor((H-y0-bh-8)/(SLOTS+K))),x=6,w=W-12,two=rh>=27;
+  if(rows.indexOf(SL.sel)<0)SL.sel=rows[0];
   if(SL.confirm>=0){const o=Store.info[SL.confirm],py=round(H*.36);panel(W/2-110,py,220,54,'#3a1c28','#fff6b0');
     txt(fitTxt('Erase '+(o?o.name:'this')+"'s game for good?",212),W/2,py+8,'#ffd0c0',1);txt('This cannot be undone.',W/2,py+18,'#c8a0a0',1);
     const a=button(W/2-92,py+32,84,16,'Yes, erase',SL.csel===0,'#a03838'),b=button(W/2+8,py+32,84,16,'Keep it',SL.csel===1);
     if(UI.nav==='left'||UI.nav==='right'){SL.csel^=1;sfx('sel');}
     if(a||(UI.ok&&SL.csel===0)){slotErase(SL.confirm);SL.confirm=-1;SL.x=0;sfx('no');}else if(b||UI.back||(UI.ok&&SL.csel===1)){SL.confirm=-1;sfx('sel');}return;}
-  if(UI.nav==='up'){SL.sel=(SL.sel+SLOTS)%(SLOTS+1);SL.x=0;sfx('sel');}if(UI.nav==='down'){SL.sel=(SL.sel+1)%(SLOTS+1);SL.x=0;sfx('sel');}
+  const ri=rows.indexOf(SL.sel);
+  if(UI.nav==='up'){SL.sel=rows[(ri+rows.length-1)%rows.length];SL.x=0;sfx('sel');}if(UI.nav==='down'){SL.sel=rows[(ri+1)%rows.length];SL.x=0;sfx('sel');}
+  if((UI.nav==='left'||UI.nav==='right')&&SL.sel===SLOTS&&fam){SL.x^=1;sfx('sel');}
   // a used row has two small buttons at its right-hand end: NAME (rename) and X (erase)
   if((UI.nav==='left'||UI.nav==='right')&&SL.sel<SLOTS&&Store.info[SL.sel]){SL.x=(SL.x+(UI.nav==='right'?1:2))%3;sfx('sel');}
-  let act=-1,del=-1,ren=-1;
-  for(let i=0;i<SLOTS;i++){const o=Store.info[i],y=y0+i*rh,h=rh-3,on=SL.sel===i,cur=Store.live&&i===Store.cur;
+  let act=-1,del=-1,ren=-1,kid=-1;
+  // family kids: their game is saved online, so there is no NAME or X here (grown-ups manage kids in Brainblades)
+  for(let j=0;j<K;j++){const k=kids[j],o=famInfo(k),y=y0+j*rh,h=rh-3,on=SL.sel===KID0+j,cur=!!(Store.fam&&Store.fam.key===k.key&&Store.live),
+      busy=!!(G.famWait&&G.famWait.key===k.key),nm=cleanName(k.name,0),tag=busy?'loading...':cur?'playing now':'online',sub=o?GRADES[o.g].n+', '+STAGES[o.stage].n:'New player: start here';
+    panel(x,y,w,h,cur?'#1f4a46':'#173a3a',on?'#fff6b0':'#0a0e1c');
+    if(two){txt(fitTxt(nm,w-80),x+6,y+4,'#fff2c0',0,'#402010');txt(tag,x+w-6,y+4,cur||busy?'#90f090':'#9fe0d0',2);txt(fitTxt(sub,w-14),x+6,y+15,o?'#9fc8f0':'#90f090');}
+    else{txt(fitTxt(nm+': '+sub,w-70),x+6,y+floor((h-7)/2),'#fff2c0');txt(tag,x+w-6,y+floor((h-7)/2),cur||busy?'#90f090':'#9fe0d0',2);}
+    if(hit(x,y,w,h)){SL.sel=KID0+j;SL.x=0;kid=j;}}
+  for(let i=0;i<SLOTS;i++){const o=Store.info[i],y=y0+(K+i)*rh,h=rh-3,on=SL.sel===i,cur=slotLive()&&i===Store.cur;
     panel(x,y,w,h,o?(cur?'#1f3a66':'#1c2850'):'#141c38',on&&SL.x===0?'#fff6b0':'#0a0e1c');
     if(o){const ew=22,nw=34,rw=ew+nw+6,sub=GRADES[o.g].n+', '+STAGES[o.stage].n;
       if(two){txt(fitTxt(o.name,w-rw-(cur?72:14)),x+6,y+4,'#fff2c0',0,'#402010');if(cur)txt('playing now',x+w-rw-6,y+4,'#90f090',2);txt(fitTxt(sub,w-rw-14),x+6,y+15,'#9fc8f0');}
@@ -67,8 +81,12 @@ function drawSlots(dt){uiBegin(dt);ctx.fillStyle='#0c1428';ctx.fillRect(0,0,W,H)
       else if(hit(x,y,w-rw-2,h)){SL.sel=i;SL.x=0;act=i;}}
     else{if(two){txt('Empty',x+6,y+4,'#7a86a8');txt('New player: start here',x+6,y+15,'#90f090');}else txt('Empty: new player',x+6,y+floor((h-7)/2),'#90f090');
       if(hit(x,y,w,h)){SL.sel=i;SL.x=0;act=i;}}}
-  const back=button(W/2-40,H-bh-3,80,bh,'BACK',SL.sel===SLOTS,'#8a3838');
-  if(UI.ok){if(SL.sel===SLOTS){toTitle();return;}const used=!!Store.info[SL.sel];if(SL.x===1&&used)ren=SL.sel;else if(SL.x===2&&used)del=SL.sel;else act=SL.sel;}
+  const bx=fam?W/2-84:W/2-40,back=button(bx,H-bh-3,80,bh,'BACK',SL.sel===SLOTS&&SL.x===0,'#8a3838');
+  // The family button signs a grown-up in, or opens the family's own player picker.
+  const fb=fam&&button(W/2+4,H-bh-3,80,bh,signedInFam()?'FAMILY':'SIGN IN',SL.sel===SLOTS&&SL.x===1,'#2c7a6a');
+  if(fb){SL.sel=SLOTS;SL.x=1;famOpen();return;}
+  if(UI.ok){if(SL.sel===SLOTS){if(SL.x===1&&fam)famOpen();else toTitle();return;}if(SL.sel>=KID0)kid=SL.sel-KID0;else{const used=!!Store.info[SL.sel];if(SL.x===1&&used)ren=SL.sel;else if(SL.x===2&&used)del=SL.sel;else act=SL.sel;}}
+  if(kid>=0){const k=kids[kid];if(Store.fam&&Store.fam.key===k.key&&Store.live){sfx('open');toMap();}else famEnter(k,'map');return;}
   if(ren>=0){openName(ren,'rename');return;}
   if(del>=0){SL.confirm=del;SL.csel=1;sfx('sel');return;}
   if(act>=0){if(Store.info[act]){if(slotUse(act)){sfx('open');toMap();}}else openName(act,'slots');return;}
