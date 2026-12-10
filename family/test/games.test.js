@@ -68,6 +68,28 @@ const GAMES = {
       legacy: { before: { critterQuest1: JSON.stringify({ cur: 'puddlepup', owned: { puddlepup: o(7) } }) },
         shows: (page) => cont(page, 'Puddlepup') },
       extra: {
+        // A save from the iPad comes in mid-battle; anything this device sends before the battle ends still has the iPad's critters.
+        'critters from another device that arrive mid-battle are in every save sent': async ({ browser, url, signedIn }) => {
+          const cloud = fakeCloud();
+          cloud.saves[KIT + '/critters'] = { revision: 1, state: { savedAt: 1, data: adv({ embercub: o(5) }) } };
+          const k = 'family.save.kid:' + KIT + '.critters';
+          const { context, page } = await device(browser, cloud, { before: signedIn() });
+          await page.goto(url);
+          await cont(page, 'Embercub');
+          await page.click('#contBtn');
+          await page.waitForFunction((k) => !JSON.parse(localStorage.getItem(k)).dirty, k, { timeout: 15000 });
+          cloud.saves[KIT + '/critters'] = { revision: 9, state: { savedAt: Date.now() - 1000, data: adv({ embercub: o(5), bubblim: o(3) }) } };
+          await page.evaluate(() => { const w = wilds[0]; w.id = 'zippit'; w.lvl = 2; startBattle(w); win(); });
+          await page.waitForSelector('#win.show', { timeout: 15000 });
+          await page.waitForFunction((k) => { const r = JSON.parse(localStorage.getItem(k)); return r.data.owned.bubblim && !r.dirty; }, k, { timeout: 15000 });
+          await page.evaluate(() => save());   // something saves while the win screen is still up
+          await page.waitForFunction((k) => !JSON.parse(localStorage.getItem(k)).dirty, k, { timeout: 15000 });
+          const d = cloud.saves[KIT + '/critters'].state.data;
+          assert.ok(d.owned.bubblim && d.owned.zippit, 'online now: ' + Object.keys(d.owned));
+          await page.click('#stayBtn');
+          await has(page, ['bubblim', 'zippit']);
+          await context.close();
+        },
         // Started over on the iPad while a battle was going on here: the new adventure wins, and the battle can't save the old one back.
         'a new adventure from another device mid-battle is not overwritten': async ({ browser, url, signedIn }) => {
           const cloud = fakeCloud();
