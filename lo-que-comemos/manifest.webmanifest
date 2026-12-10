@@ -4,8 +4,8 @@
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
-  "background_color": "#fc7953",
-  "theme_color": "#fc7953",
+  "background_color": "#fff8ec",
+  "theme_color": "#fff8ec",
   "icons": [
     {
       "src": "../img/app/lo-que-comemos-192.png",
