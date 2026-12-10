@@ -32,6 +32,7 @@
   - `Family.peek(gameId, key)` reads a player's save on this device without switching to them (for "Kit: Early chordate" lines).
   - `Family.save(...)` returns false if this device could not keep the save (storage full or blocked).
   - `Family.save(gameId, data, { player: key })` saves for that player even if someone else is now picked (save the one leaving before you switch).
+  - `Family.merge(gameId, (a, b) => joined)` is for games whose progress can be joined, like stars per level. When two devices disagree, the game gets one save holding both (through `onSaveReplaced` if it was already playing) instead of one side winning.
   - `Family.onPickerClose(fn)` is called whenever the picker closes, so a game listing the kids can redraw them (a grown-up may have signed in or out there).
   - `Family.onSaveReplaced(fn)` tells the game when a newer save from another device replaced one here (`{ key, gameId, data }`), so it can switch to it instead of saving over it.
   - `Family.save(gameId, data, { fallback: true })` saves an old device save for the player, but it only counts if no online save turns up.
@@ -58,3 +59,9 @@ node family/test/family.test.js
 ```
 
 The test opens Go Bananas! in Chromium with the sign-in and save servers faked, and checks sign-in, picking a kid, moving a save to another device, two devices saving at once, playing offline, and that the picker fits a phone and an iPad.
+
+```
+node family/test/games.test.js [game ...]
+```
+
+Checks each game that saves through family.js (Star Chef so far): a kid's online save shows up, finishing a level sends the new progress online, and an old save from before goes to the first player. `SHOTS=<folder>` also takes phone and desktop pictures. Add a game to the `GAMES` list at the top of that file when it moves over.
