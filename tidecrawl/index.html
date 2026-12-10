@@ -116,7 +116,10 @@ background:#8a3838;border:3px solid #0a0e1c;border-radius:0;touch-action:manipul
     set(k, v) {
       try {
         localStorage.setItem(PRE + k, JSON.stringify(v));
-      } catch (e) {}
+        return true;
+      } catch (e) {
+        return false;
+      }
     },
     del(k) {
       try {
@@ -342,15 +345,17 @@ background:#8a3838;border:3px solid #0a0e1c;border-radius:0;touch-action:manipul
         ? GUEST
         : (store.get('kids') || []).find((k) => k.key === pk) || (/^kid:/.test(pk) ? { key: pk, id: pk.slice(4) } : null) // still saved here after signing out
       : current;
-    if (!who) return;
+    if (!who) return false;
     const k = recKey(who.key, gameId);
     const old = store.get(k) || {};
     // Saving the same thing again keeps its time, so an old save brought over (time 0) stays a fallback
     // until the game really changes, even after a reload.
     const same = old.data !== undefined && JSON.stringify(old.data) === JSON.stringify(data);
-    if (same && !old.dirty) return;
-    store.set(k, { data, savedAt: opts && opts.fallback ? 0 : same ? old.savedAt : now(), rev: old.rev || 0, dirty: true });
+    if (same && !old.dirty) return true;
+    // false: this device would not keep it (storage full or blocked)
+    if (!store.set(k, { data, savedAt: opts && opts.fallback ? 0 : same ? old.savedAt : now(), rev: old.rev || 0, dirty: true })) return false;
     if (usesCloud(who)) schedule(who, gameId, 1500);
+    return true;
   }
 
   const timers = {};
@@ -3686,7 +3691,7 @@ function saveGame(quiet){if(!Store.live){G.saveOk=G.storeOk!==false;return G.sav
   if(Store.fam){if(famSwap())return G.saveOk=true;let ok=false;
     // A device slot brought over stays a fallback (loses to any online save) until the kid plays on.
     const js=Store.famOld!=null?JSON.stringify(G.save):null;if(js!==Store.famOld)Store.famOld=null;
-    try{Family.save(FAM_ID,G.save,{player:Store.fam.key,fallback:Store.famOld!=null});ok=!!Family.peek(FAM_ID,Store.fam.key);}catch(e){}G.saveOk=ok;if(!quiet)G.savedT=ok?1.6:6;return ok;}
+    try{ok=Family.save(FAM_ID,G.save,{player:Store.fam.key,fallback:Store.famOld!=null})!==false;}catch(e){}G.saveOk=ok;if(!quiet)G.savedT=ok?1.6:6;return ok;}
   const ok=lsSet(slotKey(Store.cur),JSON.stringify(G.save));G.saveOk=ok;if(!quiet)G.savedT=ok?1.6:6;
   if(ok&&Store.pend&&Store.cur===0){Store.pend=false;saveMeta();}return ok;}
 function slotLoad(i){return parseSave(lsGet(slotKey(i)))||(i===0&&Store.pend?oldSave():null);}

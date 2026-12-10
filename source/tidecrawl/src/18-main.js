@@ -24,7 +24,7 @@ function saveGame(quiet){if(!Store.live){G.saveOk=G.storeOk!==false;return G.sav
   if(Store.fam){if(famSwap())return G.saveOk=true;let ok=false;
     // A device slot brought over stays a fallback (loses to any online save) until the kid plays on.
     const js=Store.famOld!=null?JSON.stringify(G.save):null;if(js!==Store.famOld)Store.famOld=null;
-    try{Family.save(FAM_ID,G.save,{player:Store.fam.key,fallback:Store.famOld!=null});ok=!!Family.peek(FAM_ID,Store.fam.key);}catch(e){}G.saveOk=ok;if(!quiet)G.savedT=ok?1.6:6;return ok;}
+    try{ok=Family.save(FAM_ID,G.save,{player:Store.fam.key,fallback:Store.famOld!=null})!==false;}catch(e){}G.saveOk=ok;if(!quiet)G.savedT=ok?1.6:6;return ok;}
   const ok=lsSet(slotKey(Store.cur),JSON.stringify(G.save));G.saveOk=ok;if(!quiet)G.savedT=ok?1.6:6;
   if(ok&&Store.pend&&Store.cur===0){Store.pend=false;saveMeta();}return ok;}
 function slotLoad(i){return parseSave(lsGet(slotKey(i)))||(i===0&&Store.pend?oldSave():null);}

@@ -50,7 +50,10 @@
     set(k, v) {
       try {
         localStorage.setItem(PRE + k, JSON.stringify(v));
-      } catch (e) {}
+        return true;
+      } catch (e) {
+        return false;
+      }
     },
     del(k) {
       try {
@@ -276,15 +279,17 @@
         ? GUEST
         : (store.get('kids') || []).find((k) => k.key === pk) || (/^kid:/.test(pk) ? { key: pk, id: pk.slice(4) } : null) // still saved here after signing out
       : current;
-    if (!who) return;
+    if (!who) return false;
     const k = recKey(who.key, gameId);
     const old = store.get(k) || {};
     // Saving the same thing again keeps its time, so an old save brought over (time 0) stays a fallback
     // until the game really changes, even after a reload.
     const same = old.data !== undefined && JSON.stringify(old.data) === JSON.stringify(data);
-    if (same && !old.dirty) return;
-    store.set(k, { data, savedAt: opts && opts.fallback ? 0 : same ? old.savedAt : now(), rev: old.rev || 0, dirty: true });
+    if (same && !old.dirty) return true;
+    // false: this device would not keep it (storage full or blocked)
+    if (!store.set(k, { data, savedAt: opts && opts.fallback ? 0 : same ? old.savedAt : now(), rev: old.rev || 0, dirty: true })) return false;
     if (usesCloud(who)) schedule(who, gameId, 1500);
+    return true;
   }
 
   const timers = {};

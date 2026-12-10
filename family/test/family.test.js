@@ -238,6 +238,15 @@ const kidButtons = (page) => page.$$eval('.fam-kid', (bs) => bs.map((b) => b.tex
     }, ADDIE);
     assert.equal(times[0], 0);
     assert.ok(times[1] > 0);
+    // Storage full: save says so instead of pretending.
+    const full = await page.evaluate((id) => {
+      const orig = Storage.prototype.setItem;
+      Storage.prototype.setItem = () => { throw new Error('full'); };
+      const r = Family.save('again', { x: 3 }, { player: 'kid:' + id });
+      Storage.prototype.setItem = orig;
+      return r;
+    }, ADDIE);
+    assert.equal(full, false);
     // A grown-up signs out mid-game: the kid's game still saves on this device.
     const after = await page.evaluate((id) => {
       localStorage.removeItem('family.kids');
