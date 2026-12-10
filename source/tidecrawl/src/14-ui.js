@@ -86,7 +86,7 @@ function drawSlots(dt){uiBegin(dt);ctx.fillStyle='#0c1428';ctx.fillRect(0,0,W,H)
   const fb=fam&&button(W/2+4,H-bh-3,80,bh,signedInFam()?'FAMILY':'SIGN IN',SL.sel===SLOTS&&SL.x===1,'#2c7a6a');
   if(fb){SL.sel=SLOTS;SL.x=1;famOpen();return;}
   if(UI.ok){if(SL.sel===SLOTS){if(SL.x===1&&fam)famOpen();else toTitle();return;}if(SL.sel>=KID0)kid=SL.sel-KID0;else{const used=!!Store.info[SL.sel];if(SL.x===1&&used)ren=SL.sel;else if(SL.x===2&&used)del=SL.sel;else act=SL.sel;}}
-  if(kid>=0){const k=kids[kid];if(Store.fam&&Store.fam.key===k.key&&Store.live){sfx('open');toMap();}else famEnter(k,'map');return;}
+  if(kid>=0){const k=kids[kid];if(Store.fam&&Store.fam.key===k.key&&Store.live){G.famWait=null;famPick(k.key);sfx('open');toMap();}else famEnter(k,'map');return;}
   if(ren>=0){openName(ren,'rename');return;}
   if(del>=0){SL.confirm=del;SL.csel=1;sfx('sel');return;}
   if(act>=0){if(Store.info[act]){if(slotUse(act)){sfx('open');toMap();}}else openName(act,'slots');return;}
