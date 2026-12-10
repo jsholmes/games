@@ -336,6 +336,222 @@ const GAMES = {
       },
     };
   })(),
+  // Up to six worlds per kid, each with an id and change time, joined world by world.
+  'jungle-dash': (() => {
+    const w = (id, name, bank, t = 5) => ({ id, t, name, skin: 1, hair: 'pony', hairColor: '#4a2c1a', shirt: '#ff6fae', pants: '#4f6bd8', outfit: 'pants',
+      hat: 'headband', back: 'none', bank, best: 100, bestStars: 3, owned: ['headband', 'none'], reached: 0 });
+    const kit = w('a', 'Kit', 12);
+    const names = async (page, want) => {
+      await page.waitForFunction(() => document.getElementById('menu').style.opacity === '' || document.getElementById('worlds').classList.contains('show'), null, { timeout: 15000 });
+      if (!(await page.isVisible('#worlds'))) await page.click('#worldsBtn');
+      await page.waitForFunction((x) => x.every((n) => document.getElementById('wList').textContent.includes(n)), want, { timeout: 15000 });
+    };
+    const ready = (page) => page.waitForFunction(() => document.getElementById('menu').style.opacity === '' && document.getElementById('menu').classList.contains('show'), null, { timeout: 15000 });
+    return {
+      cloud: { worlds: [kit], cur: 'a', gone: {} },
+      shows: async (page) => { await ready(page); await page.waitForFunction(() => document.getElementById('menuStats').textContent.includes('12 stars')); },
+      // Make a new world with a hero called Kitty.
+      earn: async (page) => {
+        await page.click('#worldsBtn');
+        await page.click('#newWorldBtn');
+        await page.fill('#nameIn', 'Kitty');
+        await page.click('#doneBtn');
+      },
+      saved: (d) => d.worlds.some((x) => x.name === 'Kitty') && d.worlds.some((x) => x.name === 'Kit' && x.bank === 12),
+      // Meanwhile another device made Iggy's world.
+      conflict: { other: { worlds: [kit, w('c', 'Iggy', 4)], cur: 'a', gone: {} },
+        both: (d) => ['Kit', 'Kitty', 'Iggy'].every((n) => d.worlds.some((x) => x.name === n)),
+        shows: (page) => names(page, ['Kitty', 'Iggy']) },
+      offline: { here: { worlds: [kit, w('b', 'Kitty', 0)], cur: 'a', gone: {} },
+        cloud: { worlds: [kit, w('c', 'Iggy', 4)], cur: 'a', gone: {} },
+        both: (d) => ['Kitty', 'Iggy'].every((n) => d.worlds.some((x) => x.name === n)),
+        shows: (page) => names(page, ['Kitty', 'Iggy']) },
+      legacy: { before: { 'star-dash-worlds': JSON.stringify([{ name: 'Old', bank: 7 }, { name: 'Older', bank: 2 }]), 'star-dash-current': '1' },
+        shows: async (page) => { await page.waitForFunction(() => document.getElementById('menuStats').textContent.includes('Older')); await names(page, ['Old', 'Older']); } },
+      extra: {
+        // The very first save format (one hero, before worlds) still comes along.
+        'the oldest one-hero save comes along too': async ({ browser, url }) => {
+          const { context, page } = await device(browser, null, { key: '', before: { 'star-dash-v1': JSON.stringify({ name: 'Oldest', bank: 5 }) } });
+          await page.goto(url);
+          await page.click('.fam-kid >> text=Just play');
+          await page.waitForFunction(() => document.getElementById('menuStats').textContent.includes('Oldest'));
+          await context.close();
+        },
+        // This device still has Kitty's world (unsent); the iPad deleted it later.
+        'a world deleted on another device stays deleted': async ({ browser, url, signedIn }) => {
+          const cloud = fakeCloud();
+          cloud.saves[KIT + '/jungle-dash'] = { revision: 2, state: { savedAt: 9, data: { worlds: [kit], cur: 'a', gone: { b: 9 } } } };
+          const before = Object.assign(signedIn(), { ['family.save.kid:' + KIT + '.jungle-dash']: JSON.stringify({ data: { worlds: [kit, w('b', 'Kitty', 0)], cur: 'a', gone: {} }, savedAt: 1, rev: 1, dirty: true }) });
+          const { context, page } = await device(browser, cloud, { before });
+          await page.goto(url);
+          await names(page, ['Kit']);
+          await page.waitForFunction(() => !JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => k.endsWith('.jungle-dash')))).dirty, null, { timeout: 15000 });
+          assert.ok(!cloud.saves[KIT + '/jungle-dash'].state.data.worlds.some((x) => x.id === 'b'));
+          assert.ok(!(await page.textContent('#wList')).includes('Kitty'), 'not shown');
+          await context.close();
+        },
+        // Kit's world here was played further on the iPad: this device takes the iPad's copy, and nothing
+        // still running here puts the older copy back.
+        'the same world played further on another device wins': async ({ browser, url, signedIn }) => {
+          const cloud = fakeCloud();
+          cloud.saves[KIT + '/jungle-dash'] = { revision: 1, state: { savedAt: 1, data: { worlds: [kit], cur: 'a', gone: {} } } };
+          const { context, page } = await device(browser, cloud, { before: signedIn() });
+          await page.goto(url);
+          await ready(page);
+          const later = Date.now() + 60000;
+          cloud.saves[KIT + '/jungle-dash'] = { revision: 9, state: { savedAt: later, data: { worlds: [w('a', 'Kit', 99, later)], cur: 'a', gone: {} } } };
+          await page.click('#makeBtn');
+          await page.click('#creator .sw >> nth=2');  // a change here saves, and bumps into the newer copy
+          await page.waitForEvent('load', { timeout: 20000 });
+          await page.waitForFunction(() => document.getElementById('menuStats').textContent.includes('99 stars'), null, { timeout: 15000 });
+          await page.waitForTimeout(6000);
+          assert.equal(cloud.saves[KIT + '/jungle-dash'].state.data.worlds[0].bank, 99);
+          await context.close();
+        },
+        // On the Gifts screen with Kitty picked, Kitty's world is deleted on the iPad: the gift doesn't go to whoever
+        // moved into Kitty's place in the list.
+        'a gift never goes to the wrong world after a join': async ({ browser, url, signedIn }) => {
+          const cloud = fakeCloud();
+          const three = { worlds: [kit, w('b', 'Kitty', 0), w('c', 'Iggy', 0)], cur: 'a', gone: {} };
+          cloud.saves[KIT + '/jungle-dash'] = { revision: 1, state: { savedAt: 1, data: three } };
+          const { context, page } = await device(browser, cloud, { before: signedIn() });
+          let letGo; const held = new Promise((ok) => { letGo = ok; });
+          await context.route('**/games/jungle-dash/state', async (r) => { if (r.request().method() === 'PUT') await held; r.fallback(); });
+          await page.goto(url);
+          await ready(page);
+          await page.click('#makeBtn');
+          await page.click('#creator .sw >> nth=2');  // saves; the upload waits
+          await page.click('#doneBtn');
+          const later = Date.now() + 60000;
+          cloud.saves[KIT + '/jungle-dash'] = { revision: 9, state: { savedAt: later, data: { worlds: [kit, w('c', 'Iggy', 0)], cur: 'a', gone: { b: later } } } };
+          await page.click('#giftsBtn');
+          await page.click('#gItems .sw >> nth=0');
+          await page.click('#gWho .sw >> text=Kitty');
+          letGo();
+          await page.waitForFunction(() => !document.getElementById('gWho').textContent.includes('Kitty'), null, { timeout: 15000 });
+          await page.click('#gGive');
+          assert.ok((await page.textContent('#gMsg')).includes('pick who'), await page.textContent('#gMsg'));
+          await page.waitForTimeout(3000);
+          const d = cloud.saves[KIT + '/jungle-dash'].state.data;
+          const iggy = d.worlds.find((x) => x.id === 'c');
+          assert.ok(!(iggy.inbox && iggy.inbox.length), 'nothing sent to Iggy');
+          assert.equal(d.worlds.find((x) => x.id === 'a').bank, 12);
+          await context.close();
+        },
+        // A friend gift code was just made (and paid for) when worlds join in from the iPad: the code stays on screen.
+        'a new gift code stays on screen when worlds join': async ({ browser, url, signedIn }) => {
+          const cloud = fakeCloud();
+          cloud.saves[KIT + '/jungle-dash'] = { revision: 1, state: { savedAt: 1, data: { worlds: [kit], cur: 'a', gone: {} } } };
+          const { context, page } = await device(browser, cloud, { before: signedIn() });
+          let letGo; const held = new Promise((ok) => { letGo = ok; });
+          await context.route('**/games/jungle-dash/state', async (r) => { if (r.request().method() === 'PUT') await held; r.fallback(); });
+          await page.goto(url);
+          await ready(page);
+          await page.click('#giftsBtn');
+          await page.click('#gItems .sw >> nth=0');
+          await page.click('#gWho .sw >> text=friend');
+          await page.click('#gGive');  // makes the code and saves; the upload waits
+          const code = await page.textContent('#gCode');
+          assert.ok(code.length > 3 && await page.isVisible('#gCodeBox'));
+          await page.fill('#gIn', 'HALF-TYP');
+          const later = Date.now() + 60000;
+          cloud.saves[KIT + '/jungle-dash'] = { revision: 9, state: { savedAt: later, data: { worlds: [kit, w('c', 'Iggy', 4, later)], cur: 'a', gone: {} } } };
+          letGo();
+          await page.waitForFunction(() => document.getElementById('gWho').textContent.includes('Iggy'), null, { timeout: 15000 });
+          assert.ok(await page.isVisible('#gCodeBox'), 'code still shown');
+          assert.equal(await page.textContent('#gCode'), code);
+          assert.equal(await page.inputValue('#gIn'), 'HALF-TYP');
+          await context.close();
+        },
+        // Kit sends 5 stars to Kitty here while Kitty's world is played further on the iPad: the gift still arrives.
+        'a gift sent here survives the other world being played elsewhere': async ({ browser, url, signedIn }) => {
+          const cloud = fakeCloud();
+          cloud.saves[KIT + '/jungle-dash'] = { revision: 1, state: { savedAt: 1, data: { worlds: [kit, w('b', 'Kitty', 0)], cur: 'a', gone: {} } } };
+          const { context, page } = await device(browser, cloud, { before: signedIn() });
+          let letGo; const held = new Promise((ok) => { letGo = ok; });
+          await context.route('**/games/jungle-dash/state', async (r) => { if (r.request().method() === 'PUT') await held; r.fallback(); });
+          await page.goto(url);
+          await ready(page);
+          await page.click('#giftsBtn');
+          await page.click('#gItems .sw >> text=5');
+          await page.click('#gWho .sw >> text=Kitty');
+          await page.click('#gGive');
+          const later = Date.now() + 60000;
+          cloud.saves[KIT + '/jungle-dash'] = { revision: 9, state: { savedAt: later, data: { worlds: [kit, w('b', 'Kitty', 50, later)], cur: 'a', gone: {} } } };
+          letGo();
+          await page.waitForFunction((k) => { const r = JSON.parse(localStorage.getItem(k)); return r && r.rev >= 10 && !r.dirty; }, 'family.save.kid:' + KIT + '.jungle-dash', { timeout: 15000 });
+          const d = cloud.saves[KIT + '/jungle-dash'].state.data;
+          const kitty = d.worlds.find((x) => x.id === 'b');
+          assert.equal(kitty.bank, 50);
+          assert.ok(kitty.inbox && kitty.inbox.some((g) => g.id === 's5'), 'gift waiting: ' + JSON.stringify(kitty.inbox));
+          assert.equal(d.worlds.find((x) => x.id === 'a').bank, 7);
+          await context.close();
+        },
+        // Kitty opened a 5-star gift on the iPad, but this device changed Kitty later without opening it: the gift
+        // stays waiting in the copy that wins, so its stars aren't lost.
+        'a gift opened only in the losing copy stays waiting': async ({ browser, url, signedIn }) => {
+          const g = { id: 's5', from: 'Kit', gid: 'g1' };
+          const cloud = fakeCloud();
+          cloud.saves[KIT + '/jungle-dash'] = { revision: 2, state: { savedAt: 9, data: { worlds: [kit, Object.assign(w('b', 'Kitty', 5, 9), { got: ['g1'], inbox: [] })], cur: 'a', gone: {} } } };
+          const later = Date.now() + 60000;
+          const here = { worlds: [kit, Object.assign(w('b', 'Kitty', 0, later), { inbox: [g], hair: 'bun' })], cur: 'a', gone: {} };
+          const before = Object.assign(signedIn(), { ['family.save.kid:' + KIT + '.jungle-dash']: JSON.stringify({ data: here, savedAt: 1, rev: 1, dirty: true }) });
+          const { context, page } = await device(browser, cloud, { before });
+          await page.goto(url);
+          await ready(page);
+          await page.waitForFunction((k) => { const r = JSON.parse(localStorage.getItem(k)); return r && r.rev >= 3 && !r.dirty; }, 'family.save.kid:' + KIT + '.jungle-dash', { timeout: 15000 });
+          const kitty = cloud.saves[KIT + '/jungle-dash'].state.data.worlds.find((x) => x.id === 'b');
+          assert.equal(kitty.bank, 0);
+          assert.ok(kitty.inbox.some((x) => x.gid === 'g1'), 'gift still waiting: ' + JSON.stringify(kitty));
+          await context.close();
+        },
+        // The iPad sent Kitty a gift while this device played both worlds (so this device's copies win): the gift
+        // still reaches this page, and the next save here doesn't wipe it.
+        'a gift from another device survives when this device\'s copies win': async ({ browser, url, signedIn }) => {
+          const cloud = fakeCloud();
+          cloud.saves[KIT + '/jungle-dash'] = { revision: 1, state: { savedAt: 1, data: { worlds: [kit, w('b', 'Kitty', 0)], cur: 'a', gone: {} } } };
+          const { context, page } = await device(browser, cloud, { before: signedIn() });
+          let letGo; const held = new Promise((ok) => { letGo = ok; });
+          await context.route('**/games/jungle-dash/state', async (r) => { if (r.request().method() === 'PUT') await held; r.fallback(); });
+          await page.goto(url);
+          await ready(page);
+          await page.click('#makeBtn');
+          await page.click('#creator .sw >> nth=2');  // Kit changes here; the upload waits
+          await page.click('#doneBtn');
+          const g = { id: 's5', from: 'Iggy', gid: 'g2' };
+          cloud.saves[KIT + '/jungle-dash'] = { revision: 9, state: { savedAt: 9, data: { worlds: [kit, Object.assign(w('b', 'Kitty', 0), { inbox: [g] })], cur: 'a', gone: {} } } };
+          letGo();
+          const k = 'family.save.kid:' + KIT + '.jungle-dash';
+          await page.waitForFunction((k) => { const r = JSON.parse(localStorage.getItem(k)); return r && r.rev >= 10 && !r.dirty; }, k, { timeout: 15000 });
+          await page.click('#makeBtn');
+          await page.click('#creator .sw >> nth=3');  // another change here saves again
+          await page.click('#doneBtn');
+          await page.waitForFunction((k) => { const r = JSON.parse(localStorage.getItem(k)); return r && r.rev >= 11 && !r.dirty; }, k, { timeout: 15000 });
+          const kitty = cloud.saves[KIT + '/jungle-dash'].state.data.worlds.find((x) => x.id === 'b');
+          assert.ok(kitty.inbox && kitty.inbox.some((x) => x.gid === 'g2'), 'gift still waiting: ' + JSON.stringify(kitty));
+          await context.close();
+        },
+        // Tapping Play or Worlds before this kid's worlds have loaded does nothing.
+        'the menu waits for the save to load': async ({ browser, url, signedIn }) => {
+          const cloud = fakeCloud();
+          cloud.saves[KIT + '/jungle-dash'] = { revision: 1, state: { savedAt: 1, data: { worlds: [kit], cur: 'a', gone: {} } } };
+          const { context, page } = await device(browser, cloud, { before: signedIn() });
+          let letGo; const held = new Promise((ok) => { letGo = ok; });
+          await context.route('**/games/jungle-dash/state', async (r) => { await held; r.fallback(); });
+          await context.addInitScript(() => { window.FAMILY_CONFIG = Object.assign(window.FAMILY_CONFIG || {}, { loadTimeoutMs: 120000 }); });
+          await page.goto(url);
+          await page.waitForSelector('#playBtn');
+          await page.$eval('#playBtn', (b) => b.click());
+          await page.$eval('#worldsBtn', (b) => b.click());
+          assert.equal(await page.isVisible('#creator'), false, 'no hero maker');
+          assert.equal(await page.isVisible('#worlds'), false, 'no worlds list');
+          letGo();
+          await page.waitForFunction(() => document.getElementById('menuStats').textContent.includes('12 stars'), null, { timeout: 15000 });
+          await context.close();
+        },
+      },
+    };
+  })(),
 };
 
 (async () => {
