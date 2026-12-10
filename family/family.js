@@ -271,7 +271,11 @@
   function save(gameId, data, opts) {
     checkGameId(gameId);
     const pk = opts && opts.player;
-    const who = pk ? (pk === 'guest' ? GUEST : (store.get('kids') || []).find((k) => k.key === pk)) : current;
+    const who = pk
+      ? pk === 'guest'
+        ? GUEST
+        : (store.get('kids') || []).find((k) => k.key === pk) || (/^kid:/.test(pk) ? { key: pk, id: pk.slice(4) } : null) // still saved here after signing out
+      : current;
     if (!who) return;
     const k = recKey(who.key, gameId);
     const old = store.get(k) || {};

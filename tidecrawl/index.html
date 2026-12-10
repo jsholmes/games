@@ -337,7 +337,11 @@ background:#8a3838;border:3px solid #0a0e1c;border-radius:0;touch-action:manipul
   function save(gameId, data, opts) {
     checkGameId(gameId);
     const pk = opts && opts.player;
-    const who = pk ? (pk === 'guest' ? GUEST : (store.get('kids') || []).find((k) => k.key === pk)) : current;
+    const who = pk
+      ? pk === 'guest'
+        ? GUEST
+        : (store.get('kids') || []).find((k) => k.key === pk) || (/^kid:/.test(pk) ? { key: pk, id: pk.slice(4) } : null) // still saved here after signing out
+      : current;
     if (!who) return;
     const k = recKey(who.key, gameId);
     const old = store.get(k) || {};
@@ -3718,7 +3722,7 @@ function famEnter(k,then){if(G.famWait&&G.famWait.key===k.key)return;saveGame(tr
   try{Family.load(FAM_ID).then(done,()=>done(null));}catch(e){done(null);}}
 // A newer save from another device replaced this kid's save here: use it (between stages, not mid-run).
 function famReplaced(e){if(Store.fam&&e&&e.gameId===FAM_ID&&e.key===Store.fam.key){Store.famNext=e.data;Store.famOld=null;famSwap();}}
-function famSwap(){if(!Store.famNext)return false;if(G.state==='play')return true;   // mid-run: don't save over the newer game
+function famSwap(){if(!Store.famNext)return false;if(G.state!=='title'&&G.state!=='map'&&G.state!=='slots')return true;   // in a run (or paused): don't save over the newer game, swap later
   const sv=parseSave(JSON.stringify(Store.famNext));Store.famNext=null;if(sv){sv.name=cleanName(Store.fam.name,0);G.save=sv;Store.live=true;slotEnter();}return true;}
 function famNew(){G.save=freshSave();G.save.name=cleanName(Store.fam.name,0);G.save.tut=1;G.save.mute=Snd.mute;Store.live=true;saveGame(true);slotEnter();
   sfx('open');if(Lay.touch)openCtl('intro');else introCard();}

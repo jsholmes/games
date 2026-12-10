@@ -64,7 +64,7 @@ function famEnter(k,then){if(G.famWait&&G.famWait.key===k.key)return;saveGame(tr
   try{Family.load(FAM_ID).then(done,()=>done(null));}catch(e){done(null);}}
 // A newer save from another device replaced this kid's save here: use it (between stages, not mid-run).
 function famReplaced(e){if(Store.fam&&e&&e.gameId===FAM_ID&&e.key===Store.fam.key){Store.famNext=e.data;Store.famOld=null;famSwap();}}
-function famSwap(){if(!Store.famNext)return false;if(G.state==='play')return true;   // mid-run: don't save over the newer game
+function famSwap(){if(!Store.famNext)return false;if(G.state!=='title'&&G.state!=='map'&&G.state!=='slots')return true;   // in a run (or paused): don't save over the newer game, swap later
   const sv=parseSave(JSON.stringify(Store.famNext));Store.famNext=null;if(sv){sv.name=cleanName(Store.fam.name,0);G.save=sv;Store.live=true;slotEnter();}return true;}
 function famNew(){G.save=freshSave();G.save.name=cleanName(Store.fam.name,0);G.save.tut=1;G.save.mute=Snd.mute;Store.live=true;saveGame(true);slotEnter();
   sfx('open');if(Lay.touch)openCtl('intro');else introCard();}

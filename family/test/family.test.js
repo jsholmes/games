@@ -227,6 +227,13 @@ const kidButtons = (page) => page.$$eval('.fam-kid', (bs) => bs.map((b) => b.tex
     assert.equal(own.saves[KIT + '/test-game'].state.data.x, 'kit-old');
     assert.equal(await page.evaluate((id) => Family.peek('test-game', 'kid:' + id).x, ADDIE), 'online');
     assert.equal(await page.evaluate(() => Family.player().name), 'Kit');
+    // A grown-up signs out mid-game: the kid's game still saves on this device.
+    const after = await page.evaluate((id) => {
+      localStorage.removeItem('family.kids');
+      Family.save('test-game', { x: 'after' }, { player: 'kid:' + id });
+      return Family.peek('test-game', 'kid:' + id);
+    }, KIT);
+    assert.deepEqual(after, { x: 'after' });
     await context.close();
   });
 

@@ -61,6 +61,13 @@ module.exports=async(page,{shot,name,errors})=>{
     cloud.saves[KIT+'/tidecrawl']={revision:kitCloud.revision+1,state:{savedAt:Date.now()+60000,data:Object.assign({},kitCloud.state.data,{ep:64})}};
     await ev(page,()=>{const g=window.__game;g.G.save.ep=51;g.saveGame(true);});await wait(2400);s=await st(page);
     ok("a newer save from another device replaces Kit's game here instead of being saved over",s.fam==='Kit'&&s.ep===64&&cloud.saves[KIT+'/tidecrawl'].state.data.ep===64,{ep:s.ep,cloud:cloud.saves[KIT+'/tidecrawl'].state.data.ep});
+    // In the middle of something (here the controls screen; a paused run is the same) the newer save waits; it is used back on the map.
+    await ev(page,()=>{window.__game.G.state='ctl';});
+    cloud.saves[KIT+'/tidecrawl']={revision:cloud.saves[KIT+'/tidecrawl'].revision+1,state:{savedAt:Date.now()+120000,data:Object.assign({},kitCloud.state.data,{ep:70})}};
+    await ev(page,()=>{const g=window.__game;g.G.save.ep=65;g.saveGame(true);});await wait(2400);s=await st(page);
+    ok('mid-run: the newer save does not reset the game',s.state==='ctl'&&s.ep===65,s);
+    await ev(page,()=>{const g=window.__game;g.G.state='map';g.saveGame(true);});s=await st(page);
+    ok('back on the map, the newer save is used',s.ep===70,s);
     await ev(page,()=>{const g=window.__game;g.G.save.ep=50;g.saveGame(true);});await wait(2200);
     ok('the device slot is left as it was',JSON.parse(await ev(page,()=>localStorage.getItem('tidecrawl.slot0.v1'))).ep===42);
     // Addie has nothing anywhere: a new game starts with her name
