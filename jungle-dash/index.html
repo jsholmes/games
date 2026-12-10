@@ -97,6 +97,7 @@
       <button class="btn" id="giftsBtn" style="background:#5cc96b;box-shadow:0 6px 0 #3a9a4a">🎁 Gifts</button>
     </div>
     <p class="sub" id="menuStats" style="margin-top:14px"></p>
+    <p class="sub" id="famWho" style="display:none;margin:0 0 8px">Playing as <b id="famName"></b> · <a href="#" id="famSwitch" style="color:inherit">switch</a></p>
     <p style="font-size:15px;margin:0;opacity:.8">Tap anywhere to jump. Tap again in the air to double jump!<br>Bounce on beetles and bees to send them flying!</p>
   </div>
 </div>
@@ -193,6 +194,7 @@
   </div>
 </div>
 
+<script src="../family/family.js?v=3"></script>
 <script>
 (() => {
 'use strict';
@@ -201,15 +203,70 @@ const KEY = 'star-dash-v1', WKEY = 'star-dash-worlds', CKEY = 'star-dash-current
 const DEFAULT = { name:'', skin:1, hair:'pony', hairColor:'#4a2c1a', shirt:'#ff6fae', pants:'#4f6bd8', outfit:'pants', hat:'headband', back:'none', bank:0, best:0, bestStars:0, owned:['headband','none'] };
 DEFAULT.reached = 0; // highest level reached (0 = Level 1)
 const fresh = () => Object.assign({}, DEFAULT, { owned: DEFAULT.owned.slice() });
-let WORLDS = [], CUR = 0;
-try { WORLDS = (JSON.parse(localStorage.getItem(WKEY)) || []).map(w => Object.assign(fresh(), w)); CUR = +localStorage.getItem(CKEY) || 0; } catch(e) {}
-if (!WORLDS.length) { // first time: bring over the old single save if there is one
-  let old = null; try { old = JSON.parse(localStorage.getItem(KEY)); } catch(e) {}
-  WORLDS = [ old ? Object.assign(fresh(), old) : fresh() ];
+// Each world has an id and a change time t, and deleted worlds are remembered in GONE (id -> when),
+// so a kid's worlds from two devices can be joined world by world.
+const newId = () => Math.random().toString(36).slice(2, 10);
+function fixWorld(w){
+  if (!w || typeof w !== 'object') return null;
+  for (const k in DEFAULT) if (w[k] === undefined) w[k] = Array.isArray(DEFAULT[k]) ? DEFAULT[k].slice() : DEFAULT[k];
+  if (!Array.isArray(w.owned)) w.owned = DEFAULT.owned.slice();
+  if (typeof w.id !== 'string' || !w.id) w.id = newId();
+  w.t = +w.t || 0;
+  return w;
 }
-if (CUR < 0 || CUR >= WORLDS.length) CUR = 0;
-let SAVE = WORLDS[CUR];
-function save(){ WORLDS[CUR] = SAVE; try { localStorage.setItem(WKEY, JSON.stringify(WORLDS)); localStorage.setItem(CKEY, String(CUR)); } catch(e) {} }
+const blank = w => !w.name && !w.bank && !w.reached && !w.best;
+// All the worlds on this device (before family.js, or when it can't load).
+function deviceWorlds(){
+  let list = [], cur = 0;
+  try { list = JSON.parse(localStorage.getItem(WKEY)) || []; cur = +localStorage.getItem(CKEY) || 0; } catch(e) {}
+  if (!Array.isArray(list) || !list.length) { // first time: bring over the old single save if there is one
+    let old = null; try { old = JSON.parse(localStorage.getItem(KEY)); } catch(e) {}
+    list = old ? [old] : [];
+  }
+  list = list.map(fixWorld).filter(Boolean);
+  return { worlds: list, cur: list[cur] ? list[cur].id : '', gone: {} };
+}
+function fixBlob(d){
+  if (!d || !Array.isArray(d.worlds)) d = { worlds: [], cur: '', gone: {} };
+  const gone = {}; if (d.gone && typeof d.gone === 'object') for (const k in d.gone) gone[k] = +d.gone[k] || 0;
+  const seen = {}, worlds = [];
+  for (const w of d.worlds.map(fixWorld)) if (w && !seen[w.id] && !(gone[w.id] >= w.t)) { seen[w.id] = 1; worlds.push(w); }
+  return { worlds, cur: typeof d.cur === 'string' ? d.cur : '', gone };
+}
+// Two copies join world by world: the newer copy of each world wins, a deleted world stays deleted,
+// and a new hero nobody has named yet only comes along from this device's own copy.
+function joinBlobs(a, b){
+  a = fixBlob(a); b = fixBlob(b);
+  const gone = Object.assign({}, a.gone); for (const k in b.gone) gone[k] = Math.max(gone[k] || 0, b.gone[k]);
+  const theirs = {}; for (const w of b.worlds) theirs[w.id] = w;
+  const out = [], seen = {};
+  for (const w of a.worlds) { const o = theirs[w.id]; out.push(o && o.t > w.t ? o : w); seen[w.id] = 1; }
+  for (const w of b.worlds) if (!seen[w.id] && !blank(w)) out.push(w);
+  return { worlds: out.filter(w => !(gone[w.id] >= w.t)), cur: a.cur, gone };
+}
+// With family.js each kid has their own worlds that follow them to other devices.
+// Until that kid's worlds have loaded, the menu waits (so nobody starts in an empty world).
+const Fam = window.Family || null;
+let saveReady = !Fam, replaced = false;
+let WORLDS = [], CUR = 0, GONE = {}, SAVE = null, SNAP = {};
+function useBlob(d){
+  d = fixBlob(d);
+  WORLDS = d.worlds; GONE = d.gone;
+  if (!WORLDS.length) WORLDS.push(fixWorld(fresh()));
+  CUR = Math.max(0, WORLDS.findIndex(w => w.id === d.cur));
+  SAVE = WORLDS[CUR];
+  SNAP = {}; for (const w of WORLDS) SNAP[w.id] = snap(w);
+}
+const snap = w => { const t = w.t; w.t = 0; const j = JSON.stringify(w); w.t = t; return j; };
+useBlob(Fam ? null : deviceWorlds());
+function save(){
+  if (replaced) return;
+  WORLDS[CUR] = SAVE;
+  // Stamp every world that changed since it was last saved (playing, a gift sent to it, ...).
+  for (const w of WORLDS) { const j = snap(w); if (SNAP[w.id] !== j) { SNAP[w.id] = j; w.t = Date.now(); } }
+  if (Fam) { if (saveReady) Fam.save('jungle-dash', { worlds: WORLDS, cur: SAVE.id, gone: GONE }); return; }
+  try { localStorage.setItem(WKEY, JSON.stringify(WORLDS)); localStorage.setItem(CKEY, String(CUR)); } catch(e) {}
+}
 
 // ---------- Options ----------
 const SKINS = ['#ffe0c7','#f7cba3','#e8b088','#c98d62','#9c6643','#6e4529'];
@@ -1205,7 +1262,7 @@ function openWorlds(){
     const del = document.createElement('button'); del.className='del'; del.textContent='🗑️';
     del.onclick = (e) => { e.stopPropagation();
       if (!del.classList.contains('sure')) { del.classList.add('sure'); del.textContent='Delete? Tap again'; return; }
-      WORLDS.splice(i,1); if (!WORLDS.length) WORLDS.push(fresh());
+      GONE[w.id] = Date.now(); WORLDS.splice(i,1); if (!WORLDS.length) WORLDS.push(fixWorld(fresh()));
       if (CUR >= i && CUR > 0) CUR--; SAVE = WORLDS[CUR]; save(); openWorlds(); };
     row.append(cv3, txt, del);
     row.onclick = () => { CUR = i; SAVE = WORLDS[i]; save(); SFX.buy(); if (!SAVE.name) openCreator(); else menu(); };
@@ -1284,7 +1341,7 @@ $('gBack').onclick = () => menu();
 $('worldsBtn').onclick = () => { audio(); openWorlds(); };
 $('wBack').onclick = () => menu();
 $('lvBack').onclick = () => menu();
-$('newWorldBtn').onclick = () => { if (WORLDS.length >= MAX_WORLDS) return; WORLDS.push(fresh()); CUR = WORLDS.length-1; SAVE = WORLDS[CUR]; save(); openCreator(); };
+$('newWorldBtn').onclick = () => { if (WORLDS.length >= MAX_WORLDS) return; WORLDS.push(fixWorld(fresh())); CUR = WORLDS.length-1; SAVE = WORLDS[CUR]; save(); openCreator(); };
 let lastLevel = 0;
 function start(level){
   audio(); newGame(); level = (typeof level === 'number') ? level : lastLevel; lastLevel = level;
@@ -1367,7 +1424,33 @@ $('makeBtn').onclick = () => { audio(); openCreator(); };
 $('doneBtn').onclick = () => { if (!SAVE.name) { $('cmsg').textContent='First, type your hero\'s name!'; $('nameIn').focus(); return; } $('nameIn').blur(); menu(); };
 
 // first visit: make your hero first
-menu(); if (!SAVE.name) openCreator();
+if (!Fam) { menu(); if (!SAVE.name) openCreator(); }
+else {
+  Fam.hideBadge();
+  menu(); $('menu').style.opacity = '.5';
+  $('menu').addEventListener('click', e => { if (!saveReady && e.target.id !== 'famSwitch') { e.stopPropagation(); e.preventDefault(); } }, true);
+  Fam.merge('jungle-dash', joinBlobs);
+  Fam.load('jungle-dash', { legacy: () => { const d = deviceWorlds(); return d.worlds.some(w => !blank(w)) ? d : null; } }).then(d => {
+    useBlob(d); saveReady = true;
+    $('menu').style.opacity = '';
+    $('famName').textContent = Fam.player().name; $('famWho').style.display = '';
+    menu(); if (!SAVE.name) openCreator();
+  });
+  $('famSwitch').onclick = e => { e.preventDefault(); Fam.showPicker(); };
+  // Played on another device at the same time: join the two, world by world.
+  Fam.onSaveReplaced(e => {
+    const me = Fam.player();
+    if (!e || e.gameId !== 'jungle-dash' || !me || e.key !== me.key || replaced || !saveReady) return;
+    const d = joinBlobs({ worlds: WORLDS, cur: SAVE.id, gone: GONE }, e.data);
+    // The world being played here was played further (or deleted) on the other device: start again from the
+    // joined worlds (a reload, so nothing still running here, like a run, saves the old copy back).
+    if (!d.worlds.includes(SAVE)) { replaced = true; location.reload(); return; }
+    const mine = new Set(WORLDS);
+    WORLDS = d.worlds; GONE = d.gone; CUR = WORLDS.indexOf(SAVE);
+    for (const w of WORLDS) if (!mine.has(w)) SNAP[w.id] = snap(w);  // came from the other device: already stamped
+    if (state === 'worlds') openWorlds(); else if (state === 'menu') menu();
+  });
+}
 })();
 </script>
 </body>
