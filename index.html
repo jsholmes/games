@@ -15,7 +15,7 @@
 :root{
   --night:#1b1033; --night2:#2b1757; --ink:#fff7ec; --soft:#cbb9f5; --cab:#3a2770; --cab2:#24164a; --bezel:#0d0720;
   --fox:#ff8a3d; --gold:#ffd23f;
-  --kit:#ff4d73; --addie:#b58cff; --dad:#2fe0b4; --recent:#ffd23f;
+  --kit:#ff4d73; --addie:#b58cff; --mama:#4db8ff; --dad:#2fe0b4; --recent:#ffd23f;
   color-scheme:dark;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -49,7 +49,7 @@ h1 .big{display:block;font-size:clamp(28px,7.4vw,68px);color:var(--fox);letter-s
 h1 .small{display:block;margin-top:10px;font-size:clamp(14px,3vw,26px);color:var(--ink);letter-spacing:.45em;
   text-shadow:3px 3px 0 var(--bezel)}
 .tagline{margin:14px 0 0;font-size:clamp(18px,3.2vw,24px);font-weight:600;color:var(--soft)}
-.tagline b{font-weight:800} .tagline .k{color:var(--kit)} .tagline .a{color:var(--addie)} .tagline .d{color:var(--dad)}
+.tagline b{font-weight:800} .tagline .k{color:var(--kit)} .tagline .a{color:var(--addie)} .tagline .m{color:var(--mama)} .tagline .d{color:var(--dad)}
 #surprise{margin:18px auto 0;display:inline-flex;align-items:center;gap:10px;font:inherit;font-size:clamp(22px,4vw,28px);font-weight:800;
   color:#3a1d00;background:linear-gradient(#ffe680,var(--gold));border:0;border-radius:999px;padding:10px 30px 8px;cursor:pointer;
   box-shadow:0 6px 0 #c98a00,0 0 30px #ffd23f55}
@@ -61,7 +61,7 @@ h1 .small{display:block;margin-top:10px;font-size:clamp(14px,3vw,26px);color:var
 /* ---- Each kid's row of cabinets ---- */
 section{--c:var(--dad);border-radius:26px;padding:16px 16px 20px;margin:0 0 26px;background:#ffffff08;
   border:3px solid color-mix(in srgb,var(--c) 70%,transparent);box-shadow:0 0 24px color-mix(in srgb,var(--c) 30%,transparent),inset 0 0 30px color-mix(in srgb,var(--c) 10%,transparent)}
-section.kit{--c:var(--kit)} section.addie{--c:var(--addie)} section.recent{--c:var(--recent)}
+section.kit{--c:var(--kit)} section.addie{--c:var(--addie)} section.mama{--c:var(--mama)} section.recent{--c:var(--recent)}
 h2{font-weight:800;font-size:clamp(26px,5vw,38px);margin:0 4px 14px;line-height:1.1;display:flex;align-items:center;gap:12px;
   color:var(--c);text-shadow:0 0 14px color-mix(in srgb,var(--c) 60%,transparent)}
 .badge{width:46px;height:46px;border-radius:10px;display:grid;place-items:center;color:var(--bezel);background:var(--c);flex:none;
@@ -174,12 +174,13 @@ button.rate.done{color:#ffe680;border-color:transparent;letter-spacing:1px}
       <img class="mascot" src="img/pandafox.svg" alt="The PandaFox: a fox with panda eye patches" width="150" height="150">
       <h1><span class="big">PANDAFOX</span><span class="small">GAMES</span></h1>
     </div>
-    <p class="tagline">Made by <b class="k">Kit</b>, <b class="a">Addie</b> &amp; <b class="d">Dad</b></p>
+    <p class="tagline">Made by <b class="k">Kit</b>, <b class="a">Addie</b>, <b class="m">Mama</b> &amp; <b class="d">Dad</b></p>
     <button id="surprise" type="button"><span class="die" aria-hidden="true">🎲</span> Surprise me!</button>
   </header>
   <section class="recent" aria-labelledby="recent-h" hidden><h2 id="recent-h"><span class="badge" aria-hidden="true">▶</span>Keep playing</h2><div class="grid" id="recent"></div></section>
   <section class="kit" aria-labelledby="kit-h"><h2 id="kit-h"><span class="badge" aria-hidden="true">K</span>Kit's games</h2><div class="grid" id="kit"></div></section>
   <section class="addie" aria-labelledby="addie-h"><h2 id="addie-h"><span class="badge" aria-hidden="true">A</span>Addie's games</h2><div class="grid" id="addie"></div></section>
+  <section class="mama" aria-labelledby="mama-h"><h2 id="mama-h"><span class="badge" aria-hidden="true">M</span>Mama's games</h2><div class="grid" id="mama"></div></section>
   <section class="dad" aria-labelledby="dad-h"><h2 id="dad-h"><span class="badge" aria-hidden="true">D</span>Daddy's games</h2><div class="grid" id="dad"></div></section>
   <footer id="app">
     <button id="install" hidden>Put all the games on this device</button>
@@ -236,12 +237,15 @@ const GAMES = {
     { name: "The Cloud Castle Mystery", short: "Cloud Castle", url: "cloud-mystery/", img: "img/cloud-mystery.png" },
     { name: "Starlight Stables", url: "starlight-stables/", img: "img/starlight-stables.png" },
     { name: "Sunny Acres Farm", short: "Sunny Acres", url: "sunny-acres/", img: "img/sunny-acres.png" },
-    { name: "Lo que comemos", url: "lo-que-comemos/", img: "img/lo-que-comemos.png" },
+  ],
+  mama: [
+    { name: "Midnight Milk Run", short: "Milk Run", url: "midnight-milk-run/", img: "img/midnight-milk-run.png" },
   ],
   dad: [
     { name: "Tide­crawl", url: "tidecrawl/", img: "img/tidecrawl.png" },  // soft hyphen: lets the name wrap on narrow cards
     { name: "Deep Time", url: "deep-time/", img: "img/deep-time.png" },
     { name: "Brain­Blades", url: "https://brainblades.pages.dev/", img: "img/brainblades.png" },  // its own app on its own website; soft hyphen as above
+    { name: "Lo que comemos", url: "lo-que-comemos/", img: "img/lo-que-comemos.png" },
   ],
 };
 const PLAY = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 2.5v15l13-7.5z" fill="currentColor"/></svg>';
