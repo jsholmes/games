@@ -61,6 +61,24 @@ const GAMES = {
       offline: { here: { best: 200, fish: 2 }, cloud: { best: 150, fish: 1 }, both: (d) => d.best === 200,
         shows: (page) => bestIs(page, 200) },
       legacy: { before: { 'deepblue3d-best': '77', 'deepblue3d-fish': '2' }, shows: (page) => bestIs(page, 77) },
+      extra: {
+        // Pressing Enter (not just the Swim! button) waits until the kid's save has come down.
+        'Enter waits for the save to load': async ({ browser, url, signedIn }) => {
+          const cloud = fakeCloud();
+          cloud.saves[KIT + '/fish'] = { revision: 1, state: { savedAt: 1, data: { best: 120, fish: 1 } } };
+          const { context, page } = await device(browser, cloud, { before: signedIn() });
+          await context.route('**/games/fish/state', async (r) => { await new Promise((ok) => setTimeout(ok, 3000)); r.fallback(); });
+          await page.goto(url);
+          await page.waitForFunction(() => window.__game && window.__game.state === 'title');
+          await page.keyboard.press('Enter');
+          await page.waitForTimeout(300);
+          assert.equal(await page.evaluate(() => window.__game.state), 'title');
+          await bestIs(page, 120);
+          await page.keyboard.press('Enter');
+          await page.waitForFunction(() => window.__game.state === 'play');
+          await context.close();
+        },
+      },
     };
   })(),
 

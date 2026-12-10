@@ -791,13 +791,14 @@ function resetWorld() {
   updateHud();
 }
 function startGame() {
+  if (!saveReady) return;   // wait for this kid's best size first (button, Enter or Play again)
   resetWorld(); state = "play"; setPaused(false); $("pause").hidden = false;
   $("start").hidden = true; $("over").hidden = true;
   const hint = $("hint"); hint.hidden = false; hint.style.opacity = 1; setTimeout(() => hint.style.opacity = 0, 6000);
   if (matchMedia("(pointer: coarse)").matches) hint.textContent = "Touch where you want your fish to swim.";
   try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch (e) {}
 }
-$("play").onclick = () => { if (saveReady) startGame(); }; $("again").onclick = startGame;
+$("play").onclick = startGame; $("again").onclick = startGame;
 $("change").onclick = () => { $("over").hidden = true; state = "title"; resetWorld(); $("start").hidden = false; };
 
 function die(by) {
