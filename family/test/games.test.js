@@ -89,10 +89,12 @@ const GAMES = {
           await page.click('#wgrid .wslot:nth-child(1)');
           await page.waitForSelector('#titleCard', { state: 'visible' });
           cloud.saves[KIT + '/cloud-mystery'] = { revision: 9, state: { savedAt: Date.now() + 60000, data: { cur: -1, worlds: [null], t: [Date.now() + 60000] } } };
+          // Something still running in the game (a nap) saves a little later: it must not bring the world back.
+          await page.evaluate(() => { const g = window.__game; setTimeout(() => { try { g.startPlay(false); } catch (e) {} }, 9000); });
           await page.fill('#nameIn', 'Kitty');
           await page.waitForSelector('#worldsBox', { state: 'visible', timeout: 15000 });
           await page.waitForFunction(() => !JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => k.endsWith('.cloud-mystery')))).dirty, null, { timeout: 15000 });
-          await page.waitForTimeout(2500);  // nothing puts it back
+          await page.waitForTimeout(12000);  // nothing puts it back
           assert.equal(cloud.saves[KIT + '/cloud-mystery'].state.data.worlds[0], null);
           assert.ok(!(await page.textContent('#wgrid')).includes('Kit'), 'not shown');
           if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, 'cloud-mystery-deleted-elsewhere.png') });
