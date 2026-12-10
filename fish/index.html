@@ -84,6 +84,7 @@ h2{font-size:34px;line-height:1.1;margin:0 0 8px}
       <li><i>👆</i><div>Swim with your mouse, your finger, or the arrow keys.</div></li>
       <li><i>⏸</i><div>Press the pause button (or P) to take a break.</div></li>
     </ul>
+    <p id="who" hidden style="margin:4px 0 0">Playing as <b id="whoName"></b> · <a href="#" id="whoBtn" style="color:inherit">switch</a></p>
     <div class="pickT">Pick your fish</div>
     <div class="picker" id="picker"></div>
     <button class="go" id="play">Swim!</button><br>
@@ -113,6 +114,7 @@ h2{font-size:34px;line-height:1.1;margin:0 0 8px}
   </div>
 </div>
 
+<script src="../family/family.js?v=3"></script>
 <script type="module">
 import * as THREE from "./lib/three.module.min.js";
 
@@ -615,10 +617,22 @@ function makeFishMesh(key) {
 // You swim side to side and up and down (like the flat version), but everything is drawn in 3D.
 const fishes = [], worms = [];
 let player = null, state = "loading", score = 0, best = 0, invuln = 0, deadT = 0, time = 0;
-try { best = +localStorage.getItem("deepblue3d-best") || 0; } catch (e) {}
 const CHOICES = Object.keys(SPECIES);
 let choice = 0;
-try { choice = clamp(+localStorage.getItem("deepblue3d-fish") || 0, 0, CHOICES.length - 1); } catch (e) {}
+// With family.js each kid has their own best size and favourite fish, on every device.
+// Until that kid's save has loaded, the Swim! button waits (so a best size can't be saved over).
+const Fam = window.Family || null;
+let saveReady = !Fam;
+const deviceSave = () => { let b = 0, f = 0;
+  try { b = +localStorage.getItem("deepblue3d-best") || 0; f = +localStorage.getItem("deepblue3d-fish") || 0; } catch (e) {}
+  return { best: b, fish: f }; };
+const fixSave = d => ({ best: Math.max(0, +(d && d.best) || 0), fish: clamp(Math.floor(+(d && d.fish) || 0), 0, CHOICES.length - 1) });
+function useSave(d) { d = fixSave(d); best = d.best; choice = d.fish; }
+if (!Fam) useSave(deviceSave());
+function store() {
+  if (Fam) { if (saveReady) Fam.save("fish", { best, fish: choice }); return; }
+  try { localStorage.setItem("deepblue3d-best", best); localStorage.setItem("deepblue3d-fish", choice); } catch (e) {}
+}
 
 function pickSpeciesFor(len) { const ok = Object.keys(SPECIES).filter(k => len >= SPECIES[k].min && len <= SPECIES[k].max); return ok.length ? ok[Math.random() * ok.length | 0] : "shark"; }
 function levelOut(a, max) { const right = Math.cos(a) >= 0, base = right ? 0 : Math.PI; return base + clamp(angDiff(base, a), -max, max); }
@@ -783,14 +797,14 @@ function startGame() {
   if (matchMedia("(pointer: coarse)").matches) hint.textContent = "Touch where you want your fish to swim.";
   try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch (e) {}
 }
-$("play").onclick = startGame; $("again").onclick = startGame;
+$("play").onclick = () => { if (saveReady) startGame(); }; $("again").onclick = startGame;
 $("change").onclick = () => { $("over").hidden = true; state = "title"; resetWorld(); $("start").hidden = false; };
 
 function die(by) {
   if (state !== "play") return;
   state = "dying"; deadT = 0; $("pause").hidden = true; sDie(); burst(player.pos, player.len, 30);
   const size = Math.round(player.len * 30);
-  if (size > best) { best = size; try { localStorage.setItem("deepblue3d-best", best); } catch (e) {} }
+  if (size > best) { best = size; store(); }
   $("overSize").textContent = size;
   $("overTitle").textContent = by.sp.shark ? "Shark attack!" : "Chomp!";
   const msgs = ["A bigger fish got you!", "Gulp! That fish was too big.", `Oops, that ${by.sp.label.toLowerCase()} was bigger than you!`];
@@ -1001,19 +1015,43 @@ function buildPicker() {
       pc.position.set(0, 0.05, 2.1); pc.lookAt(0, 0.02, 0); pr.render(ps, pc);
       c.getContext("2d").drawImage(pr.domElement, 0, 0); ps.remove(m.group); m.bodyMat.dispose(); m.finMat.dispose();
     }
-    b.onclick = () => { choice = i; mark(); try { localStorage.setItem("deepblue3d-fish", i); } catch (e) {} if (state === "title") { const p = player.pos.clone(); resetWorld(); player.pos.copy(p); } };
+    b.onclick = () => { choice = i; mark(); store(); if (state === "title") { const p = player.pos.clone(); resetWorld(); player.pos.copy(p); } };
     picker.appendChild(b);
   });
   if (pr) { pr.dispose(); pr.forceContextLoss(); }
   function mark() { [...picker.children].forEach((b, i) => b.setAttribute("aria-pressed", i === choice ? "true" : "false")); }
   mark();
+  markPick = mark;
 }
+let markPick = () => {};
 
 // ---------------- start ----------------
 buildPicker();
 resetWorld();
 state = "title";
 $("loading").remove(); $("start").hidden = false;
+if (Fam) {
+  Fam.hideBadge();
+  $("play").disabled = true; $("play").style.opacity = ".5";
+  // Two devices' copies join: the bigger best size wins.
+  if (Fam.merge) Fam.merge("fish", (a, b) => { a = fixSave(a); b = fixSave(b); return { best: Math.max(a.best, b.best), fish: a.fish }; });
+  Fam.load("fish", { legacy: () => { const d = deviceSave(); return d.best || d.fish ? d : null; } }).then(d => {
+    const was = choice; useSave(d); saveReady = true;
+    $("play").disabled = false; $("play").style.opacity = "";
+    $("whoName").textContent = Fam.player().name; $("who").hidden = false;
+    markPick(); updateHud();
+    if (state === "title" && choice !== was) { const p = player.pos.clone(); resetWorld(); player.pos.copy(p); }
+  });
+  $("whoBtn").onclick = e => { e.preventDefault(); Fam.showPicker(); };
+  // Played on another device at the same time: keep the bigger best size.
+  Fam.onSaveReplaced(e => {
+    const me = Fam.player();
+    if (!e || e.gameId !== "fish" || !me || e.key !== me.key) return;
+    const theirs = fixSave(e.data);
+    if (theirs.best > best) best = theirs.best; else if (best > theirs.best) store();
+    updateHud();
+  });
+}
 let last = performance.now();
 renderer.setAnimationLoop(() => {
   const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000); last = now;

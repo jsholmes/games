@@ -40,7 +40,31 @@ const GAMES = {
       shows: (page) => page.waitForFunction(() => document.getElementById('total').textContent.startsWith('⭐ 9 /')) },
     legacy: { before: { 'starchef-v1': JSON.stringify({ stars: [1, 1, 1, 1] }) },
       shows: (page) => page.waitForFunction(() => document.getElementById('total').textContent.startsWith('⭐ 4 /')) },
-  },  // One adventure per kid: the critters caught, and which one you are.
+  },  // Deep Blue: each kid's best size and favourite fish.
+  fish: (() => {
+    const bestIs = (page, n) => page.waitForFunction((n) => !document.getElementById('play').disabled
+      && document.getElementById('bestStat').textContent.startsWith('Best ' + n), n, { timeout: 15000 });
+    return {
+      cloud: { best: 120, fish: 1 },
+      shows: (page) => bestIs(page, 120),
+      // Swim, grow to size 180, then bump into a much bigger fish.
+      earn: async (page) => {
+        await page.click('#play');
+        await page.evaluate(() => { const g = window.__game, p = g.player; p.len = 6; g.invuln = 0;
+          const f = g.fishes[0]; f.len = 30; f.pos.copy(p.pos); });
+        await page.waitForFunction(() => !document.getElementById('over').hidden, null, { timeout: 30000 });
+      },
+      saved: (d) => d.best >= 180 && d.fish === 1,
+      conflict: { other: { best: 300, fish: 1 }, both: (d) => d.best === 300,
+        leave: (page) => page.click('#again'),
+        shows: (page) => page.waitForFunction(() => document.getElementById('bestStat').textContent.startsWith('Best 300')) },
+      offline: { here: { best: 200, fish: 2 }, cloud: { best: 150, fish: 1 }, both: (d) => d.best === 200,
+        shows: (page) => bestIs(page, 200) },
+      legacy: { before: { 'deepblue3d-best': '77', 'deepblue3d-fish': '2' }, shows: (page) => bestIs(page, 77) },
+    };
+  })(),
+
+  // One adventure per kid: the critters caught, and which one you are.
   critters: (() => {
     const o = (lvl) => ({ lvl, xp: 0, hp: 20 });
     const adv = (owned, cur = 'embercub', run = 'r1', started = 1) => ({ run, started, cur, owned, px: 0, py: 0 });
