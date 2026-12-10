@@ -202,7 +202,12 @@ const KEY='starlight-stables-worlds';
 const NW=6;
 // This device's id, for the version marks below.
 const DEV=(()=>{try{let d=localStorage.getItem('starlight-stables-device');if(!d){d=Math.random().toString(36).slice(2,10);localStorage.setItem('starlight-stables-device',d)}return d}catch(e){return 'here'}})();
-const fixW=w=>w&&typeof w==='object'&&w.rider&&Array.isArray(w.horses)&&w.horses.length?w:null;
+// Saves now come from other devices too, so no text in a world may hold markup: <>"`& are dropped from every
+// string in it (nothing in a save can become HTML or break out of an attribute).
+function cleanW(o,d){if(d>12)return;for(const k of Object.keys(o)){const x=o[k];
+ if(typeof x==='string'){if(/[<>"`&]/.test(x))o[k]=x.replace(/[<>"`&]/g,'')}else if(x&&typeof x==='object')cleanW(x,d+1)}}
+// A world only if it has a rider and real horses.
+const fixW=w=>{if(!(w&&typeof w==='object'&&w.rider&&typeof w.rider==='object'&&Array.isArray(w.horses)&&w.horses.length&&w.horses.every(h=>h&&typeof h==='object')))return null;cleanW(w,0);return w};
 // A version mark: for every device that saved this slot's history, the time of its latest save in it (up to 48
 // devices, far more than a family has; a device missing from a mark counts as not seen).
 function fixV(v){if(!v||typeof v!=='object'||Array.isArray(v))return null;const all=[];
@@ -1010,7 +1015,7 @@ function setMode(m){mode=m;
 /* ---------- start screen ---------- */
 function drawSlots(){const box=$('slots');box.innerHTML='';
  store.worlds.forEach((w,i)=>{const d=document.createElement('div');d.className='slot';
-  if(w){const b=document.createElement('button');b.className='big green';b.innerHTML=`🌍 <b>${esc(w.rider.name)}</b> &amp; ${esc(w.horses.map(h=>h.name).join(', '))}<br><small>🪙 ${w.coins} · 🎀 ${w.ribbons}</small>`;b.onclick=()=>{if(saveReady)openWorld(i)};d.appendChild(b);
+  if(w){const b=document.createElement('button');b.className='big green';b.innerHTML=`🌍 <b>${esc(w.rider.name)}</b> &amp; ${esc(w.horses.map(h=>h.name).join(', '))}<br><small>🪙 ${Math.floor(+w.coins||0)} · 🎀 ${Math.floor(+w.ribbons||0)}</small>`;b.onclick=()=>{if(saveReady)openWorld(i)};d.appendChild(b);
    const x=document.createElement('button');x.className='del';x.textContent='🗑️';x.onclick=()=>{if(!saveReady)return;if(x.dataset.sure){stamp(i,null);if(wi===i){W=null;wi=-1}persist();drawSlots()}else{x.dataset.sure=1;x.textContent='Sure?';setTimeout(()=>{x.dataset.sure='';x.textContent='🗑️'},2500)}};d.appendChild(x)}
   else{const b=document.createElement('button');b.className='big gray';b.textContent='➕ New world';b.onclick=()=>{if(!saveReady)return;wi=i;W=newWorld();setupEdit=false;horseEdit=false;startSetup('rider')};d.appendChild(b)}
   box.appendChild(d)})}

@@ -1129,6 +1129,20 @@ const GAMES = {
           assert.deepEqual(got.kept, [30, 30]);
           await context.close();
         },
+        // A save written by hand with markup in it (or broken entries) shows as plain text and never runs.
+        'a crafted save never runs as script': async ({ browser, url, signedIn }) => {
+          const cloud = fakeCloud();
+          const bad = Object.assign(w('Kit', 'Star', 1), { coins: '<img src=x onerror="window.__hit=1">', ribbons: '<img src=x onerror=window.__hit=2>' }); bad.horses[0].name = '<img src=x onerror=window.__hit=3>';
+          const broken = Object.assign(w('Bo', 'Nil', 1), { horses: [null] });
+          cloud.saves[KIT + '/starlight-stables'] = { revision: 1, state: { savedAt: 1, data: { worlds: [bad, broken], t: [5, 5] } } };
+          const { context, page } = await device(browser, cloud, { before: signedIn() });
+          await page.goto(url);
+          await names(page, ['Kit']);
+          await page.waitForTimeout(500);
+          assert.equal(await page.evaluate(() => window.__hit), undefined);
+          assert.equal(await page.$('#slots img'), null);
+          await context.close();
+        },
         // Tapping a world before this kid's worlds have loaded does nothing.
         'worlds wait for the save to load': async ({ browser, url, signedIn }) => {
           const cloud = fakeCloud();
