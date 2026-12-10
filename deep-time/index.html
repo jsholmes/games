@@ -191,7 +191,7 @@ body[data-st="evo"] #saved { bottom:calc(env(safe-area-inset-bottom,0px) + 72px)
 @media (orientation:portrait) { #toast { top:max(20%,168px); } }
 /* round three: players (save slots), name entry, hands-on tutorial */
 #title { justify-content:flex-end; } .tmain { width:min(94vw,560px); display:flex; flex-direction:column; align-items:center; } #title .btn.go { min-width:230px; max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-#title .note { margin:6px 0 8px; font-size:12px; color:#dbe6e2; text-shadow:0 1px 3px rgba(0,0,0,.9), 0 0 8px rgba(0,0,0,.6); max-width:none; } #slots { width:100%; display:grid; grid-template-columns:1fr 1fr; gap:6px; margin:2px 0 8px; }
+#title .note { margin:6px 0 8px; font-size:12px; color:#dbe6e2; text-shadow:0 1px 3px rgba(0,0,0,.9), 0 0 8px rgba(0,0,0,.6); max-width:none; } #slots { width:100%; display:grid; grid-template-columns:1fr 1fr; gap:6px; margin:2px 0 8px; overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; flex-shrink:0; grid-auto-rows:min-content; }
 .slot { display:flex; min-width:0; border:1px solid var(--line); border-radius:10px; background:rgba(6,18,22,.62); backdrop-filter:blur(4px); overflow:hidden; } .slot.last { border-color:rgba(232,180,92,.75); } .slot.empty { border-style:dashed; background:rgba(6,18,22,.4); }
 .sl-go { flex:1; min-width:0; min-height:56px; padding:7px 10px; text-align:left; display:flex; flex-direction:column; justify-content:center; gap:1px; } .sl-go b { font-size:15px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .sl-go span { font-size:11.5px; color:#c4d2ce; line-height:1.25; } .sl-go small { font-size:10px; color:var(--dim); letter-spacing:.04em; }
 .slot.empty .sl-go b { color:var(--dim); font-weight:400; } .sl-go:active { background:rgba(111,208,192,.2); } .sl-del { flex:none; width:44px; border-left:1px solid var(--line); color:var(--dim); font-size:14px; } .sl-del:active { background:rgba(228,112,92,.3); color:#fff; }
@@ -670,9 +670,13 @@ body[data-st="evo"] #saved { bottom:calc(env(safe-area-inset-bottom,0px) + 72px)
     return f;
   }
   let wrap = null;
+  const closed = [];
   function closePicker() {
+    const was = !!wrap;
     if (wrap) wrap.remove();
     wrap = null;
+    // A game that lists the kids itself redraws them (a grown-up may have signed in or out).
+    if (was) closed.forEach((f) => { try { f(); } catch (e) {} });
   }
   function ensureStyle() {
     if (styled) return;
@@ -898,6 +902,11 @@ body[data-st="evo"] #saved { bottom:calc(env(safe-area-inset-bottom,0px) + 72px)
     // A game that keeps its save in memory should switch to data, so its next save does not undo it.
     onSaveReplaced(fn) {
       replaced.push(fn);
+    },
+    // Called whenever the picker closes, for games that show the kids themselves:
+    // a grown-up may have signed in or out there without picking anyone.
+    onPickerClose(fn) {
+      closed.push(fn);
     },
     // Called with the new player after a switch. Default: reload the page so the game starts fresh.
     onPlayerChange(fn) {
@@ -3549,6 +3558,8 @@ const Fam = {
     if (!this.on()) return;
     try {
       Family.hideBadge(); Family.onPlayerChange(p => this.picked(p)); Family.onSaveReplaced(e => this.replaced(e));
+      // signing in or out in the picker changes the kid rows even when nobody new is picked
+      if (Family.onPickerClose) Family.onPickerClose(() => { if (G.state === 'title') UI.renderSlots(); });
       // a kid played last on this device: their online save is fetched behind the title
       const p = Family.signedIn() && Family.player();
       if (p && !p.guest && this.kid(p.key)) { Store.set('cur', p.key); Family.load(FAM_ID).then(() => { if (G.state === 'title') UI.renderSlots(); }, () => { }); }
@@ -3653,6 +3664,7 @@ const UI = {
     $('#t-guide').onclick = () => Guide.open(); $('#t-set').onclick = () => this.openPause(true); $('#t-fam').onclick = () => Fam.open();
     Bus.on('key', k => { if (k === 'pause') { if (G.state === 'play') Game.togglePause(); else if (!$('#pause').classList.contains('hidden')) this.closePause(); } else if (k === 'mute') $('#h-mute').onclick(); else if (k === 'guide' && (G.state === 'play' || G.state === 'title')) Guide.open(); });
     Bus.on('inputmode', () => this.useLabel());
+    window.addEventListener('resize', () => this.fitSlots());
     this.syncMute();
   },
   saved() { const s = $('#saved'); s.classList.remove('hidden', 'go'); void s.offsetWidth; s.classList.add('go'); },
@@ -3669,7 +3681,11 @@ const UI = {
     const fb = $('#t-fam'); fb.classList.toggle('hidden', !Fam.on()); fb.textContent = Fam.signedIn() ? 'Family' : 'Family sign-in';
     $('#t-start').innerHTML = s ? 'Continue as ' + esc(Slots.name(last)) : 'Begin';
     $('#t-note').classList.toggle('warn', Game.storageOk === false);
-    $('#t-note').innerHTML = s ? `${Slots.line(s)}. It restarts that generation with points and discoveries kept.` : (Game.storageOk === false ? 'This browser is blocking storage: you can play, but the game cannot be saved here.' : 'Start as a five-centimetre swimmer in a Cambrian sea, 515 million years ago.'); },
+    $('#t-note').innerHTML = s ? `${Slots.line(s)}. It restarts that generation with points and discoveries kept.` : (Game.storageOk === false ? 'This browser is blocking storage: you can play, but the game cannot be saved here.' : 'Start as a five-centimetre swimmer in a Cambrian sea, 515 million years ago.'); this.fitSlots(); },
+  // a big family can make the list taller than the screen: then it scrolls, below the logo
+  fitSlots() { const sl = $('#slots'), t = $('#title'); if (!sl || !t || t.classList.contains('hidden')) return; sl.style.maxHeight = '';
+    const over = $('#title .logo').getBoundingClientRect().bottom + 6 - $('#title .tmain').getBoundingClientRect().top;
+    if (over > 0) sl.style.maxHeight = Math.max(104, sl.offsetHeight - over) + 'px'; },
   // in-page name entry (prompt() is blocked where this is hosted): works with a phone keyboard and with Enter
   // cur: the present name, when this is a rename rather than a new player
   askName(i, done, cur) { const p = $('#pause'), b = p.firstElementChild, ren = cur != null; p.classList.remove('hidden'); p.classList.add('nm');      // the sheet sits at the top, clear of a phone keyboard
@@ -4236,7 +4252,7 @@ const Game = {
   },
   // ---- players and slots ----
   primary() { const last = Slots.last(); if (Fam.isKey(last)) Fam.enter(last); else if (last) this.startSlot(last); else this.pickSlot(Slots.firstEmpty() || 1); },
-  pickSlot(i) { if (Fam.isKey(i)) return Fam.enter(i); if (Slots.get(i)) return this.startSlot(i); if (window.__dtTest) return this.startSlot(i, Slots.defName(i)); UI.askName(i, name => this.startSlot(i, name)); },
+  pickSlot(i) { if (Fam.isKey(i)) return Fam.enter(i); if (Slots.get(i)) return this.startSlot(i); if (window.__dtTest) return this.startSlot(i, Slots.defName(i)); Fam.drop(); UI.askName(i, name => this.startSlot(i, name)); },
   howTo() { this.practice = true; this.startSlot(0, 'Practice'); },
   startPressed(fresh) { if (fresh) { const i = Slots.last() || 1; Slots.del(i); this.startSlot(i, Slots.defName(i)); } else this.primary(); },      // kept for older tests
   startSlot(i, name) {

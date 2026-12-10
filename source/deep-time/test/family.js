@@ -84,6 +84,27 @@ const st = T => T.ev(() => { const g = __game; return { state: g.G.state, slot: 
   const dErr = D.errors.filter(e => !/Failed to load resource/.test(e)); ok(dErr.length === 0, 'no errors on device D (besides the made-up lost connection)', dErr);
   cloud.down = false;
 
+  console.log('E. the name form, signing out in the picker, and a big family on small screens');
+  cloud.slow = true; await T.page.click(`#slots [data-kid="kid:${KIT}"]`); await T.frames(2);
+  await T.ev(() => { __game.Slots.del(4); window.__dtTest = false; __game.Game.pickSlot(4); }); cloud.slow = false; await T.page.waitForTimeout(800);
+  s = await st(T); ok(s.state === 'title' && !(await T.ev(() => document.getElementById('pause').classList.contains('hidden'))), 'a kid still loading does not open behind the new-player name form', s);
+  await T.page.click('#nm-no'); await T.ev(() => { window.__dtTest = true; }); await T.frames(2); s = await st(T);
+  ok(s.state === 'title', 'cancelling the name form leaves the title', s);
+  await T.ev(() => Family.showPicker()); await T.page.click('.fam-wrap >> text=Grown-up: sign out'); await T.frames(2);
+  await T.page.click('.fam-wrap >> text=Close'); await T.frames(2);
+  r = await rows(T); ok(r.length === 4 && !(await T.page.$('#slots [data-kid]')), 'signing out in the picker, then closing it, clears the kid rows', r);
+  ok(await T.ev(() => document.getElementById('t-fam').textContent === 'Family sign-in'), 'and the Family button offers sign-in again');
+  const many = [['Kit', KIT], ['Addie', ADDIE], ['Mo', '33333333-3333-4333-8333-333333333333'], ['Bea', '44444444-4444-4444-8444-444444444444'], ['Zed', '55555555-5555-4555-8555-555555555555']]
+    .map(([n, id]) => ({ key: 'kid:' + id, id, name: n }));
+  for (const [w, h, nm] of [[375, 667, 'family_many_375x667'], [390, 844, 'family_many_390x844'], [844, 390, 'family_many_844x390'], [1280, 720, 'family_many_1280x720']]) {
+    const M = await launch({ browser, routes, w, h, touch: w < 900, init: seed({ 'family.kids': JSON.stringify(many) }), quiet: true });
+    await M.ev(() => { __game.setQuality('low'); __game.lockScale(0.5); }); await M.frames(3);
+    const g = await M.ev(() => { const sl = document.getElementById('slots').getBoundingClientRect(), lg = document.querySelector('#title .logo').getBoundingClientRect(), st = document.getElementById('t-start').getBoundingClientRect(), tr = document.querySelector('#title .trow').getBoundingClientRect();
+      return { slTop: Math.round(sl.top), logoBottom: Math.round(lg.bottom), startTop: Math.round(st.top), rowBottom: Math.round(tr.bottom), h: innerHeight, scrolls: document.getElementById('slots').scrollHeight > document.getElementById('slots').clientHeight + 2 }; });
+    ok(g.startTop >= g.logoBottom && g.rowBottom <= g.h, `${w}x${h}: with five kids, Begin and the buttons stay on screen below the logo`, g);
+    await M.shot(nm); await M.ctx.close();
+  }
+
   console.log('C. signed out: only the device slots');
   await T.ev(() => { localStorage.removeItem('family.session'); localStorage.removeItem('family.kids'); __game.UI.renderSlots(); });
   r = await rows(T); ok(r.length === 4 && /^KitChordate/.test(r[0]), 'four device slots, no kids', r);

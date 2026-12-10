@@ -48,7 +48,7 @@ const Game = {
   },
   // ---- players and slots ----
   primary() { const last = Slots.last(); if (Fam.isKey(last)) Fam.enter(last); else if (last) this.startSlot(last); else this.pickSlot(Slots.firstEmpty() || 1); },
-  pickSlot(i) { if (Fam.isKey(i)) return Fam.enter(i); if (Slots.get(i)) return this.startSlot(i); if (window.__dtTest) return this.startSlot(i, Slots.defName(i)); UI.askName(i, name => this.startSlot(i, name)); },
+  pickSlot(i) { if (Fam.isKey(i)) return Fam.enter(i); if (Slots.get(i)) return this.startSlot(i); if (window.__dtTest) return this.startSlot(i, Slots.defName(i)); Fam.drop(); UI.askName(i, name => this.startSlot(i, name)); },
   howTo() { this.practice = true; this.startSlot(0, 'Practice'); },
   startPressed(fresh) { if (fresh) { const i = Slots.last() || 1; Slots.del(i); this.startSlot(i, Slots.defName(i)); } else this.primary(); },      // kept for older tests
   startSlot(i, name) {

@@ -428,9 +428,13 @@
     return f;
   }
   let wrap = null;
+  const closed = [];
   function closePicker() {
+    const was = !!wrap;
     if (wrap) wrap.remove();
     wrap = null;
+    // A game that lists the kids itself redraws them (a grown-up may have signed in or out).
+    if (was) closed.forEach((f) => { try { f(); } catch (e) {} });
   }
   function ensureStyle() {
     if (styled) return;
@@ -656,6 +660,11 @@
     // A game that keeps its save in memory should switch to data, so its next save does not undo it.
     onSaveReplaced(fn) {
       replaced.push(fn);
+    },
+    // Called whenever the picker closes, for games that show the kids themselves:
+    // a grown-up may have signed in or out there without picking anyone.
+    onPickerClose(fn) {
+      closed.push(fn);
     },
     // Called with the new player after a switch. Default: reload the page so the game starts fresh.
     onPlayerChange(fn) {

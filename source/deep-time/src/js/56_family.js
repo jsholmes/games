@@ -57,6 +57,8 @@ const Fam = {
     if (!this.on()) return;
     try {
       Family.hideBadge(); Family.onPlayerChange(p => this.picked(p)); Family.onSaveReplaced(e => this.replaced(e));
+      // signing in or out in the picker changes the kid rows even when nobody new is picked
+      if (Family.onPickerClose) Family.onPickerClose(() => { if (G.state === 'title') UI.renderSlots(); });
       // a kid played last on this device: their online save is fetched behind the title
       const p = Family.signedIn() && Family.player();
       if (p && !p.guest && this.kid(p.key)) { Store.set('cur', p.key); Family.load(FAM_ID).then(() => { if (G.state === 'title') UI.renderSlots(); }, () => { }); }

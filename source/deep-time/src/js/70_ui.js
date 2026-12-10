@@ -36,6 +36,7 @@ const UI = {
     $('#t-guide').onclick = () => Guide.open(); $('#t-set').onclick = () => this.openPause(true); $('#t-fam').onclick = () => Fam.open();
     Bus.on('key', k => { if (k === 'pause') { if (G.state === 'play') Game.togglePause(); else if (!$('#pause').classList.contains('hidden')) this.closePause(); } else if (k === 'mute') $('#h-mute').onclick(); else if (k === 'guide' && (G.state === 'play' || G.state === 'title')) Guide.open(); });
     Bus.on('inputmode', () => this.useLabel());
+    window.addEventListener('resize', () => this.fitSlots());
     this.syncMute();
   },
   saved() { const s = $('#saved'); s.classList.remove('hidden', 'go'); void s.offsetWidth; s.classList.add('go'); },
@@ -52,7 +53,11 @@ const UI = {
     const fb = $('#t-fam'); fb.classList.toggle('hidden', !Fam.on()); fb.textContent = Fam.signedIn() ? 'Family' : 'Family sign-in';
     $('#t-start').innerHTML = s ? 'Continue as ' + esc(Slots.name(last)) : 'Begin';
     $('#t-note').classList.toggle('warn', Game.storageOk === false);
-    $('#t-note').innerHTML = s ? `${Slots.line(s)}. It restarts that generation with points and discoveries kept.` : (Game.storageOk === false ? 'This browser is blocking storage: you can play, but the game cannot be saved here.' : 'Start as a five-centimetre swimmer in a Cambrian sea, 515 million years ago.'); },
+    $('#t-note').innerHTML = s ? `${Slots.line(s)}. It restarts that generation with points and discoveries kept.` : (Game.storageOk === false ? 'This browser is blocking storage: you can play, but the game cannot be saved here.' : 'Start as a five-centimetre swimmer in a Cambrian sea, 515 million years ago.'); this.fitSlots(); },
+  // a big family can make the list taller than the screen: then it scrolls, below the logo
+  fitSlots() { const sl = $('#slots'), t = $('#title'); if (!sl || !t || t.classList.contains('hidden')) return; sl.style.maxHeight = '';
+    const over = $('#title .logo').getBoundingClientRect().bottom + 6 - $('#title .tmain').getBoundingClientRect().top;
+    if (over > 0) sl.style.maxHeight = Math.max(104, sl.offsetHeight - over) + 'px'; },
   // in-page name entry (prompt() is blocked where this is hosted): works with a phone keyboard and with Enter
   // cur: the present name, when this is a rename rather than a new player
   askName(i, done, cur) { const p = $('#pause'), b = p.firstElementChild, ren = cur != null; p.classList.remove('hidden'); p.classList.add('nm');      // the sheet sits at the top, clear of a phone keyboard
