@@ -376,6 +376,8 @@ function better(x, y) {
   return JSON.stringify(x) > JSON.stringify(y);
 }
 function settle(list) {
+  // A slot never used on some device (empty, no time, no mark) adds nothing: it never hides what others saved.
+  { const used = list.filter(x => x.g || x.v || x.t); if (used.length) list = used; }
   // Older saves with no version mark: the newest wins (a tie: a game over an erase; an erased slot has a time
   // too, so it stays erased).
   if (list.some(x => !x.v)) {
