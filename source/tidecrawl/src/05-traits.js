@@ -186,7 +186,7 @@ function bodyFor(gi,extra){const b={g:gi,t:{}};const add=id=>{if(b.t[id])return;
   for(const i of lineOf(gi))for(const r of GRADES[i].req)add(r);for(const id of extra||[])add(id);return b;}
 // Turn the build into cousin c of die-out row d. Returns the points given back.
 function becomeCousin(d,c){const sv=G.save,before=spentOn(sv.build),nb=bodyFor(c.g,c.t),back=max(0,before-spentOn(nb));
-  sv.build=nb;sv.ep+=back;sv.gone=sv.gone||{};sv.gone[d.form]=1;for(const i of lineOf(nb.g))sv.seen[GRADES[i].id]=1;refreshPlayer();return back;}
+  sv.build=nb;sv.ep+=back;sv.gone=sv.gone||{};sv.gone[d.form]=1;sv.dieOut=null;for(const i of lineOf(nb.g))sv.seen[GRADES[i].id]=1;refreshPlayer();return back;}
 function tooLate(b,o){if(isGradeId(o.id))return!reachable(b,o.i);return traitLost(b,o)||!reachable(b,o.g);}
 // The steps still between the player and option o, in the order to do them: the form before it, then each
 // part with the parts it is built on first. Rows: {id,n,tab,cost,done,then} (then = built on the row above).

@@ -34,6 +34,12 @@ module.exports=async(page,{shot,name,size,errors})=>{
   await tap();r=await ev(()=>window.__game.card());
   ok('the first card says plainly that your line died out',r&&r.title==='YOUR LINE DIED OUT',r);
   await wait(2500);await shot(name+'-placo-diedout');
+  // closing the page on these cards: the save remembers, and the map shows them again
+  r=await ev(()=>{const g=window.__game,G=g.G,pend=JSON.parse(JSON.stringify(G.save.dieOut||null));G.dieOut=null;g.map(4);return pend;});
+  ok('the save remembers a die-out still to choose',r&&r.form===9&&r.stage===9,r);
+  await wait(300);r=await ev(()=>window.__game.card());
+  ok('the map shows the die-out cards again',r&&r.title==='YOUR LINE DIED OUT',r);
+  await wait(2500);
   await tap();await tap();r=await ev(()=>window.__game.card());
   ok('then a choice of three cousins, none picked yet',r&&r.title==='CHOOSE A COUSIN'&&r.n===3&&r.sel===-1,r);
   // mashing must not pick a cousin
@@ -53,6 +59,7 @@ module.exports=async(page,{shot,name,size,errors})=>{
   ok('you become a lobe-finned fish with an air pouch and lungs',r.g===4&&r.t.includes('pouch')&&r.t.includes('lungs'),r);
   ok('points spent come back, less the cousin body (free respec)',r.ep===40+Math.max(0,spent-r.spent),{ep:r.ep,before:spent,now:r.spent});
   ok('the placoderm line is marked as gone and cannot be chosen again',r.gone&&r.gone[9]&&!r.placo,r);
+  ok('nothing is left pending',!(await ev(()=>window.__game.G.save.dieOut)));
   ok('the new lineage can reach the Fishapod',r.fish,r);
   ok('a FRESH START card follows',r.card&&r.card.title==='A FRESH START',r.card);
   await wait(2500);await shot(name+'-placo-fresh');

@@ -125,7 +125,7 @@ function bottleneck(rule){const sv=G.save,b=sv.build,out={lost:[],back:0,safe:fa
   drop(b.t.sizeL?'sizeL':'sizeM');
   sv.ep+=out.back;refreshPlayer();return out;}
 function stageClear(){const sv=G.save,i=G.stageIdx;if(G.tut)tutDone();sv.cleared[i]=1;const nx=nextOf(i);if(nx.length)sv.stage=nx[0];
-  const sur=STAGES[i].survival;G.dieOut=sur&&sur.dieOut?dieOutOf(sv.build):null;G.lost=sur&&!G.dieOut?bottleneck(sur):null;sfx('clear');saveGame();music(null);
+  const sur=STAGES[i].survival;G.dieOut=sur&&sur.dieOut?dieOutOf(sv.build):null;if(G.dieOut)sv.dieOut={form:G.dieOut.form,stage:i};G.lost=sur&&!G.dieOut?bottleneck(sur):null;sfx('clear');saveGame();music(null);
   G.state='clear';G.cardT=0;}
 // ---------- drawing ----------
 let visionHole=null;

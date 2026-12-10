@@ -185,7 +185,11 @@ function mapOrder(){const o=[];for(let i=0;i<STAGES.length;i++)if(!STAGES[i].rou
   for(let i=0;i<STAGES.length;i++)if(STAGES[i].route){const p=prevOf(i)[0],at=o.indexOf(nextOf(p).find(k=>!STAGES[k].route));o.splice(at+1,0,i);}return o;}
 function mapPos(i,nx,ty){const d=STAGES[i];if(d.route){const p=prevOf(i)[0],twin=nextOf(p).find(k=>!STAGES[k].route);return[nx(twin),ty-10];}
   const fork=prevOf(i).some(p=>nextOf(p).some(k=>STAGES[k].route));return[nx(i),fork?ty+8:ty+((i&1)?5:-5)];}
-function drawMap(dt){uiBegin(dt);const sv=G.save,n=STAGES.filter(d=>!d.route).length,ty=round(H*.3),ord=mapOrder();
+function drawMap(dt){
+  // a die-out whose cousin was never chosen (the page was closed on the cards): show the cards again
+  if(G.save.dieOut){const p=G.save.dieOut,d=DIEOUT.find(r=>r.form===p.form);
+    if(d&&hasForm(G.save.build,d.form)){G.dieOut=d;G.stageIdx=p.stage;dieOutCards(STAGES[p.stage]);return;}G.save.dieOut=null;}
+  uiBegin(dt);const sv=G.save,n=STAGES.filter(d=>!d.route).length,ty=round(H*.3),ord=mapOrder();
   ctx.fillStyle='#0c1428';ctx.fillRect(0,0,W,H);
   // timeline band: sea then land
   const nx=i=>round(20+(W-40)*i/(n-1)),sx=round((nx(4)+nx(5))/2);
