@@ -781,7 +781,13 @@ let save = Fam ? fixSave(null) : deviceSave();
 function addStars(n) { save.by[DEV] = (save.by[DEV] || 0) + n; save = fixSave(save); }
 
 function persistSave() {
-  if (Fam) { if (saveReady) Fam.save('lo-que-comemos', save); return; }
+  if (Fam) {
+    if (!saveReady) return;
+    // Another tab may have joined newer stars from another device into the stored copy: join them in
+    // first, so this tab never sends an older count back.
+    try { const me = Fam.player(), latest = me && Fam.peek('lo-que-comemos', me.key); if (latest) save = joinSaves(save, latest); } catch (_) {}
+    Fam.save('lo-que-comemos', save); return;
+  }
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (_) {}
 }
 

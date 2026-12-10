@@ -596,6 +596,49 @@ const GAMES = {
           await page.waitForSelector('#gameScreen:not(.hidden)');
           await context.close();
         },
+        // Another tab for the same kid joined newer iPad stars into the saved copy: this tab's next save
+        // doesn't send the iPad's older count back.
+        'an older tab never lowers another device\'s stars': async ({ browser, url, signedIn }) => {
+          const cloud = fakeCloud();
+          cloud.saves[KIT + '/lo-que-comemos'] = { revision: 1, state: { savedAt: 1, data: { stars: 5, bestStreak: 4, by: { ipad: 5 } } } };
+          const { context, page } = await device(browser, cloud, { before: signedIn() });
+          await page.goto(url);
+          await stars(page, 5);
+          const k = 'family.save.kid:' + KIT + '.lo-que-comemos';
+          await page.waitForFunction((k) => { const r = JSON.parse(localStorage.getItem(k)); return r && !r.dirty; }, k);
+          // What the other tab did: joined 9 iPad stars and sent them.
+          const nine = { stars: 9, bestStreak: 4, by: { ipad: 9 } };
+          cloud.saves[KIT + '/lo-que-comemos'] = { revision: 2, state: { savedAt: 2, data: nine } };
+          await page.evaluate(([k, d]) => { const r = JSON.parse(localStorage.getItem(k)); r.data = d; r.rev = 2; r.dirty = false; localStorage.setItem(k, JSON.stringify(r)); }, [k, nine]);
+          await page.click('.mode-btn[data-mode="match"]');
+          await page.waitForSelector('#gameScreen:not(.hidden)');
+          await page.evaluate(() => { score = totalQuestions; endGame(); });
+          await page.waitForFunction((k) => { const r = JSON.parse(localStorage.getItem(k)); return r && r.rev >= 3 && !r.dirty; }, k, { timeout: 15000 });
+          const d = cloud.saves[KIT + '/lo-que-comemos'].state.data;
+          assert.equal(d.by.ipad, 9, JSON.stringify(d));
+          assert.equal(d.stars, 12);
+          await context.close();
+        },
+        // A new best streak earned by answering here goes online, and is still there when the game opens again.
+        'a new best streak goes online': async ({ browser, url, signedIn }) => {
+          const cloud = fakeCloud();
+          cloud.saves[KIT + '/lo-que-comemos'] = { revision: 1, state: { savedAt: 1, data: { stars: 5, bestStreak: 4, by: { ipad: 5 } } } };
+          const { context, page } = await device(browser, cloud, { before: signedIn() });
+          await page.goto(url);
+          await stars(page, 5);
+          await page.click('.mode-btn[data-mode="match"]');
+          await page.waitForSelector('#gameScreen:not(.hidden)');
+          await page.evaluate(() => { streak = 6; handleAnswer(true, null, null, [], 'ok'); });
+          const k = 'family.save.kid:' + KIT + '.lo-que-comemos';
+          await page.waitForFunction((k) => { const r = JSON.parse(localStorage.getItem(k)); return r && r.rev >= 2 && !r.dirty; }, k, { timeout: 15000 });
+          assert.equal(cloud.saves[KIT + '/lo-que-comemos'].state.data.bestStreak, 7);
+          await page.evaluate(() => localStorage.clear());
+          await page.evaluate((s) => { for (const [a, b] of Object.entries(s)) localStorage.setItem(a, b); }, signedIn());
+          await page.reload();
+          await stars(page, 5);
+          assert.equal(await page.textContent('#bestStreak'), '7');
+          await context.close();
+        },
       },
     };
   })(),
