@@ -6,6 +6,7 @@ A family collection of small browser games, published with Cloudflare Pages at h
 
 - `index.html` is the home page. Its `GAMES` list decides which games appear and under whose heading.
 - Each game is a folder with its own `index.html`, plus a picture in `img/` for the home page.
+- Pointing at a game on the home page plays a short gameplay clip from `img/clips/<picture name>.mp4`. `tools/record-clips.js` records them (how to run it is at the top of that file); a game without a clip just shows its picture.
 - Two games, `tidecrawl/` and `deep-time/`, are built from source in `source/`. Do not edit their `index.html` by hand: see `source/README.md` for how to build, test and publish them.
   Before changing either of them, read `source/PREMISE.md` (what was asked for) and `source/DIRECTION.md` (what has been decided since, what is still open, and what comes next).
 - Every other game is a single hand-written `index.html` and is edited directly.

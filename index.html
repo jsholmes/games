@@ -89,6 +89,10 @@ a.game:focus-visible{outline:4px solid var(--c);outline-offset:4px}
   box-shadow:inset 0 0 18px #0009}
 /* The "preview": while you point at a cabinet (or when it lights up on its own), its picture pans like a game demo. */
 a.game:hover .screen img,a.game.demo .screen img{animation:demo 3.2s ease-in-out infinite alternate;filter:saturate(1.3) brightness(1.08)}
+/* Real gameplay: a short looping clip from the game fades in over the picture once it is playing. */
+.screen video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .35s ease;pointer-events:none}
+a.game.live .screen video{opacity:1}
+a.game.live .screen img{animation:none!important}
 @keyframes demo{0%{transform:scale(1.08) translate(0,0)}33%{transform:scale(1.25) translate(-6%,4%)}66%{transform:scale(1.2) translate(6%,-3%)}100%{transform:scale(1.12) translate(0,5%)}}
 .label{padding:10px 4px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px}
 .name{font-weight:800;font-size:23px;line-height:1.1;min-width:0;overflow-wrap:anywhere;hyphens:auto}
@@ -386,16 +390,83 @@ document.getElementById("rate-later").onclick = document.getElementById("rate-ok
 rateDlg.addEventListener("click", (e) => { if (e.target === rateDlg) rateDlg.close(); });
 showRecent();
 
-// ---- Attract mode: like an arcade, a cabinet lights up and plays its demo now and then ----
+// ---- Game clips: point at a cabinet (or let attract mode light one up) and it plays real gameplay ----
+// Each game's clip is img/clips/<its picture's name>.mp4, made by tools/record-clips.js. Games
+// without one (or when the clip can't play, like in Low Power Mode) keep the panning picture.
 const still = matchMedia("(prefers-reduced-motion: reduce)");
-setInterval(() => {
+const thrifty = !!(navigator.connection && navigator.connection.saveData);
+const noClip = new Set();   // clips that failed to load this visit
+function clipFor(a) {
+  const img = a.querySelector(".screen img");
+  const m = img && img.getAttribute("src").match(/^img\/([\w-]+)\.\w+$/);
+  return m ? `img/clips/${m[1]}.mp4` : null;
+}
+function playClip(a, { once = false } = {}) {
+  const src = clipFor(a);
+  if (!src || still.matches || thrifty || noClip.has(src)) return null;
+  let v = a.querySelector(".screen video");
+  if (!v) {
+    v = document.createElement("video");
+    v.muted = true; v.defaultMuted = true; v.playsInline = true;
+    v.setAttribute("muted", ""); v.setAttribute("playsinline", ""); v.setAttribute("aria-hidden", "true");
+    v.preload = "auto"; v.disablePictureInPicture = true;
+    v.addEventListener("playing", () => { if (v.dataset.on) a.classList.add("live"); });
+    v.addEventListener("error", () => { noClip.add(src); stopClip(a); });
+    v.src = src;
+    a.querySelector(".screen").appendChild(v);
+  }
+  v.loop = !once;
+  v.dataset.on = "1";
+  if (v.ended || v.currentTime > 0 && once) v.currentTime = 0;
+  const p = v.play();
+  if (p) p.catch(() => stopClip(a));
+  return v;
+}
+function stopClip(a) {
+  a.classList.remove("live");
+  const v = a.querySelector(".screen video");
+  if (v) { delete v.dataset.on; v.pause(); }
+}
+// Only a real mouse hovers: on a phone or iPad a tap goes straight into the game.
+document.addEventListener("pointerover", (e) => {
+  if (e.pointerType !== "mouse") return;
+  const a = e.target.closest("a.game");
+  if (a && !a.contains(e.relatedTarget)) { endDemo(); playClip(a); }
+});
+document.addEventListener("pointerout", (e) => {
+  if (e.pointerType !== "mouse") return;
+  const a = e.target.closest("a.game");
+  if (a && !a.contains(e.relatedTarget)) stopClip(a);
+});
+
+// ---- Attract mode: like an arcade, a cabinet lights up now and then and plays its demo ----
+// A cabinet with a clip plays it through once; one without pans its picture for a few seconds.
+let demoTimer = 0, demoCard = null;
+function endDemo() {
+  if (demoCard) { demoCard.classList.remove("demo"); if (!demoCard.matches(":hover")) stopClip(demoCard); demoCard = null; }
+}
+function nextDemo() {
+  endDemo();
+  clearTimeout(demoTimer);
+  demoTimer = setTimeout(nextDemo, 3500);
   if (still.matches || document.hidden) return;
-  document.querySelectorAll("a.game.demo").forEach((a) => a.classList.remove("demo"));
+  if (document.querySelector("a.game:hover")) return;   // someone is pointing at one already
   const onScreen = [...document.querySelectorAll("a.game")].filter((a) => {
     const r = a.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight;
   });
-  if (onScreen.length) onScreen[Math.floor(Math.random() * onScreen.length)].classList.add("demo");
-}, 3500);
+  if (!onScreen.length) return;
+  demoCard = onScreen[Math.floor(Math.random() * onScreen.length)];
+  demoCard.classList.add("demo");
+  const v = playClip(demoCard, { once: true });
+  if (v) {
+    clearTimeout(demoTimer);
+    const card = demoCard;
+    demoTimer = setTimeout(nextDemo, 12000);   // in case the clip never starts or ends
+    v.addEventListener("ended", () => { if (demoCard === card) nextDemo(); }, { once: true });
+  }
+}
+demoTimer = setTimeout(nextDemo, 2000);
+document.addEventListener("visibilitychange", () => { if (document.hidden) endDemo(); });
 
 // ---- Surprise me! ----
 const dlg = document.getElementById("spin"), reel = dlg.querySelector(".reel"), spinImg = document.getElementById("spin-img");
