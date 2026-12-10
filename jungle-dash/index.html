@@ -1306,17 +1306,19 @@ function openGifts(){
   list.forEach(id => { const b=document.createElement('button'); b.className='sw'+(gPick===id?' on':''); b.textContent=itemInfo(id).label; b.onclick=()=>{ gPick=id; openGiftsKeep(); }; items.appendChild(b); });
   if (gPick && !list.includes(gPick)) gPick = null;
   const who = $('gWho'); who.innerHTML='';
-  WORLDS.forEach((w,i) => { if (i===CUR) return; const b=document.createElement('button'); b.className='sw'+(gTo===i?' on':''); b.textContent='🌍 '+(w.name||('World '+(i+1))); b.onclick=()=>{ gTo=i; openGiftsKeep(); }; who.appendChild(b); });
+  WORLDS.forEach((w,i) => { if (i===CUR) return; const b=document.createElement('button'); b.className='sw'+(gTo===w.id?' on':''); b.textContent='🌍 '+(w.name||('World '+(i+1))); b.onclick=()=>{ gTo=w.id; openGiftsKeep(); }; who.appendChild(b); });
   const f=document.createElement('button'); f.className='sw'+(gTo==='code'?' on':''); f.textContent='📱 A friend on another iPad'; f.onclick=()=>{ gTo='code'; openGiftsKeep(); }; who.appendChild(f);
 }
 function openGiftsKeep(){ const msg=$('gMsg').textContent; openGifts(); $('gMsg').textContent=msg; }
 $('gGive').onclick = () => {
   if (!gPick) { $('gMsg').textContent='First pick a gift!'; return; }
-  if (gTo===null) { $('gMsg').textContent='Now pick who gets it!'; return; }
+  // gTo is the other world's id (not its place in the list, which can change when worlds join from another device).
+  const to = gTo==='code' ? null : WORLDS.find(x => x.id===gTo && x!==SAVE);
+  if (gTo===null || (gTo!=='code' && !to)) { gTo=null; openGiftsKeep(); $('gMsg').textContent='Now pick who gets it!'; return; }
   const id = gPick, label = itemInfo(id).label;
   if (!takeFromMe(id)) { $('gMsg').textContent='Oops, you don\'t have that anymore.'; return; }
   if (gTo==='code') { const code = makeCode(id); save(); gPick=null; openGifts(); $('gCode').textContent=code; $('gCodeBox').style.display=''; $('gMsg').textContent='🎁 '+label+' is wrapped up!'; }
-  else { const w = WORLDS[gTo]; w.inbox = (w.inbox||[]).concat([{ id, from: SAVE.name || ('World '+(CUR+1)) }]); const who = w.name || ('World '+(gTo+1)); save(); gPick=null; openGifts(); $('gMsg').textContent='🎁 You sent '+label+' to '+who+'! They get it next time they play.'; }
+  else { const w = to; w.inbox = (w.inbox||[]).concat([{ id, from: SAVE.name || ('World '+(CUR+1)) }]); const who = w.name || ('World '+(WORLDS.indexOf(w)+1)); save(); gPick=null; openGifts(); $('gMsg').textContent='🎁 You sent '+label+' to '+who+'! They get it next time they play.'; }
   SFX.buy();
 };
 $('gOpen').onclick = () => {
@@ -1448,7 +1450,7 @@ else {
     const mine = new Set(WORLDS);
     WORLDS = d.worlds; GONE = d.gone; CUR = WORLDS.indexOf(SAVE);
     for (const w of WORLDS) if (!mine.has(w)) SNAP[w.id] = snap(w);  // came from the other device: already stamped
-    if (state === 'worlds') openWorlds(); else if (state === 'menu') menu();
+    if (state === 'worlds') openWorlds(); else if (state === 'menu') menu(); else if (state === 'gifts') openGiftsKeep();
   });
 }
 })();

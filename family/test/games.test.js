@@ -408,6 +408,36 @@ const GAMES = {
           assert.equal(cloud.saves[KIT + '/jungle-dash'].state.data.worlds[0].bank, 99);
           await context.close();
         },
+        // On the Gifts screen with Kitty picked, Kitty's world is deleted on the iPad: the gift doesn't go to whoever
+        // moved into Kitty's place in the list.
+        'a gift never goes to the wrong world after a join': async ({ browser, url, signedIn }) => {
+          const cloud = fakeCloud();
+          const three = { worlds: [kit, w('b', 'Kitty', 0), w('c', 'Iggy', 0)], cur: 'a', gone: {} };
+          cloud.saves[KIT + '/jungle-dash'] = { revision: 1, state: { savedAt: 1, data: three } };
+          const { context, page } = await device(browser, cloud, { before: signedIn() });
+          let letGo; const held = new Promise((ok) => { letGo = ok; });
+          await context.route('**/games/jungle-dash/state', async (r) => { if (r.request().method() === 'PUT') await held; r.fallback(); });
+          await page.goto(url);
+          await ready(page);
+          await page.click('#makeBtn');
+          await page.click('#creator .sw >> nth=2');  // saves; the upload waits
+          await page.click('#doneBtn');
+          const later = Date.now() + 60000;
+          cloud.saves[KIT + '/jungle-dash'] = { revision: 9, state: { savedAt: later, data: { worlds: [kit, w('c', 'Iggy', 0)], cur: 'a', gone: { b: later } } } };
+          await page.click('#giftsBtn');
+          await page.click('#gItems .sw >> nth=0');
+          await page.click('#gWho .sw >> text=Kitty');
+          letGo();
+          await page.waitForFunction(() => !document.getElementById('gWho').textContent.includes('Kitty'), null, { timeout: 15000 });
+          await page.click('#gGive');
+          assert.ok((await page.textContent('#gMsg')).includes('pick who'), await page.textContent('#gMsg'));
+          await page.waitForTimeout(3000);
+          const d = cloud.saves[KIT + '/jungle-dash'].state.data;
+          const iggy = d.worlds.find((x) => x.id === 'c');
+          assert.ok(!(iggy.inbox && iggy.inbox.length), 'nothing sent to Iggy');
+          assert.equal(d.worlds.find((x) => x.id === 'a').bank, 12);
+          await context.close();
+        },
         // Tapping Play or Worlds before this kid's worlds have loaded does nothing.
         'the menu waits for the save to load': async ({ browser, url, signedIn }) => {
           const cloud = fakeCloud();
