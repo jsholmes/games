@@ -230,6 +230,7 @@
     <h1>Star Chef</h1>
     <p>Run around the kitchen, follow the recipe, and earn ⭐⭐⭐!</p>
     <div class="total" id="total">⭐ 0</div>
+    <p id="who" style="display:none;font-size:16px">Playing as <span id="whoName"></span> · <a href="#" id="whoBtn" style="color:inherit">switch</a></p>
   </div>
   <div class="levels" id="levels"></div>
   <div class="row-c"><a class="btn blue small" href="../" style="text-decoration:none;display:inline-block">⬅ All games</a></div>
@@ -263,6 +264,7 @@
 <div class="toast" id="toast"></div>
 <button class="mute" id="mute" aria-label="Sound on or off">🔊</button>
 
+<script src="../family/family.js"></script>
 <script>
 // ============ The food stuff ============
 const ING = {
@@ -307,8 +309,16 @@ const CUSTOMERS = ["🐶","🐱","🐰","🐻","🐼","🦊","🐸","🐷","🐨
 // ============ Saving ============
 const SAVE_KEY = "starchef-v1";
 let save = { stars:[] };
-try { save = JSON.parse(localStorage.getItem(SAVE_KEY)) || save; } catch(e) {}
-function store(){ try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch(e) {} }
+const fixSave = s => (s && Array.isArray(s.stars)) ? s : null;
+const oldSave = () => { try { return fixSave(JSON.parse(localStorage.getItem(SAVE_KEY))); } catch(e) { return null; } };
+// With family.js, each kid has their own stars that follow them to other devices.
+// Before the player's stars have loaded, the levels can't be opened (so nobody starts from zero).
+let saveReady = !window.Family;
+if (!window.Family) save = oldSave() || save;
+function store(){
+  if (window.Family) { if (saveReady) Family.save("chef", save); return; }
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch(e) {}
+}
 
 // ============ Sounds (tiny beeps, no files needed) ============
 let muted = false, actx = null;
@@ -377,7 +387,7 @@ function drawMenu(){
     const d = document.createElement("div");
     d.className = "lvl" + (open ? "" : " locked");
     d.innerHTML = `<span class="num">${i+1}</span><div class="food">${L.dish}</div><div class="nm">${L.name}</div><div class="st">${"⭐".repeat(got)}${"☆".repeat(3-got)}</div>`;
-    if (open) d.onclick = () => startLevel(i);
+    if (open) d.onclick = () => { if (saveReady) startLevel(i); };
     box.appendChild(d);
   });
   $("total").textContent = `⭐ ${total} / ${LEVELS.length*3}`;
@@ -948,6 +958,19 @@ function finish(){
 
 $("backBtn").onclick = () => { G = null; closeMini(); $("done").classList.remove("show"); drawMenu(); show("menu"); };
 drawMenu();
+if (window.Family) {
+  Family.hideBadge();
+  $("levels").style.opacity = ".5";
+  Family.load("chef", { legacy: oldSave }).then(s => {
+    save = fixSave(s) || { stars:[] };
+    saveReady = true;
+    $("levels").style.opacity = "";
+    $("whoName").textContent = Family.player().name;
+    $("who").style.display = "";
+    if (!G) drawMenu();
+  });
+  $("whoBtn").onclick = e => { e.preventDefault(); Family.showPicker(); };
+}
 </script>
 </body>
 </html>

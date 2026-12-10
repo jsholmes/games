@@ -58,3 +58,9 @@ node family/test/family.test.js
 ```
 
 The test opens Go Bananas! in Chromium with the sign-in and save servers faked, and checks sign-in, picking a kid, moving a save to another device, two devices saving at once, playing offline, and that the picker fits a phone and an iPad.
+
+```
+node family/test/games.test.js [game ...]
+```
+
+Checks each game that saves through family.js (Star Chef so far): a kid's online save shows up, finishing a level sends the new progress online, and an old save from before goes to the first player. `SHOTS=<folder>` also takes phone and desktop pictures. Add a game to the `GAMES` list at the top of that file when it moves over.
