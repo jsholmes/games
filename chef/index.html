@@ -970,6 +970,18 @@ if (window.Family) {
     if (!G) drawMenu();
   });
   $("whoBtn").onclick = e => { e.preventDefault(); Family.showPicker(); };
+  // Played on another device at the same time: keep the best stars from both, so nothing earned is lost.
+  Family.onSaveReplaced(e => {
+    const me = Family.player();
+    if (!e || e.gameId !== "chef" || !me || e.key !== me.key) return;
+    const theirs = fixSave(e.data) || { stars:[] };
+    const n = Math.max(save.stars.length, theirs.stars.length), best = [];
+    for (let i = 0; i < n; i++) best[i] = Math.max(save.stars[i] || 0, theirs.stars[i] || 0);
+    const mine = best.some((v, i) => v > (theirs.stars[i] || 0));
+    save = { stars: best };
+    if (mine) store();
+    if (!G) drawMenu();
+  });
 }
 </script>
 </body>

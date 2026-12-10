@@ -31,6 +31,9 @@ const GAMES = {
       await page.waitForSelector('#done.show');
     },
     saved: (d) => d.stars[2] === 3 && d.stars[0] === 3,
+    // Another device earned 3 stars on Lemonade meanwhile; this one earns 3 on Pancakes.
+    conflict: { other: { stars: [3, 3] }, both: (d) => d.stars[1] === 3 && d.stars[2] === 3,
+      shows: async (page) => { await page.click('#menuBtn'); await page.waitForFunction(() => document.getElementById('total').textContent.startsWith('⭐ 9 /')); } },
     legacy: { before: { 'starchef-v1': JSON.stringify({ stars: [1, 1, 1, 1] }) },
       shows: (page) => page.waitForFunction(() => document.getElementById('total').textContent.startsWith('⭐ 4 /')) },
   },
@@ -68,6 +71,24 @@ const GAMES = {
       const up = cloud.saves[KIT + '/' + id];
       assert.equal(up.revision, 2);
       assert.ok(g.saved(up.state.data), 'uploaded: ' + JSON.stringify(up.state.data));
+      await context.close();
+    });
+
+    if (g.conflict) await test(id + ': played on two devices at once: nothing earned on either is lost', async () => {
+      const cloud = fakeCloud();
+      cloud.saves[KIT + '/' + id] = { revision: 1, state: { savedAt: 1, data: g.cloud } };
+      const { context, page } = await device(browser, cloud, { before: signedIn() });
+      await page.goto(url);
+      await g.shows(page);
+      // Meanwhile another device moves the online save on.
+      cloud.saves[KIT + '/' + id] = { revision: 2, state: { savedAt: Date.now() + 60000, data: g.conflict.other } };
+      await g.earn(page);
+      // The first upload bumps into the newer save; the game keeps the best of both and uploads again.
+      await page.waitForFunction((k) => { const r = JSON.parse(localStorage.getItem(k)); return r && r.rev >= 2 && !r.dirty; },
+        'family.save.kid:' + KIT + '.' + id, { timeout: 15000 });
+      const up = cloud.saves[KIT + '/' + id];
+      assert.ok(g.conflict.both(up.state.data), 'online now: ' + JSON.stringify(up.state.data));
+      await g.conflict.shows(page);
       await context.close();
     });
 
