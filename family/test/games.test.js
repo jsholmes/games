@@ -1226,7 +1226,7 @@ const GAMES = {
           await page.evaluate(() => { W.coins = 1; });   // spent here since the last save
           let reloads = 0; page.on('load', () => reloads++);
           letGo();
-          await page.waitForFunction(() => store.worlds[2], null, { timeout: 15000 }).catch(() => {});
+          await page.waitForFunction(() => store.worlds[2], null, { timeout: 15000 });
           await page.waitForTimeout(2000);
           assert.equal(reloads, 0, 'reloaded');
           assert.equal(await page.evaluate(() => W.coins), 1);
