@@ -1251,6 +1251,253 @@ const GAMES = {
       },
     };
   })(),
+  // Four farms per kid, joined farm by farm like Golden Stone's worlds.
+  'sunny-acres': (() => {
+    const farm = (name, coins) => ({ farm: name, f: { name: 'Kit', skin: '#f2c9a0', hair: '#6b3b1f', style: 'ponytail', hat: 'straw', outfit: '#3b6fd1', shirt: '#e0453a' },
+      coins, earned: 0, lvl: 1, animals: [], plots: 4, P: Array.from({ length: 12 }, () => ({ c: null, g: 0, w: false, r: false })), seeds: { carrot: 4 }, basket: {},
+      treats: 0, barn: 0, trough: false, sprinkler: false, tractor: false, onTractor: false, gbrush: false, decor: [], day: 1, tod: 0, px: 760, py: 560, nid: 1 });
+    const names = (page, want) => page.waitForFunction((x) => { const g = document.getElementById('startIn');
+      return document.getElementById('start').classList.contains('on') && g.querySelector('.slot') && g.querySelector('.slot').style.opacity === ''
+        && x.every((n) => g.textContent.includes(n)); }, want, { timeout: 20000 });
+    return {
+      cloud: { worlds: [farm('Kit Farm', 12)], t: [5] },
+      shows: (page) => names(page, ['Kit Farm', '🪙 12']),
+      // Make a new farm in the second slot.
+      earn: async (page) => {
+        await page.click('#startIn .slot >> nth=1 >> button');
+        await page.fill('#farmIn', 'Moon Farm');
+        await page.fill('#meIn', 'Kitty');
+        await page.click('#setupIn button.green');
+      },
+      saved: (d) => d.worlds[1] && d.worlds[1].farm === 'Moon Farm' && d.worlds[0].coins === 12,
+      // Meanwhile another device made a farm in the third slot.
+      conflict: { other: { worlds: [farm('Kit Farm', 12), null, farm('Iggy Farm', 3)], t: [5, 0, 5] },
+        both: (d) => d.worlds[1] && d.worlds[1].farm === 'Moon Farm' && d.worlds[2] && d.worlds[2].farm === 'Iggy Farm' && d.worlds[0].coins === 12,
+        leave: (page) => page.evaluate(() => { closePop(); exitWorld(); }),
+        shows: (page) => names(page, ['Moon Farm', 'Iggy Farm']) },
+      offline: { here: { worlds: [farm('Kit Farm', 12), farm('Moon Farm', 0)], t: [5, 5] },
+        cloud: { worlds: [farm('Kit Farm', 12), null, farm('Iggy Farm', 3)], t: [5, 0, 5] },
+        both: (d) => d.worlds[1].farm === 'Moon Farm' && d.worlds[2].farm === 'Iggy Farm',
+        shows: (page) => names(page, ['Moon Farm', 'Iggy Farm']) },
+      legacy: { before: { 'sunny-acres-worlds': JSON.stringify([farm('Old Farm', 30)]) },
+        shows: (page) => names(page, ['Old Farm', '🪙 30']) },
+      extra: {
+        // This device still has Moon Farm (unsent); the iPad deleted it later.
+        'a farm deleted on another device stays deleted': async ({ browser, url, signedIn }) => {
+          const cloud = fakeCloud();
+          cloud.saves[KIT + '/sunny-acres'] = { revision: 2, state: { savedAt: 9, data: { worlds: [farm('Kit Farm', 12), null], t: [5, 9] } } };
+          const before = Object.assign(signedIn(), { ['family.save.kid:' + KIT + '.sunny-acres']: JSON.stringify({ data: { worlds: [farm('Kit Farm', 12), farm('Moon Farm', 0)], t: [5, 5] }, savedAt: 1, rev: 1, dirty: true }) });
+          const { context, page } = await device(browser, cloud, { before });
+          await page.goto(url);
+          await names(page, ['Kit Farm']);
+          await page.waitForFunction(() => !JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => k.endsWith('.sunny-acres')))).dirty, null, { timeout: 15000 });
+          assert.equal(cloud.saves[KIT + '/sunny-acres'].state.data.worlds[1], null);
+          assert.ok(!(await page.textContent('#startIn')).includes('Moon Farm'), 'not shown');
+          await context.close();
+        },
+        // Kit's farm here was played further on the iPad: this device goes back to the farms with the iPad's copy,
+        // and nothing still running here puts the older copy back.
+        'the same farm played further on another device wins': async ({ browser, url, signedIn }) => {
+          const cloud = fakeCloud();
+          cloud.saves[KIT + '/sunny-acres'] = { revision: 1, state: { savedAt: 1, data: { worlds: [farm('Kit Farm', 12)], t: [5] } } };
+          const { context, page } = await device(browser, cloud, { before: signedIn() });
+          await page.goto(url);
+          await names(page, ['Kit Farm']);
+          await page.click('#startIn .slot >> nth=0 >> button.green');
+          await page.waitForFunction(() => running);
+          const later = Date.now() + 60000;
+          cloud.saves[KIT + '/sunny-acres'] = { revision: 9, state: { savedAt: later, data: { worlds: [farm('Kit Farm', 77)], t: [later] } } };
+          await page.evaluate(() => save());  // the next autosave bumps into the newer copy
+          await page.waitForEvent('load', { timeout: 30000 });
+          await names(page, ['🪙 77']);
+          await page.waitForTimeout(6000);
+          assert.equal(cloud.saves[KIT + '/sunny-acres'].state.data.worlds[0].coins, 77);
+          await context.close();
+        },
+        // Another tab for the same kid made Iggy Farm in slot 3: saving here (an older tab) doesn't send it back empty.
+        'an older tab never undoes another tab\'s farm': async ({ browser, url, signedIn }) => {
+          const cloud = fakeCloud();
+          cloud.saves[KIT + '/sunny-acres'] = { revision: 1, state: { savedAt: 1, data: { worlds: [farm('Kit Farm', 12)], t: [5] } } };
+          const { context, page } = await device(browser, cloud, { before: signedIn() });
+          await page.goto(url);
+          await names(page, ['Kit Farm']);
+          const k = 'family.save.kid:' + KIT + '.sunny-acres';
+          await page.waitForFunction((k) => { const r = JSON.parse(localStorage.getItem(k)); return r && !r.dirty; }, k);
+          const other = { worlds: [farm('Kit Farm', 12), null, farm('Iggy Farm', 3)], t: [5, 0, Date.now()] };
+          cloud.saves[KIT + '/sunny-acres'] = { revision: 2, state: { savedAt: 2, data: other } };
+          await page.evaluate(([k, d]) => { const r = JSON.parse(localStorage.getItem(k)); r.data = d; r.rev = 2; r.dirty = false; localStorage.setItem(k, JSON.stringify(r)); }, [k, other]);
+          await page.click('#startIn .slot >> nth=0 >> button.green');
+          await page.waitForFunction(() => running);
+          await page.evaluate(() => save());
+          await page.waitForFunction((k) => { const r = JSON.parse(localStorage.getItem(k)); return r && r.rev >= 3 && !r.dirty; }, k, { timeout: 15000 });
+          const d = cloud.saves[KIT + '/sunny-acres'].state.data;
+          assert.ok(d.worlds[2] && d.worlds[2].farm === 'Iggy Farm', JSON.stringify(d.worlds.map(Boolean)));
+          await context.close();
+        },
+        // Another tab played Kit's farm further while this tab is still in its older copy: the next save here goes
+        // back to the farms instead of putting the older copy back.
+        'an older tab never saves over a farm another tab played further': async ({ browser, url, signedIn }) => {
+          const cloud = fakeCloud();
+          cloud.saves[KIT + '/sunny-acres'] = { revision: 1, state: { savedAt: 1, data: { worlds: [farm('Kit Farm', 12)], t: [5] } } };
+          const { context, page } = await device(browser, cloud, { before: signedIn() });
+          await page.goto(url);
+          await names(page, ['Kit Farm']);
+          const k = 'family.save.kid:' + KIT + '.sunny-acres';
+          await page.click('#startIn .slot >> nth=0 >> button.green');
+          await page.waitForFunction(() => running);
+          await page.evaluate(() => save());
+          await page.waitForFunction((k) => { const r = JSON.parse(localStorage.getItem(k)); return r && r.rev >= 2 && !r.dirty; }, k, { timeout: 15000 });
+          const other = { worlds: [farm('Kit Farm', 77)], t: [Date.now() + 1000] };
+          cloud.saves[KIT + '/sunny-acres'] = { revision: 3, state: { savedAt: 3, data: other } };
+          await page.evaluate(([k, d]) => { const r = JSON.parse(localStorage.getItem(k)); r.data = d; r.rev = 3; r.dirty = false; localStorage.setItem(k, JSON.stringify(r)); }, [k, other]);
+          const reloaded = page.waitForEvent('load', { timeout: 20000 });
+          await page.evaluate(() => save());
+          await reloaded;
+          await names(page, ['🪙 77']);
+          await page.waitForTimeout(3000);
+          assert.equal(cloud.saves[KIT + '/sunny-acres'].state.data.worlds[0].coins, 77);
+          await context.close();
+        },
+        // Another tab played Kit's farm further while this tab sat on the worlds: opening it here opens that copy.
+        'opening a farm uses the newest copy from another tab': async ({ browser, url, signedIn }) => {
+          const cloud = fakeCloud();
+          cloud.saves[KIT + '/sunny-acres'] = { revision: 1, state: { savedAt: 1, data: { worlds: [farm('Kit Farm', 12)], t: [5] } } };
+          const { context, page } = await device(browser, cloud, { before: signedIn() });
+          await page.goto(url);
+          await names(page, ['Kit Farm']);
+          const k = 'family.save.kid:' + KIT + '.sunny-acres';
+          await page.waitForFunction((k) => { const r = JSON.parse(localStorage.getItem(k)); return r && !r.dirty; }, k);
+          const other = { worlds: [farm('Kit Farm', 77)], t: [Date.now()] };
+          cloud.saves[KIT + '/sunny-acres'] = { revision: 2, state: { savedAt: 2, data: other } };
+          await page.evaluate(([k, d]) => { const r = JSON.parse(localStorage.getItem(k)); r.data = d; r.rev = 2; r.dirty = false; localStorage.setItem(k, JSON.stringify(r)); }, [k, other]);
+          await page.click('#startIn .slot >> nth=0 >> button.green');
+          await page.waitForFunction(() => running);
+          assert.equal(await page.evaluate(() => W.coins), 77);
+          await page.evaluate(() => save());
+          await page.waitForFunction((k) => { const r = JSON.parse(localStorage.getItem(k)); return r && r.rev >= 3 && !r.dirty; }, k, { timeout: 15000 });
+          assert.equal(cloud.saves[KIT + '/sunny-acres'].state.data.worlds[0].coins, 77);
+          await context.close();
+        },
+        // Kit's farm was played here (saved a few times), then deleted here: the delete sticks.
+        'deleting a farm played here sticks': async ({ browser, url, signedIn }) => {
+          const cloud = fakeCloud();
+          cloud.saves[KIT + '/sunny-acres'] = { revision: 1, state: { savedAt: 1, data: { worlds: [farm('Kit Farm', 12)], t: [5], v: [{ ipad: 5 }] } } };
+          const { context, page } = await device(browser, cloud, { before: signedIn() });
+          await page.goto(url);
+          await names(page, ['Kit Farm']);
+          const k = 'family.save.kid:' + KIT + '.sunny-acres';
+          await page.click('#startIn .slot >> nth=0 >> button.green');
+          await page.waitForFunction(() => running);
+          await page.evaluate(() => { save(); save(); });
+          await page.evaluate(() => { closePop(); exitWorld(); });
+          await names(page, ['Kit Farm']);
+          await page.click('#startIn .slot >> nth=0 >> .del');
+          await page.click('#popIn >> text=Yes, delete');
+          await page.waitForFunction(() => !document.querySelector('#startIn .del'), null, { timeout: 5000 });
+          await page.waitForTimeout(2500);
+          await page.waitForFunction((k) => { const r = JSON.parse(localStorage.getItem(k)); return r && !r.dirty; }, k, { timeout: 15000 });
+          const dd = cloud.saves[KIT + '/sunny-acres'].state.data;
+          assert.equal(dd.worlds[0], null, JSON.stringify({ t: dd.t, v: dd.v, vs: dd.vs && dd.vs[0].map((x) => [!!x.g, x.t, x.v]) }));
+          await context.close();
+        },
+        // Joining copies: any order ends the same, and a world never seen by a delete is kept.
+        'farms join the same whatever order, and a delete never hides a farm it did not see': async ({ browser, url }) => {
+          const { context, page } = await device(browser, fakeCloud());
+          await page.goto(url);
+          const got = await page.evaluate((ws) => {
+            const one = (x, t, v) => fixFarms({ worlds: [x], t: [t], v: [v] });
+            const old = one(ws[0], 1, { a: 1 }), after = one(ws[1], 2, { a: 2 }), other = one(ws[2], 1, { b: 1 });
+            const orders = [[old, other, after], [after, other, old], [other, old, after], [old, after, other], [other, after, old], [after, old, other]];
+            const r = orders.map(([x, y, z]) => joinFarms(joinFarms(x, y), z).vs[0].map((k) => k.g.coins).join(','));
+            const many = { b1: 50 }; for (let n = 2; n <= 11; n++) many['b' + n] = n * 100;
+            const gone = fixFarms({ worlds: [null], t: [1100], v: [many] }), offline = one(ws[2], 90, { b1: 50, off: 90 });
+            return { r, kept: [joinFarms(gone, offline).worlds[0], joinFarms(offline, gone).worlds[0]].map((x) => x && x.coins) };
+          }, [farm('Kit Farm', 50), Object.assign(farm('Kit Farm', 5), { ribbons: 0 }), farm('Kit Farm', 30)]);
+          assert.deepEqual([...new Set(got.r)], ['30,5'], JSON.stringify(got.r));
+          assert.deepEqual(got.kept, [30, 30]);
+          await context.close();
+        },
+        // A save written by hand with markup in it (or broken entries) shows as plain text and never runs.
+        'a crafted save never runs as script': async ({ browser, url, signedIn }) => {
+          const cloud = fakeCloud();
+          const bad = Object.assign(farm('Kit Farm', 1), { coins: '<img src=x onerror="window.__hit=1">', lvl: '<img src=x onerror=window.__hit=2>' });
+          const broken = Object.assign(farm('Bo Farm', 1), { animals: [null] });
+          cloud.saves[KIT + '/sunny-acres'] = { revision: 1, state: { savedAt: 1, data: { worlds: [bad, broken], t: [5, 5] } } };
+          const { context, page } = await device(browser, cloud, { before: signedIn() });
+          await page.goto(url);
+          await names(page, ['Kit Farm']);
+          await page.waitForTimeout(500);
+          assert.equal(await page.evaluate(() => window.__hit), undefined);
+          assert.equal(await page.$('#startIn img'), null);
+          await context.close();
+        },
+        // Kit switches to Addie in the middle of a game: the save made on the way out is Kit's, not Addie's.
+        'switching kids never puts one kid\'s worlds in the other\'s save': async ({ browser, url, signedIn }) => {
+          const cloud = fakeCloud();
+          cloud.saves[KIT + '/sunny-acres'] = { revision: 1, state: { savedAt: 1, data: { worlds: [farm('Kit Farm', 12)], t: [5] } } };
+          const { context, page } = await device(browser, cloud, { before: Object.assign(signedIn(), { 'family.kids': JSON.stringify([{ key: 'kid:' + KIT, id: KIT, name: 'Kit' }, { key: 'kid:' + ADDIE, id: ADDIE, name: 'Addie' }]) }) });
+          await page.goto(url);
+          await names(page, ['Kit Farm']);
+          await page.click('#startIn .slot >> nth=0 >> button.green');
+          await page.waitForFunction(() => running);
+          const reloaded = page.waitForEvent('load', { timeout: 20000 });
+          await page.evaluate((a) => Family.choose('kid:' + a), ADDIE);
+          await reloaded;
+          await page.waitForTimeout(3000);
+          const rec = await page.evaluate((a) => localStorage.getItem('family.save.kid:' + a + '.sunny-acres'), ADDIE);
+          const mine = rec ? JSON.parse(rec).data : null;
+          assert.ok(!(mine && mine.worlds && mine.worlds.some(Boolean)), 'Addie got: ' + rec);
+          assert.ok(!(cloud.saves[ADDIE + '/sunny-acres'] && cloud.saves[ADDIE + '/sunny-acres'].state.data.worlds.some(Boolean)), 'online');
+          await context.close();
+        },
+        // While the world open here is being played, another device adds a world in another slot: the game here
+        // carries on (no reload), keeping what changed here since its last save.
+        'a change in another slot never interrupts the world being played': async ({ browser, url, signedIn }) => {
+          const cloud = fakeCloud();
+          cloud.saves[KIT + '/sunny-acres'] = { revision: 1, state: { savedAt: 1, data: { worlds: [farm('Kit Farm', 12)], t: [5] } } };
+          const { context, page } = await device(browser, cloud, { before: signedIn() });
+          await page.goto(url);
+          await names(page, ['Kit Farm']);
+          const k = 'family.save.kid:' + KIT + '.sunny-acres';
+          await page.click('#startIn .slot >> nth=0 >> button.green');
+          await page.waitForFunction(() => running);
+          await page.evaluate(() => save());
+          await page.waitForFunction((k) => { const r = JSON.parse(localStorage.getItem(k)); return r && r.rev >= 2 && !r.dirty; }, k, { timeout: 15000 });
+          let letGo; const held = new Promise((ok) => { letGo = ok; });
+          await context.route('**/games/sunny-acres/state', async (r) => { if (r.request().method() === 'PUT') await held; r.fallback(); });
+          await page.evaluate(() => save());
+          const mine = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)).data, k);
+          const other = JSON.parse(JSON.stringify(mine));
+          other.vs[2] = [{ g: farm('Iggy Farm', 3), t: 50, v: { ipad: 50 } }];
+          cloud.saves[KIT + '/sunny-acres'] = { revision: 9, state: { savedAt: 9, data: other } };
+          await page.evaluate(() => { W.coins = 1; });   // spent here since the last save
+          let reloads = 0; page.on('load', () => reloads++);
+          letGo();
+          await page.waitForFunction(() => worlds[2], null, { timeout: 15000 }).catch(() => {});
+          await page.waitForTimeout(2000);
+          assert.equal(reloads, 0, 'reloaded');
+          assert.equal(await page.evaluate(() => W.coins), 1);
+          await context.close();
+        },
+        // Tapping a farm before this kid's farms have loaded does nothing.
+        'farms wait for the save to load': async ({ browser, url, signedIn }) => {
+          const cloud = fakeCloud();
+          cloud.saves[KIT + '/sunny-acres'] = { revision: 1, state: { savedAt: 1, data: { worlds: [null, farm('Kit Farm', 12)], t: [0, 5] } } };
+          const { context, page } = await device(browser, cloud, { before: signedIn() });
+          let letGo; const held = new Promise((ok) => { letGo = ok; });
+          await context.route('**/games/sunny-acres/state', async (r) => { await held; r.fallback(); });
+          await context.addInitScript(() => { window.FAMILY_CONFIG = Object.assign(window.FAMILY_CONFIG || {}, { loadTimeoutMs: 120000 }); });
+          await page.goto(url);
+          await page.waitForSelector('#startIn .slot button');
+          await page.$eval('#startIn .slot button', (b) => b.click());
+          assert.equal(await page.evaluate(() => document.getElementById('setup').classList.contains('on')), false, 'no farm maker');
+          letGo();
+          await names(page, ['Kit Farm']);
+          await context.close();
+        },
+      },
+    };
+  })(),
 };
 
 (async () => {

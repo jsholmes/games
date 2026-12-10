@@ -113,6 +113,7 @@ input[type=text]{font-size:22px;padding:8px 12px;border-radius:14px;border:3px s
   <div id="sc"></div>
 </div></div>
 <div class="ov" id="pop"><div class="card" id="popIn"></div></div>
+<script src="../family/family.js?v=3"></script>
 
 <script>
 "use strict";
@@ -199,7 +200,72 @@ const TUFTS=[];(function(){let s=7;const r=()=>(s=(s*9301+49297)%233280)/233280;
 function barnRect(){const w=BARNW[W.barn],h=BARNH[W.barn];return{x0:565-w/2,y0:660-h,x1:565+w/2,y1:660};}
 
 /* ---------- state ---------- */
-let worlds=[];try{worlds=JSON.parse(localStorage.getItem('sunny-acres-worlds')||'[]')}catch(e){worlds=[]}
+const NW=4,WKEY='sunny-acres-worlds';
+// This device's id, for the version marks below.
+const DEV=(()=>{try{let d=localStorage.getItem('sunny-acres-device');if(!d){d=Math.random().toString(36).slice(2,10);localStorage.setItem('sunny-acres-device',d)}return d}catch(e){return 'here'}})();
+// Saves now come from other devices too, so no text in a world may hold markup: <>"`& are dropped from every
+// string in it (nothing in a save can become HTML or break out of an attribute).
+function cleanW(o,d){if(d>12)return;for(const k of Object.keys(o)){const x=o[k];
+ if(typeof x==='string'){if(/[<>"`&]/.test(x))o[k]=x.replace(/[<>"`&]/g,'')}else if(x&&typeof x==='object')cleanW(x,d+1)}}
+// A farm only if it has a farmer, animals and plots that are all real objects.
+const fixW=w=>{if(!(w&&typeof w==='object'&&w.f&&typeof w.f==='object'&&Array.isArray(w.animals)&&w.animals.every(a=>a&&typeof a==='object')&&Array.isArray(w.P)&&w.P.every(q=>q&&typeof q==='object')))return null;cleanW(w,0);return w};
+// A version mark: for every device that saved this farm slot's history, the time of its latest save in it (up to
+// 48 devices, far more than a family has; a device missing from a mark counts as not seen).
+function fixV(v){if(!v||typeof v!=='object'||Array.isArray(v))return null;const all=[];
+ for(const k of Object.keys(v).slice(0,64))if(/^[\w-]{1,16}$/.test(k)&&+v[k]>0)all.push([k,+v[k]]);
+ all.sort((p,q)=>q[1]-p[1]);const out={};all.slice(0,48).forEach(([k,n])=>{out[k]=n});return out}
+// x has seen everything y has.
+const seen=(x,y)=>Object.keys(y).every(k=>(x[k]||0)>=y[k]);
+// Each slot keeps every version of its farm that no other version has seen past (vs: usually one; more when it was
+// played on two devices at once). The one shown is the furthest (a farm over a deleted one, then the higher level,
+// more coins earned, the newer). Keeping them all means any order of joining copies ends the same way.
+// t[i] is when the shown version was saved; v[i] holds every kept version's marks (what this copy has seen).
+function fixFarms(d){if(!d||typeof d!=='object')d={};
+ const ws=Array.isArray(d.worlds)?d.worlds:[],ts=Array.isArray(d.t)?d.t:[],vv=Array.isArray(d.v)?d.v:null,vs=Array.isArray(d.vs)?d.vs:[];
+ const out={worlds:[],t:[],v:[],vs:[]};
+ for(let i=0;i<NW;i++){let list=Array.isArray(vs[i])?vs[i].slice(0,48).filter(x=>x&&typeof x==='object').map(x=>({g:fixW(x.g),t:+x.t||0,v:fixV(x.v)})):[];
+  if(!list.length)list=[{g:fixW(ws[i]),t:+ts[i]||0,v:vv?fixV(vv[i]):null}];
+  setSlot(out,i,settle(list))}
+ return out}
+function better(x,y){if(!x.g!==!y.g)return !!x.g;
+ if(x.g){for(const k of ['lvl','earned','coins']){const a=+x.g[k]||0,b=+y.g[k]||0;if(a!==b)return a>b}}
+ if(x.t!==y.t)return x.t>y.t;return JSON.stringify(x)>JSON.stringify(y)}
+function settle(list){
+ // Older saves with no version mark: the newer wins (a tie: a farm over an empty slot; a deleted farm has a time).
+ if(list.some(x=>!x.v)){let w=list[0];for(const x of list)if(x.t>w.t||(x.t===w.t&&x.g&&!w.g))w=x;return [w]}
+ // Drop every version another one has seen past (later saves and deletes win over what they came from); the rest
+ // were played at once, and all are kept (at most one per device).
+ // The same version twice (the same marks): the first copy given is kept, which is this page's own, live one.
+ const one=[];for(const x of list)if(!one.some(y=>seen(y.v,x.v)&&seen(x.v,y.v)))one.push(x);
+ return one.filter(x=>!one.some(y=>seen(y.v,x.v)&&!seen(x.v,y.v))).sort((x,y)=>better(x,y)?-1:better(y,x)?1:0)}
+function setSlot(out,i,list){out.vs[i]=list;out.worlds[i]=list[0].g;out.t[i]=list[0].t;let v=null;
+ for(const x of list)if(x.v){v=v||{};for(const k in x.v)v[k]=Math.max(v[k]||0,x.v[k])}out.v[i]=v}
+// x holds a version of slot i that y has not seen.
+function unseen(x,y,i){return x.v[i]&&y.v[i]?!seen(y.v[i],x.v[i]):x.t[i]>y.t[i]}
+// The farms on this device (before family.js, or when it can't load).
+function deviceFarms(){let w=[];try{w=JSON.parse(localStorage.getItem(WKEY)||'[]')}catch(e){w=[]}return fixFarms({worlds:Array.isArray(w)?w:[]})}
+// Two copies join slot by slot.
+function joinFarms(a,b){a=fixFarms(a);b=fixFarms(b);const d={worlds:[],t:[],v:[],vs:[]};
+ for(let i=0;i<NW;i++)setSlot(d,i,settle(a.vs[i].concat(b.vs[i])));return d}
+// With family.js each kid has their own farms that follow them to other devices.
+// Until that kid's farms have loaded, the farm buttons wait (so nobody starts in an empty list).
+const Fam=window.Family||null;
+// FK: the kid whose farms were loaded here. Saves always go to them, even while switching to another kid.
+let saveReady=!Fam,replaced=false,FK=null;
+let S,worlds,WT;
+function setS(d){S=d;worlds=d.worlds;WT=d.t}
+setS(fixFarms(Fam?null:deviceFarms()));
+// The copy another tab of this kid saved last (it may be newer than this tab's).
+function storedS(){try{const d=FK&&Fam.peek('sunny-acres',FK);return d?fixFarms(d):null}catch(e){return null}}
+// Slot i gets a new version (farm w, or null when deleted) that has seen every kept one. Its mark is always past
+// every mark the slot already has, even if this device's clock went back.
+function stamp(i,w){const old=S.v[i]||{},now=Math.max(Date.now(),S.t[i]+1,...Object.values(old).map(n=>n+1));
+ const vs=S.vs.slice();vs[i]=[{g:w,t:now,v:Object.assign({},old,{[DEV]:now})}];setS(fixFarms({vs}))}
+function persist(){if(replaced)return;
+ if(Fam){if(!saveReady)return;
+  // Another tab may have saved a newer copy of another farm: join it in first, so this tab never sends an older one back.
+  const st=storedS();if(st)setS(joinFarms(S,st));Fam.save('sunny-acres',S,{player:FK});return}
+ try{localStorage.setItem(WKEY,JSON.stringify(worlds))}catch(e){}}
 let cur=-1,W=null,running=false,paused=false,T=0,sleeping=false;
 const P={x:760,y:560,tx:null,ty:null,mv:false,dir:1,onArrive:null,fast:false};
 let SEL=null,plantSeed=null,parts=[],flies=[],cam={x:0,y:0};
@@ -207,7 +273,12 @@ const DAYLEN=240,SUNSET=60,NIGHT=120,CYCLE=DAYLEN+SUNSET+NIGHT;
 
 function newWorld(){const plots=[];for(let i=0;i<12;i++)plots.push({c:null,g:0,w:false,r:false});
  return{farm:'Sunny Acres',f:{name:'',skin:SKIN[1],hair:HAIR[1],style:'ponytail',hat:'straw',outfit:OUTFIT[0],shirt:SHIRT[0]},coins:15,earned:0,lvl:1,animals:[],plots:4,P:plots,seeds:{carrot:4},basket:{},treats:0,barn:0,trough:false,sprinkler:false,tractor:false,onTractor:false,gbrush:false,decor:[],day:1,tod:0,px:760,py:560,nid:1};}
-function save(){if(!W||cur<0)return;W.px=P.x;W.py=P.y;worlds[cur]=W;try{localStorage.setItem('sunny-acres-worlds',JSON.stringify(worlds))}catch(e){}}
+function save(){if(!W||cur<0||replaced)return;
+ // Another tab played this farm further (or deleted it, or made a farm in this slot) since this tab read it:
+ // back to the farms (a reload) instead of saving over it.
+ const st=Fam&&saveReady?storedS():null;
+ if(st&&unseen(st,S,cur)){replaced=true;location.reload();return}
+ W.px=P.x;W.py=P.y;stamp(cur,W);persist()}
 function addAnimal(t,name,x,y){const a={id:W.nid++,t,n:name,x:x||565,y:y||720,tx:null,ty:null,wait:Math.random()*2,dir:1,food:90,water:90,love:80,clean:90,prod:Math.random()*.3,ready:false,mv:false,joy:0,sleep:false,ph:Math.random()*6};W.animals.push(a);return a;}
 
 /* ---------- sound ---------- */
@@ -776,12 +847,15 @@ function hud(bump){if(!W)return;$('coinP').textContent='🪙 '+W.coins;if(bump&&
 function showStart(){
  let h=`<h1>🌻 Sunny Acres Farm 🐄</h1><p>Take care of your animals, grow yummy food, and build the fanciest farm ever!</p>`;
  for(let i=0;i<4;i++){const w=worlds[i];
-  if(w)h+=`<div class="slot"><button class="big green" onclick="playWorld(${i})">🌾 <b>${w.farm}</b><br><small>⭐ ${LVNAME[(w.lvl||1)-1]} · 🪙 ${w.coins} · ${w.animals.length} animals</small></button><button class="del" onclick="delWorld(${i})">🗑️</button></div>`;
+  if(w)h+=`<div class="slot"><button class="big green" onclick="playWorld(${i})">🌾 <b>${esc(w.farm)}</b><br><small>⭐ ${LVNAME[clamp(Math.floor(+w.lvl||1),1,LVNAME.length)-1]} · 🪙 ${Math.floor(+w.coins||0)} · ${w.animals.length} animals</small></button><button class="del" onclick="delWorld(${i})">🗑️</button></div>`;
   else h+=`<div class="slot"><button class="big" onclick="newFarm(${i})">➕ New farm</button></div>`;}
- $('startIn').innerHTML=h;$('start').classList.add('on');}
-function delWorld(i){showPop(`<h2>Delete ${worlds[i].farm}?</h2><p>This farm will be gone forever.</p><button class="big pink" onclick="worlds[${i}]=null;localStorage.setItem('sunny-acres-worlds',JSON.stringify(worlds));closePop();showStart()">Yes, delete</button><button class="big gray" onclick="closePop()">No, keep it</button>`);}
+ if(Fam&&saveReady)h+=`<p style="margin:10px 0 0">Playing as <b>${esc(Fam.player().name)}</b> · <a href="#" onclick="event.preventDefault();Fam.showPicker()" style="color:inherit">switch</a></p>`;
+ $('startIn').innerHTML=h;$('start').classList.add('on');$('startIn').querySelectorAll('.slot').forEach(e=>e.style.opacity=saveReady?'':'.5');}
+function esc(t){return String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function delWorld(i){if(!saveReady)return;showPop(`<h2>Delete ${esc(worlds[i].farm)}?</h2><p>This farm will be gone forever.</p><button class="big pink" onclick="delYes(${i})">Yes, delete</button><button class="big gray" onclick="closePop()">No, keep it</button>`);}
+function delYes(i){if(!saveReady)return;stamp(i,null);if(cur===i){W=null;cur=-1}persist();closePop();showStart()}
 let setupFromGame=false,pendingSlot=-1;
-function newFarm(i){pendingSlot=i;W=newWorld();openSetup(false);}
+function newFarm(i){if(!saveReady)return;pendingSlot=i;W=newWorld();openSetup(false);}
 function openSetup(fromGame){setupFromGame=fromGame;if(fromGame)paused=true;$('start').classList.remove('on');renderSetup();$('setup').classList.add('on');}
 function renderSetup(){const f=W.f;
  const sws=(arr,key)=>arr.map(v=>`<span class="sw ${f[key]===v?'sel':''}" style="background:${v}" onclick="W.f.${key}='${v}';renderSetup()"></span>`).join('');
@@ -800,8 +874,8 @@ function doneSetup(){$('setup').classList.remove('on');
  if(setupFromGame){paused=false;save();return;}
  W.farm=(W.farm||'').replace(/[<>&"]/g,'').trim()||'Sunny Acres';W.f.name=(W.f.name||'').replace(/[<>&"]/g,'').trim();
  addAnimal('chicken','Clucky',520,760);addAnimal('chicken','Pip',600,780);
- cur=pendingSlot;worlds[cur]=W;save();startGame(true);}
-function playWorld(i){cur=i;W=worlds[i];
+ cur=pendingSlot;save();if(replaced)return;startGame(true);}
+function playWorld(i){if(!saveReady)return;const st=Fam?storedS():null;if(st)setS(joinFarms(S,st));if(!worlds[i]){showStart();return}cur=i;W=worlds[i];
  W.animals.forEach(a=>{a.tx=null;a.mv=false;a.joy=0;a.sleep=false;});(W.decor||[]).forEach(d=>d.wig=0);
  startGame(false);}
 function startGame(first){$('start').classList.remove('on');P.x=W.px||760;P.y=W.py||560;P.tx=null;running=true;paused=false;sleeping=false;SEL=null;parts=[];
@@ -814,6 +888,20 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)save();});
 let lastT=performance.now();
 function loop(now){const dt=Math.min(.05,(now-lastT)/1000);lastT=now;if(running&&!paused&&W)update(dt);draw();requestAnimationFrame(loop);}
 showStart();requestAnimationFrame(loop);
+if(Fam){
+ Fam.hideBadge();
+ Fam.merge('sunny-acres',joinFarms);
+ Fam.load('sunny-acres',{legacy:()=>{const d=deviceFarms();return d.worlds.some(Boolean)?d:null}}).then(d=>{
+  FK=Fam.player().key;setS(fixFarms(d));saveReady=true;if($('start').classList.contains('on'))showStart()});
+ // Played on another device at the same time: join the two, farm by farm.
+ Fam.onSaveReplaced(e=>{if(!e||e.gameId!=='sunny-acres'||!FK||e.key!==FK||replaced||!saveReady)return;
+  const open=W&&cur>=0?cur:-1,making=!setupFromGame&&$('setup').classList.contains('on')&&pendingSlot>=0,was=making?worlds[pendingSlot]:null;
+  setS(joinFarms(S,e.data));
+  // The farm open here was changed (or deleted) on the other device more recently, or a farm appeared in the slot
+  // being made: back to the farms (a reload, so nothing still running here saves the old copy back).
+  if(open>=0&&worlds[open]!==W||making&&worlds[pendingSlot]!==was){replaced=true;location.reload();return}
+  if($('start').classList.contains('on'))showStart()});
+}
 </script>
 </body>
 </html>
