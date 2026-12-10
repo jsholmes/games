@@ -15,7 +15,7 @@ STAGES.push(
   {t:'dead',c0:190,c1:266,r0:37,r1:40,rise:1,rmin:6,p0:40,p1:190},{t:'dead',c0:300,c1:376,r0:37,r1:40,rise:1,rmin:6,p0:40,p1:190},
   {t:'dead',c0:406,c1:460,r0:37,r1:40,rise:1,rmin:6,p0:40,p1:190}],bonus:[[96,146,5],[200,258,6],[310,366,6]],
  cps:[70,172,284,390],exit:452,
- survival:{lifeline:['pouch','lungs','slowmet'],
+ survival:{dieOut:1,lifeline:['pouch','lungs','slowmet'],
   why:'Fish that could gulp air or live on very little came through best. The biggest bodies did worst.'},
  event:{t:'The seas are dying',d:'Dead water rises as you swim. Rest on the high banks to breathe. Food hides in the deep. Air-gulpers and slow eaters keep their body; others shrink one size.'},
  clearTxt:'The reefs are gone, and most of the armoured fish with them. The survivors are small, frugal, or able to breathe air.',

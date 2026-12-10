@@ -9,14 +9,14 @@ module.exports=async(page,{errors})=>{
     GR.push(side);side.i=GR.length-1;side.lvl=3;side.land=0;
     const st=id=>g.optState(b,g.optOf(id),9999),res={};
     b.g=2;b.t={tailfold:1,eyes:1,gills:1,shield:1};
-    res.choices=g.childrenOf(2).map(x=>x.id);res.sideOk=st(side.id);res.mainOk=st('g3');
+    res.choices=g.childrenOf(2).map(x=>x.id);res.sideId=side.id;res.sideOk=st(side.id);res.mainOk=st('g3');
     g.applyBuy(b,side);
     res.mainLate=st('g3');res.fishapodLate=st('g5');res.pouchLate=st('pouch');res.shieldKept=g.traitActive(b,TR.shield);
     res.line=g.lineOf(b.g);res.has2=g.hasForm(b,2);res.has3=g.hasForm(b,3);
     // the main line still drops the head shield on leaving the water
     const m={g:5,t:{shield:1}};res.mainDrops=!g.traitActive(m,TR.shield);
     GR.pop();return res;});
-  ok('a body plan can have two children',r.choices.length===2,r.choices);
+  ok('a body plan can have several children',r.choices.length>=2&&r.choices.includes('g3')&&r.choices.includes(r.sideId),r.choices);
   ok('both branches can be chosen',r.sideOk==='ok'&&r.mainOk==='ok',r);
   ok('after taking the side branch the main line is out of reach',r.mainLate==='late'&&r.fishapodLate==='late',r);
   ok('a part tied to the other branch is out of reach',r.pouchLate==='late',r);

@@ -135,12 +135,31 @@ function drawCardArt(kind,t){const hy=round(H*.56);
   else if(kind==='nest'){['#e8c890','#f0d8a8','#f8ecd0'].forEach((c,i)=>{ctx.fillStyle=c;ctx.fillRect(0,i*hy/4,W,hy/4+1);});ctx.fillStyle='#a8845c';ctx.fillRect(0,hy*.75,W,hy*.25);
     {const n=ITEM.nest;ctx.drawImage(n.c,round(W/2-n.w),round(hy*.75-n.h*2+4),n.w*2,n.h*2);}
     ctx.fillStyle='#7a9a5a';for(let k=0;k<9;k++){const x=(k*47+13)%W;ctx.fillRect(x,hy*.75-3-(k%3),1,4+(k%3));ctx.fillRect(x+2,hy*.75-2,1,3);}if(!CARD.spr)CARD.spr=playerSprites(G.save.build);const s=CARD.spr.f[0];blit(s,W/2-60,hy*.75-s.h/2+1);}
+  else if(kind==='fossil'){['#2a2420','#3a3028','#4a3c30'].forEach((c,i)=>{ctx.fillStyle=c;ctx.fillRect(0,i*hy/3,W,hy/3+1);});
+    ctx.fillStyle='#5c4c3c';for(let k=0;k<5;k++)ctx.fillRect(0,round(hy*(.2+k*.17)),W,1);
+    if(!CARD.fos){const s=playerSprites(G.save.build).f[0],c=mkCanvas(s.w,s.h),g=c.getContext('2d');g.drawImage(s.c,0,0);g.globalCompositeOperation='source-in';g.fillStyle='#c8b494';g.fillRect(0,0,s.w,s.h);CARD.fos={c,w:s.w,h:s.h};}
+    const F=CARD.fos;ctx.globalAlpha=.6+.15*sin(t*1.5);ctx.drawImage(F.c,round(W/2-F.w),round(hy*.55-F.h),F.w*2,F.h*2);ctx.globalAlpha=1;}
   else if(kind==='permian'){['#3a1430','#7a2438','#c8443a','#f08a3c','#f8c860'].forEach((c,i)=>{ctx.fillStyle=c;ctx.fillRect(0,i*hy/5,W,hy/5+1);});
     ctx.fillStyle='#f8e8a0';ctx.beginPath();ctx.arc(W*.72,hy*.8,16,0,TAU);ctx.fill();
     ctx.fillStyle='#1a0c14';ctx.beginPath();ctx.moveTo(0,hy);ctx.lineTo(0,hy*.78);ctx.lineTo(W*.3,hy*.7);ctx.lineTo(W*.55,hy*.82);ctx.lineTo(W*.8,hy*.74);ctx.lineTo(W,hy*.84);ctx.lineTo(W,hy);ctx.fill();
     if(!CARD.dim)CARD.dim=dimetro();blit(CARD.dim,W*.3,hy*.705-24);}
   ctx.fillStyle='#0a0e1c';ctx.fillRect(0,hy,W,H-hy);ctx.fillStyle='#fff6b0';ctx.fillRect(0,hy,W,1);}
-function drawCard(dt){uiBegin(dt);const c=CARD;c.t+=dt;drawCardArt(c.art,c.t);const hy=round(H*.56);
+function drawChoiceCard(c){const n=c.choices.length,hy=round(H*.56),cw=floor((W-8)/n);
+  ['#0e2c4c','#124a6c','#1a6c8c'].forEach((k,i)=>{ctx.fillStyle=k;ctx.fillRect(0,i*hy/3,W,hy/3+1);});
+  txt(c.title,W/2,4,'#fff2c0',1,'#402010');
+  if(UI.nav==='left'&&c.sel>0){c.sel--;sfx('sel');}if(UI.nav==='right'&&c.sel<n-1){c.sel++;sfx('sel');}
+  let pick=-1;c.choices.forEach((ch,k)=>{const x=4+k*cw,on=k===c.sel;
+    if(!ch.spr)ch.spr=playerSprites(ch.b);const s=ch.spr.f[on?floor(c.t*5)&3:0];
+    panel(x+1,16,cw-2,hy-18,on?'#2a5a8a':'#183a5c',on?'#fff6b0':'#0a0e1c');
+    blit(s,x+cw/2,16+(hy-18)*.42+(on?sin(c.t*2)*2:0),false);
+    txt(fitTxt(ch.n,cw-6),x+cw/2,hy-20,on?'#ffffff':'#c0d0e8',1);txt(fitTxt(txtW(ch.like)>cw-6?ch.like.replace(/^like /,''):ch.like,cw-6),x+cw/2,hy-11,'#a0b8d8',1);
+    if(hit(x+1,16,cw-2,hy-18)){if(on&&c.t>.6)pick=k;else{c.sel=k;sfx('sel');}}});
+  ctx.fillStyle='#0a0e1c';ctx.fillRect(0,hy,W,H-hy);ctx.fillStyle='#fff6b0';ctx.fillRect(0,hy,W,1);
+  let y=hy+6;for(const w of wrapTxt(c.choices[c.sel].c.note,W-20)){txt(w,10,y,'#d8e8ff');y+=9;}
+  const bw=min(120,W-20),by=H-20;if(button(W/2-bw/2,by,bw,15,'BECOME THIS COUSIN',true,'#2f8a5c')&&c.t>.6)pick=c.sel;
+  if(UI.ok&&c.t>.6)pick=c.sel;
+  if(pick>=0){sfx('sel');const ch=c.choices[pick];CARD=null;c.pick(ch);}}
+function drawCard(dt){uiBegin(dt);const c=CARD;c.t+=dt;if(c.choices){drawChoiceCard(c);return;}drawCardArt(c.art,c.t);const hy=round(H*.56);
   txt(c.title,W/2,hy+6,'#fff2c0',1,'#402010');let y=hy+19,shown=floor(c.t*38),n=0;
   for(const l of c.lines){for(const w of wrapTxt(l,W-20)){if(n<shown)txt(w.slice(0,max(0,shown-n)),10,y,'#d8e8ff');n+=w.length;y+=9;}y+=2;}
   const done=shown>=n;if(done&&((G.tick>>4)&1))txt(Input.mode==='touch'?'tap to go on':'press Z or ENTER',W-6,H-10,'#90f090',2);
@@ -267,7 +286,7 @@ function drawEvolve(dt){uiBegin(dt);const sv=G.save,b=sv.build,ep=sv.ep;
         const c=UI.tap;if(!r.done&&vis&&c&&c.x>=tx-1&&c.x<tx+cw2&&c.y>=yy&&c.y<yy+hh)jump=r.id;}});});
     items.push({h:3,d:()=>{}});}
   if(o.plus)add('+ '+o.plus,'#90e8a0');if(o.minus)add('- '+o.minus,'#f0a088');
-  if(s==='late')add('This body plan cannot grow it.','#a0a8c0');
+  if(s==='late')add(lateWhy(b,o),'#a0a8c0');
   else if(s==='blocked')add('Cannot swap: '+requiredBy(b,sw[0].id)[0]+' depends on '+sw[0].n+'.','#ffd860');
   else if(s==='ok'||s==='poor'){if(sw.length)add((isG?'You lose ':'Replaces ')+sw.map(t=>t.n).join(', ')+' (half its cost back).','#ffd860');}
   else if(s==='own'&&!isG){const rb=requiredBy(b,o.id);if(rb.length)add('Kept for good: '+rb[0]+' is built on it.','#a0a8c0');else if(tooLate(b,o))add('Vestigial now.','#a0a8c0');}
@@ -411,8 +430,16 @@ function diffSpr(a,b){try{const ga=a.c.getContext('2d').getImageData(0,0,a.w,a.h
     if(j<0||ga[j+3]!==gb[i+3]||ga[j]!==gb[i]||ga[j+1]!==gb[i+1]||ga[j+2]!==gb[i+2]){o[i]=255;o[i+1]=250;o[i+2]=170;o[i+3]=235;n++;}}
   if(!n||n>all*.6)return null;g.putImageData(id,0,0);return{c,w:b.w,h:b.h};}catch(e){return null;}}
 // After a survival chapter: what the bottleneck took, then where the route goes next.
-function survivalCards(def){const L=G.lost||{lost:[],back:0,safe:true},sv=G.save,i=G.stageIdx;
-  const lines=L.safe?['Your lineage came through untouched: its lifeline saw it through.',def.survival.why]
+// Your line died out: say so plainly, then choose a cousin that survived. Every point spent comes back.
+function dieOutCards(def){const d=G.dieOut,sv=G.save,i=G.stageIdx,form=GRADES[sv.build.g];
+  const after=()=>{G.dieOut=null;G.lost={lost:[],back:0,safe:true,cousin:1};survivalCards(def);};
+  showCard({title:'YOUR LINE DIED OUT',lines:['Your lineage of '+d.n+' ends here, '+d.when+'.',d.why,'But cousins of yours came through. You carry on as one of them.'],art:'fossil',music:'title',next:()=>{
+    showCard({title:'CHOOSE A COUSIN',lines:[],art:'cousins',music:'title',sel:1,
+      choices:d.cousins.map(c=>({c,b:bodyFor(c.g,c.t),n:GRADES[c.g].n,like:GRADES[c.g].like})),
+      pick:ch=>{const back=becomeCousin(d,ch.c);saveGame();const kept=Object.keys(ch.b.t).filter(id=>ch.c.t.includes(id)).map(id=>TR[id].n);
+        showCard({title:'A FRESH START',lines:['You are now a '+ch.n.toLowerCase()+', '+ch.like+'.',(kept.length?'It already has: '+kept.join(', ')+'. ':'')+'Every point you spent comes back: '+IC.ep+' '+back+'.','Try other parts and see what did work. '+form.n+' is now a fossil in your story.'],art:'shore',music:'title',next:after});}});}});}
+function survivalCards(def){if(G.dieOut)return dieOutCards(def);const L=G.lost||{lost:[],back:0,safe:true},sv=G.save,i=G.stageIdx;
+  const lines=L.cousin?['Your new lineage swims on into a changed sea.',def.survival.why]:L.safe?['Your lineage came through untouched: its lifeline saw it through.',def.survival.why]
     :L.lost.length?['Only the smaller, hardier ones survived. Your lineage is one size smaller.','Lost: '+L.lost.join(', ')+'. Back: '+IC.ep+' '+L.back]
     :['Your lineage was small enough to slip through.',def.survival.why];
   const toMap=()=>{G.state='map';MAP.sel=sv.stage;music('title');drawPadButtons();};

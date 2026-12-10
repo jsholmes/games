@@ -18,7 +18,16 @@ const GRADES=[
  {id:'g7',from:6,land:1,n:'Amphibian-grade walker',like:'like Pederpes',hp:70,bite:19,swim:50,walk:60,jump:150,up:1.15,w:25,h:10,c:680,req:[],
   plus:'Strong limbs and spine lift the belly clear of the ground. Faster, jumps higher.',minus:'Tail fin and lateral line are lost. Poorer swimmer.'},
  {id:'g8',from:7,land:1,n:'First amniote',like:'like Hylonomus',hp:76,bite:22,swim:40,walk:78,jump:172,up:1.15,w:23,h:8,c:800,req:['waterproof','shell'],
-  plus:'Lays shelled eggs on dry land. Free of the water at last.',minus:'A land animal now: a weak swimmer.'}
+  plus:'Lays shelled eggs on dry land. Free of the water at last.',minus:'A land animal now: a weak swimmer.'},
+ // ---- side branch: placoderms (armoured jawed fish). They died out at the end of the Devonian (see DIEOUT) ----
+ {id:'g9',from:2,art:2,n:'Armoured fish',like:'like Coccosteus',hp:34,bite:10,swim:66,walk:4,jump:0,up:.75,w:19,h:9,c:220,req:['shield'],armor:.12,
+  look:{shield:1,plates:1,body:'#9a8a74'},
+  plus:'A box of bone around head and chest, and a hinged neck that swings the head up to bite. Tough and hard-hitting.',
+  minus:'A heavy box to push through the water. A side branch: no air pouch, no lungs, no legs.'},
+ {id:'g10',from:9,art:3,n:'Giant armoured fish',like:'like Dunkleosteus',hp:58,bite:17,swim:64,walk:4,jump:0,up:1.05,w:27,h:11,c:360,req:['jawmus'],armor:.2,
+  look:{shield:1,plates:1,crush:1,body:'#7a746c',szM:1.35},
+  plus:'Huge, with bony jaw blades that sharpen themselves as they close. Little can hurt you.',
+  minus:'Needs huge amounts of food, and is far too big to hide.'}
 ];
 const REGIONS=[{id:'form',n:'FORM'},{id:'jaws',n:'JAWS'},{id:'head',n:'HEAD'},{id:'body',n:'BODY'},{id:'back',n:'BACK'},
  {id:'limbs',n:'LIMB'},{id:'tail',n:'TAIL'},{id:'skin',n:'SKIN'},{id:'guts',n:'GUTS'},{id:'eggs',n:'EGGS'}];
@@ -129,7 +138,7 @@ function nameOf(id){return optOf(id).n;}
 function traitLost(b,t){for(const gi of t.lose)if(hasForm(b,gi))return true;return false;}
 function traitActive(b,t){return b.t[t.id]&&!traitLost(b,t);}
 function calcStats(b){const g=GRADES[b.g];
-  const s={hp:g.hp,bite:g.bite,swim:g.swim,walk:g.walk,jump:g.jump,up:g.up,armor:0,acc:1,bcd:.38,emax:100,notice:1,dashCd:.9,dashMul:1,
+  const s={hp:g.hp,bite:g.bite,swim:g.swim,walk:g.walk,jump:g.jump,up:g.up,armor:g.armor||0,acc:1,bcd:.38,emax:100,notice:1,dashCd:.9,dashMul:1,
     regen:1,lung:0,dry:1,thorns:0,pierce:0,pen:.15,rhp:.8,size:0,speed:1,sight:0,sense:0,hear:0,reachLand:0,biteWater:1,landEgg:0,camo:0,keen:0,reachB:0};
   for(const t of TRAITS){if(!traitActive(b,t))continue;for(const k in t.m){
     if(k[k.length-1]==='M')s[k.slice(0,-1)]*=t.m[k];else s[k]+=t.m[k];}}
@@ -150,8 +159,34 @@ function needsOf(b,o){const out=[];
   if(!hasForm(b,o.g))out.push(GRADES[o.g].n+' form');
   for(const r of o.from)if(!b.t[r])out.push(TR[r].n);
   return out;}
-// too late: a part your body plan has dropped, or a body plan on a branch your lineage did not take
-function reachable(b,gi){return hasForm(b,gi)||lineOf(gi).includes(b.g);}
+// too late: a part your body plan has dropped, or a body plan on a branch your lineage did not take,
+// or one whose line has died out in this save (G.save.gone)
+function isGone(gi){const gone=(typeof G!=='undefined'&&G.save&&G.save.gone)||{};return lineOf(gi).some(i=>gone[i]);}
+function reachable(b,gi){return hasForm(b,gi)||(lineOf(gi).includes(b.g)&&!isGone(gi));}
+function plural(n){return /fish$/.test(n)?n+'es':n+'s';}
+// Why an option is 'late', in words.
+function lateWhy(b,o){if(isGradeId(o.id))return isGone(o.i)?'This line died out.':'Your lineage took another branch.';
+  if(traitLost(b,o))return'This body plan cannot grow it.';
+  return'Only '+plural(GRADES[o.g].n.toLowerCase())+' and their descendants grow it. Your lineage took another branch.';}
+// ---- dying out ----
+// When your form is on a line that really died out, a stage with dieOut set ends that line: you choose one of
+// a few cousins that survived, and every point you spent comes back (a free respec).
+const DIEOUT=[
+ {form:9,n:'placoderms',when:'about 359 million years ago',
+  why:'The armoured fishes could not cope with the warm, airless seas at the end of the Devonian. Not one placoderm swims today.',
+  cousins:[
+   {g:1,t:['rasp'],note:'Jawless fishes slipped through. Lampreys and hagfish are still here today.'},
+   {g:3,t:['pouch'],note:'Bony fish with an air pouch filled the seas the armoured fishes left empty.'},
+   {g:4,t:['pouch','lungs'],note:'Lobe-finned fish gulped air through the bad times. Their kin walked onto land.'}]}];
+function dieOutOf(b){return DIEOUT.find(d=>hasForm(b,d.form))||null;}
+// every point spent on the body you have now: its line of body plans and the parts you own
+function spentOn(b){let c=0;for(const i of lineOf(b.g))c+=GRADES[i].c;for(const id in b.t)if(TR[id])c+=TR[id].c;return c;}
+// a body of form gi with the parts it needs (and the parts those need), plus extra parts
+function bodyFor(gi,extra){const b={g:gi,t:{}};const add=id=>{if(b.t[id])return;for(const r of TR[id].from)add(r);b.t[id]=1;};
+  for(const i of lineOf(gi))for(const r of GRADES[i].req)add(r);for(const id of extra||[])add(id);return b;}
+// Turn the build into cousin c of die-out row d. Returns the points given back.
+function becomeCousin(d,c){const sv=G.save,before=spentOn(sv.build),nb=bodyFor(c.g,c.t),back=max(0,before-spentOn(nb));
+  sv.build=nb;sv.ep+=back;sv.gone=sv.gone||{};sv.gone[d.form]=1;for(const i of lineOf(nb.g))sv.seen[GRADES[i].id]=1;refreshPlayer();return back;}
 function tooLate(b,o){if(isGradeId(o.id))return!reachable(b,o.i);return traitLost(b,o)||!reachable(b,o.g);}
 // The steps still between the player and option o, in the order to do them: the form before it, then each
 // part with the parts it is built on first. Rows: {id,n,tab,cost,done,then} (then = built on the row above).
