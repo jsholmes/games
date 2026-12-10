@@ -44,7 +44,7 @@ module.exports=async(page,{shot,name,size,errors})=>{
   await wait(300);r=await ev(()=>window.__game.card());
   ok('the map shows the die-out cards again',r&&r.title==='YOUR LINE DIED OUT',r);
   await wait(2500);
-  await tap();await tap();r=await ev(()=>window.__game.card());
+  for(let k=0;k<6&&(await ev(()=>{const c=window.__game.card();return c&&c.title}))==="YOUR LINE DIED OUT";k++)await tap();r=await ev(()=>window.__game.card());
   ok('then a choice of three cousins, none picked yet',r&&r.title==='CHOOSE A COUSIN'&&r.n===3&&r.sel===-1,r);
   // mashing must not pick a cousin
   for(let k=0;k<8;k++)await tap();await wait(1600);for(let k=0;k<4;k++)await tap();

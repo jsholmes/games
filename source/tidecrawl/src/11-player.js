@@ -65,8 +65,10 @@ function updatePlayer(){const P=G.P,S=G.S,st=G.st,dt=DT;
   const land=!P.inWater;
   // meters
   const z=G.zone;let slow=1;
-  P.en=max(0,P.en-S.up*dt*(z.cold?1.6:1)*(st.def.hunger||1));
-  const starving=P.en<=0;if(starving){slow*=.8;if(P.hp>S.hp*.25)envDamage(.6*dt);hint('starve');}
+  // in a survival chapter the cold bites harder: more energy used, a little slower, and starving there can kill
+  const svc=z.cold&&st.def.survival;if(svc){slow*=.9;G.coldT=(G.coldT||0)+dt;}
+  P.en=max(0,P.en-S.up*dt*(z.cold?(svc?2.2:1.6):1)*(st.def.hunger||1));
+  const starving=P.en<=0;if(starving){slow*=.8;if(P.hp>S.hp*.25)envDamage(.6*dt);else if(svc){P.hp-=S.hp*.04*dt;P.noDmg=0;P.hurtFlash=max(P.hurtFlash,.05);if(P.hp<1&&!G.god)killPlayer();}hint(svc?'coldsv':'starve');}
   P.noDmg+=dt;if(!starving&&P.noDmg>3&&P.hp<S.hp)P.hp=min(S.hp,P.hp+S.hp*.012*S.regen*dt);
   const needAir=(z.dead&&P.inWater)||(land&&S.lung<1);
   // in a survival chapter, heavy armour burns more oxygen and running out hurts more

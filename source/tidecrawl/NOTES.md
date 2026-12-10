@@ -214,3 +214,12 @@ The planning threads for waves 3 to 6 asked for these; build them into the same 
 - Bonus questions: Materpiscis (live birth in a placoderm) and Dunkleosteus' self-sharpening jaw blades.
 - After the fun check: the cousin card starts with nothing picked, shows the points each cousin gives back, needs 1.5 s and a picked cousin held for 0.8 s before BECOME works, and tapping a panel only selects it. The FORM list shows body plans on closed branches last, greyed, with the reason first in the panel; a form at a fork needs a second press (SURE?) and names what it closes. In a survival chapter heavy armour uses up breath faster (×1 + 1.5 × armour) and suffocating hurts more (8% a second): holding right now kills an armoured fish. The map and HUD say plainly that placoderms will not come through (THE LAST PLACODERMS), and the river route's map text warns a legless line early. The fossil is the real sprite in bone colours on a slab.
 - Test: `test/placo.js` (desk, phone, landscape).
+
+## The Great Freeze (10 Dec, wave 2)
+- The end-Ordovician extinction is a survival chapter on the main line, between the Ordovician Open Sea and the Silurian Reef (`src/07d-stages-freeze.js`). It is pushed onto the end of `STAGES`, so old stage numbers and saves do not move. `next` links put it in the story, and `at:1` puts it on the map (`mapMain()` in 14-ui.js).
+- `stageLock` keeps a stage open if the save already cleared it. Old saves that crossed the Silurian before the freeze existed keep it.
+- Cold water sinks as you swim, not as time passes (`zoneBot`, the `sink` zone). By the end only the bottoms of the deep basins stay warm. In a survival chapter's cold you use energy 2.2 times as fast and swim a little slower. Starving there drains health below a quarter and can kill you. Without that, the stage had no threat (fun check).
+- Lifelines are Slow metabolism or Huge clutches. Without one you lose one size step with half the points back, as John chose for every extinction. The card now names the lifeline that would have helped.
+- How you swam shows on the survivors card: seconds spent in the cold, and 20 points for 30 s or less. A careful route takes about 22 to 24 s, and swimming along the top takes 40 s or more. Skill earns points but never changes the extinction rule.
+- Orthocone hunters live in each deep basin, so the warm water is not a safe room.
+- Not done from the fun check: text is still small on a small iPhone (an old layout issue across the whole game). The survivors card still shows a plain sea instead of your creature before and after.

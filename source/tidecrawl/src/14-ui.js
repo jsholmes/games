@@ -171,20 +171,28 @@ function drawChoiceCard(c){if(c.selT===undefined)c.selT=0;const n=c.choices.leng
   if(UI.ok&&!dis)pick=c.sel;
   if(pick>=0){sfx('sel');const ch=c.choices[pick];CARD=null;c.pick(ch);}}
 function drawCard(dt){uiBegin(dt);const c=CARD;c.t+=dt;if(c.choices){drawChoiceCard(c);return;}drawCardArt(c.art,c.t);const hy=round(H*.56);
-  txt(c.title,W/2,hy+6,'#fff2c0',1,'#402010');let y=hy+19,shown=floor(c.t*38),n=0;
-  for(const l of c.lines){for(const w of wrapTxt(l,W-20)){if(n<shown)txt(w.slice(0,max(0,shown-n)),10,y,'#d8e8ff');n+=w.length;y+=9;}y+=2;}
-  const done=shown>=n;if(done&&((G.tick>>4)&1))txt(Input.mode==='touch'?'tap to go on':'press Z or ENTER',W-6,H-10,'#90f090',2);
-  if(UI.ok||UI.click||UI.back){if(!done)c.t=999;else{sfx('sel');const nx=c.next;CARD=null;nx();}}}
+  txt(c.title,W/2,hy+6,'#fff2c0',1,'#402010');
+  // lines that do not fit under the art go on to a second page (a tap turns it)
+  if(!c.pages||c.pagesW!==W||c.pagesH!==H){c.pagesW=W;c.pagesH=H;c.pi=0;c.tt=c.tt||0;const room=H-hy-20;c.pages=[[]];let h=0;
+    for(const l of c.lines){const rows=wrapTxt(l,W-20),need=rows.length*9+2;if(h&&h+need>room){c.pages.push([]);h=0;}c.pages[c.pages.length-1].push(rows);h+=need;}}
+  c.tt=(c.tt||0)+dt;let y=hy+19,shown=floor(c.tt*38),n=0;const last=c.pi>=c.pages.length-1;
+  for(const rows of c.pages[c.pi]){for(const w of rows){if(n<shown)txt(w.slice(0,max(0,shown-n)),10,y,'#d8e8ff');n+=w.length;y+=9;}y+=2;}
+  const done=shown>=n;if(done&&((G.tick>>4)&1))txt(last?(Input.mode==='touch'?'tap to go on':'press Z or ENTER'):(Input.mode==='touch'?'tap for more':'Z: more'),W-6,H-10,'#90f090',2);
+  if(!last)txt((c.pi+1)+'/'+c.pages.length,6,H-10,'#8090b0');
+  if(UI.ok||UI.click||UI.back){if(!done)c.tt=999;else if(!last){sfx('sel');c.pi++;c.tt=0;}else{sfx('sel');const nx=c.next;CARD=null;nx();}}}
 // ---------------- map ----------------
 const MAP={sel:0};
-function stageLock(i){const sv=G.save,pv=prevOf(i);if(pv.length&&!pv.some(k=>sv.cleared[k]))return'Cross '+STAGES[pv[0]].n+' first';
+function stageLock(i){const sv=G.save,pv=prevOf(i);if(pv.length&&!sv.cleared[i]&&!pv.some(k=>sv.cleared[k]))return'Cross '+STAGES[pv[0]].n+' first';
   const def=STAGES[i];if(def.needGrade&&!hasForm(sv.build,def.needGrade)){const g=GRADES[def.needGrade],miss=g.req.filter(r=>!sv.build.t[r]).map(r=>TR[r].n);
     return'Needs the '+g.n+' form'+(miss.length?' ('+miss.join(' + ')+')':'');}return'';}
 // Map order and places: the main line runs left to right; a sea-route stage sits above the stage it forks beside.
-function mapOrder(){const o=[];for(let i=0;i<STAGES.length;i++)if(!STAGES[i].route)o.push(i);
+// main-line stages in time order (a stage with `at` goes right after stage `at`), then each side route after its twin
+function mapMain(){const o=[];for(let i=0;i<STAGES.length;i++)if(!STAGES[i].route&&STAGES[i].at===undefined)o.push(i);
+  for(let i=0;i<STAGES.length;i++)if(!STAGES[i].route&&STAGES[i].at!==undefined)o.splice(o.indexOf(STAGES[i].at)+1,0,i);return o;}
+function mapOrder(){const o=mapMain();
   for(let i=0;i<STAGES.length;i++)if(STAGES[i].route){const p=prevOf(i)[0],at=o.indexOf(nextOf(p).find(k=>!STAGES[k].route));o.splice(at+1,0,i);}return o;}
-function mapPos(i,nx,ty){const d=STAGES[i];if(d.route){const p=prevOf(i)[0],twin=nextOf(p).find(k=>!STAGES[k].route);return[nx(twin),ty-10];}
-  const fork=prevOf(i).some(p=>nextOf(p).some(k=>STAGES[k].route));return[nx(i),fork?ty+8:ty+((i&1)?5:-5)];}
+function mapPos(i,nx,ty){const d=STAGES[i],m=mapMain();if(d.route){const p=prevOf(i)[0],twin=nextOf(p).find(k=>!STAGES[k].route);return[nx(m.indexOf(twin)),ty-10];}
+  const fork=prevOf(i).some(p=>nextOf(p).some(k=>STAGES[k].route)),k=m.indexOf(i);return[nx(k),fork?ty+8:ty+((k&1)?5:-5)];}
 function drawMap(dt){
   // a die-out whose cousin was never chosen (the page was closed on the cards): show the cards again
   if(G.save.dieOut){const p=G.save.dieOut,d=DIEOUT.find(r=>r.form===p.form);
@@ -192,7 +200,7 @@ function drawMap(dt){
   uiBegin(dt);const sv=G.save,n=STAGES.filter(d=>!d.route).length,ty=round(H*.3),ord=mapOrder();
   ctx.fillStyle='#0c1428';ctx.fillRect(0,0,W,H);
   // timeline band: sea then land
-  const nx=i=>round(20+(W-40)*i/(n-1)),sx=round((nx(4)+nx(5))/2);
+  const nx=i=>round(20+(W-40)*i/(n-1)),mm=mapMain(),sx=round((nx(mm.indexOf(4))+nx(mm.indexOf(5)))/2);
   for(let y=0;y<34;y++){ctx.fillStyle=mixHex('#1a6c9c','#123a6c',y/34);ctx.fillRect(0,ty-17+y,sx,1);ctx.fillStyle=mixHex('#5c8a3c','#3c5a2c',y/34);ctx.fillRect(sx,ty-17+y,W-sx,1);}
   ctx.fillStyle='#e8d49a';ctx.fillRect(sx-1,ty-17,2,34);ctx.fillStyle='rgba(255,255,255,.25)';for(let x=0;x<sx;x+=9)ctx.fillRect(x+(floor(G.time*2)&3),ty-17+((x*7)%30),4,1);
   txt('DEEP TIME',6,5,'#fff2c0',0,'#402010');txt(IC.ep+' '+sv.ep,W-6,5,'#ffe070',2,'#402800');if(sv.name)txt(fitTxt(sv.name,W-150),W/2,5,'#bfe8ff',1);
@@ -201,7 +209,7 @@ function drawMap(dt){
    if(UI.nav==='up'||UI.nav==='down'){const p=prevOf(MAP.sel)[0],tw=p===undefined?[]:nextOf(p);if(tw.length>1){const k=tw.find(q=>q!==MAP.sel&&(UI.nav==='up')===!!STAGES[q].route);if(k!==undefined){MAP.sel=k;sfx('sel');}}}}
   for(const i of ord){const [x,y]=mapPos(i,nx,ty),lk=stageLock(i),cl=sv.cleared[i];
     for(const j of nextOf(i)){ctx.fillStyle='rgba(255,255,255,.35)';const [x2,y2]=mapPos(j,nx,ty);for(let k=1;k<5;k++)ctx.fillRect(round(lerp(x,x2,k/5)),round(lerp(y,y2,k/5)),1,1);}
-    ctx.fillStyle='#0a0e1c';ctx.fillRect(x-5,y-5,10,10);const sea=!!STAGES[i].route;ctx.fillStyle=lk?'#59607a':cl?'#58c878':sea?'#7ad0ff':'#ffd860';ctx.fillRect(x-4,y-4,8,8);if(sea)txt('SEA',x-8,y-4,'#9fe0ff',2,'#081830');else if(y===ty+8)txt('RIVER',x-8,y-4,'#ffe8a0',2,'#201808');
+    ctx.fillStyle='#0a0e1c';ctx.fillRect(x-5,y-5,10,10);const sea=!!STAGES[i].route;ctx.fillStyle=lk?'#59607a':cl?'#58c878':sea?'#7ad0ff':'#ffd860';ctx.fillRect(x-4,y-4,8,8);if(sea)txt('SEA',x,y+6,'#9fe0ff',1,'#081830');else if(y===ty+8)txt('RIVER',x-8,y-4,'#ffe8a0',2,'#201808');
     if(cl)txt(IC.ok,x-2,y-3,'#0a3018');else if(lk)txt(IC.lock,x-2,y-3,'#1c2030');else{const num=String(ord.indexOf(i)+1-ord.slice(0,ord.indexOf(i)).filter(k=>STAGES[k].route).length-(STAGES[i].route?1:0));txt(num,x-(num==='1'?1:2),y-3,'#402800');}
     if(STAGES[i].event&&!lk)txt('!',x+5,y-9,'#ff9a40',0,'#200800');
     if(i===MAP.sel){ctx.fillStyle='#ffffff';const b=(G.tick>>3)&1;ctx.fillRect(x-7-b,y-7-b,3,1);ctx.fillRect(x-7-b,y-7-b,1,3);ctx.fillRect(x+5+b,y-7-b,3,1);ctx.fillRect(x+7+b,y-7-b,1,3);
@@ -363,7 +371,9 @@ const GUIDE_LINE=[
  ['g5','Fishapod','about 375 million years ago','','Part fish, part four-legged animal. A flat head with eyes on top, a neck, lungs, and front fins that could bend at a wrist and prop up the body in the shallows. Tiktaalik is the best-known example.'],
  ['g6','Early tetrapod','about 365 million years ago','','The first animals with limbs and digits, often more than five per limb, still lived mostly in water. They breathed air, but their skin and their jelly-coated eggs tied them to it.'],
  ['g7','Amphibian-grade walker','about 350 to 320 million years ago','','By the Carboniferous many four-legged animals walked well on land, with stout limbs and a strong backbone. A bone that once braced the gills now carried ground tremors to the ear. They still laid their eggs in water.'],
- ['g8','First amniote','about 312 million years ago','','Amniotes wrap the embryo in membranes inside a shelled egg: a private pond that can be laid on dry land. With waterproof scaly skin as well, they could live far from water. Reptiles, birds and mammals all descend from them.']];
+ ['g8','First amniote','about 312 million years ago','','Amniotes wrap the embryo in membranes inside a shelled egg: a private pond that can be laid on dry land. With waterproof scaly skin as well, they could live far from water. Reptiles, birds and mammals all descend from them.'],
+ ['g9','Armoured fish','from about 430 million years ago','about 40 cm','Placoderms were jawed fishes with plates of bone over the head and chest, joined by a hinge so the head could tip back as the mouth opened. Coccosteus was a common one. A placoderm fossil called Materpiscis holds an unborn baby: the oldest known live birth. They all died out at the end of the Devonian, about 359 million years ago.'],
+ ['g10','Giant armoured fish','about 372 million years ago','about 3 to 4 m','Dunkleosteus was one of the first giant hunters with a backbone. It had no real teeth: bony blades in its jaws sharpened each other as they closed, and its bite could crack armour. It died out with the rest of the placoderms.']];
 let GUIDE_LIST=null;const GD={sel:0,top:0,ret:'map',page:0,pk:''};
 function guideList(){if(GUIDE_LIST)return GUIDE_LIST;const L=[];GUIDE_LINE.forEach((g,i)=>L.push({id:g[0],n:g[1],when:g[2],size:g[3],g:g[4],line:i}));
   const seen={};for(const st of STAGES){for(const s of st.spawns)if(!seen[s[0]]){seen[s[0]]=1;L.push(Object.assign({id:s[0]},SPECIES[s[0]]));}
@@ -459,12 +469,18 @@ function dieOutCards(def){const d=G.dieOut,sv=G.save,i=G.stageIdx,form=GRADES[sv
 // What the map says about a stage for this body, when the usual text would mislead.
 function mapNote(def){const b=G.save.build,d=def.survival&&def.survival.dieOut&&dieOutOf(b),k=STAGES.indexOf(def);
   if(d)return def.event.d.replace(/ Air-gulpers.*$/,'')+' The '+d.n+' will not come through this: no part can save them. What happens to your line here is history.';
-  if(def.route!=='sea'&&k>=4&&!reachable(b,5))return plural(GRADES[b.g].n)+' never grew legs, so this route ends at the river mouth for you. On the map, the SEA route goes on from the reef. '+def.event.d;
+  if(def.route!=='sea'&&mapMain().indexOf(k)>=mapMain().indexOf(4)&&!reachable(b,5))return plural(GRADES[b.g].n)+' never grew legs, so this route ends at the river mouth for you. On the map, the SEA route goes on from the reef. '+def.event.d;
   return null;}
+// what would have kept the body: the stage's lifeline parts by name, with the reason
+function lifeTip(def){const n=def.survival.lifeline.map(id=>TR[id].n);return'A lifeline would have kept it: '+n.join(' or ')+'. '+def.survival.why;}
+// a line about how you swam it; a warm run earns a few points
+function coldLine(){const s=round(G.coldT||0);
+  return G.warm?'You stayed warm: only '+s+' s in the cold water. '+IC.ep+' +20 for keeping warm.':'You spent '+s+' s in the cold water.';}
 function survivalCards(def){if(G.dieOut)return dieOutCards(def);const L=G.lost||{lost:[],back:0,safe:true},sv=G.save,i=G.stageIdx;
   const lines=L.cousin?['Your new lineage swims on into a changed sea.',def.survival.why]:L.safe?['Your lineage came through untouched: its lifeline saw it through.',def.survival.why]
-    :L.lost.length?['Only the smaller, hardier ones survived. Your lineage is one size smaller.','Lost: '+L.lost.join(', ')+'. Back: '+IC.ep+' '+L.back]
-    :['Your lineage was small enough to slip through.',def.survival.why];
+    :L.lost.length?['Only the smaller, hardier ones survived. Your lineage is one size smaller.','Lost: '+L.lost.join(', ')+'. Half its points come back: '+IC.ep+' '+L.back,lifeTip(def)]
+    :['Your lineage was already small, so it slipped through.',lifeTip(def)];
+  if(G.warm!==undefined)lines.push(coldLine());
   const toMap=()=>{G.state='map';MAP.sel=sv.stage;music('title');drawPadButtons();};
   showCard({title:'THE SURVIVORS',lines,art:'sea',music:'title',next:()=>{
     if(nextOf(i).length)toMap();
