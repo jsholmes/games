@@ -1175,6 +1175,35 @@ const GAMES = {
           assert.equal(await page.evaluate(() => store.worlds[1]), null);
           await context.close();
         },
+        // While the world open here is being played, another device adds a world in another slot: the game here
+        // carries on (no reload), keeping what changed here since its last save.
+        'a change in another slot never interrupts the world being played': async ({ browser, url, signedIn }) => {
+          const cloud = fakeCloud();
+          cloud.saves[KIT + '/starlight-stables'] = { revision: 1, state: { savedAt: 1, data: { worlds: [w('Kit', 'Star', 12)], t: [5] } } };
+          const { context, page } = await device(browser, cloud, { before: signedIn() });
+          await page.goto(url);
+          await names(page, ['Kit']);
+          const k = 'family.save.kid:' + KIT + '.starlight-stables';
+          await page.click('#slots .slot:nth-child(1) button.green');
+          await page.waitForFunction(() => !document.getElementById('startOv').classList.contains('on'));
+          await page.evaluate(() => save());
+          await page.waitForFunction((k) => { const r = JSON.parse(localStorage.getItem(k)); return r && r.rev >= 2 && !r.dirty; }, k, { timeout: 15000 });
+          let letGo; const held = new Promise((ok) => { letGo = ok; });
+          await context.route('**/games/starlight-stables/state', async (r) => { if (r.request().method() === 'PUT') await held; r.fallback(); });
+          await page.evaluate(() => save());
+          const mine = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)).data, k);
+          const other = JSON.parse(JSON.stringify(mine));
+          other.vs[2] = [{ g: w('Iggy', 'Blaze', 3), t: 50, v: { ipad: 50 } }];
+          cloud.saves[KIT + '/starlight-stables'] = { revision: 9, state: { savedAt: 9, data: other } };
+          await page.evaluate(() => { W.coins = 1; });   // spent here since the last save
+          let reloads = 0; page.on('load', () => reloads++);
+          letGo();
+          await page.waitForFunction(() => store.worlds[2], null, { timeout: 15000 }).catch(() => {});
+          await page.waitForTimeout(2000);
+          assert.equal(reloads, 0, 'reloaded');
+          assert.equal(await page.evaluate(() => W.coins), 1);
+          await context.close();
+        },
         // Tapping a world before this kid's worlds have loaded does nothing.
         'worlds wait for the save to load': async ({ browser, url, signedIn }) => {
           const cloud = fakeCloud();

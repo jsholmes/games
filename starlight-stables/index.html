@@ -234,9 +234,9 @@ function settle(list){
  if(list.some(x=>!x.v)){let w=list[0];for(const x of list)if(x.t>w.t||(x.t===w.t&&x.g&&!w.g))w=x;return [w]}
  // Drop every version another one has seen past (later saves and deletes win over what they came from); the rest
  // were played at once, and all are kept (at most one per device).
- const sorted=list.slice().sort((x,y)=>better(x,y)?-1:better(y,x)?1:0),keep=[];
- for(const x of sorted){if(list.some(y=>seen(y.v,x.v)&&!seen(x.v,y.v)))continue;if(keep.some(y=>seen(y.v,x.v)))continue;keep.push(x)}
- return keep}
+ // The same version twice (the same marks): the first copy given is kept, which is this page's own, live one.
+ const one=[];for(const x of list)if(!one.some(y=>seen(y.v,x.v)&&seen(x.v,y.v)))one.push(x);
+ return one.filter(x=>!one.some(y=>seen(y.v,x.v)&&!seen(x.v,y.v))).sort((x,y)=>better(x,y)?-1:better(y,x)?1:0)}
 function setSlot(out,i,list){out.vs[i]=list;out.worlds[i]=list[0].g;out.t[i]=list[0].t;let v=null;
  for(const x of list)if(x.v){v=v||{};for(const k in x.v)v[k]=Math.max(v[k]||0,x.v[k])}out.v[i]=v}
 // x holds a version of slot i that y has not seen.
