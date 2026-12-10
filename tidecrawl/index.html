@@ -3749,7 +3749,10 @@ function bootStore(){let meta=null;try{meta=JSON.parse(lsGet(META_KEY)||'null');
 function step(){G.tick++;G.time+=DT;if(G.state!=='play')return;if(G.hitstop>0){G.hitstop-=DT;return;}G.save.playT+=DT;updateWorld();
   if(G.bot)botStep();
   if((G.tick%1800)===0)saveGame();}
-function render(dt){switch(G.state){
+function render(dt){
+  // A newer save from another device that waited for the run to end is used as soon as the map (or title, or players) shows, before another stage can start.
+  if(Store.famNext&&(G.state==='map'||G.state==='title'||G.state==='slots'))famSwap();
+  switch(G.state){
   case'play':drawWorld();drawHUD();break;
   case'title':drawTitle(dt);break;case'slots':drawSlots(dt);break;case'name':drawName(dt);break;case'ctl':drawCtl(dt);break;case'map':drawMap(dt);break;case'evolve':drawEvolve(dt);break;case'guide':drawGuide(dt);break;
   case'pause':drawPause(dt);break;case'dead':drawDead(dt);break;case'clear':drawClear(dt);break;case'card':drawCard(dt);break;}}

@@ -66,7 +66,7 @@ module.exports=async(page,{shot,name,errors})=>{
     cloud.saves[KIT+'/tidecrawl']={revision:cloud.saves[KIT+'/tidecrawl'].revision+1,state:{savedAt:Date.now()+120000,data:Object.assign({},kitCloud.state.data,{ep:70})}};
     await ev(page,()=>{const g=window.__game;g.G.save.ep=65;g.saveGame(true);});await wait(2400);s=await st(page);
     ok('mid-run: the newer save does not reset the game',s.state==='ctl'&&s.ep===65,s);
-    await ev(page,()=>{const g=window.__game;g.G.state='map';g.saveGame(true);});s=await st(page);
+    await ev(page,()=>{window.__game.G.state='map';});await wait(300);s=await st(page);   // just showing the map uses it
     ok('back on the map, the newer save is used',s.ep===70,s);
     await ev(page,()=>{const g=window.__game;g.G.save.ep=50;g.saveGame(true);});await wait(2200);
     ok('the device slot is left as it was',JSON.parse(await ev(page,()=>localStorage.getItem('tidecrawl.slot0.v1'))).ep===42);
