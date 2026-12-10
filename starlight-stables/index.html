@@ -231,6 +231,8 @@ function better(x,y){if(!x.g!==!y.g)return !!x.g;
  if(x.g){for(const k of ['ribbons','earned','coins']){const a=+x.g[k]||0,b=+y.g[k]||0;if(a!==b)return a>b}}
  if(x.t!==y.t)return x.t>y.t;return JSON.stringify(x)>JSON.stringify(y)}
 function settle(list){
+ // A slot never used on some device (empty, no time, no mark) adds nothing: it never hides what others saved.
+ {const used=list.filter(x=>x.g||x.v||x.t);if(used.length)list=used}
  // Older saves with no version mark: the newer wins (a tie: a world over an empty slot; a deleted world has a time).
  if(list.some(x=>!x.v)){let w=list[0];for(const x of list)if(x.t>w.t||(x.t===w.t&&x.g&&!w.g))w=x;return [w]}
  // Drop every version another one has seen past (later saves and deletes win over what they came from); the rest

@@ -900,9 +900,13 @@ const GAMES = {
             const one = (n, t, v) => fixM({ slots: [{ night: n, score: n * 100, lives: 3 }], t: [t], v: [v], last: 0 });
             const old5 = one(5, 1, { a: 1 }), reset = one(1, 2, { a: 2 }), n3 = one(3, 1, { b: 1 });
             const orders = [[old5, n3, reset], [reset, n3, old5], [n3, old5, reset], [old5, reset, n3], [n3, reset, old5], [reset, old5, n3]];
-            return orders.map(([x, y, z]) => { const m = joinM(joinM(x, y), z); return m.vs[0].map(k => k.g.night).join(','); });
+            const r = orders.map(([x, y, z]) => { const m = joinM(joinM(x, y), z); return m.vs[0].map(k => k.g.night).join(','); });
+            // A device that never used the slot: joining its empty slot changes nothing, in any order.
+            const empty = fixM(null), nights = (m) => m.vs[0].map(k => k.g && k.g.night).join(',');
+            const withEmpty = [joinM(joinM(old5, n3), empty), joinM(empty, joinM(old5, n3)), joinM(joinM(old5, empty), n3), joinM(joinM(empty, n3), old5)].map(nights);
+            return [...r, ...withEmpty.map((x) => 'e' + x)];
           });
-          assert.deepEqual([...new Set(got)], ['3,1']);
+          assert.deepEqual([...new Set(got)], ['3,1', 'e5,3'], JSON.stringify(got));
           await context.close();
         },
         // Seven browsers each play slot 1 offline; then the six furthest restart after a game over. Whether the
@@ -1158,10 +1162,15 @@ const GAMES = {
             const r = orders.map(([x, y, z]) => joinStores(joinStores(x, y), z).vs[0].map((k) => k.g.coins).join(','));
             const many = { b1: 50 }; for (let n = 2; n <= 11; n++) many['b' + n] = n * 100;
             const gone = fixStore({ worlds: [null], t: [1100], v: [many] }), offline = one(ws[2], 90, { b1: 50, off: 90 });
-            return { r, kept: [joinStores(gone, offline).worlds[0], joinStores(offline, gone).worlds[0]].map((x) => x && x.coins) };
+            // A device that never used the slot: joining its empty slot changes nothing, in any order.
+            const empty = fixStore(null), both = (d) => d.vs[0].map((k) => k.g && k.g.coins).join(',');
+            const withEmpty = [joinStores(joinStores(old, other), empty), joinStores(empty, joinStores(old, other)), joinStores(joinStores(old, empty), other), joinStores(joinStores(empty, other), old)].map(both);
+            return { r, withEmpty, kept: [joinStores(gone, offline).worlds[0], joinStores(offline, gone).worlds[0]].map((x) => x && x.coins) };
           }, [w('Kit', 'Star', 50), Object.assign(w('Kit', 'Star', 5), { ribbons: 0 }), w('Kit', 'Star', 30)]);
           assert.deepEqual([...new Set(got.r)], ['30,5'], JSON.stringify(got.r));
           assert.deepEqual(got.kept, [30, 30]);
+          assert.equal(new Set(got.withEmpty).size, 1, JSON.stringify(got.withEmpty));
+          assert.equal(got.withEmpty[0].split(',').length, 2, JSON.stringify(got.withEmpty));
           await context.close();
         },
         // A save written by hand with markup in it (or broken entries) shows as plain text and never runs.
@@ -1469,10 +1478,15 @@ const GAMES = {
             const r = orders.map(([x, y, z]) => joinFarms(joinFarms(x, y), z).vs[0].map((k) => k.g.coins).join(','));
             const many = { b1: 50 }; for (let n = 2; n <= 11; n++) many['b' + n] = n * 100;
             const gone = fixFarms({ worlds: [null], t: [1100], v: [many] }), offline = one(ws[2], 90, { b1: 50, off: 90 });
-            return { r, kept: [joinFarms(gone, offline).worlds[0], joinFarms(offline, gone).worlds[0]].map((x) => x && x.coins) };
+            // A device that never used the slot: joining its empty slot changes nothing, in any order.
+            const empty = fixFarms(null), both = (d) => d.vs[0].map((k) => k.g && k.g.coins).join(',');
+            const withEmpty = [joinFarms(joinFarms(old, other), empty), joinFarms(empty, joinFarms(old, other)), joinFarms(joinFarms(old, empty), other), joinFarms(joinFarms(empty, other), old)].map(both);
+            return { r, withEmpty, kept: [joinFarms(gone, offline).worlds[0], joinFarms(offline, gone).worlds[0]].map((x) => x && x.coins) };
           }, [farm('Kit Farm', 50), Object.assign(farm('Kit Farm', 5), { ribbons: 0 }), farm('Kit Farm', 30)]);
           assert.deepEqual([...new Set(got.r)], ['30,5'], JSON.stringify(got.r));
           assert.deepEqual(got.kept, [30, 30]);
+          assert.equal(new Set(got.withEmpty).size, 1, JSON.stringify(got.withEmpty));
+          assert.equal(got.withEmpty[0].split(',').length, 2, JSON.stringify(got.withEmpty));
           await context.close();
         },
         // A save written by hand with markup in it (or broken entries) shows as plain text and never runs.
