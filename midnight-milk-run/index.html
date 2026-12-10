@@ -426,8 +426,9 @@ function writeSaves(s) {
   // (Only while a night is being played: an erase on the slots screen is for the slot tapped, not this one.)
   if (stored && mode !== "title" && unseen(stored, M, slot)) { replaced = true; location.reload(); return; }
   for (let i = 0; i < NS; i++) if (JSON.stringify(s[i] || null) !== JSON.stringify(M.slots[i])) {
-    const now = Date.now();
-    M.t[i] = now; M.v[i] = Object.assign({}, M.v[i] || {}, { [DEV]: now });
+    // Always past every mark this slot already has, even if this device's clock went back.
+    const old = M.v[i] || {}, now = Math.max(Date.now(), M.t[i] + 1, ...Object.values(old).map(n => n + 1));
+    M.t[i] = now; M.v[i] = Object.assign({}, old, { [DEV]: now });
   }
   M = fixM({ slots: s, t: M.t, v: M.v, last: slot });
   if (Fam) {

@@ -856,6 +856,25 @@ const GAMES = {
           assert.equal(cloud.saves[KIT + '/midnight-milk-run'].state.data.slots[0], null);
           await context.close();
         },
+        // This device's clock jumps back after a game is saved here: erasing that slot still sticks.
+        'an erase sticks even if the clock went back': async ({ browser, url, signedIn }) => {
+          const cloud = fakeCloud();
+          cloud.saves[KIT + '/midnight-milk-run'] = { revision: 1, state: { savedAt: 1, data: { slots: [g(3, 500)], t: [5], v: [{ ipad: 5 }], last: 0 } } };
+          const { context, page } = await device(browser, cloud, { before: signedIn() });
+          await page.goto(url);
+          await shows(page, ['Night 3 · 500 pts']);
+          const k = 'family.save.kid:' + KIT + '.midnight-milk-run';
+          await page.click('#card .slotbtn[data-slot="0"]');
+          await page.waitForTimeout(30);
+          await toSlots(page);
+          await page.evaluate(() => { const real = Date.now; Date.now = () => real() - 3600000; });
+          await page.click('#card [data-act="erase"][data-slot="0"]');
+          await page.click('#card [data-act="erase-yes"][data-slot="0"]');
+          await page.waitForTimeout(2500);
+          await page.waitForFunction((k) => { const r = JSON.parse(localStorage.getItem(k)); return r && !r.dirty; }, k, { timeout: 15000 });
+          assert.equal(cloud.saves[KIT + '/midnight-milk-run'].state.data.slots[0], null);
+          await context.close();
+        },
         // Pressing 1 or tapping a slot before this kid's slots have loaded does nothing.
         'slots wait for the save to load': async ({ browser, url, signedIn }) => {
           const cloud = fakeCloud();
