@@ -184,30 +184,42 @@ async function record(browser, slug, g) {
       const s = document.createElement('style'); s.textContent = '.fam-chip{display:none!important}'; document.head.append(s);
     });
   });
-  const serve = (r, file) => fs.existsSync(file)
-    ? r.fulfill({ path: file, contentType: file.endsWith('.js') ? 'text/javascript' : undefined, headers: { 'access-control-allow-origin': '*' } })
-    : r.abort();
+  // Hand the page three.js from THREE_DIR instead of the CDN. Only exact CDN addresses, and
+  // only files inside THREE_DIR, are served; anything else is refused.
+  const root = path.resolve(THREE_DIR || '.');
+  const serve = (r, file) => {
+    const full = path.resolve(file);
+    if (!full.startsWith(root + path.sep) || !fs.existsSync(full)) return r.abort();
+    r.fulfill({ path: full, contentType: full.endsWith('.js') ? 'text/javascript' : undefined, headers: { 'access-control-allow-origin': '*' } });
+  };
   if (THREE_DIR) {
-    await ctx.route(/cdn\.jsdelivr\.net\/npm\/three@([\d.]+)\/(.*)$/, (r) => {
-      const [, v, f] = r.request().url().match(/three@([\d.]+)\/(.*)$/);
-      serve(r, path.join(THREE_DIR, `three-${v}`, 'package', f));
+    await ctx.route('https://cdn.jsdelivr.net/npm/**', (r) => {
+      const m = new URL(r.request().url()).pathname.match(/^\/npm\/three@(\d+\.\d+\.\d+)\/([\w./-]+)$/);
+      if (!m) return r.abort();
+      serve(r, path.join(root, `three-${m[1]}`, 'package', m[2]));
     });
-    await ctx.route(/cdnjs\.cloudflare\.com\/ajax\/libs\/three\.js\/r(\d+)\/(.*)$/, (r) => {
-      const [, v, f] = r.request().url().match(/three\.js\/r(\d+)\/(.*)$/);
-      serve(r, path.join(THREE_DIR, `three-0.${v}.0`, 'package', 'build', f));
+    await ctx.route('https://cdnjs.cloudflare.com/ajax/libs/**', (r) => {
+      const m = new URL(r.request().url()).pathname.match(/^\/ajax\/libs\/three\.js\/r(\d+)\/([\w.-]+)$/);
+      if (!m) return r.abort();
+      serve(r, path.join(root, `three-0.${m[1]}.0`, 'package', 'build', m[2]));
     });
   }
   const t0 = Date.now();
-  const p = await ctx.newPage();
-  await p.goto(SITE + g.url, { waitUntil: 'load' });
-  await sleep(2000);
-  await g.start(p);
-  await sleep(800);
-  await p.mouse.move(W / 2, H / 2);
-  const playStart = (Date.now() - t0) / 1000;
-  await g.play(p, PLAY_FOR);
-  const video = await p.video().path();
-  await ctx.close();
+  let video, playStart;
+  try {
+    const p = await ctx.newPage();
+    await p.goto(SITE + g.url, { waitUntil: 'load' });
+    await sleep(2000);
+    await g.start(p);
+    await sleep(800);
+    await p.mouse.move(W / 2, H / 2);
+    playStart = (Date.now() - t0) / 1000;
+    await g.play(p, PLAY_FOR);
+    video = await p.video().path();
+  } finally {
+    await ctx.close();   // stop the page and finish the video, even when something went wrong
+    if (!video) fs.rmSync(dir, { recursive: true, force: true });
+  }
 
   // three moments, spread over the play, unless the game says which
   const at = (g.moments || [3, 10, 18]).map((s) => playStart + s);
