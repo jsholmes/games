@@ -17,8 +17,12 @@ module.exports=async(page,{shot,name,size,errors})=>{
   ok('the air pouch is not possible, and says why',r.pouch==='late'&&/bony fishes/.test(r.why),r);
   ok('Bony fish and Fishapod are off this branch',r.g3==='late'&&!r.fishapod,r);
   ok('Giant armoured fish needs Strong jaw muscles first',r.g10==='lock'&&r.jaw==='ok',r);
+  r=await ev(()=>{const g=window.__game,G=g.G;g.buy('camo');const sw=g.optState(G.save.build,g.optOf('g10'),9999);return{camo:G.S.camo};});
+  ok('an Armoured fish can still use camouflage',r.camo>0,r);
   r=await ev(()=>{const g=window.__game,G=g.G;const a=g.buy('jawmus'),b=g.buy('g10');return{a,b,g:G.save.build.g,hp:G.S.hp,armor:G.S.armor};});
   ok('Giant armoured fish can be bought',r.a==='ok'&&r.b==='ok'&&r.g===10&&r.armor>=.2,r);
+  r=await ev(()=>{const g=window.__game,G=g.G;return{camo:G.S.camo,has:!!G.save.build.t.camo};});
+  ok('the giant is too big to hide: camouflage is given up',!r.camo&&!r.has,r);
   await ev(()=>{const g=window.__game;g.unlock(4);g.map(3);g.evo(0,4);});await wait(500);await shot(name+'-placo-evolve');
   await ev(()=>{const g=window.__game;g.map(9);});await page.keyboard.press('Backspace');await wait(200);
   // 2. the estuary exit explains that this line stays in the water
