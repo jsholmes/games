@@ -856,6 +856,22 @@ const GAMES = {
           assert.equal(cloud.saves[KIT + '/midnight-milk-run'].state.data.slots[0], null);
           await context.close();
         },
+        // A game saved offline (Night 5) meets an erase that ten other browsers have saved since but that never saw
+        // the offline game: the offline game is kept, not lost behind the erase.
+        'a game saved offline is not lost to an erase that never saw it': async ({ browser, url }) => {
+          const { context, page } = await device(browser, fakeCloud());
+          await page.goto(url);
+          const kept = await page.evaluate(() => {
+            const many = { b1: 50 }; for (let n = 2; n <= 11; n++) many['b' + n] = n * 100;
+            const { fixM, joinM } = window.__game;
+            const erased = fixM({ slots: [null], t: [1100], v: [many], last: 0 });
+            const offline = fixM({ slots: [{ night: 5, score: 800, lives: 3 }], t: [90], v: [{ b1: 50, offline: 90 }], last: 0 });
+            return [joinM(erased, offline).slots[0], joinM(offline, erased).slots[0]];
+          });
+          assert.equal(kept[0] && kept[0].night, 5);
+          assert.equal(kept[1] && kept[1].night, 5);
+          await context.close();
+        },
         // This device's clock jumps back after a game is saved here: erasing that slot still sticks.
         'an erase sticks even if the clock went back': async ({ browser, url, signedIn }) => {
           const cloud = fakeCloud();
