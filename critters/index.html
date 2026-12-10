@@ -308,8 +308,9 @@ let S = null; // { run, started, cur, owned:{id:{lvl,xp,hp}}, px, py, champ }
 // Until that kid's save has loaded, the start buttons wait (so nobody starts over by mistake).
 const Fam = window.Family || null;
 let saveReady = !Fam;
+let replaced = false;   // a newer adventure came from another device: this page reloads and must not save the old one
 const fixSave = d => (d && d.cur && d.owned && typeof d.owned === 'object' && SP[d.cur]) ? d : null;
-function save(){ if (!S) return; S.px = P.x; S.py = P.y;
+function save(){ if (!S || replaced) return; S.px = P.x; S.py = P.y;
   if (Fam) { if (saveReady) Fam.save('critters', S); return; }
   try { localStorage.setItem(SAVEKEY, JSON.stringify(S)); } catch(e){} }
 function loadSave(){ try { return fixSave(JSON.parse(localStorage.getItem(SAVEKEY)||'null')); } catch(e){} return null; }
@@ -889,7 +890,10 @@ if (Fam) {
     if (!e || e.gameId !== 'critters' || !me || e.key !== me.key) return;
     const theirs = fixSave(e.data);
     if (mode === 'title' || !S) { showCont(theirs); return; }
-    // A battle (and its win, which levels up the critters) finishes first, so nothing it earns is lost.
+    // Started over on the other device: that newer adventure wins, right away (even mid-battle).
+    const both = joinSaves(S, theirs);
+    if (!both || (S.run && both.run !== S.run)) { replaced = true; location.reload(); return; }
+    // Otherwise a battle (and its win, which levels up the critters) finishes first, so nothing it earns is lost.
     if (mode === 'battle' || $('win').classList.contains('show')) { joinLater = theirs; return; }
     if (joinTheirs(theirs)) save();
     updateHUD();
@@ -899,7 +903,7 @@ if (Fam) {
 // Says whether this device had something the other copy lacks (so the joined copy needs sending).
 function joinTheirs(theirs){
   const both = joinSaves(S, theirs);
-  if (!both || (S.run && both.run !== S.run)) { location.reload(); return false; }   // started over on the other device
+  if (!both || (S.run && both.run !== S.run)) { replaced = true; location.reload(); return false; }   // started over on the other device
   const adds = !theirs || Object.keys(S.owned).some(id => better(S.owned[id], theirs.owned[id]) !== theirs.owned[id]) || (S.champ && !theirs.champ);
   for (const id in both.owned) { if (S.owned[id]) Object.assign(S.owned[id], both.owned[id]); else S.owned[id] = both.owned[id]; }
   S.champ = both.champ; S.run = both.run; S.started = both.started;

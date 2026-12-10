@@ -68,6 +68,27 @@ const GAMES = {
       legacy: { before: { critterQuest1: JSON.stringify({ cur: 'puddlepup', owned: { puddlepup: o(7) } }) },
         shows: (page) => cont(page, 'Puddlepup') },
       extra: {
+        // Started over on the iPad while a battle was going on here: the new adventure wins, and the battle can't save the old one back.
+        'a new adventure from another device mid-battle is not overwritten': async ({ browser, url, signedIn }) => {
+          const cloud = fakeCloud();
+          cloud.saves[KIT + '/critters'] = { revision: 1, state: { savedAt: 1, data: adv({ embercub: o(5) }) } };
+          const k = 'family.save.kid:' + KIT + '.critters';
+          const { context, page } = await device(browser, cloud, { before: signedIn() });
+          await page.goto(url);
+          await cont(page, 'Embercub');
+          await page.click('#contBtn');
+          await page.waitForFunction((k) => !JSON.parse(localStorage.getItem(k)).dirty, k, { timeout: 15000 });
+          cloud.saves[KIT + '/critters'] = { revision: 9, state: { savedAt: Date.now() - 1000, data: adv({ sproutle: o(3) }, 'sproutle', 'r2', Date.now() - 1000) } };
+          await page.evaluate(() => { const w = wilds[0]; w.id = 'zippit'; w.lvl = 2; startBattle(w); win(); });
+          // Once the new adventure has come in, tap "Stay" if the win screen is still up.
+          await page.waitForFunction((k) => { try { return JSON.parse(localStorage.getItem(k)).data.run === 'r2'; } catch (e) { return false; } }, k, { timeout: 15000 });
+          try { await page.click('#stayBtn', { timeout: 2000 }); } catch (e) {}
+          await cont(page, 'Sproutle');
+          await page.waitForTimeout(3000);
+          assert.equal(JSON.parse(await page.evaluate((k) => localStorage.getItem(k), k)).data.run, 'r2', 'this device keeps the new adventure');
+          assert.equal(cloud.saves[KIT + '/critters'].state.data.run, 'r2', 'online keeps the new adventure');
+          await context.close();
+        },
         // Started over on the iPad (a new adventure) after an older one was left unsent here: the new one wins.
         'a new adventure started on another device wins over an older one': async ({ browser, url, signedIn }) => {
           const cloud = fakeCloud();
