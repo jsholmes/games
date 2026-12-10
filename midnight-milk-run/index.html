@@ -1160,11 +1160,14 @@ if (Fam) {
   Fam.onSaveReplaced(e => {
     const me = Fam.player();
     if (!e || e.gameId !== "midnight-milk-run" || !me || e.key !== me.key || replaced || !saveReady) return;
-    const was = M.t[slot];
+    const before = M;
     M = joinM(M, e.data);
     // The slot being played here was played further (or erased) on the other device: back to the slots
-    // (a reload, so the night running here can't save the older game back).
-    if (mode !== "title" && M.t[slot] !== was) { replaced = true; location.reload(); return; }
+    // (a reload, so the night running here can't save the older game back). Checked by what each copy has
+    // seen and by the slot itself, since two copies can carry the same time.
+    if (mode !== "title" && (unseen(fixM(e.data), before, slot) || JSON.stringify(M.slots[slot]) !== JSON.stringify(before.slots[slot]))) {
+      replaced = true; location.reload(); return;
+    }
     if (mode === "title") titleScreen();
   });
 }

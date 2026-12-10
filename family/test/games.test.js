@@ -872,6 +872,23 @@ const GAMES = {
           assert.equal(kept[1] && kept[1].night, 5);
           await context.close();
         },
+        // Both devices' clocks are behind, so both stamp slot 1 with the same time: the iPad's Night 5 still
+        // replaces the Night 3 started here (back to the slots), and is what stays online.
+        'a game played further elsewhere wins even with the same time': async ({ browser, url, signedIn }) => {
+          const cloud = fakeCloud();
+          cloud.saves[KIT + '/midnight-milk-run'] = { revision: 1, state: { savedAt: 1, data: { slots: [g(3, 500)], t: [100], v: [{ ipad: 100 }], last: 0 } } };
+          const { context, page } = await device(browser, cloud, { before: signedIn() });
+          await page.goto(url);
+          await shows(page, ['Night 3 · 500 pts']);
+          await page.evaluate(() => { Date.now = () => 50; });
+          cloud.saves[KIT + '/midnight-milk-run'] = { revision: 9, state: { savedAt: 101, data: { slots: [g(5, 800)], t: [101], v: [{ ipad: 100, ipad2: 101 }], last: 0 } } };
+          await page.click('#card .slotbtn[data-slot="0"]');
+          await page.waitForEvent('load', { timeout: 20000 });
+          await shows(page, ['Night 5 · 800 pts']);
+          await page.waitForTimeout(3000);
+          assert.equal(cloud.saves[KIT + '/midnight-milk-run'].state.data.slots[0].score, 800);
+          await context.close();
+        },
         // This device's clock jumps back after a game is saved here: erasing that slot still sticks.
         'an erase sticks even if the clock went back': async ({ browser, url, signedIn }) => {
           const cloud = fakeCloud();
