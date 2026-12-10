@@ -552,6 +552,96 @@ const GAMES = {
       },
     };
   })(),
+  // Stars are counted per device, so two devices' stars add up instead of one winning.
+  'lo-que-comemos': (() => {
+    const stars = (page, n) => page.waitForFunction((x) => document.getElementById('menuScreen').style.opacity === ''
+      && document.getElementById('totalStars').textContent === String(x), n, { timeout: 15000 });
+    return {
+      cloud: { stars: 5, bestStreak: 4, by: { ipad: 5 } },
+      shows: (page) => stars(page, 5),
+      // Play a round of Emparejar and get everything right: 3 stars.
+      earn: async (page) => {
+        await page.click('.mode-btn[data-mode="match"]');
+        await page.waitForSelector('#gameScreen:not(.hidden)');
+        await page.evaluate(() => { score = totalQuestions; endGame(); });
+        await page.click('#overlayMenuBtn');
+      },
+      saved: (d) => d.stars === 8 && d.by.ipad === 5,
+      // Meanwhile the iPad earned 4 more.
+      conflict: { other: { stars: 9, bestStreak: 6, by: { ipad: 9 } },
+        both: (d) => d.stars === 12 && d.by.ipad === 9 && d.bestStreak === 6,
+        shows: (page) => stars(page, 12) },
+      offline: { here: { stars: 3, bestStreak: 1, by: { here: 3 } },
+        cloud: { stars: 9, bestStreak: 6, by: { ipad: 9 } },
+        both: (d) => d.stars === 12,
+        shows: (page) => stars(page, 12) },
+      legacy: { before: { 'lo_que_comemos_save_v2': JSON.stringify({ stars: 7, bestStreak: 2 }) },
+        shows: (page) => stars(page, 7) },
+      extra: {
+        // Tapping a game before this kid's stars have loaded does nothing.
+        'games wait for the save to load': async ({ browser, url, signedIn }) => {
+          const cloud = fakeCloud();
+          cloud.saves[KIT + '/lo-que-comemos'] = { revision: 1, state: { savedAt: 1, data: { stars: 5, bestStreak: 4, by: { ipad: 5 } } } };
+          const { context, page } = await device(browser, cloud, { before: signedIn() });
+          let letGo; const held = new Promise((ok) => { letGo = ok; });
+          await context.route('**/games/lo-que-comemos/state', async (r) => { await held; r.fallback(); });
+          await context.addInitScript(() => { window.FAMILY_CONFIG = Object.assign(window.FAMILY_CONFIG || {}, { loadTimeoutMs: 120000 }); });
+          await page.goto(url);
+          await page.waitForSelector('.mode-btn[data-mode="match"]');
+          await page.$eval('.mode-btn[data-mode="match"]', (b) => b.click());
+          assert.equal(await page.isVisible('#gameScreen'), false, 'no round yet');
+          letGo();
+          await stars(page, 5);
+          await page.click('.mode-btn[data-mode="match"]');
+          await page.waitForSelector('#gameScreen:not(.hidden)');
+          await context.close();
+        },
+        // Another tab for the same kid joined newer iPad stars into the saved copy: this tab's next save
+        // doesn't send the iPad's older count back.
+        'an older tab never lowers another device\'s stars': async ({ browser, url, signedIn }) => {
+          const cloud = fakeCloud();
+          cloud.saves[KIT + '/lo-que-comemos'] = { revision: 1, state: { savedAt: 1, data: { stars: 5, bestStreak: 4, by: { ipad: 5 } } } };
+          const { context, page } = await device(browser, cloud, { before: signedIn() });
+          await page.goto(url);
+          await stars(page, 5);
+          const k = 'family.save.kid:' + KIT + '.lo-que-comemos';
+          await page.waitForFunction((k) => { const r = JSON.parse(localStorage.getItem(k)); return r && !r.dirty; }, k);
+          // What the other tab did: joined 9 iPad stars and sent them.
+          const nine = { stars: 9, bestStreak: 4, by: { ipad: 9 } };
+          cloud.saves[KIT + '/lo-que-comemos'] = { revision: 2, state: { savedAt: 2, data: nine } };
+          await page.evaluate(([k, d]) => { const r = JSON.parse(localStorage.getItem(k)); r.data = d; r.rev = 2; r.dirty = false; localStorage.setItem(k, JSON.stringify(r)); }, [k, nine]);
+          await page.click('.mode-btn[data-mode="match"]');
+          await page.waitForSelector('#gameScreen:not(.hidden)');
+          await page.evaluate(() => { score = totalQuestions; endGame(); });
+          await page.waitForFunction((k) => { const r = JSON.parse(localStorage.getItem(k)); return r && r.rev >= 3 && !r.dirty; }, k, { timeout: 15000 });
+          const d = cloud.saves[KIT + '/lo-que-comemos'].state.data;
+          assert.equal(d.by.ipad, 9, JSON.stringify(d));
+          assert.equal(d.stars, 12);
+          await context.close();
+        },
+        // A new best streak earned by answering here goes online, and is still there when the game opens again.
+        'a new best streak goes online': async ({ browser, url, signedIn }) => {
+          const cloud = fakeCloud();
+          cloud.saves[KIT + '/lo-que-comemos'] = { revision: 1, state: { savedAt: 1, data: { stars: 5, bestStreak: 4, by: { ipad: 5 } } } };
+          const { context, page } = await device(browser, cloud, { before: signedIn() });
+          await page.goto(url);
+          await stars(page, 5);
+          await page.click('.mode-btn[data-mode="match"]');
+          await page.waitForSelector('#gameScreen:not(.hidden)');
+          await page.evaluate(() => { streak = 6; handleAnswer(true, null, null, [], 'ok'); });
+          const k = 'family.save.kid:' + KIT + '.lo-que-comemos';
+          await page.waitForFunction((k) => { const r = JSON.parse(localStorage.getItem(k)); return r && r.rev >= 2 && !r.dirty; }, k, { timeout: 15000 });
+          assert.equal(cloud.saves[KIT + '/lo-que-comemos'].state.data.bestStreak, 7);
+          await page.evaluate(() => localStorage.clear());
+          await page.evaluate((s) => { for (const [a, b] of Object.entries(s)) localStorage.setItem(a, b); }, signedIn());
+          await page.reload();
+          await stars(page, 5);
+          assert.equal(await page.textContent('#bestStreak'), '7');
+          await context.close();
+        },
+      },
+    };
+  })(),
 };
 
 (async () => {
