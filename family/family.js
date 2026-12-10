@@ -256,7 +256,7 @@
           if (both != null) {
             // Both copies moved on: keep one save holding both, and upload it.
             store.set('backup.' + who.key + '.' + gameId, { data: cs.data, savedAt: cloudAt });
-            rec = { data: both, savedAt: Math.max(Date.now(), cloudAt + 1), rev: cloud.revision, dirty: true };
+            rec = { data: both, savedAt: Math.max(Date.now(), cloudAt + 1), rev: cloud.revision, dirty: true, joinable: true };
           } else if (cs && (!rec || !rec.dirty || cloudAt > rec.savedAt)) {
             if (rec && rec.dirty) store.set('backup.' + who.key + '.' + gameId, rec);
             rec = { data: cs.data, savedAt: cloudAt, rev: cloud.revision, dirty: false };
@@ -292,7 +292,9 @@
     const same = old.data !== undefined && JSON.stringify(old.data) === JSON.stringify(data);
     if (same && !old.dirty) return true;
     // false: this device would not keep it (storage full or blocked)
-    if (!store.set(k, { data, savedAt: opts && opts.fallback ? 0 : same ? old.savedAt : now(), rev: old.rev || 0, dirty: true })) return false;
+    const rec = { data, savedAt: opts && opts.fallback ? 0 : same ? old.savedAt : now(), rev: old.rev || 0, dirty: true };
+    if (merges[gameId]) rec.joinable = true; // only a page that knows how to join it may upload it (see push)
+    if (!store.set(k, rec)) return false;
     if (usesCloud(who)) schedule(who, gameId, 1500);
     return true;
   }
@@ -316,6 +318,8 @@
     const k = recKey(who.key, gameId);
     const rec = store.get(k);
     if (!rec || !rec.dirty) return;
+    // A save that can be joined waits for its own game's page, which knows how (another page would pick a winner).
+    if (rec.joinable && !merges[gameId]) return;
     busy[id] = true;
     try {
       let res;
@@ -331,7 +335,7 @@
         if (both != null) {
           // The game can join the two: keep one save holding both, tell the game, and upload it.
           store.set('backup.' + who.key + '.' + gameId, cs);
-          store.set(k, { data: both, savedAt: Math.max(Date.now(), (cs.savedAt || 0) + 1), rev: cloud.revision, dirty: true });
+          store.set(k, { data: both, savedAt: Math.max(Date.now(), (cs.savedAt || 0) + 1), rev: cloud.revision, dirty: true, joinable: true });
           if (JSON.stringify(both) !== JSON.stringify(latest0.data)) tell(who.key, gameId, both);
           schedule(who, gameId, 0);
           return;

@@ -127,6 +127,24 @@ const GAMES = {
       await context.close();
     });
 
+    if (g.conflict) await test(id + ': another game page leaves an unsent ' + id + ' save for ' + id + ' to join', async () => {
+      const cloud = fakeCloud();
+      cloud.saves[KIT + '/' + id] = { revision: 2, state: { savedAt: Date.now() + 60000, data: g.offline.cloud } };
+      const k = 'family.save.kid:' + KIT + '.' + id;
+      const before = Object.assign(signedIn(), { [k]: JSON.stringify({ data: g.offline.here, savedAt: Date.now() - 60000, rev: 1, dirty: true, joinable: true }) });
+      const { context, page } = await device(browser, cloud, { before });
+      await page.goto(url.replace('/' + id + '/', '/go-bananas/'));
+      await page.waitForTimeout(3500);
+      assert.equal(cloud.puts.filter((p) => p.k === KIT + '/' + id).length, 0, 'not sent from another page');
+      assert.ok((await ls(page, k)).dirty, 'still waiting on this device');
+      // Opening the game itself joins and sends it.
+      await page.goto(url);
+      await g.offline.shows(page);
+      await page.waitForFunction((k) => !JSON.parse(localStorage.getItem(k)).dirty, k, { timeout: 15000 });
+      assert.ok(g.offline.both(cloud.saves[KIT + '/' + id].state.data));
+      await context.close();
+    });
+
     await test(id + ': an old save on this device goes to the first player (Just play, no sign-in)', async () => {
       const { context, page } = await device(browser, null, { key: '', before: g.legacy.before });
       await page.goto(url);

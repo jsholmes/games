@@ -264,7 +264,7 @@
 <div class="toast" id="toast"></div>
 <button class="mute" id="mute" aria-label="Sound on or off">🔊</button>
 
-<script src="../family/family.js"></script>
+<script src="../family/family.js?v=3"></script>
 <script>
 // ============ The food stuff ============
 const ING = {
@@ -966,7 +966,7 @@ if (window.Family) {
     for (let i = 0; i < n; i++) st[i] = Math.max(a.stars[i] || 0, b.stars[i] || 0); return { stars: st }; };
   const adds = (a, b) => a.stars.some((v, i) => v > (b.stars[i] || 0));   // a has stars b lacks
   // When two devices disagree (say, stars earned offline here and others elsewhere), keep both.
-  Family.merge("chef", (a, b) => bestOf(fixSave(a) || { stars:[] }, fixSave(b) || { stars:[] }));
+  if (Family.merge) Family.merge("chef", (a, b) => bestOf(fixSave(a) || { stars:[] }, fixSave(b) || { stars:[] }));
   Family.load("chef", { legacy: oldSave }).then(s => {
     save = fixSave(s) || { stars:[] };
     saveReady = true;
