@@ -6,7 +6,7 @@
 const { chromium } = require('playwright');
 const assert = require('assert');
 const path = require('path');
-const { KIT, serve, fakeCloud, device, ls } = require('./helpers');
+const { KIT, ADDIE, serve, fakeCloud, device, ls } = require('./helpers');
 
 const signedIn = () => ({
   'family.session': JSON.stringify({ access_token: 'tok', refresh_token: 'ref', expires_at: Date.now() / 1000 + 3600 }),
@@ -1141,6 +1141,38 @@ const GAMES = {
           await page.waitForTimeout(500);
           assert.equal(await page.evaluate(() => window.__hit), undefined);
           assert.equal(await page.$('#slots img'), null);
+          await context.close();
+        },
+        // Kit switches to Addie in the middle of a game: the save made on the way out is Kit's, not Addie's.
+        'switching kids never puts one kid\'s worlds in the other\'s save': async ({ browser, url, signedIn }) => {
+          const cloud = fakeCloud();
+          cloud.saves[KIT + '/starlight-stables'] = { revision: 1, state: { savedAt: 1, data: { worlds: [w('Kit', 'Star', 12)], t: [5] } } };
+          const { context, page } = await device(browser, cloud, { before: Object.assign(signedIn(), { 'family.kids': JSON.stringify([{ key: 'kid:' + KIT, id: KIT, name: 'Kit' }, { key: 'kid:' + ADDIE, id: ADDIE, name: 'Addie' }]) }) });
+          await page.goto(url);
+          await names(page, ['Kit']);
+          await page.click('#slots .slot:nth-child(1) button.green');
+          await page.waitForFunction(() => !document.getElementById('startOv').classList.contains('on'));
+          const reloaded = page.waitForEvent('load', { timeout: 20000 });
+          await page.evaluate((a) => Family.choose('kid:' + a), ADDIE);
+          await reloaded;
+          await page.waitForTimeout(3000);
+          const rec = await page.evaluate((a) => localStorage.getItem('family.save.kid:' + a + '.starlight-stables'), ADDIE);
+          const mine = rec ? JSON.parse(rec).data : null;
+          assert.ok(!(mine && mine.worlds && mine.worlds.some(Boolean)), 'Addie got: ' + rec);
+          assert.ok(!(cloud.saves[ADDIE + '/starlight-stables'] && cloud.saves[ADDIE + '/starlight-stables'].state.data.worlds.some(Boolean)), 'online');
+          await context.close();
+        },
+        // Closing the page while a new world is still being made doesn't save it half made.
+        'a half-made world is not saved when the page closes': async ({ browser, url, signedIn }) => {
+          const cloud = fakeCloud();
+          cloud.saves[KIT + '/starlight-stables'] = { revision: 1, state: { savedAt: 1, data: { worlds: [w('Kit', 'Star', 12)], t: [5] } } };
+          const { context, page } = await device(browser, cloud, { before: signedIn() });
+          await page.goto(url);
+          await names(page, ['Kit']);
+          await page.click('#slots .slot:nth-child(2) button');
+          await page.fill('#rName', 'Kitty');
+          await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide')));
+          assert.equal(await page.evaluate(() => store.worlds[1]), null);
           await context.close();
         },
         // Tapping a world before this kid's worlds have loaded does nothing.

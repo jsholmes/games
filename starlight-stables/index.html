@@ -249,11 +249,12 @@ function joinStores(a,b){a=fixStore(a);b=fixStore(b);const d={worlds:[],t:[],v:[
 // With family.js each kid has their own worlds that follow them to other devices.
 // Until that kid's worlds have loaded, the world buttons wait (so nobody starts in an empty list).
 const Fam=window.Family||null;
-let saveReady=!Fam,replaced=false;
+// FK: the kid whose worlds were loaded here. Saves always go to them, even while switching to another kid.
+let saveReady=!Fam,replaced=false,FK=null;
 let store=fixStore(Fam?null:deviceStore());
 let W=null,wi=-1;
 // The copy another tab of this kid saved last (it may be newer than this tab's).
-function storedStore(){try{const me=Fam&&Fam.player(),d=me&&Fam.peek('starlight-stables',me.key);return d?fixStore(d):null}catch(e){return null}}
+function storedStore(){try{const d=FK&&Fam.peek('starlight-stables',FK);return d?fixStore(d):null}catch(e){return null}}
 // Slot i gets a new version (world w, or null when deleted) that has seen every kept one. Its mark is always past
 // every mark the slot already has, even if this device's clock went back.
 function stamp(i,w){const old=store.v[i]||{},now=Math.max(Date.now(),store.t[i]+1,...Object.values(old).map(n=>n+1));
@@ -261,11 +262,11 @@ function stamp(i,w){const old=store.v[i]||{},now=Math.max(Date.now(),store.t[i]+
 function persist(){if(replaced)return;
  if(Fam){if(!saveReady)return;
   // Another tab may have saved a newer copy of another world: join it in first, so this tab never sends an older one back.
-  const st=storedStore();if(st)store=joinStores(store,st);Fam.save('starlight-stables',store);return}
+  const st=storedStore();if(st)store=joinStores(store,st);Fam.save('starlight-stables',store,{player:FK});return}
  try{localStorage.setItem(KEY,JSON.stringify({worlds:store.worlds,t:store.t}))}catch(e){}}
 // Only the world being played is saved (not on the worlds screen, and not a new world until its horse is made: make).
 function save(make){if(replaced)return;
- const open=W&&wi>=0&&(make||mode!=='start'&&(mode!=='setup'||store.worlds[wi]===W));
+ const open=W&&wi>=0&&(make===true||mode!=='start'&&(mode!=='setup'||store.worlds[wi]===W));
  // Another tab played this world further (or deleted it, or made a world in this slot) since this tab read it:
  // back to the worlds (a reload) instead of saving over it.
  const st=open&&Fam&&saveReady?storedStore():null;
@@ -1681,11 +1682,11 @@ if(Fam){
  Fam.hideBadge();$('slots').style.opacity='.5';
  Fam.merge('starlight-stables',joinStores);
  Fam.load('starlight-stables',{legacy:()=>{const d=deviceStore();return d.worlds.some(Boolean)?d:null}}).then(d=>{
-  store=fixStore(d);saveReady=true;$('slots').style.opacity='';
+  FK=Fam.player().key;store=fixStore(d);saveReady=true;$('slots').style.opacity='';
   $('famName').textContent=Fam.player().name;$('famWho').style.display='';if(mode==='start')drawSlots()});
  $('famSwitch').onclick=e=>{e.preventDefault();Fam.showPicker()};
  // Played on another device at the same time: join the two, world by world.
- Fam.onSaveReplaced(e=>{const me=Fam.player();if(!e||e.gameId!=='starlight-stables'||!me||e.key!==me.key||replaced||!saveReady)return;
+ Fam.onSaveReplaced(e=>{if(!e||e.gameId!=='starlight-stables'||!FK||e.key!==FK||replaced||!saveReady)return;
   const open=mode!=='start'&&W&&wi>=0&&store.worlds[wi]===W?wi:-1,making=mode==='setup'&&W&&wi>=0&&store.worlds[wi]!==W,was=making?store.worlds[wi]:null;
   store=joinStores(store,e.data);
   // The world open here was changed (or deleted) on the other device more recently, or a world appeared in the slot
