@@ -65,6 +65,40 @@ const GAMES = {
         shows: (page) => names(page, ['Kitty', 'Iggy']) },
       legacy: { before: { 'cloud-castle-mystery-worlds': JSON.stringify({ cur: -1, worlds: [kid('Old', 4)] }) },
         shows: (page) => names(page, ['Old', '4 solved']) },
+      extra: {
+        // Two devices each had old worlds from before; neither has been played since, so both kids' worlds are kept.
+        'old worlds on two devices are both kept': async ({ browser, url, signedIn }) => {
+          const cloud = fakeCloud();
+          cloud.saves[KIT + '/cloud-mystery'] = { revision: 1, state: { savedAt: 1, data: { cur: -1, worlds: [null, kid('FromIpad', 1)], t: [0, 0] } } };
+          const before = Object.assign(signedIn(), { 'cloud-castle-mystery-worlds': JSON.stringify({ cur: -1, worlds: [kid('FromHere', 3)] }) });
+          const { context, page } = await device(browser, cloud, { before });
+          await page.goto(url);
+          await names(page, ['FromHere', 'FromIpad']);
+          await page.waitForFunction(() => !JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => k.endsWith('.cloud-mystery')))).dirty, null, { timeout: 15000 });
+          const d = cloud.saves[KIT + '/cloud-mystery'].state.data;
+          assert.equal(d.worlds[0].name, 'FromHere'); assert.equal(d.worlds[1].name, 'FromIpad');
+          await context.close();
+        },
+        // The world open here was deleted on the iPad afterwards: it stays deleted, and this device goes back to the worlds.
+        'a world deleted on another device stays deleted': async ({ browser, url, signedIn }) => {
+          const cloud = fakeCloud();
+          cloud.saves[KIT + '/cloud-mystery'] = { revision: 1, state: { savedAt: 1, data: { cur: -1, worlds: [kid('Kit', 2)], t: [5] } } };
+          const { context, page } = await device(browser, cloud, { before: signedIn() });
+          await page.goto(url);
+          await names(page, ['Kit']);
+          await page.click('#wgrid .wslot:nth-child(1)');
+          await page.waitForSelector('#titleCard', { state: 'visible' });
+          cloud.saves[KIT + '/cloud-mystery'] = { revision: 9, state: { savedAt: Date.now() + 60000, data: { cur: -1, worlds: [null], t: [Date.now() + 60000] } } };
+          await page.fill('#nameIn', 'Kitty');
+          await page.waitForSelector('#worldsBox', { state: 'visible', timeout: 15000 });
+          await page.waitForFunction(() => !JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => k.endsWith('.cloud-mystery')))).dirty, null, { timeout: 15000 });
+          await page.waitForTimeout(2500);  // nothing puts it back
+          assert.equal(cloud.saves[KIT + '/cloud-mystery'].state.data.worlds[0], null);
+          assert.ok(!(await page.textContent('#wgrid')).includes('Kit'), 'not shown');
+          if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, 'cloud-mystery-deleted-elsewhere.png') });
+          await context.close();
+        },
+      },
     };
   })(),
 };
@@ -180,6 +214,8 @@ const GAMES = {
       assert.ok(rec, 'kept under Just play');
       await context.close();
     });
+
+    for (const [name, fn] of Object.entries(g.extra || {})) await test(id + ': ' + name, () => fn({ browser, url, signedIn }));
 
     if (process.env.SHOTS) {
       await test(id + ': pictures', async () => {

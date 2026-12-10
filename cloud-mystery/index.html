@@ -1476,17 +1476,19 @@ if(S.cs&&S.cs.solved===false&&!S.cs.spots)S.cs=null;
 if(Fam){
  Fam.hideBadge();$('wgrid').style.opacity='.5';$('everyone').style.display='none';
  // Two copies of a kid's worlds (say, one played offline here and one on the iPad) join world by world: the newer of each wins.
- const joinW=(a,b)=>{a=fixW(a);b=fixW(b);const w={cur:a.cur,worlds:[],t:[]};for(let i=0;i<NW;i++){const k=b.t[i]>a.t[i]?b:a;w.worlds[i]=k.worlds[i];w.t[i]=k.t[i]}return w};
+ // A world never saved since the old device saves has time 0: then a world beats an empty slot (only a deleted world has a time).
+ const joinW=(a,b)=>{a=fixW(a);b=fixW(b);const w={cur:a.cur,worlds:[],t:[]};for(let i=0;i<NW;i++){const k=b.t[i]>a.t[i]||(b.t[i]===a.t[i]&&!a.worlds[i]&&b.worlds[i])?b:a;w.worlds[i]=k.worlds[i];w.t[i]=k.t[i]}return w};
  if(Fam.merge)Fam.merge('cloud-mystery',joinW);
  Fam.load('cloud-mystery',{legacy:()=>{const w=deviceW();return w.worlds.some(x=>fixS(x))?w:null}}).then(d=>{
   W=fixW(d);saveReady=true;$('wgrid').style.opacity='';$('whoName').textContent=Fam.player().name;$('who').style.display='';
   if(mode==='title'&&$('worldsBox').style.display!=='none')renderWorlds()});
  $('whoBtn').onclick=e=>{e.preventDefault();Fam.showPicker()};
- // Played on another device at the same time: join the two, but keep the world being played here as it is.
+ // Played on another device at the same time: join the two, world by world.
  Fam.onSaveReplaced(e=>{const me=Fam.player();if(!e||e.gameId!=='cloud-mystery'||!me||e.key!==me.key)return;
-  const mine=W.cur>=0&&$('worldsBox').style.display==='none'?W.cur:-1;W=joinW(W,e.data);
-  if(mine>=0){W.cur=mine;W.worlds[mine]=S;W.t[mine]=Date.now();persist()}
-  if(mode==='title'&&$('worldsBox').style.display!=='none')renderWorlds()});
+  const open=$('worldsBox').style.display==='none'?W.cur:-1;W=joinW(W,e.data);
+  // If the world open here was changed (or deleted) on the other device more recently, go back to the worlds to pick it up fresh.
+  if(open>=0&&W.worlds[open]!==S){W.cur=open;showTitle();setOv('title',true);hint('🌍 This world was played on another device, so here it is again, all caught up!',5)}
+  else if(mode==='title'&&open<0)renderWorlds()});
 }
 showTitle();setOv('title',true);
 $('loading').style.display='none';
