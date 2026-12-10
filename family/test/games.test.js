@@ -841,6 +841,21 @@ const GAMES = {
           assert.equal(d.slots[1].night, 1, JSON.stringify(d));
           await context.close();
         },
+        // A slot already saved in 8 other browsers can still be erased in a new one.
+        'a slot saved in many browsers can still be erased in a new one': async ({ browser, url, signedIn }) => {
+          const many = {}; for (let n = 1; n <= 8; n++) many['b' + n] = n;
+          const cloud = fakeCloud();
+          cloud.saves[KIT + '/midnight-milk-run'] = { revision: 1, state: { savedAt: 1, data: { slots: [g(3, 500)], t: [8], v: [many], last: 0 } } };
+          const { context, page } = await device(browser, cloud, { before: signedIn() });
+          await page.goto(url);
+          await shows(page, ['Night 3 · 500 pts']);
+          const k = 'family.save.kid:' + KIT + '.midnight-milk-run';
+          await page.click('#card [data-act="erase"][data-slot="0"]');
+          await page.click('#card [data-act="erase-yes"][data-slot="0"]');
+          await page.waitForFunction((k) => { const r = JSON.parse(localStorage.getItem(k)); return r && r.rev >= 2 && !r.dirty; }, k, { timeout: 15000 });
+          assert.equal(cloud.saves[KIT + '/midnight-milk-run'].state.data.slots[0], null);
+          await context.close();
+        },
         // Pressing 1 or tapping a slot before this kid's slots have loaded does nothing.
         'slots wait for the save to load': async ({ browser, url, signedIn }) => {
           const cloud = fakeCloud();

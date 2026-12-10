@@ -339,10 +339,16 @@ let slot = 0, pendingErase = -1;
 // M holds the 3 slots, when each last changed (t), a version mark for each (v: for every device that saved
 // that slot's history, the time of its latest save in it), and the slot played last.
 const NS = 3;
+// Only the 8 newest devices are kept by name; "_" stands for every device dropped (their newest time).
 function fixV(v) {
   if (!v || typeof v !== "object" || Array.isArray(v)) return null;   // null: not known (an older save)
+  const all = [];
+  let floor = +v._ > 0 ? +v._ : 0;
+  for (const k of Object.keys(v).slice(0, 64)) if (k !== "_" && /^[\w-]{1,16}$/.test(k) && +v[k] > 0) all.push([k, +v[k]]);
+  all.sort((p, q) => q[1] - p[1]);
   const out = {};
-  for (const k of Object.keys(v).slice(0, 8)) if (/^[\w-]{1,16}$/.test(k) && +v[k] > 0) out[k] = +v[k];
+  all.forEach(([k, n], j) => { if (j < 8) out[k] = n; else floor = Math.max(floor, n); });
+  if (floor) out._ = floor;
   return out;
 }
 function fixM(m) {
@@ -365,7 +371,7 @@ function deviceM() {
   return fixM({ slots: Array.isArray(s) ? s : [], last });
 }
 // x has seen everything y has (every device's latest save in y is in x too).
-const seen = (x, y) => Object.keys(y).every(k => (x[k] || 0) >= y[k]);
+const seen = (x, y) => Object.keys(y).every(k => Math.max(x[k] || 0, x._ || 0) >= y[k]);
 // x holds a version of slot i that y has not seen.
 function unseen(x, y, i) {
   return x.v[i] && y.v[i] ? !seen(y.v[i], x.v[i]) : x.t[i] > y.t[i];
