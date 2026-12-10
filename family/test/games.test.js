@@ -35,6 +35,9 @@ const GAMES = {
     conflict: { other: { stars: [3, 3] }, both: (d) => d.stars[1] === 3 && d.stars[2] === 3,
       leave: (page) => page.click('#menuBtn'),
       shows: async (page) => { await page.waitForFunction(() => document.getElementById('total').textContent.startsWith('⭐ 9 /')); } },
+    // Pancakes earned here while offline; Lemonade earned on another device meanwhile.
+    offline: { here: { stars: [3, 0, 3] }, cloud: { stars: [3, 3] }, both: (d) => d.stars[1] === 3 && d.stars[2] === 3,
+      shows: (page) => page.waitForFunction(() => document.getElementById('total').textContent.startsWith('⭐ 9 /')) },
     legacy: { before: { 'starchef-v1': JSON.stringify({ stars: [1, 1, 1, 1] }) },
       shows: (page) => page.waitForFunction(() => document.getElementById('total').textContent.startsWith('⭐ 4 /')) },
   },
@@ -91,6 +94,19 @@ const GAMES = {
       const up = cloud.saves[KIT + '/' + id];
       assert.ok(g.conflict.both(up.state.data), 'online now: ' + JSON.stringify(up.state.data));
       await g.conflict.shows(page);
+      await context.close();
+    });
+
+    if (g.offline) await test(id + ': stars earned offline here and others online elsewhere are joined when the game opens', async () => {
+      const cloud = fakeCloud();
+      cloud.saves[KIT + '/' + id] = { revision: 2, state: { savedAt: Date.now() + 60000, data: g.offline.cloud } };
+      const before = Object.assign(signedIn(), { ['family.save.kid:' + KIT + '.' + id]: JSON.stringify({ data: g.offline.here, savedAt: Date.now() - 60000, rev: 1, dirty: true }) });
+      const { context, page } = await device(browser, cloud, { before });
+      await page.goto(url);
+      await g.offline.shows(page);
+      await page.waitForFunction((k) => { const r = JSON.parse(localStorage.getItem(k)); return r && r.rev >= 3 && !r.dirty; },
+        'family.save.kid:' + KIT + '.' + id, { timeout: 15000 });
+      assert.ok(g.offline.both(cloud.saves[KIT + '/' + id].state.data), 'online now: ' + JSON.stringify(cloud.saves[KIT + '/' + id].state.data));
       await context.close();
     });
 

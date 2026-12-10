@@ -714,6 +714,12 @@ background:#8a3838;border:3px solid #0a0e1c;border-radius:0;touch-action:manipul
       const rec = store.get(recKey(key, checkGameId(gameId)));
       return rec ? rec.data : null;
     },
+    // The save that lost the last time two copies of a player's save disagreed (null if none).
+    // A game whose progress only grows, like stars, can merge it back in so nothing earned is lost.
+    backup(gameId, key) {
+      const rec = store.get('backup.' + key + '.' + checkGameId(gameId));
+      return rec ? rec.data : null;
+    },
     // True while a player's save on this device is an old one brought over with { fallback: true }
     // that has not been checked against an online save yet. A game reopening it should keep saving
     // it as a fallback until the kid makes real progress, so it can't beat a newer online game.

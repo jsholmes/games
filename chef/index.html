@@ -961,9 +961,17 @@ drawMenu();
 if (window.Family) {
   Family.hideBadge();
   $("levels").style.opacity = ".5";
+  // Stars only go up, so two copies of a kid's stars can always be joined: the best of each level.
+  const bestOf = (a, b) => { const n = Math.max(a.stars.length, b.stars.length), st = [];
+    for (let i = 0; i < n; i++) st[i] = Math.max(a.stars[i] || 0, b.stars[i] || 0); return { stars: st }; };
+  const adds = (a, b) => a.stars.some((v, i) => v > (b.stars[i] || 0));   // a has stars b lacks
   Family.load("chef", { legacy: oldSave }).then(s => {
-    save = fixSave(s) || { stars:[] };
+    const got = fixSave(s) || { stars:[] };
+    // If this device and another disagreed (say, stars earned offline here), the losing copy was kept: join it back in.
+    let other = null; try { other = fixSave(Family.backup("chef", Family.player().key)); } catch(e) {}
+    save = other ? bestOf(got, other) : got;
     saveReady = true;
+    if (adds(save, got)) store();
     $("levels").style.opacity = "";
     $("whoName").textContent = Family.player().name;
     $("who").style.display = "";
@@ -975,11 +983,8 @@ if (window.Family) {
     const me = Family.player();
     if (!e || e.gameId !== "chef" || !me || e.key !== me.key) return;
     const theirs = fixSave(e.data) || { stars:[] };
-    const n = Math.max(save.stars.length, theirs.stars.length), best = [];
-    for (let i = 0; i < n; i++) best[i] = Math.max(save.stars[i] || 0, theirs.stars[i] || 0);
-    const mine = best.some((v, i) => v > (theirs.stars[i] || 0));
-    save = { stars: best };
-    if (mine) store();
+    save = bestOf(save, theirs);
+    if (adds(save, theirs)) store();
     if ($("menu").classList.contains("show")) drawMenu();
   });
 }
