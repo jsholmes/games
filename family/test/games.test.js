@@ -738,6 +738,25 @@ const GAMES = {
           assert.equal(cloud.saves[KIT + '/midnight-milk-run'].state.data.slots[0].score, 800);
           await context.close();
         },
+        // Another tab played slot 1 further while this tab sat on the slots: starting slot 1 here starts from that newer night.
+        'starting a slot uses the newest copy from another tab': async ({ browser, url, signedIn }) => {
+          const cloud = fakeCloud();
+          cloud.saves[KIT + '/midnight-milk-run'] = { revision: 1, state: { savedAt: 1, data: { slots: [g(3, 500)], t: [5], last: 0 } } };
+          const { context, page } = await device(browser, cloud, { before: signedIn() });
+          await page.goto(url);
+          await shows(page, ['Night 3 · 500 pts']);
+          const k = 'family.save.kid:' + KIT + '.midnight-milk-run';
+          await page.waitForFunction((k) => { const r = JSON.parse(localStorage.getItem(k)); return r && !r.dirty; }, k);
+          const other = { slots: [g(5, 800)], t: [Date.now()], last: 0 };
+          cloud.saves[KIT + '/midnight-milk-run'] = { revision: 2, state: { savedAt: 2, data: other } };
+          await page.evaluate(([k, d]) => { const r = JSON.parse(localStorage.getItem(k)); r.data = d; r.rev = 2; r.dirty = false; localStorage.setItem(k, JSON.stringify(r)); }, [k, other]);
+          await page.click('#card .slotbtn[data-slot="0"]');
+          await page.waitForFunction((k) => { const r = JSON.parse(localStorage.getItem(k)); return r && r.rev >= 3 && !r.dirty; }, k, { timeout: 15000 });
+          const d = cloud.saves[KIT + '/midnight-milk-run'].state.data;
+          assert.equal(d.slots[0].night, 5, JSON.stringify(d));
+          assert.equal(d.slots[0].score, 800);
+          await context.close();
+        },
         // Pressing 1 or tapping a slot before this kid's slots have loaded does nothing.
         'slots wait for the save to load': async ({ browser, url, signedIn }) => {
           const cloud = fakeCloud();

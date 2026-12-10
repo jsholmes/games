@@ -402,6 +402,7 @@ function saveSlot(atNight = night, sc = score, lv = lives) {
 }
 function playSlot(i) {
   if (!saveReady) return;   // wait for this kid's slots first
+  const stored = storedM(); if (stored) M = joinM(M, stored);   // start from the newest copy any tab has saved
   slot = i; pendingErase = -1;
   const s = loadSaves()[i];
   best = s ? s.best || 0 : 0;
