@@ -219,6 +219,9 @@ body[data-st="evo"] #saved { bottom:calc(env(safe-area-inset-bottom,0px) + 72px)
 /* rename button on a used slot row */
 .sl-ren { flex:none; width:50px; border-left:1px solid var(--line); color:var(--dim); font-size:9.5px; letter-spacing:.12em; text-transform:uppercase; } .sl-ren:active, .sl-ren:focus-visible { background:rgba(111,208,192,.25); color:#fff; outline:none; }
 
+/* family kids (saved online) */
+.slot.kid { background:rgba(8,40,36,.66); border-color:rgba(111,208,192,.5); } .slot.kid.last { border-color:rgba(232,180,92,.75); } .slot.kid .sl-go small { color:#9fe0d0; }
+
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"},"integrity":{"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js":"sha384-T/E3B9AvPtLn5PKD7aTSFqizQcA4kHDfU0lub7u0fvM4w9BMGcSb3yI7r5LqMAMn","https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.js":"sha384-drH6BueSlcvoXCwAqWkNJvXwu2Ax3mnGOmZnIXaomedIw+uXSP9Bf/XIUINgLUW+"}}</script>
 <!-- app: lets this be installed and played offline. Made by tools/make-apps.py -->
@@ -237,6 +240,697 @@ body[data-st="evo"] #saved { bottom:calc(env(safe-area-inset-bottom,0px) + 72px)
   <div id="ui"></div>
   <div id="fatal" class="show"><div class="fatal-box"><h1>Deep Time</h1><p id="fatal-msg">Loading the 3D engine&hellip;</p><p id="fatal-sub"></p></div></div>
 </div>
+<script>/*
+  family.js — one "Who's playing?" picker and one save system for every game.
+
+  A grown-up signs in once per device with a code sent to their email. After that,
+  each kid just taps their name. Saves are kept on the device straight away and
+  copied to the family's Brainblades account in the background, so a kid's game
+  follows them from the iPad to the iMac. "Just play" keeps everything on the
+  device, like the games always did.
+
+  How a game uses it:
+
+    <script src="../family/family.js"><\/script>
+    ...
+    const save = await Family.load('go-bananas', { legacy: () => oldSaveOrNull });
+    Family.save('go-bananas', { best: 3 });
+
+  Family.load waits for someone to pick a player. Family.player() says who it is.
+  Kids and sign-in live in the Brainblades family account (Supabase), and saves go
+  to the Brainblades server's per-game save route. See family/README.md.
+*/
+(function () {
+  'use strict';
+  if (window.Family) return;
+
+  const CONFIG = Object.assign(
+    {
+      supabaseUrl: 'https://ewyrannakvccsvuuvtpy.supabase.co',
+      // The Brainblades Supabase "publishable" key. It is meant to be public (it is the
+      // key web pages use). Blank means saves stay on the device.
+      supabaseAnonKey: 'sb_publishable_jwRAxKNxaDfuDMI1ouWhRQ_o3hhMXVY',
+      apiBase: 'https://brainblades-api.prue-starfield-cloudflare.workers.dev',
+    },
+    window.FAMILY_CONFIG || {},
+  );
+  const cloudOn = () => !!CONFIG.supabaseAnonKey;
+  const PRE = 'family.';
+  const GUEST = { key: 'guest', id: null, name: 'Just play', guest: true };
+  const COLORS = ['#ff7a59', '#4fa9ff', '#4cbf5a', '#b36bff', '#f2a516', '#ff5a9e', '#21b5a5'];
+
+  // ---------- little helpers ----------
+  const store = {
+    get(k) {
+      try {
+        const v = localStorage.getItem(PRE + k);
+        return v == null ? null : JSON.parse(v);
+      } catch (e) {
+        return null;
+      }
+    },
+    set(k, v) {
+      try {
+        localStorage.setItem(PRE + k, JSON.stringify(v));
+        return true;
+      } catch (e) {
+        return false;
+      }
+    },
+    del(k) {
+      try {
+        localStorage.removeItem(PRE + k);
+      } catch (e) {}
+    },
+  };
+  const now = () => Date.now();
+  const checkGameId = (id) => {
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id) || id === 'brainblades') throw new Error('Bad game id: ' + id);
+    return id;
+  };
+  async function http(url, opts) {
+    const res = await fetch(url, opts);
+    let body = null;
+    try {
+      body = await res.json();
+    } catch (e) {}
+    if (!res.ok) {
+      const err = new Error((body && (body.error_description || body.msg || body.error || body.message)) || 'HTTP ' + res.status);
+      err.status = res.status;
+      throw err;
+    }
+    return body;
+  }
+
+  // ---------- grown-up sign-in (Supabase email code) ----------
+  const authHeaders = () => ({ apikey: CONFIG.supabaseAnonKey, 'Content-Type': 'application/json' });
+  function keepSession(s, email) {
+    const session = {
+      access_token: s.access_token,
+      refresh_token: s.refresh_token,
+      expires_at: s.expires_at || Math.floor(now() / 1000) + (s.expires_in || 3600),
+      email: email || (s.user && s.user.email) || (store.get('session') || {}).email || '',
+    };
+    store.set('session', session);
+    return session;
+  }
+  async function sendCode(email) {
+    // create_user:false — only grown-ups who already have a Brainblades account can sign in.
+    await http(CONFIG.supabaseUrl + '/auth/v1/otp', {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify({ email, create_user: false }),
+    });
+  }
+  async function verifyCode(email, code) {
+    const s = await http(CONFIG.supabaseUrl + '/auth/v1/verify', {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify({ type: 'email', email, token: String(code).trim() }),
+    });
+    keepSession(s, email);
+  }
+  let refreshing = null;
+  let authGen = 0; // goes up on sign-out, so late replies can't sign the device back in
+  async function accessToken() {
+    const s = store.get('session');
+    if (!s) return null;
+    if (s.expires_at - 60 > now() / 1000) return s.access_token;
+    if (!refreshing) {
+      const gen = authGen;
+      refreshing = http(CONFIG.supabaseUrl + '/auth/v1/token?grant_type=refresh_token', {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({ refresh_token: s.refresh_token }),
+      })
+        .then((n) => {
+          if (gen !== authGen) throw new Error('signed out');
+          return keepSession(n).access_token;
+        })
+        .catch((e) => {
+          if (e.status === 400 || e.status === 401) store.del('session'); // signed out elsewhere
+          throw e;
+        })
+        .finally(() => (refreshing = null));
+    }
+    return refreshing;
+  }
+  function signOut() {
+    authGen++;
+    const s = store.get('session');
+    if (s && s.access_token) {
+      // Also end the session on the server, so its refresh token stops working.
+      fetch(CONFIG.supabaseUrl + '/auth/v1/logout?scope=local', {
+        method: 'POST',
+        headers: Object.assign(authHeaders(), { Authorization: 'Bearer ' + s.access_token }),
+      }).catch(() => {});
+    }
+    store.del('session');
+    store.del('kids');
+    const p = store.get('player');
+    if (p && !p.guest) store.del('player');
+  }
+
+  // ---------- the family's kids ----------
+  async function fetchKids() {
+    const gen = authGen;
+    const token = await accessToken();
+    if (!token) return [];
+    const rows = await http(CONFIG.supabaseUrl + '/rest/v1/rpc/get_my_family', {
+      method: 'POST',
+      headers: Object.assign(authHeaders(), { Authorization: 'Bearer ' + token }),
+      body: '{}',
+    });
+    const fam = Array.isArray(rows) ? rows[0] : rows;
+    if (!fam) return [];
+    store.set('role', fam.role || null);
+    let kids = (fam.profiles || []).filter((p) => p.player_profile_id);
+    // A child's own account may only play as that child.
+    if (fam.role === 'child' && fam.member_player_profile_id)
+      kids = kids.filter((p) => p.player_profile_id === fam.member_player_profile_id);
+    kids = kids.map((p, i) => ({
+      key: 'kid:' + p.player_profile_id,
+      id: p.player_profile_id,
+      name: p.display_name,
+      skin: p.character_skin,
+      color: COLORS[i % COLORS.length],
+    }));
+    if (gen !== authGen) return [];
+    store.set('kids', kids);
+    return kids;
+  }
+
+  // ---------- who is playing ----------
+  let current = store.get('player');
+  const waiting = [];
+  const listeners = [];
+  function choose(p) {
+    const changed = !!current && current.key !== p.key; // a switch, not the first pick
+    current = { key: p.key, id: p.id, name: p.name, guest: !!p.guest, color: p.color };
+    store.set('player', current);
+    updateChip();
+    while (waiting.length) waiting.shift()(current);
+    // Unless the game handles it, a switch reloads the page so the right save loads.
+    // (Checked at switch time: a game's own script may run after a timer would.)
+    if (changed) (listeners.length ? listeners : [() => location.reload()]).forEach((f) => f(current));
+  }
+  function whenPlayer() {
+    if (current) return Promise.resolve(current);
+    return new Promise((res) => {
+      waiting.push(res);
+      showPicker();
+    });
+  }
+
+  // ---------- saves ----------
+  const recKey = (who, gameId) => 'save.' + who + '.' + gameId;
+  const savePath = (who, gameId) =>
+    CONFIG.apiBase + '/api/v1/learning/learners/' + encodeURIComponent(who.id) + '/games/' + gameId + '/state';
+  async function cloudGet(who, gameId) {
+    const token = await accessToken();
+    if (!token) return null;
+    return http(savePath(who, gameId), { headers: { Authorization: 'Bearer ' + token } });
+  }
+  async function cloudPut(who, gameId, rec, keepalive) {
+    const token = await accessToken();
+    if (!token) return null;
+    return http(savePath(who, gameId), {
+      method: 'PUT',
+      keepalive: !!keepalive,
+      headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ expectedRevision: rec.rev || 0, state: { savedAt: rec.savedAt, data: rec.data } }),
+    });
+  }
+  const usesCloud = (who) => cloudOn() && who && !who.guest && who.id;
+
+  async function load(gameId, opts) {
+    checkGameId(gameId);
+    opts = opts || {};
+    const who = await whenPlayer();
+    const k = recKey(who.key, gameId);
+    let rec = store.get(k);
+    // An old save from before family.js goes to the first player who opens the game here.
+    if (!rec && opts.legacy && !store.get('legacy.' + gameId)) {
+      let old = null;
+      try {
+        old = opts.legacy();
+      } catch (e) {}
+      store.set('legacy.' + gameId, who.key);
+      if (old != null) {
+        // savedAt 0: an old save only counts if there is no online save for this player yet.
+        rec = { data: old, savedAt: 0, rev: 0, dirty: true };
+        store.set(k, rec);
+      }
+    }
+    if (usesCloud(who)) {
+      try {
+        // Don't keep a kid waiting on a slow connection: after 5 seconds, play from the device copy.
+        const cloud = await Promise.race([
+          cloudGet(who, gameId),
+          new Promise((_, no) => setTimeout(() => no(new Error('slow')), CONFIG.loadTimeoutMs || 5000)),
+        ]);
+        rec = store.get(k) || rec; // the game may have saved while we waited
+        // An answer older than what this device has already uploaded is out of date: ignore it.
+        if (cloud && !(rec && cloud.revision < (rec.rev || 0))) {
+          const cs = cloud.state && typeof cloud.state === 'object' ? cloud.state : null;
+          const cloudAt = cs ? cs.savedAt || 0 : 0;
+          if (cs && (!rec || !rec.dirty || cloudAt > rec.savedAt)) {
+            if (rec && rec.dirty) store.set('backup.' + who.key + '.' + gameId, rec);
+            rec = { data: cs.data, savedAt: cloudAt, rev: cloud.revision, dirty: false };
+          } else if (rec) {
+            if (cs && rec.rev !== cloud.revision) store.set('backup.' + who.key + '.' + gameId, { data: cs.data, savedAt: cloudAt });
+            rec.rev = cloud.revision;
+          }
+          if (rec) store.set(k, rec);
+        }
+      } catch (e) {
+        /* offline: play from the device copy and upload later */
+      }
+      if (rec && rec.dirty) schedule(who, gameId, 0);
+    }
+    return rec ? rec.data : null;
+  }
+
+  // opts.fallback: an old save brought over from before. It only counts if there is no online save yet.
+  // opts.player: save for this player key instead of whoever is playing now (a game switching players saves the one leaving).
+  function save(gameId, data, opts) {
+    checkGameId(gameId);
+    const pk = opts && opts.player;
+    const who = pk
+      ? pk === 'guest'
+        ? GUEST
+        : (store.get('kids') || []).find((k) => k.key === pk) || (/^kid:/.test(pk) ? { key: pk, id: pk.slice(4) } : null) // still saved here after signing out
+      : current;
+    if (!who) return false;
+    const k = recKey(who.key, gameId);
+    const old = store.get(k) || {};
+    // Saving the same thing again keeps its time, so an old save brought over (time 0) stays a fallback
+    // until the game really changes, even after a reload.
+    const same = old.data !== undefined && JSON.stringify(old.data) === JSON.stringify(data);
+    if (same && !old.dirty) return true;
+    // false: this device would not keep it (storage full or blocked)
+    if (!store.set(k, { data, savedAt: opts && opts.fallback ? 0 : same ? old.savedAt : now(), rev: old.rev || 0, dirty: true })) return false;
+    if (usesCloud(who)) schedule(who, gameId, 1500);
+    return true;
+  }
+
+  const timers = {};
+  const replaced = []; // games told when a newer save from another device replaces theirs
+  const busy = {};
+  function schedule(who, gameId, wait) {
+    const id = who.key + '|' + gameId;
+    clearTimeout(timers[id]);
+    timers[id] = setTimeout(() => push(who, gameId), wait);
+  }
+  async function push(who, gameId, keepalive) {
+    const id = who.key + '|' + gameId;
+    if (busy[id]) return schedule(who, gameId, 1000);
+    const k = recKey(who.key, gameId);
+    const rec = store.get(k);
+    if (!rec || !rec.dirty) return;
+    busy[id] = true;
+    try {
+      let res;
+      try {
+        res = await cloudPut(who, gameId, rec, keepalive);
+      } catch (e) {
+        if (e.status !== 409) throw e;
+        // Another device saved in between. The newest play wins; the other is kept as a backup.
+        const cloud = await cloudGet(who, gameId);
+        const cs = cloud && cloud.state && typeof cloud.state === 'object' ? cloud.state : null;
+        if (cs && (cs.savedAt || 0) > rec.savedAt) {
+          store.set('backup.' + who.key + '.' + gameId, rec);
+          const latest = store.get(k);
+          if (latest && latest.savedAt === rec.savedAt) {
+            store.set(k, { data: cs.data, savedAt: cs.savedAt, rev: cloud.revision, dirty: false });
+            replaced.forEach((f) => {
+              try {
+                f({ key: who.key, gameId, data: cs.data });
+              } catch (e) {}
+            });
+          }
+          else if (latest) {
+            store.set(k, Object.assign(latest, { rev: cloud.revision }));
+            schedule(who, gameId, 0);
+          }
+          return;
+        }
+        if (cs) store.set('backup.' + who.key + '.' + gameId, cs);
+        rec.rev = cloud ? cloud.revision : 0;
+        res = await cloudPut(who, gameId, rec, keepalive);
+      }
+      if (!res) return;
+      const latest = store.get(k);
+      if (latest && latest.savedAt === rec.savedAt) store.set(k, Object.assign(latest, { rev: res.revision, dirty: false }));
+      else if (latest) {
+        latest.rev = res.revision;
+        store.set(k, latest);
+        schedule(who, gameId, 0);
+      }
+    } catch (e) {
+      schedule(who, gameId, 30000); // offline or server trouble: try again in a bit
+    } finally {
+      busy[id] = false;
+    }
+  }
+  const kidFromKey = (key) => ({ key, id: key.slice(4) });
+  // Upload waiting saves for every player, not just the one playing now.
+  function flushAll() {
+    if (!cloudOn()) return;
+    for (const id of Object.keys(timers)) {
+      const [key, gameId] = id.split('|');
+      clearTimeout(timers[id]);
+      push(kidFromKey(key), gameId, true);
+    }
+  }
+  // After a reload or a player switch, pick up saves that never reached the cloud.
+  function resumePending() {
+    if (!cloudOn() || !store.get('session')) return;
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const m = /^family\.save\.(kid:[^.]+)\.([a-z0-9-]+)$/.exec(localStorage.key(i) || '');
+        if (!m) continue;
+        const rec = store.get('save.' + m[1] + '.' + m[2]);
+        if (rec && rec.dirty) schedule(kidFromKey(m[1]), m[2], 2000);
+      }
+    } catch (e) {}
+  }
+  setTimeout(resumePending, 0);
+  addEventListener('pagehide', flushAll);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') flushAll();
+  });
+
+  // ---------- the picker ----------
+  const CSS = `
+  .fam-wrap{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;
+    background:rgba(20,30,50,.55);padding:12px;font-family:system-ui,-apple-system,'Nunito',sans-serif;touch-action:pan-y;
+    -webkit-user-select:none;user-select:none}
+  .fam-card{background:#fffaf0;color:#2b2233;border-radius:26px;padding:18px 18px 14px;width:min(560px,100%);
+    max-height:calc(100% - 8px);overflow:auto;-webkit-overflow-scrolling:touch;text-align:center;
+    box-shadow:0 8px 0 rgba(0,0,0,.15),0 18px 40px rgba(0,0,0,.3)}
+  .fam-card h2{margin:4px 0 12px;font-size:clamp(24px,6vw,34px);line-height:1.1}
+  .fam-card p{margin:6px 0 10px;font-size:16px}
+  .fam-kids{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:10px;margin:6px 0 12px}
+  .fam-kid{border:none;border-radius:20px;padding:14px 8px;background:#fff;box-shadow:0 4px 0 rgba(0,0,0,.12);cursor:pointer;
+    font:inherit;font-size:20px;font-weight:800;color:#2b2233;min-height:56px}
+  .fam-kid:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.12)}
+  .fam-kid.on{outline:4px solid #4fa9ff}
+  .fam-face{display:flex;align-items:center;justify-content:center;width:64px;height:64px;margin:0 auto 8px;border-radius:50%;
+    color:#fff;font-size:34px;font-weight:900}
+  .fam-row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:6px}
+  .fam-btn{border:none;border-radius:16px;padding:12px 18px;min-height:48px;font:inherit;font-size:17px;font-weight:800;cursor:pointer;
+    background:#e9e2d4;color:#2b2233}
+  .fam-btn.go{background:#4cbf5a;color:#fff}
+  .fam-in{font:inherit;font-size:20px;padding:12px 14px;border-radius:14px;border:3px solid #d8cfbf;width:100%;max-width:340px;
+    margin:4px 0 8px;-webkit-user-select:text;user-select:text}
+  .fam-in.code{letter-spacing:8px;text-align:center;max-width:220px}
+  .fam-err{color:#c0392b;font-weight:800;min-height:1.2em}
+  .fam-small{font-size:14px;opacity:.75}
+  .fam-chip{position:fixed;z-index:2147482000;right:calc(8px + env(safe-area-inset-right));bottom:calc(8px + env(safe-area-inset-bottom));
+    border:none;border-radius:999px;padding:6px 12px 6px 6px;display:flex;align-items:center;gap:6px;
+    background:rgba(255,250,240,.92);color:#2b2233;font:800 15px system-ui,-apple-system,sans-serif;
+    box-shadow:0 2px 8px rgba(0,0,0,.25);cursor:pointer;touch-action:manipulation}
+  .fam-chip i{display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;color:#fff;font-style:normal}
+  `;
+  let styled = false;
+  function el(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function face(p, size) {
+    const f = el('span', 'fam-face', p.guest ? '🎮' : (p.name || '?').trim().charAt(0).toUpperCase());
+    f.style.background = p.guest ? '#9aa5b1' : p.color || COLORS[0];
+    if (size) {
+      f.style.width = f.style.height = size + 'px';
+      f.style.fontSize = size * 0.55 + 'px';
+    }
+    return f;
+  }
+  let wrap = null;
+  function closePicker() {
+    if (wrap) wrap.remove();
+    wrap = null;
+  }
+  function ensureStyle() {
+    if (styled) return;
+    styled = true;
+    const s = el('style');
+    s.textContent = CSS;
+    document.head.appendChild(s);
+  }
+  function showPicker() {
+    ensureStyle();
+    if (!document.body) return addEventListener('DOMContentLoaded', showPicker, { once: true });
+    closePicker();
+    wrap = el('div', 'fam-wrap');
+    wrap.setAttribute('role', 'dialog');
+    wrap.setAttribute('aria-label', "Who's playing?");
+    // Keep taps on the picker away from the game underneath.
+    ['pointerdown', 'touchstart', 'keydown', 'mousedown'].forEach((t) => wrap.addEventListener(t, (e) => e.stopPropagation()));
+    const card = el('div', 'fam-card');
+    wrap.appendChild(card);
+    document.body.appendChild(wrap);
+    drawKids(card);
+  }
+  function drawKids(card) {
+    card.innerHTML = '';
+    card.appendChild(el('h2', null, "Who's playing?"));
+    const grid = el('div', 'fam-kids');
+    const signedIn = !!store.get('session');
+    const kids = store.get('kids') || [];
+    const add = (p) => {
+      const b = el('button', 'fam-kid' + (current && current.key === p.key ? ' on' : ''));
+      b.appendChild(face(p));
+      b.appendChild(document.createTextNode(p.name));
+      b.onclick = () => {
+        closePicker();
+        choose(p);
+      };
+      grid.appendChild(b);
+    };
+    kids.forEach(add);
+    add(GUEST);
+    card.appendChild(grid);
+    const row = el('div', 'fam-row');
+    if (cloudOn()) {
+      if (signedIn) {
+        const refresh = el('button', 'fam-btn', 'Refresh names');
+        refresh.onclick = async () => {
+          refresh.textContent = 'Looking…';
+          try {
+            await fetchKids();
+          } catch (e) {}
+          drawKids(card);
+        };
+        row.appendChild(refresh);
+        const out = el('button', 'fam-btn', 'Grown-up: sign out');
+        out.onclick = () => {
+          signOut();
+          drawKids(card);
+        };
+        row.appendChild(out);
+      } else {
+        const sign = el('button', 'fam-btn', 'Grown-up: sign in');
+        sign.onclick = () => drawEmail(card);
+        row.appendChild(sign);
+      }
+    }
+    if (current) {
+      const back = el('button', 'fam-btn', 'Close');
+      back.onclick = closePicker;
+      row.appendChild(back);
+    }
+    card.appendChild(row);
+    if (cloudOn())
+      card.appendChild(
+        el(
+          'p',
+          'fam-small',
+          signedIn
+            ? 'Signed in as ' + ((store.get('session') || {}).email || 'a grown-up') + '. Saves follow each kid to other devices.'
+            : '"Just play" saves on this device only. A grown-up can sign in so saves follow each kid.',
+        ),
+      );
+    // Quietly refresh the list of kids while the picker is open.
+    if (signedIn && !card.dataset.fetched) {
+      card.dataset.fetched = '1';
+      fetchKids()
+        .then((list) => {
+          if (wrap && wrap.contains(card) && JSON.stringify(list) !== JSON.stringify(kids)) drawKids(card);
+        })
+        .catch(() => {});
+    }
+  }
+  function drawEmail(card) {
+    card.innerHTML = '';
+    card.appendChild(el('h2', null, 'Grown-up sign in'));
+    card.appendChild(el('p', null, 'Use the email of your Brainblades family account. We will send a 6-digit code.'));
+    const input = el('input', 'fam-in');
+    input.type = 'email';
+    input.autocomplete = 'email';
+    input.placeholder = 'you@example.com';
+    input.value = (store.get('session') || {}).email || store.get('lastEmail') || '';
+    card.appendChild(input);
+    const err = el('div', 'fam-err');
+    card.appendChild(err);
+    const row = el('div', 'fam-row');
+    const back = el('button', 'fam-btn', 'Back');
+    back.onclick = () => drawKids(card);
+    const go = el('button', 'fam-btn go', 'Send code');
+    const send = async () => {
+      const email = input.value.trim();
+      if (!/^\S+@\S+\.\S+$/.test(email)) return (err.textContent = 'That email looks wrong.');
+      go.disabled = true;
+      go.textContent = 'Sending…';
+      try {
+        await sendCode(email);
+        store.set('lastEmail', email);
+        drawCode(card, email);
+      } catch (e) {
+        err.textContent = e.status === 429 ? 'Too many tries. Wait a minute.' : "Couldn't send a code. Is this the family's email?";
+        go.disabled = false;
+        go.textContent = 'Send code';
+      }
+    };
+    go.onclick = send;
+    input.onkeydown = (e) => {
+      if (e.key === 'Enter') send();
+    };
+    row.appendChild(back);
+    row.appendChild(go);
+    card.appendChild(row);
+    setTimeout(() => input.focus(), 50);
+  }
+  function drawCode(card, email) {
+    card.innerHTML = '';
+    card.appendChild(el('h2', null, 'Check your email'));
+    card.appendChild(el('p', null, 'Type the code we sent to ' + email + '.'));
+    const input = el('input', 'fam-in code');
+    input.inputMode = 'numeric';
+    input.autocomplete = 'one-time-code';
+    input.maxLength = 10;
+    card.appendChild(input);
+    const err = el('div', 'fam-err');
+    card.appendChild(err);
+    const row = el('div', 'fam-row');
+    const back = el('button', 'fam-btn', 'Back');
+    back.onclick = () => drawEmail(card);
+    const go = el('button', 'fam-btn go', 'Sign in');
+    const verify = async () => {
+      go.disabled = true;
+      go.textContent = 'Checking…';
+      try {
+        await verifyCode(email, input.value);
+        try {
+          await fetchKids();
+        } catch (e) {}
+        drawKids(card);
+      } catch (e) {
+        err.textContent = 'That code did not work. Try again.';
+        go.disabled = false;
+        go.textContent = 'Sign in';
+      }
+    };
+    go.onclick = verify;
+    input.oninput = () => {
+      if (input.value.replace(/\D/g, '').length === 6) verify();
+    };
+    row.appendChild(back);
+    row.appendChild(go);
+    card.appendChild(row);
+    setTimeout(() => input.focus(), 50);
+  }
+
+  // A small name badge in the corner. Tap it to switch player.
+  let chip = null;
+  let chipWanted = true;
+  function updateChip() {
+    if (!chipWanted || !current) return;
+    ensureStyle();
+    if (!document.body) return addEventListener('DOMContentLoaded', updateChip, { once: true });
+    if (!chip) {
+      chip = el('button', 'fam-chip');
+      chip.setAttribute('aria-label', 'Switch player');
+      ['pointerdown', 'touchstart', 'mousedown'].forEach((t) => chip.addEventListener(t, (e) => e.stopPropagation()));
+      chip.onclick = (e) => {
+        e.stopPropagation();
+        showPicker();
+      };
+      document.body.appendChild(chip);
+    }
+    chip.innerHTML = '';
+    const i = el('i', null, current.guest ? '🎮' : (current.name || '?').charAt(0).toUpperCase());
+    i.style.background = current.guest ? '#9aa5b1' : current.color || COLORS[0];
+    chip.appendChild(i);
+    chip.appendChild(document.createTextNode(current.name));
+  }
+
+  window.Family = {
+    load,
+    save,
+    player: () => current,
+    whenPlayer,
+    // For games with their own "who's playing" screen: the family's kids as last fetched
+    // (only when a grown-up is signed in), and a way to pick one of them, or 'guest'.
+    kids: () => (store.get('session') ? store.get('kids') || [] : []),
+    choose(key) {
+      const p = key === 'guest' ? GUEST : (store.get('kids') || []).find((k) => k.key === key);
+      if (p) choose(p);
+      return !!p;
+    },
+    // A copy of a player's save on this device, without waiting (null if none here yet).
+    peek(gameId, key) {
+      const rec = store.get(recKey(key, checkGameId(gameId)));
+      return rec ? rec.data : null;
+    },
+    showPicker,
+    // Called with { key, gameId, data } when a newer save from another device replaced a player's save here.
+    // A game that keeps its save in memory should switch to data, so its next save does not undo it.
+    onSaveReplaced(fn) {
+      replaced.push(fn);
+    },
+    // Called with the new player after a switch. Default: reload the page so the game starts fresh.
+    onPlayerChange(fn) {
+      listeners.push(fn);
+    },
+    // Hide the corner badge (for games that show the player themselves).
+    hideBadge() {
+      chipWanted = false;
+      if (chip) chip.remove();
+      chip = null;
+    },
+    signedIn: () => !!store.get('session'),
+    // For grown-up pages (like feedback/): sign in with an emailed code, then read
+    // one save of every kid in the family. Kids' own accounts only ever see themselves.
+    sendCode,
+    verifyCode,
+    // gameIds: a list. Gives back each kid with { data: { gameId: save or null } }.
+    async readFamily(gameIds) {
+      gameIds.forEach(checkGameId);
+      const kids = await fetchKids();
+      if (store.get('role') === 'child') throw new Error('Grown-ups only');
+      return Promise.all(
+        kids.map(async (kid) => {
+          const data = {};
+          await Promise.all(
+            gameIds.map(async (gameId) => {
+              const cloud = await cloudGet(kid, gameId).catch((e) => (e.status === 404 ? null : Promise.reject(e)));
+              const st = cloud && cloud.state && typeof cloud.state === 'object' ? cloud.state : null;
+              data[gameId] = st ? st.data : null;
+            }),
+          );
+          return { id: kid.id, name: kid.name, color: kid.color, data };
+        }),
+      );
+    },
+    config: CONFIG,
+  };
+  if (current) updateChip();
+})();
+</script>
 <script nomodule>
 document.getElementById('fatal-msg').textContent = 'This browser is too old to run Deep Time.';
 document.getElementById('fatal-sub').textContent = 'It needs a browser with JavaScript modules and WebGL 2 (any recent Chrome, Safari, Firefox or Edge).';
@@ -2769,11 +3463,11 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 const Slots = {
   N: 4, legacy: 0,
   key(i) { return 'slot' + i; },
-  get(i) { let s = Store.get(this.key(i)); if (!s && this.legacy === i) { s = Store.get('save'); if (s) { s.name = s.name || this.defName(i); s.tut = 1; } } return s && s.v === 1 ? s : null; },
+  get(i) { if (Fam.isKey(i)) return Fam.peek(i); let s = Store.get(this.key(i)); if (!s && this.legacy === i) { s = Store.get('save'); if (s) { s.name = s.name || this.defName(i); s.tut = 1; } } return s && s.v === 1 ? s : null; },
   defName(i) { return 'Player ' + i; },
   clean(name, i) { name = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 12); return name || this.defName(i); },
-  name(i) { const s = this.get(i); return s ? (s.name || this.defName(i)) : this.defName(i); },
-  last() { const c = Store.get('cur'); if (c && this.get(c)) return c; for (let i = 1; i <= this.N; i++) if (this.get(i)) return i; return 0; },
+  name(i) { if (Fam.isKey(i)) return Fam.name(i); const s = this.get(i); return s ? (s.name || this.defName(i)) : this.defName(i); },
+  last() { const c = Store.get('cur'); if (Fam.isKey(c) && !Fam.kid(c)) { /* signed out: back to the device slots */ } else if (c && this.get(c)) return c; for (let i = 1; i <= this.N; i++) if (this.get(i)) return i; return 0; },
   firstEmpty() { for (let i = 1; i <= this.N; i++) if (!this.get(i)) return i; return 0; },
   // a new name for a player, whether or not theirs is the game in memory. A moved-in save is called Player 1 until someone renames it.
   rename(i, name) { const s = this.get(i); if (!s) return false; s.name = this.clean(name, i); const ok = Store.set(this.key(i), s); if (ok && this.legacy === i) { Store.del('save'); this.legacy = 0; } if (ok && Game.slot === i) Game.pname = s.name; return ok; },
@@ -2785,6 +3479,72 @@ const Slots = {
   when(t) { if (!t) return ''; const d = new Date(t), n = new Date(), hm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
     return d.toDateString() === n.toDateString() ? 'today ' + hm : d.getDate() + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getMonth()] + ' ' + hm; },
   line(s) { return `${GRADES[gradeOf(s.genome)].short} · generation ${s.gen} · ${STAGES[Math.min(s.stageIdx, STAGES.length - 1)].name}`; },
+};
+
+
+// ---- 56_family.js ----
+// ---------- family players: kids from the family's Brainblades account (family/family.js, inlined by build.js) ----------
+// Once a grown-up signs in on this device, each kid shows on the title above the four device slots. A kid's game is saved
+// on this device at once and online in the background, so it follows them to other devices. Device slots are untouched.
+const FAM_ID = 'deep-time';
+const Fam = {
+  wait: null,     // the kid whose online save is loading
+  self: false,    // true while the game itself picks the family player, so its own change is not handled twice
+  old: null,      // a device slot brought over for a kid: stays a fallback (loses to any online save) until they play on
+  stale: false,   // a newer save from another device replaced this kid's here: don't save over it, pick it up at the title
+  on() { try { return !!(window.Family && Family.config.supabaseAnonKey); } catch (e) { return false; } },
+  signedIn() { try { return this.on() && Family.signedIn(); } catch (e) { return false; } },
+  kids() { try { return this.on() ? Family.kids() : []; } catch (e) { return []; } },
+  isKey(k) { return typeof k === 'string' && k.indexOf('kid:') === 0; },
+  kid(key) { return this.kids().find(k => k.key === key) || null; },
+  peek(key) { try { const d = Family.peek(FAM_ID, key); return d && d.v === 1 ? d : null; } catch (e) { return null; } },
+  name(key) { const k = this.kid(key), s = this.peek(key); return Slots.clean(k ? k.name : s && s.name, 1); },
+  pick(key) { this.self = true; try { Family.choose(key); } catch (e) { } this.self = false; },
+  // a device slot (or nobody) is playing now: forget the family player and any kid still loading
+  drop() { this.wait = null; this.old = null; this.stale = false; let p = null; try { p = this.on() && Family.player(); } catch (e) { } if (p && !p.guest) this.pick('guest'); },
+  sig(sv) { const c = Object.assign({}, sv); delete c.t; return JSON.stringify(c); },
+  save(key, data) {
+    if (this.stale) return true;
+    if (this.old != null && this.sig(data) !== this.old) this.old = null;
+    try { return Family.save(FAM_ID, data, { player: key, fallback: this.old != null }) !== false; } catch (e) { return false; }
+  },
+  // load a kid's game (online first), then start it. The first time, a device slot with the kid's name moves over.
+  enter(key) {
+    const k = this.kid(key); if (!k || (this.wait && this.wait.key === key)) return;
+    this.pick(key); this.wait = k; UI.renderSlots();
+    const done = d => {
+      if (this.wait !== k) return; this.wait = null; this.stale = false; this.old = null;
+      let sv = d && d.v === 1 ? d : null;
+      if (!sv) { const want = Slots.clean(k.name, 1).toLowerCase();
+        for (let i = 1; i <= Slots.N && !sv; i++) { const s = Slots.get(i); if (s && Slots.clean(s.name, i).toLowerCase() === want) sv = JSON.parse(JSON.stringify(s)); }
+        if (sv) { sv.name = Slots.clean(k.name, 1); this.old = this.sig(sv); try { Family.save(FAM_ID, sv, { player: key, fallback: true }); } catch (e) { } } }
+      if (G.state !== 'title') return;
+      Game.startSlot(key, k.name);
+    };
+    try { Family.load(FAM_ID).then(done, () => done(null)); } catch (e) { done(null); }
+  },
+  // the family's own picker (sign in, sign out, switch)
+  picked(p) {
+    if (this.self || !p) return;
+    if (G.state !== 'title') Game.toTitle();
+    if (p.guest) { this.wait = null; this.old = null; this.stale = false; if (Fam.isKey(Store.get('cur'))) Store.del('cur'); UI.renderSlots(); }
+    else this.enter(p.key);
+  },
+  open() { if (!this.on()) return; try { if (Family.player()) Family.showPicker(); else Family.whenPlayer().then(p => this.picked(p)); } catch (e) { } },
+  replaced(e) {
+    if (!e || e.gameId !== FAM_ID || e.key !== Game.slot) return;
+    if (G.state === 'title') { UI.renderSlots(); return; }
+    if (!this.stale) { this.stale = true; UI.toast(esc(Game.pname) + ' played on another device. Go back to the title to pick up that newer game.', 7000); }
+  },
+  init() {
+    if (!this.on()) return;
+    try {
+      Family.hideBadge(); Family.onPlayerChange(p => this.picked(p)); Family.onSaveReplaced(e => this.replaced(e));
+      // a kid played last on this device: their online save is fetched behind the title
+      const p = Family.signedIn() && Family.player();
+      if (p && !p.guest && this.kid(p.key)) { Store.set('cur', p.key); Family.load(FAM_ID).then(() => { if (G.state === 'title') UI.renderSlots(); }, () => { }); }
+    } catch (e) { }
+  },
 };
 
 
@@ -2867,7 +3627,7 @@ const UI = {
     <div id="saved" class="hidden">&#10003; Saved</div><div id="subs" class="hidden"></div>
     <div id="title" class="screen hidden"><div class="logo"><h1>DEEP TIME</h1><div class="tag">An evolution game</div></div>
       <div class="tmain"><button class="btn go" id="t-start">Begin</button><div class="note" id="t-note"></div><div id="slots"></div>
-      <div class="trow"><button class="btn sec" id="t-how">How to play</button><button class="btn sec" id="t-guide">Field guide</button><button class="btn sec" id="t-set">Settings</button></div></div></div>
+      <div class="trow"><button class="btn sec" id="t-how">How to play</button><button class="btn sec" id="t-guide">Field guide</button><button class="btn sec" id="t-set">Settings</button><button class="btn sec hidden" id="t-fam">Family</button></div></div></div>
     <div id="pause" class="screen sheet hidden"><div class="box"></div></div>
     <div id="evo" class="screen hidden"></div>
     <div id="guide" class="screen sheet hidden"></div>
@@ -2878,10 +3638,10 @@ const UI = {
     Input.bindTouch(this.touch, $('#stick'), { bite: $('#b-bite'), sprint: $('#b-sprint'), use: $('#b-use') });
     $('#h-pause').onclick = () => Game.togglePause(); $('#h-guide').onclick = () => Guide.open(); $('#h-mute').onclick = () => { G.settings.sound = !G.settings.sound; saveSettings(); Audio_.apply(); this.syncMute(); };
     $('#t-start').onclick = () => Game.primary(); $('#t-how').onclick = () => Game.howTo();
-    $('#slots').onclick = e => { const d = e.target.closest('[data-del]'), g = e.target.closest('[data-slot]'), r = e.target.closest('[data-ren]');
+    $('#slots').onclick = e => { const kb = e.target.closest('[data-kid]'); if (kb) { Fam.enter(kb.dataset.kid); return; } const d = e.target.closest('[data-del]'), g = e.target.closest('[data-slot]'), r = e.target.closest('[data-ren]');
       if (r) { const i = +r.dataset.ren; this.askName(i, v => { Slots.rename(i, v); this.renderSlots(); }, Slots.name(i)); return; }
       if (d) { const i = +d.dataset.del, nm = esc(Slots.name(i)), s = Slots.get(i); this.confirm(`Delete ${nm}&rsquo;s game?`, `${nm}: ${s ? Slots.line(s) : ''}. This cannot be undone.`, () => { Slots.del(i); Game.toTitle(true); }); } else if (g) Game.pickSlot(+g.dataset.slot); };
-    $('#t-guide').onclick = () => Guide.open(); $('#t-set').onclick = () => this.openPause(true);
+    $('#t-guide').onclick = () => Guide.open(); $('#t-set').onclick = () => this.openPause(true); $('#t-fam').onclick = () => Fam.open();
     Bus.on('key', k => { if (k === 'pause') { if (G.state === 'play') Game.togglePause(); else if (!$('#pause').classList.contains('hidden')) this.closePause(); } else if (k === 'mute') $('#h-mute').onclick(); else if (k === 'guide' && (G.state === 'play' || G.state === 'title')) Guide.open(); });
     Bus.on('inputmode', () => this.useLabel());
     this.syncMute();
@@ -2890,10 +3650,14 @@ const UI = {
   guideFlash() { const b = $('#h-guide'); b.classList.add('flash'); clearTimeout(this._gf); this._gf = setTimeout(() => b.classList.remove('flash'), 15000); },
   // the four players on the title screen
   renderSlots() { const last = Slots.last(); let h = '';
+    // family kids first: their games are saved online (no Name or delete here: grown-ups manage kids in Brainblades)
+    for (const k of Fam.kids()) { const s = Slots.get(k.key), nm = esc(Slots.clean(k.name, 1)), busy = Fam.wait && Fam.wait.key === k.key;
+      h += `<div class="slot used kid${k.key === last ? ' last' : ''}"><button class="sl-go" data-kid="${esc(k.key)}"><b>${nm}</b><span>${busy ? 'Loading&hellip;' : s ? Slots.line(s) : 'Tap to start'}</span><small>online${s ? ' &middot; saved ' + Slots.when(s.t) : ''}</small></button></div>`; }
     for (let i = 1; i <= Slots.N; i++) { const s = Slots.get(i), nm = esc(Slots.name(i));
       h += s ? `<div class="slot used${i === last ? ' last' : ''}"><button class="sl-go" data-slot="${i}"><b>${nm}</b><span>${Slots.line(s)}</span><small>saved ${Slots.when(s.t)}</small></button><button class="sl-ren" data-ren="${i}" aria-label="Rename ${nm}">Name</button><button class="sl-del" data-del="${i}" aria-label="Delete ${nm}'s game">&#10005;</button></div>`
         : `<div class="slot empty"><button class="sl-go" data-slot="${i}"><b>Empty</b><span>Tap to start a new player</span></button></div>`; }
     $('#slots').innerHTML = h; const s = last ? Slots.get(last) : null;
+    const fb = $('#t-fam'); fb.classList.toggle('hidden', !Fam.on()); fb.textContent = Fam.signedIn() ? 'Family' : 'Family sign-in';
     $('#t-start').innerHTML = s ? 'Continue as ' + esc(Slots.name(last)) : 'Begin';
     $('#t-note').classList.toggle('warn', Game.storageOk === false);
     $('#t-note').innerHTML = s ? `${Slots.line(s)}. It restarts that generation with points and discoveries kept.` : (Game.storageOk === false ? 'This browser is blocking storage: you can play, but the game cannot be saved here.' : 'Start as a five-centimetre swimmer in a Cambrian sea, 515 million years ago.'); },
@@ -3447,13 +4211,13 @@ const Game = {
     Bus.on('ctxrestored', () => { $('#fatal').classList.remove('show'); UI.openPause(); });
     Bus.on('tier', () => { if (World.stage) { Creatures.clearAll(); this.buildWorld(true); } });
     document.addEventListener('visibilitychange', () => { if (document.hidden && G.state === 'play' && !G.paused) this.togglePause(); this.last = 0; });
-    this.migrated = Slots.migrate(); this.storageOk = Store.set('probe', 1); Bus.on('ate', () => Tut.onAte()); Bus.on('inputmode', () => Tut.render());
+    this.migrated = Slots.migrate(); this.storageOk = Store.set('probe', 1); Fam.init(); Bus.on('ate', () => Tut.onAte()); Bus.on('inputmode', () => Tut.render());
     this.toTitle(true);
     window.__booted = true; $('#fatal').classList.remove('show');
     requestAnimationFrame(t => this.loop(t));
   },
   toTitle(first) {
-    if (!first) this.save();
+    if (!first) this.save(); Fam.stale = false;
     G.state = 'title'; G.paused = false; this.practice = false; Tut.on = false; Tut.bite = false; Tut.retry = 0; Tut.pet = null; Tut.held = []; Tut.render(); UI.setPlayUI(false); UI.show('title', true); UI.show('card', false);
     const last = Slots.last(), sv = last ? Slots.get(last) : null; this.hasSave = !!sv; UI.renderSlots();
     Sim.seen = sv ? (sv.seen || {}) : {};
@@ -3462,16 +4226,17 @@ const Game = {
     this.buildWorld(false); Player.growth = 1; Player.applyGrowth(); this.titleA = 0;
   },
   // ---- players and slots ----
-  primary() { const last = Slots.last(); if (last) this.startSlot(last); else this.pickSlot(Slots.firstEmpty() || 1); },
-  pickSlot(i) { if (Slots.get(i)) return this.startSlot(i); if (window.__dtTest) return this.startSlot(i, Slots.defName(i)); UI.askName(i, name => this.startSlot(i, name)); },
+  primary() { const last = Slots.last(); if (Fam.isKey(last)) Fam.enter(last); else if (last) this.startSlot(last); else this.pickSlot(Slots.firstEmpty() || 1); },
+  pickSlot(i) { if (Fam.isKey(i)) return Fam.enter(i); if (Slots.get(i)) return this.startSlot(i); if (window.__dtTest) return this.startSlot(i, Slots.defName(i)); UI.askName(i, name => this.startSlot(i, name)); },
   howTo() { this.practice = true; this.startSlot(0, 'Practice'); },
   startPressed(fresh) { if (fresh) { const i = Slots.last() || 1; Slots.del(i); this.startSlot(i, Slots.defName(i)); } else this.primary(); },      // kept for older tests
   startSlot(i, name) {
     Audio_.unlock();
     try { const d = document.documentElement; if (Input.mode === 'touch' && d.requestFullscreen && !document.fullscreenElement) d.requestFullscreen().catch(() => { }); } catch (e) { }
+    if (i && !Fam.isKey(i)) Fam.drop();      // a device slot: the family player goes back to Just play
     UI.show('title', false); this.slot = i; if (i) Store.set('cur', i);
     const sv = i ? Slots.get(i) : null;
-    if (sv) { this.pname = sv.name || Slots.defName(i); this.tutDone = !!sv.tut; this.tutBite = !!sv.tb; this.tutBiteN = sv.tbn | 0;
+    if (sv) { this.pname = Fam.isKey(i) ? Fam.name(i) : sv.name || Slots.defName(i); this.tutDone = !!sv.tut; this.tutBite = !!sv.tb; this.tutBiteN = sv.tbn | 0;
       Player.genome = sv.genome; Player.mp = sv.mp; this.stageIdx = Math.min(sv.stageIdx, STAGES.length - 1); this.gen = sv.gen; this.genInStage = sv.genInStage; Sim.seen = sv.seen || {}; Player.eatenKinds = sv.eaten || {}; G.stats = Object.assign({ deaths: 0, eaten: 0, gens: 0, playSec: 0, earned: 0 }, sv.stats || {}); this.tut = 9; this.loadExtra(sv.x);
       this.pendingEvo = false; this.cross = false; Study.last = null;
       // resuming on the evolution screen: keep the stage crossing that was earned by breeding at the far site
@@ -3562,7 +4327,8 @@ const Game = {
   togglePause() { if (G.state !== 'play') return; this.setPaused(!G.paused); if (G.paused) UI.openPause(); else $('#pause').classList.add('hidden'); },
   setPaused(p) { G.paused = p; this.last = 0; if (p) this.save(); Audio_.apply(); },
   save(manual) { if (G.state === 'title' || G.state === 'boot') return false; if (this.practice || !this.slot) return !!this.practice;
-    const ok = Store.set(Slots.key(this.slot), { v: 1, t: Date.now(), name: this.pname, tut: this.tutDone ? 1 : 0, tb: this.tutBite ? 1 : 0, tbn: this.tutBiteN | 0, genome: Player.genome, mp: Player.mp, stageIdx: this.stageIdx, gen: this.gen, genInStage: this.genInStage, seen: Sim.seen, eaten: Player.eatenKinds, stats: G.stats, pendingEvo: this.pendingEvo, cross: this.pendingEvo && this.cross, x: this.extra() });
+    const data = { v: 1, t: Date.now(), name: this.pname, tut: this.tutDone ? 1 : 0, tb: this.tutBite ? 1 : 0, tbn: this.tutBiteN | 0, genome: Player.genome, mp: Player.mp, stageIdx: this.stageIdx, gen: this.gen, genInStage: this.genInStage, seen: Sim.seen, eaten: Player.eatenKinds, stats: G.stats, pendingEvo: this.pendingEvo, cross: this.pendingEvo && this.cross, x: this.extra() };
+    const ok = Fam.isKey(this.slot) ? Fam.save(this.slot, data) : Store.set(Slots.key(this.slot), data);
     this.saveOk = ok; if (ok && Slots.legacy === this.slot) { Store.del('save'); Slots.legacy = 0; }
     if (ok) UI.saved(); else if (manual || (!this.warnedSave && !Tut.active)) { this.warnedSave = true; UI.toast('This browser is blocking storage, so progress <b>cannot be saved</b> here.', 7000); } return ok; },
   // round-two state that rides along in the save

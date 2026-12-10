@@ -32,13 +32,13 @@ const Game = {
     Bus.on('ctxrestored', () => { $('#fatal').classList.remove('show'); UI.openPause(); });
     Bus.on('tier', () => { if (World.stage) { Creatures.clearAll(); this.buildWorld(true); } });
     document.addEventListener('visibilitychange', () => { if (document.hidden && G.state === 'play' && !G.paused) this.togglePause(); this.last = 0; });
-    this.migrated = Slots.migrate(); this.storageOk = Store.set('probe', 1); Bus.on('ate', () => Tut.onAte()); Bus.on('inputmode', () => Tut.render());
+    this.migrated = Slots.migrate(); this.storageOk = Store.set('probe', 1); Fam.init(); Bus.on('ate', () => Tut.onAte()); Bus.on('inputmode', () => Tut.render());
     this.toTitle(true);
     window.__booted = true; $('#fatal').classList.remove('show');
     requestAnimationFrame(t => this.loop(t));
   },
   toTitle(first) {
-    if (!first) this.save();
+    if (!first) this.save(); Fam.stale = false;
     G.state = 'title'; G.paused = false; this.practice = false; Tut.on = false; Tut.bite = false; Tut.retry = 0; Tut.pet = null; Tut.held = []; Tut.render(); UI.setPlayUI(false); UI.show('title', true); UI.show('card', false);
     const last = Slots.last(), sv = last ? Slots.get(last) : null; this.hasSave = !!sv; UI.renderSlots();
     Sim.seen = sv ? (sv.seen || {}) : {};
@@ -47,16 +47,17 @@ const Game = {
     this.buildWorld(false); Player.growth = 1; Player.applyGrowth(); this.titleA = 0;
   },
   // ---- players and slots ----
-  primary() { const last = Slots.last(); if (last) this.startSlot(last); else this.pickSlot(Slots.firstEmpty() || 1); },
-  pickSlot(i) { if (Slots.get(i)) return this.startSlot(i); if (window.__dtTest) return this.startSlot(i, Slots.defName(i)); UI.askName(i, name => this.startSlot(i, name)); },
+  primary() { const last = Slots.last(); if (Fam.isKey(last)) Fam.enter(last); else if (last) this.startSlot(last); else this.pickSlot(Slots.firstEmpty() || 1); },
+  pickSlot(i) { if (Fam.isKey(i)) return Fam.enter(i); if (Slots.get(i)) return this.startSlot(i); if (window.__dtTest) return this.startSlot(i, Slots.defName(i)); UI.askName(i, name => this.startSlot(i, name)); },
   howTo() { this.practice = true; this.startSlot(0, 'Practice'); },
   startPressed(fresh) { if (fresh) { const i = Slots.last() || 1; Slots.del(i); this.startSlot(i, Slots.defName(i)); } else this.primary(); },      // kept for older tests
   startSlot(i, name) {
     Audio_.unlock();
     try { const d = document.documentElement; if (Input.mode === 'touch' && d.requestFullscreen && !document.fullscreenElement) d.requestFullscreen().catch(() => { }); } catch (e) { }
+    if (i && !Fam.isKey(i)) Fam.drop();      // a device slot: the family player goes back to Just play
     UI.show('title', false); this.slot = i; if (i) Store.set('cur', i);
     const sv = i ? Slots.get(i) : null;
-    if (sv) { this.pname = sv.name || Slots.defName(i); this.tutDone = !!sv.tut; this.tutBite = !!sv.tb; this.tutBiteN = sv.tbn | 0;
+    if (sv) { this.pname = Fam.isKey(i) ? Fam.name(i) : sv.name || Slots.defName(i); this.tutDone = !!sv.tut; this.tutBite = !!sv.tb; this.tutBiteN = sv.tbn | 0;
       Player.genome = sv.genome; Player.mp = sv.mp; this.stageIdx = Math.min(sv.stageIdx, STAGES.length - 1); this.gen = sv.gen; this.genInStage = sv.genInStage; Sim.seen = sv.seen || {}; Player.eatenKinds = sv.eaten || {}; G.stats = Object.assign({ deaths: 0, eaten: 0, gens: 0, playSec: 0, earned: 0 }, sv.stats || {}); this.tut = 9; this.loadExtra(sv.x);
       this.pendingEvo = false; this.cross = false; Study.last = null;
       // resuming on the evolution screen: keep the stage crossing that was earned by breeding at the far site
@@ -147,7 +148,8 @@ const Game = {
   togglePause() { if (G.state !== 'play') return; this.setPaused(!G.paused); if (G.paused) UI.openPause(); else $('#pause').classList.add('hidden'); },
   setPaused(p) { G.paused = p; this.last = 0; if (p) this.save(); Audio_.apply(); },
   save(manual) { if (G.state === 'title' || G.state === 'boot') return false; if (this.practice || !this.slot) return !!this.practice;
-    const ok = Store.set(Slots.key(this.slot), { v: 1, t: Date.now(), name: this.pname, tut: this.tutDone ? 1 : 0, tb: this.tutBite ? 1 : 0, tbn: this.tutBiteN | 0, genome: Player.genome, mp: Player.mp, stageIdx: this.stageIdx, gen: this.gen, genInStage: this.genInStage, seen: Sim.seen, eaten: Player.eatenKinds, stats: G.stats, pendingEvo: this.pendingEvo, cross: this.pendingEvo && this.cross, x: this.extra() });
+    const data = { v: 1, t: Date.now(), name: this.pname, tut: this.tutDone ? 1 : 0, tb: this.tutBite ? 1 : 0, tbn: this.tutBiteN | 0, genome: Player.genome, mp: Player.mp, stageIdx: this.stageIdx, gen: this.gen, genInStage: this.genInStage, seen: Sim.seen, eaten: Player.eatenKinds, stats: G.stats, pendingEvo: this.pendingEvo, cross: this.pendingEvo && this.cross, x: this.extra() };
+    const ok = Fam.isKey(this.slot) ? Fam.save(this.slot, data) : Store.set(Slots.key(this.slot), data);
     this.saveOk = ok; if (ok && Slots.legacy === this.slot) { Store.del('save'); Slots.legacy = 0; }
     if (ok) UI.saved(); else if (manual || (!this.warnedSave && !Tut.active)) { this.warnedSave = true; UI.toast('This browser is blocking storage, so progress <b>cannot be saved</b> here.', 7000); } return ok; },
   // round-two state that rides along in the save

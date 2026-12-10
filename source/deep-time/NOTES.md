@@ -191,3 +191,13 @@ Headless Chrome 158 with software WebGL (ANGLE on llvmpipe), jsDelivr requests i
 ### After the round-three hand-back (8 Dec)
 
 - **Rename.** A used slot row has a Name button beside the delete cross. It opens the same in-page name field with the present name selected; `Slots.rename()` rewrites only the name. This is for the moved-in game, which is called "Player 1" until someone says whose it is. Test: `node test/rename.js` (1280x720, 390x844, 844x390).
+
+## Family players and online saves (10 Dec)
+
+- `build.js` inlines `family/family.js` as a classic `<script>` before the module (`/*__FAMILY__*/` in `src/index.html`). `src/js/56_family.js` (`Fam`) is the glue.
+- Once a grown-up signs in on this device, the title lists the family kids (green, "online") above the four device slots. Kid rows have no Name or delete: grown-ups manage kids in Brainblades.
+- `Game.slot` is a number for a device slot or `'kid:<id>'` for a kid. A kid's save goes through `Family.save('deep-time', data, { player })`; device slots are untouched.
+- First time a kid plays here with no online save, a device slot with the same name moves over as a fallback (it loses to any online save until they play on).
+- Picking a device slot sets the family player to Just play. A Family / Family sign-in button on the title opens the family picker.
+- If another device saved newer progress for the kid playing, this device stops saving over it and says so; the title picks up the newer game.
+- Test: `node test/family.js` (pretend cloud, two devices).

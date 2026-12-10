@@ -3,11 +3,11 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 const Slots = {
   N: 4, legacy: 0,
   key(i) { return 'slot' + i; },
-  get(i) { let s = Store.get(this.key(i)); if (!s && this.legacy === i) { s = Store.get('save'); if (s) { s.name = s.name || this.defName(i); s.tut = 1; } } return s && s.v === 1 ? s : null; },
+  get(i) { if (Fam.isKey(i)) return Fam.peek(i); let s = Store.get(this.key(i)); if (!s && this.legacy === i) { s = Store.get('save'); if (s) { s.name = s.name || this.defName(i); s.tut = 1; } } return s && s.v === 1 ? s : null; },
   defName(i) { return 'Player ' + i; },
   clean(name, i) { name = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 12); return name || this.defName(i); },
-  name(i) { const s = this.get(i); return s ? (s.name || this.defName(i)) : this.defName(i); },
-  last() { const c = Store.get('cur'); if (c && this.get(c)) return c; for (let i = 1; i <= this.N; i++) if (this.get(i)) return i; return 0; },
+  name(i) { if (Fam.isKey(i)) return Fam.name(i); const s = this.get(i); return s ? (s.name || this.defName(i)) : this.defName(i); },
+  last() { const c = Store.get('cur'); if (Fam.isKey(c) && !Fam.kid(c)) { /* signed out: back to the device slots */ } else if (c && this.get(c)) return c; for (let i = 1; i <= this.N; i++) if (this.get(i)) return i; return 0; },
   firstEmpty() { for (let i = 1; i <= this.N; i++) if (!this.get(i)) return i; return 0; },
   // a new name for a player, whether or not theirs is the game in memory. A moved-in save is called Player 1 until someone renames it.
   rename(i, name) { const s = this.get(i); if (!s) return false; s.name = this.clean(name, i); const ok = Store.set(this.key(i), s); if (ok && this.legacy === i) { Store.del('save'); this.legacy = 0; } if (ok && Game.slot === i) Game.pname = s.name; return ok; },

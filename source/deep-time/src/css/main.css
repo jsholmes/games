@@ -208,3 +208,6 @@ body[data-st="evo"] #saved { bottom:calc(env(safe-area-inset-bottom,0px) + 72px)
 @media (orientation:landscape) and (max-height:480px) { #sight { max-width:205px; } #sight h3, #sight i { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } }      /* and sideways it stays under the buttons, clear of the toast line */
 /* rename button on a used slot row */
 .sl-ren { flex:none; width:50px; border-left:1px solid var(--line); color:var(--dim); font-size:9.5px; letter-spacing:.12em; text-transform:uppercase; } .sl-ren:active, .sl-ren:focus-visible { background:rgba(111,208,192,.25); color:#fff; outline:none; }
+
+/* family kids (saved online) */
+.slot.kid { background:rgba(8,40,36,.66); border-color:rgba(111,208,192,.5); } .slot.kid.last { border-color:rgba(232,180,92,.75); } .slot.kid .sl-go small { color:#9fe0d0; }

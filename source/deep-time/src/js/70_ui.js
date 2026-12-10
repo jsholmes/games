@@ -19,7 +19,7 @@ const UI = {
     <div id="saved" class="hidden">&#10003; Saved</div><div id="subs" class="hidden"></div>
     <div id="title" class="screen hidden"><div class="logo"><h1>DEEP TIME</h1><div class="tag">An evolution game</div></div>
       <div class="tmain"><button class="btn go" id="t-start">Begin</button><div class="note" id="t-note"></div><div id="slots"></div>
-      <div class="trow"><button class="btn sec" id="t-how">How to play</button><button class="btn sec" id="t-guide">Field guide</button><button class="btn sec" id="t-set">Settings</button></div></div></div>
+      <div class="trow"><button class="btn sec" id="t-how">How to play</button><button class="btn sec" id="t-guide">Field guide</button><button class="btn sec" id="t-set">Settings</button><button class="btn sec hidden" id="t-fam">Family</button></div></div></div>
     <div id="pause" class="screen sheet hidden"><div class="box"></div></div>
     <div id="evo" class="screen hidden"></div>
     <div id="guide" class="screen sheet hidden"></div>
@@ -30,10 +30,10 @@ const UI = {
     Input.bindTouch(this.touch, $('#stick'), { bite: $('#b-bite'), sprint: $('#b-sprint'), use: $('#b-use') });
     $('#h-pause').onclick = () => Game.togglePause(); $('#h-guide').onclick = () => Guide.open(); $('#h-mute').onclick = () => { G.settings.sound = !G.settings.sound; saveSettings(); Audio_.apply(); this.syncMute(); };
     $('#t-start').onclick = () => Game.primary(); $('#t-how').onclick = () => Game.howTo();
-    $('#slots').onclick = e => { const d = e.target.closest('[data-del]'), g = e.target.closest('[data-slot]'), r = e.target.closest('[data-ren]');
+    $('#slots').onclick = e => { const kb = e.target.closest('[data-kid]'); if (kb) { Fam.enter(kb.dataset.kid); return; } const d = e.target.closest('[data-del]'), g = e.target.closest('[data-slot]'), r = e.target.closest('[data-ren]');
       if (r) { const i = +r.dataset.ren; this.askName(i, v => { Slots.rename(i, v); this.renderSlots(); }, Slots.name(i)); return; }
       if (d) { const i = +d.dataset.del, nm = esc(Slots.name(i)), s = Slots.get(i); this.confirm(`Delete ${nm}&rsquo;s game?`, `${nm}: ${s ? Slots.line(s) : ''}. This cannot be undone.`, () => { Slots.del(i); Game.toTitle(true); }); } else if (g) Game.pickSlot(+g.dataset.slot); };
-    $('#t-guide').onclick = () => Guide.open(); $('#t-set').onclick = () => this.openPause(true);
+    $('#t-guide').onclick = () => Guide.open(); $('#t-set').onclick = () => this.openPause(true); $('#t-fam').onclick = () => Fam.open();
     Bus.on('key', k => { if (k === 'pause') { if (G.state === 'play') Game.togglePause(); else if (!$('#pause').classList.contains('hidden')) this.closePause(); } else if (k === 'mute') $('#h-mute').onclick(); else if (k === 'guide' && (G.state === 'play' || G.state === 'title')) Guide.open(); });
     Bus.on('inputmode', () => this.useLabel());
     this.syncMute();
@@ -42,10 +42,14 @@ const UI = {
   guideFlash() { const b = $('#h-guide'); b.classList.add('flash'); clearTimeout(this._gf); this._gf = setTimeout(() => b.classList.remove('flash'), 15000); },
   // the four players on the title screen
   renderSlots() { const last = Slots.last(); let h = '';
+    // family kids first: their games are saved online (no Name or delete here: grown-ups manage kids in Brainblades)
+    for (const k of Fam.kids()) { const s = Slots.get(k.key), nm = esc(Slots.clean(k.name, 1)), busy = Fam.wait && Fam.wait.key === k.key;
+      h += `<div class="slot used kid${k.key === last ? ' last' : ''}"><button class="sl-go" data-kid="${esc(k.key)}"><b>${nm}</b><span>${busy ? 'Loading&hellip;' : s ? Slots.line(s) : 'Tap to start'}</span><small>online${s ? ' &middot; saved ' + Slots.when(s.t) : ''}</small></button></div>`; }
     for (let i = 1; i <= Slots.N; i++) { const s = Slots.get(i), nm = esc(Slots.name(i));
       h += s ? `<div class="slot used${i === last ? ' last' : ''}"><button class="sl-go" data-slot="${i}"><b>${nm}</b><span>${Slots.line(s)}</span><small>saved ${Slots.when(s.t)}</small></button><button class="sl-ren" data-ren="${i}" aria-label="Rename ${nm}">Name</button><button class="sl-del" data-del="${i}" aria-label="Delete ${nm}'s game">&#10005;</button></div>`
         : `<div class="slot empty"><button class="sl-go" data-slot="${i}"><b>Empty</b><span>Tap to start a new player</span></button></div>`; }
     $('#slots').innerHTML = h; const s = last ? Slots.get(last) : null;
+    const fb = $('#t-fam'); fb.classList.toggle('hidden', !Fam.on()); fb.textContent = Fam.signedIn() ? 'Family' : 'Family sign-in';
     $('#t-start').innerHTML = s ? 'Continue as ' + esc(Slots.name(last)) : 'Begin';
     $('#t-note').classList.toggle('warn', Game.storageOk === false);
     $('#t-note').innerHTML = s ? `${Slots.line(s)}. It restarts that generation with points and discoveries kept.` : (Game.storageOk === false ? 'This browser is blocking storage: you can play, but the game cannot be saved here.' : 'Start as a five-centimetre swimmer in a Cambrian sea, 515 million years ago.'); },
