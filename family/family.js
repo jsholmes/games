@@ -50,7 +50,10 @@
     set(k, v) {
       try {
         localStorage.setItem(PRE + k, JSON.stringify(v));
-      } catch (e) {}
+        return true;
+      } catch (e) {
+        return false;
+      }
     },
     del(k) {
       try {
@@ -185,7 +188,9 @@
     store.set('player', current);
     updateChip();
     while (waiting.length) waiting.shift()(current);
-    if (changed) listeners.forEach((f) => f(current));
+    // Unless the game handles it, a switch reloads the page so the right save loads.
+    // (Checked at switch time: a game's own script may run after a timer would.)
+    if (changed) (listeners.length ? listeners : [() => location.reload()]).forEach((f) => f(current));
   }
   function whenPlayer() {
     if (current) return Promise.resolve(current);
@@ -264,17 +269,31 @@
     return rec ? rec.data : null;
   }
 
-  function save(gameId, data) {
+  // opts.fallback: an old save brought over from before. It only counts if there is no online save yet.
+  // opts.player: save for this player key instead of whoever is playing now (a game switching players saves the one leaving).
+  function save(gameId, data, opts) {
     checkGameId(gameId);
-    const who = current;
-    if (!who) return;
+    const pk = opts && opts.player;
+    const who = pk
+      ? pk === 'guest'
+        ? GUEST
+        : (store.get('kids') || []).find((k) => k.key === pk) || (/^kid:/.test(pk) ? { key: pk, id: pk.slice(4) } : null) // still saved here after signing out
+      : current;
+    if (!who) return false;
     const k = recKey(who.key, gameId);
     const old = store.get(k) || {};
-    store.set(k, { data, savedAt: now(), rev: old.rev || 0, dirty: true });
+    // Saving the same thing again keeps its time, so an old save brought over (time 0) stays a fallback
+    // until the game really changes, even after a reload.
+    const same = old.data !== undefined && JSON.stringify(old.data) === JSON.stringify(data);
+    if (same && !old.dirty) return true;
+    // false: this device would not keep it (storage full or blocked)
+    if (!store.set(k, { data, savedAt: opts && opts.fallback ? 0 : same ? old.savedAt : now(), rev: old.rev || 0, dirty: true })) return false;
     if (usesCloud(who)) schedule(who, gameId, 1500);
+    return true;
   }
 
   const timers = {};
+  const replaced = []; // games told when a newer save from another device replaces theirs
   const busy = {};
   function schedule(who, gameId, wait) {
     const id = who.key + '|' + gameId;
@@ -300,8 +319,14 @@
         if (cs && (cs.savedAt || 0) > rec.savedAt) {
           store.set('backup.' + who.key + '.' + gameId, rec);
           const latest = store.get(k);
-          if (latest && latest.savedAt === rec.savedAt)
+          if (latest && latest.savedAt === rec.savedAt) {
             store.set(k, { data: cs.data, savedAt: cs.savedAt, rev: cloud.revision, dirty: false });
+            replaced.forEach((f) => {
+              try {
+                f({ key: who.key, gameId, data: cs.data });
+              } catch (e) {}
+            });
+          }
           else if (latest) {
             store.set(k, Object.assign(latest, { rev: cloud.revision }));
             schedule(who, gameId, 0);
@@ -606,7 +631,25 @@
     save,
     player: () => current,
     whenPlayer,
+    // For games with their own "who's playing" screen: the family's kids as last fetched
+    // (only when a grown-up is signed in), and a way to pick one of them, or 'guest'.
+    kids: () => (store.get('session') ? store.get('kids') || [] : []),
+    choose(key) {
+      const p = key === 'guest' ? GUEST : (store.get('kids') || []).find((k) => k.key === key);
+      if (p) choose(p);
+      return !!p;
+    },
+    // A copy of a player's save on this device, without waiting (null if none here yet).
+    peek(gameId, key) {
+      const rec = store.get(recKey(key, checkGameId(gameId)));
+      return rec ? rec.data : null;
+    },
     showPicker,
+    // Called with { key, gameId, data } when a newer save from another device replaced a player's save here.
+    // A game that keeps its save in memory should switch to data, so its next save does not undo it.
+    onSaveReplaced(fn) {
+      replaced.push(fn);
+    },
     // Called with the new player after a switch. Default: reload the page so the game starts fresh.
     onPlayerChange(fn) {
       listeners.push(fn);
@@ -643,9 +686,5 @@
     },
     config: CONFIG,
   };
-  // Unless the game handles it, switching player reloads the page so the right save loads.
-  setTimeout(() => {
-    if (!listeners.length) listeners.push(() => location.reload());
-  }, 0);
   if (current) updateChip();
 })();

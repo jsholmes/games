@@ -189,6 +189,74 @@ const kidButtons = (page) => page.$$eval('.fam-kid', (bs) => bs.map((b) => b.tex
     await context.close();
   });
 
+  await test('a game with its own player screen: kids, choose, peek, and an old save that only counts if nothing is online', async () => {
+    const own = fakeCloud();
+    own.saves[ADDIE + '/test-game'] = { revision: 1, state: { savedAt: 1000, data: { x: 'online' } } };
+    const { context, page } = await device(browser, own, {
+      before: {
+        'family.session': JSON.stringify({ access_token: 'tok', refresh_token: 'ref', expires_at: Date.now() / 1000 + 3600 }),
+        'family.kids': JSON.stringify([{ key: 'kid:' + KIT, id: KIT, name: 'Kit' }, { key: 'kid:' + ADDIE, id: ADDIE, name: 'Addie' }]),
+      },
+    });
+    // A pretend game with its own player screen: it handles switching itself, so the page does not reload.
+    const own_url = new URL('../own-screen.html', base).href;
+    await context.route(own_url, (r) => r.fulfill({ status: 200, contentType: 'text/html',
+      body: '<!doctype html><body><script src="/family/family.js"></script><script>Family.hideBadge();Family.onPlayerChange(() => {});</script></body>' }));
+    await page.goto(own_url);
+    await page.waitForFunction(() => window.Family);
+    assert.deepEqual(await page.evaluate(() => Family.kids().map((k) => k.name)), ['Kit', 'Addie']);
+    assert.equal(await page.evaluate(() => Family.choose('kid:nobody')), false);
+    // Addie already has an online save: her old device save is only a fallback, so the online one wins.
+    const addie = await page.evaluate(async (id) => {
+      Family.choose('kid:' + id);
+      Family.save('test-game', { x: 'old' }, { fallback: true });
+      return (await Family.load('test-game')).x;
+    }, ADDIE);
+    assert.equal(addie, 'online');
+    // Kit has nothing online: the old save goes up.
+    let navs = 0;
+    page.on('framenavigated', () => navs++);
+    await page.evaluate((id) => Family.choose('kid:' + id), KIT);
+    await page.evaluate(async () => {
+      Family.save('test-game', { x: 'kit-old' }, { fallback: true });
+      await Family.load('test-game');
+    });
+    assert.equal(navs, 0, 'a game that handles switching itself is not reloaded');
+    await page.waitForTimeout(2200);
+    assert.equal(own.saves[ADDIE + '/test-game'].state.data.x, 'online');
+    assert.equal(own.saves[KIT + '/test-game'].state.data.x, 'kit-old');
+    assert.equal(await page.evaluate((id) => Family.peek('test-game', 'kid:' + id).x, ADDIE), 'online');
+    assert.equal(await page.evaluate(() => Family.player().name), 'Kit');
+    // Saving the same old save again (say after a reload) keeps it a fallback; a real change gets a time.
+    const times = await page.evaluate((id) => {
+      const k = 'family.save.kid:' + id + '.again';
+      Family.save('again', { x: 1 }, { player: 'kid:' + id, fallback: true });
+      Family.save('again', { x: 1 }, { player: 'kid:' + id });
+      const a = JSON.parse(localStorage.getItem(k)).savedAt;
+      Family.save('again', { x: 2 }, { player: 'kid:' + id });
+      return [a, JSON.parse(localStorage.getItem(k)).savedAt];
+    }, ADDIE);
+    assert.equal(times[0], 0);
+    assert.ok(times[1] > 0);
+    // Storage full: save says so instead of pretending.
+    const full = await page.evaluate((id) => {
+      const orig = Storage.prototype.setItem;
+      Storage.prototype.setItem = () => { throw new Error('full'); };
+      const r = Family.save('again', { x: 3 }, { player: 'kid:' + id });
+      Storage.prototype.setItem = orig;
+      return r;
+    }, ADDIE);
+    assert.equal(full, false);
+    // A grown-up signs out mid-game: the kid's game still saves on this device.
+    const after = await page.evaluate((id) => {
+      localStorage.removeItem('family.kids');
+      Family.save('test-game', { x: 'after' }, { player: 'kid:' + id });
+      return Family.peek('test-game', 'kid:' + id);
+    }, KIT);
+    assert.deepEqual(after, { x: 'after' });
+    await context.close();
+  });
+
   await test('two devices saving at once: the newest play wins and the other is kept as a backup', async () => {
     const seed = {
       'family.session': JSON.stringify({ access_token: 'tok', refresh_token: 'ref', expires_at: Date.now() / 1000 + 3600 }),

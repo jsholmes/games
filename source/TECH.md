@@ -20,7 +20,9 @@
 - Images, audio and fonts: only `data:` or `blob:` URIs, or generated in code (canvas, WebAudio).
   Remote images never load. Prefer generating all art and sound in code. Do not embed hundreds
   of `data:` URIs.
-- No `fetch`, `XMLHttpRequest` or `WebSocket` to other hosts.
+- No `fetch`, `XMLHttpRequest` or `WebSocket` to other hosts. The one exception is the family's
+  shared sign-in and online saves (`family/family.js`, inlined by Tidecrawl's build): the game must
+  play exactly as before when those calls fail or are blocked, falling back to the device slots.
 - `alert`, `confirm`, `prompt`, downloads and `window.open` do nothing. Build dialogs in the page.
 - Fullscreen, pointer lock and audio playback may only be requested inside a click or tap
   handler, wrapped in try/catch, and the game must work when they are refused. A "tap to start"

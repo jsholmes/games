@@ -26,6 +26,14 @@
 - Settings that belong to the device, like sound on or off, can stay in the game's own `localStorage`.
 - `Family.player()` is who is playing. `Family.showPicker()` opens the picker to switch. Switching reloads the page unless the game passes its own handler to `Family.onPlayerChange`.
 - A small name badge sits in the bottom-right corner. A game that shows the player itself can call `Family.hideBadge()` (Go Bananas! does, and puts "Playing as Kit · switch" on its start screen).
+- A game with its own player screen (Tidecrawl) can list the family kids itself instead of using the picker:
+  - `Family.kids()` lists the kids once a grown-up has signed in on this device (empty otherwise).
+  - `Family.choose(key)` makes a kid (`'kid:<id>'`) or `'guest'` the player, as if picked in the picker.
+  - `Family.peek(gameId, key)` reads a player's save on this device without switching to them (for "Kit: Early chordate" lines).
+  - `Family.save(...)` returns false if this device could not keep the save (storage full or blocked).
+  - `Family.save(gameId, data, { player: key })` saves for that player even if someone else is now picked (save the one leaving before you switch).
+  - `Family.onSaveReplaced(fn)` tells the game when a newer save from another device replaced one here (`{ key, gameId, data }`), so it can switch to it instead of saving over it.
+  - `Family.save(gameId, data, { fallback: true })` saves an old device save for the player, but it only counts if no online save turns up.
 
 ## Where things are kept
 
