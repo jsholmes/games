@@ -155,6 +155,7 @@ input[type=text]{font-size:22px;padding:8px 12px;border-radius:14px;border:3px s
 <div class="ov" id="startOv"><div class="card">
   <h1>🐴 Starlight Stables</h1>
   <div style="font-size:18px;margin-bottom:10px">Take care of your horse and ride across the meadows!</div>
+  <div id="famWho" style="display:none;font-size:16px;margin:-4px 0 10px">Playing as <b id="famName"></b> · <a href="#" id="famSwitch" style="color:inherit">switch</a></div>
   <div id="slots"></div>
 </div></div>
 
@@ -183,6 +184,7 @@ input[type=text]{font-size:22px;padding:8px 12px;border-radius:14px;border:3px s
   <button class="big gray" id="pExit">🌍 Exit world</button>
 </div></div>
 
+<script src="../family/family.js?v=3"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" integrity="sha512-dLxUelApnYxpLt6K2iomGngnHO83iUvZytA3YjDUCjT0HDOHKXnVYdf3hU4JjM8uEhxf9nD1/ey98U3t2vZ0qQ==" crossorigin="anonymous"></script>
 <script>
 'use strict';
@@ -197,11 +199,73 @@ let seed=7;function rnd(){seed=(seed*16807)%2147483647;return (seed-1)/214748364
 
 /* ================= SAVE ================= */
 const KEY='starlight-stables-worlds';
-let store;try{store=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-if(!store||!store.worlds)store={worlds:[null,null,null,null,null,null]};
-while(store.worlds.length<6)store.worlds.push(null);
+const NW=6;
+// This device's id, for the version marks below.
+const DEV=(()=>{try{let d=localStorage.getItem('starlight-stables-device');if(!d){d=Math.random().toString(36).slice(2,10);localStorage.setItem('starlight-stables-device',d)}return d}catch(e){return 'here'}})();
+const fixW=w=>w&&typeof w==='object'&&w.rider&&Array.isArray(w.horses)&&w.horses.length?w:null;
+// A version mark: for every device that saved this slot's history, the time of its latest save in it (up to 48
+// devices, far more than a family has; a device missing from a mark counts as not seen).
+function fixV(v){if(!v||typeof v!=='object'||Array.isArray(v))return null;const all=[];
+ for(const k of Object.keys(v).slice(0,64))if(/^[\w-]{1,16}$/.test(k)&&+v[k]>0)all.push([k,+v[k]]);
+ all.sort((p,q)=>q[1]-p[1]);const out={};all.slice(0,48).forEach(([k,n])=>{out[k]=n});return out}
+// x has seen everything y has.
+const seen=(x,y)=>Object.keys(y).every(k=>(x[k]||0)>=y[k]);
+// Each slot keeps every version of its world that no other version has seen past (vs: usually one; more when it
+// was played on two devices at once). The one shown is the furthest (a world over a deleted one, then more
+// ribbons, more coins earned, the newer). Keeping them all means any order of joining copies ends the same way.
+// t[i] is when the shown version was saved; v[i] holds every kept version's marks (what this copy has seen).
+function fixStore(d){if(!d||typeof d!=='object')d={};
+ const ws=Array.isArray(d.worlds)?d.worlds:[],ts=Array.isArray(d.t)?d.t:[],vv=Array.isArray(d.v)?d.v:null,vs=Array.isArray(d.vs)?d.vs:[];
+ const out={worlds:[],t:[],v:[],vs:[]};
+ for(let i=0;i<NW;i++){let list=Array.isArray(vs[i])?vs[i].slice(0,48).filter(x=>x&&typeof x==='object').map(x=>({g:fixW(x.g),t:+x.t||0,v:fixV(x.v)})):[];
+  if(!list.length)list=[{g:fixW(ws[i]),t:+ts[i]||0,v:vv?fixV(vv[i]):null}];
+  setSlot(out,i,settle(list))}
+ return out}
+function better(x,y){if(!x.g!==!y.g)return !!x.g;
+ if(x.g){for(const k of ['ribbons','earned','coins']){const a=+x.g[k]||0,b=+y.g[k]||0;if(a!==b)return a>b}}
+ if(x.t!==y.t)return x.t>y.t;return JSON.stringify(x)>JSON.stringify(y)}
+function settle(list){
+ // Older saves with no version mark: the newer wins (a tie: a world over an empty slot; a deleted world has a time).
+ if(list.some(x=>!x.v)){let w=list[0];for(const x of list)if(x.t>w.t||(x.t===w.t&&x.g&&!w.g))w=x;return [w]}
+ // Drop every version another one has seen past (later saves and deletes win over what they came from); the rest
+ // were played at once, and all are kept (at most one per device).
+ const sorted=list.slice().sort((x,y)=>better(x,y)?-1:better(y,x)?1:0),keep=[];
+ for(const x of sorted){if(list.some(y=>seen(y.v,x.v)&&!seen(x.v,y.v)))continue;if(keep.some(y=>seen(y.v,x.v)))continue;keep.push(x)}
+ return keep}
+function setSlot(out,i,list){out.vs[i]=list;out.worlds[i]=list[0].g;out.t[i]=list[0].t;let v=null;
+ for(const x of list)if(x.v){v=v||{};for(const k in x.v)v[k]=Math.max(v[k]||0,x.v[k])}out.v[i]=v}
+// x holds a version of slot i that y has not seen.
+function unseen(x,y,i){return x.v[i]&&y.v[i]?!seen(y.v[i],x.v[i]):x.t[i]>y.t[i]}
+// The worlds on this device (before family.js, or when it can't load).
+function deviceStore(){let d=null;try{d=JSON.parse(localStorage.getItem(KEY))}catch(e){}return fixStore(d)}
+// Two copies join slot by slot.
+function joinStores(a,b){a=fixStore(a);b=fixStore(b);const d={worlds:[],t:[],v:[],vs:[]};
+ for(let i=0;i<NW;i++)setSlot(d,i,settle(a.vs[i].concat(b.vs[i])));return d}
+// With family.js each kid has their own worlds that follow them to other devices.
+// Until that kid's worlds have loaded, the world buttons wait (so nobody starts in an empty list).
+const Fam=window.Family||null;
+let saveReady=!Fam,replaced=false;
+let store=fixStore(Fam?null:deviceStore());
 let W=null,wi=-1;
-function save(){if(W&&wi>=0){store.worlds[wi]=W}try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}}
+// The copy another tab of this kid saved last (it may be newer than this tab's).
+function storedStore(){try{const me=Fam&&Fam.player(),d=me&&Fam.peek('starlight-stables',me.key);return d?fixStore(d):null}catch(e){return null}}
+// Slot i gets a new version (world w, or null when deleted) that has seen every kept one. Its mark is always past
+// every mark the slot already has, even if this device's clock went back.
+function stamp(i,w){const old=store.v[i]||{},now=Math.max(Date.now(),store.t[i]+1,...Object.values(old).map(n=>n+1));
+ const vs=store.vs.slice();vs[i]=[{g:w,t:now,v:Object.assign({},old,{[DEV]:now})}];store=fixStore({vs})}
+function persist(){if(replaced)return;
+ if(Fam){if(!saveReady)return;
+  // Another tab may have saved a newer copy of another world: join it in first, so this tab never sends an older one back.
+  const st=storedStore();if(st)store=joinStores(store,st);Fam.save('starlight-stables',store);return}
+ try{localStorage.setItem(KEY,JSON.stringify({worlds:store.worlds,t:store.t}))}catch(e){}}
+// Only the world being played is saved (not on the worlds screen, and not a new world until its horse is made: make).
+function save(make){if(replaced)return;
+ const open=W&&wi>=0&&(make||mode!=='start'&&(mode!=='setup'||store.worlds[wi]===W));
+ // Another tab played this world further (or deleted it, or made a world in this slot) since this tab read it:
+ // back to the worlds (a reload) instead of saving over it.
+ const st=open&&Fam&&saveReady?storedStore():null;
+ if(st&&unseen(st,store,wi)){replaced=true;location.reload();return}
+ if(open)stamp(wi,W);persist()}
 const H=()=>W.horses[W.cur];
 
 /* ================= DATA ================= */
@@ -946,12 +1010,13 @@ function setMode(m){mode=m;
 /* ---------- start screen ---------- */
 function drawSlots(){const box=$('slots');box.innerHTML='';
  store.worlds.forEach((w,i)=>{const d=document.createElement('div');d.className='slot';
-  if(w){const b=document.createElement('button');b.className='big green';b.innerHTML=`🌍 <b>${esc(w.rider.name)}</b> &amp; ${esc(w.horses.map(h=>h.name).join(', '))}<br><small>🪙 ${w.coins} · 🎀 ${w.ribbons}</small>`;b.onclick=()=>openWorld(i);d.appendChild(b);
-   const x=document.createElement('button');x.className='del';x.textContent='🗑️';x.onclick=()=>{if(x.dataset.sure){store.worlds[i]=null;save();drawSlots()}else{x.dataset.sure=1;x.textContent='Sure?';setTimeout(()=>{x.dataset.sure='';x.textContent='🗑️'},2500)}};d.appendChild(x)}
-  else{const b=document.createElement('button');b.className='big gray';b.textContent='➕ New world';b.onclick=()=>{wi=i;W=newWorld();setupEdit=false;horseEdit=false;startSetup('rider')};d.appendChild(b)}
+  if(w){const b=document.createElement('button');b.className='big green';b.innerHTML=`🌍 <b>${esc(w.rider.name)}</b> &amp; ${esc(w.horses.map(h=>h.name).join(', '))}<br><small>🪙 ${w.coins} · 🎀 ${w.ribbons}</small>`;b.onclick=()=>{if(saveReady)openWorld(i)};d.appendChild(b);
+   const x=document.createElement('button');x.className='del';x.textContent='🗑️';x.onclick=()=>{if(!saveReady)return;if(x.dataset.sure){stamp(i,null);if(wi===i){W=null;wi=-1}persist();drawSlots()}else{x.dataset.sure=1;x.textContent='Sure?';setTimeout(()=>{x.dataset.sure='';x.textContent='🗑️'},2500)}};d.appendChild(x)}
+  else{const b=document.createElement('button');b.className='big gray';b.textContent='➕ New world';b.onclick=()=>{if(!saveReady)return;wi=i;W=newWorld();setupEdit=false;horseEdit=false;startSetup('rider')};d.appendChild(b)}
   box.appendChild(d)})}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
-function openWorld(i){wi=i;W=store.worlds[i];W.cur=clamp(W.cur|0,0,W.horses.length-1);if(W.day==null){W.day=1;W.tod=0}if(W.bigBarn==null)W.bigBarn=W.horses.length>2;setOv('startOv',false);lastPhase=-1;applyTime();if(W.at==='house'){enterStable(true);enterHouse()}else if(W.at==='town'||W.at==='lake'){const pl=W.at;enterStable(true);enterPlace(pl)}else enterStable(true)}
+function openWorld(i){const st=Fam?storedStore():null;if(st)store=joinStores(store,st);if(!store.worlds[i]){drawSlots();return}
+ wi=i;W=store.worlds[i];W.cur=clamp(W.cur|0,0,W.horses.length-1);if(W.day==null){W.day=1;W.tod=0}if(W.bigBarn==null)W.bigBarn=W.horses.length>2;setOv('startOv',false);lastPhase=-1;applyTime();if(W.at==='house'){enterStable(true);enterHouse()}else if(W.at==='town'||W.at==='lake'){const pl=W.at;enterStable(true);enterPlace(pl)}else enterStable(true)}
 function enterStable(fresh){onFoot=false;clearInside();if(W){W.at='stable';applyBarn()}parkCar(CARPARK);carCircle.x=CARPARK.x;carCircle.z=CARPARK.z;rider.g.visible=true;hp.x=STABLE.x;hp.z=STABLE.z;hp.h=Math.PI/2;hp.spd=0;hp.jy=0;hp.vy=0;hp.air=false;
  if(fresh||!horse)rebuildHorse();else placeHorse();
  if(fresh||!rider)rebuildRider();
@@ -995,7 +1060,7 @@ function drawSetup(){const c=$('setupCard');
   $('hName').oninput=e=>{h.name=e.target.value};
   $('sGo').onclick=()=>{h.name=$('hName').value.trim();if(!h.name){$('hName').focus();toast('Give your horse a name!');return}
    if(horseEdit){horseEdit=false;setOv('setup',false);save();rebuildHorse();enterStable(false);enterBarn();toast(h.name+' looks great! ✨',2000);sfx.nicker();return}
-   setOv('setup',false);if(store.worlds[wi]!==W)store.worlds[wi]=W;save();enterStable(true);sfx.neigh();toast('Welcome, '+h.name+'! 🐴',2200)};
+   setOv('setup',false);if(store.worlds[wi]===W)save();else{save(true);if(replaced)return}enterStable(true);sfx.neigh();toast('Welcome, '+h.name+'! 🐴',2200)};
  }}
 
 /* ---------- care actions ---------- */
@@ -1607,6 +1672,22 @@ function bootStart(){applyBarn();applyTime();mode='start';drawSlots();setOv('sta
 function startCam(dt){const c=horse.g.position;camA+=dt*.08;const cy=1.25;camera.position.set(c.x+Math.sin(camA)*6.5,cy+1.7,c.z+Math.cos(camA)*6.5);camera.lookAt(c.x,cy,c.z);sunFollow(c)}
 requestAnimationFrame(function first(now){last=now;requestAnimationFrame(loop)});
 bootStart();
+if(Fam){
+ Fam.hideBadge();$('slots').style.opacity='.5';
+ Fam.merge('starlight-stables',joinStores);
+ Fam.load('starlight-stables',{legacy:()=>{const d=deviceStore();return d.worlds.some(Boolean)?d:null}}).then(d=>{
+  store=fixStore(d);saveReady=true;$('slots').style.opacity='';
+  $('famName').textContent=Fam.player().name;$('famWho').style.display='';if(mode==='start')drawSlots()});
+ $('famSwitch').onclick=e=>{e.preventDefault();Fam.showPicker()};
+ // Played on another device at the same time: join the two, world by world.
+ Fam.onSaveReplaced(e=>{const me=Fam.player();if(!e||e.gameId!=='starlight-stables'||!me||e.key!==me.key||replaced||!saveReady)return;
+  const open=mode!=='start'&&W&&wi>=0&&store.worlds[wi]===W?wi:-1,making=mode==='setup'&&W&&wi>=0&&store.worlds[wi]!==W,was=making?store.worlds[wi]:null;
+  store=joinStores(store,e.data);
+  // The world open here was changed (or deleted) on the other device more recently, or a world appeared in the slot
+  // being made: back to the worlds (a reload, so nothing still running here, like a ride, saves the old copy back).
+  if(open>=0&&store.worlds[open]!==W||making&&store.worlds[wi]!==was){replaced=true;location.reload();return}
+  if(mode==='start')drawSlots()});
+}
 </script>
 </body>
 </html>
