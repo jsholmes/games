@@ -1452,6 +1452,31 @@ const GAMES = {
         },
         // While the world open here is being played, another device adds a world in another slot: the game here
         // carries on (no reload), keeping what changed here since its last save.
+        // While a new farm is being made in slot 2, another tab makes a farm there first and this page picks it up.
+        // Finishing the new farm here goes back to the farms instead of putting this one over it.
+        'a farm made in the same slot by another tab is never saved over': async ({ browser, url, signedIn }) => {
+          const cloud = fakeCloud();
+          cloud.saves[KIT + '/sunny-acres'] = { revision: 1, state: { savedAt: 1, data: { worlds: [farm('Kit Farm', 12)], t: [5] } } };
+          const { context, page } = await device(browser, cloud, { before: signedIn() });
+          await page.goto(url);
+          await names(page, ['Kit Farm']);
+          const k = 'family.save.kid:' + KIT + '.sunny-acres';
+          await page.waitForFunction((k) => { const r = JSON.parse(localStorage.getItem(k)); return r && !r.dirty; }, k);
+          await page.click('#startIn .slot >> nth=1 >> button');
+          await page.fill('#farmIn', 'New Farm');
+          const other = { worlds: [farm('Kit Farm', 12), farm('Iggy Farm', 3)], t: [5, Date.now()] };
+          cloud.saves[KIT + '/sunny-acres'] = { revision: 2, state: { savedAt: 2, data: other } };
+          await page.evaluate(([k, d]) => { const r = JSON.parse(localStorage.getItem(k)); r.data = d; r.rev = 2; r.dirty = false; localStorage.setItem(k, JSON.stringify(r)); }, [k, other]);
+          await page.evaluate(() => persist());
+          assert.equal(await page.evaluate(() => worlds[1] && worlds[1].farm), 'Iggy Farm', 'picked up');
+          const reload = page.waitForEvent('load', { timeout: 15000 });
+          await page.evaluate(() => doneSetup());
+          await reload;
+          await names(page, ['Kit Farm', 'Iggy Farm']);
+          const d = cloud.saves[KIT + '/sunny-acres'].state.data;
+          assert.ok(d.worlds[1] && d.worlds[1].farm === 'Iggy Farm', JSON.stringify(d.worlds.map((x) => x && x.farm)));
+          await context.close();
+        },
         'a change in another slot never interrupts the world being played': async ({ browser, url, signedIn }) => {
           const cloud = fakeCloud();
           cloud.saves[KIT + '/sunny-acres'] = { revision: 1, state: { savedAt: 1, data: { worlds: [farm('Kit Farm', 12)], t: [5] } } };
