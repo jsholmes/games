@@ -245,6 +245,97 @@ const GAMES = {
       },
     };
   })(),
+  // Six worlds per kid, joined world by world like Cloud Castle Mystery.
+  'golden-stone': (() => {
+    const w = (name, world, beaten) => ({ world, name, kind: 'dragon', c1: '#6fcf97', c2: '#ffb347', beaten, gems: 3, won: false, zone: 0, reach: 0, hunt: 0,
+      house: [{ t: 'stone', x: 0, z: -3.5, r: 0 }], intro: true, mute: true, zapped: false, home: false, wins: 0, age: 8 });
+    const names = (page, want) => page.waitForFunction((x) => { const g = document.getElementById('worlds');
+      return g.style.opacity === '' && x.every((n) => g.textContent.includes(n)); }, want, { timeout: 20000 });
+    return {
+      cloud: { cur: 0, list: [w('Kit', 'Sky Land', 2)], t: [5] },
+      shows: (page) => names(page, ['Sky Land', 'Bosses beaten: 2 of 4']),
+      // Make a new world in the second slot: a creature called Kitty in Moon Land.
+      earn: async (page) => {
+        await page.click('#worlds .wslot:nth-child(2)');
+        await page.fill('#nm', 'Kitty');
+        await page.fill('#wn', 'Moon Land');
+        await page.click('#ages .age >> nth=3');
+        await page.click('#makeGo');
+      },
+      saved: (d) => d.list[1] && d.list[1].name === 'Kitty' && d.list[0].beaten === 2,
+      // Meanwhile another device made a world in the third slot.
+      conflict: { other: { cur: 0, list: [w('Kit', 'Sky Land', 2), null, w('Iggy', 'Fire Land', 1)], t: [5, 0, 5] },
+        both: (d) => d.list[1] && d.list[1].name === 'Kitty' && d.list[2] && d.list[2].name === 'Iggy' && d.list[0].beaten === 2,
+        leave: (page) => page.evaluate(() => { save(); toTitle(); }),
+        shows: (page) => names(page, ['Moon Land', 'Fire Land']) },
+      offline: { here: { cur: 0, list: [w('Kit', 'Sky Land', 2), w('Kitty', 'Moon Land', 0)], t: [5, 5] },
+        cloud: { cur: 0, list: [w('Kit', 'Sky Land', 2), null, w('Iggy', 'Fire Land', 1)], t: [5, 0, 5] },
+        both: (d) => d.list[1].name === 'Kitty' && d.list[2].name === 'Iggy',
+        shows: (page) => names(page, ['Moon Land', 'Fire Land']) },
+      legacy: { before: { 'hunt-golden-stone-worlds': JSON.stringify({ cur: 0, list: [w('Old', 'Old Land', 3)] }) },
+        shows: (page) => names(page, ['Old Land', 'Bosses beaten: 3 of 4']) },
+      extra: {
+        // The very first save format (one world, before the world list) still comes along.
+        'the oldest one-world save comes along too': async ({ browser, url }) => {
+          const { context, page } = await device(browser, null, { key: '', before: { 'hunt-golden-stone-v1': JSON.stringify(w('Oldest', '', 1)) } });
+          await page.goto(url);
+          await page.click('.fam-kid >> text=Just play');
+          await names(page, ['World 1', 'Oldest the']);
+          await context.close();
+        },
+        // While Kit plays a world here, the iPad plays the same world further: this device goes back to the worlds,
+        // and nothing still running here (like the 6-second autosave or leaving the page) puts the older copy back.
+        'the same world played further on another device wins': async ({ browser, url, signedIn }) => {
+          const cloud = fakeCloud();
+          cloud.saves[KIT + '/golden-stone'] = { revision: 1, state: { savedAt: 1, data: { cur: 0, list: [w('Kit', 'Sky Land', 1)], t: [5] } } };
+          const { context, page } = await device(browser, cloud, { before: signedIn() });
+          await page.goto(url);
+          await names(page, ['Sky Land']);
+          await page.click('#worlds .wslot:nth-child(1)');
+          await page.waitForFunction(() => mode === 'play');
+          const later = Date.now() + 60000;
+          cloud.saves[KIT + '/golden-stone'] = { revision: 9, state: { savedAt: later, data: { cur: 0, list: [w('Kit', 'Sky Land', 3)], t: [later] } } };
+          await page.evaluate(() => { S.gems = 99; save(); });   // this device saves, bumps into the newer one
+          await page.waitForEvent('load', { timeout: 20000 });  // back to the worlds
+          await names(page, ['Bosses beaten: 3 of 4']);
+          await page.waitForTimeout(8000);  // nothing puts the old copy back
+          assert.equal(cloud.saves[KIT + '/golden-stone'].state.data.list[0].beaten, 3);
+          await context.close();
+        },
+        // A world deleted on the iPad stays deleted here.
+        'a world deleted on another device stays deleted': async ({ browser, url, signedIn }) => {
+          // This device still has Moon Land (unsent); the iPad deleted it later.
+          const cloud = fakeCloud();
+          const both = { cur: 0, list: [w('Kit', 'Sky Land', 1), w('Kit', 'Moon Land', 0)], t: [5, 5] };
+          cloud.saves[KIT + '/golden-stone'] = { revision: 2, state: { savedAt: 9, data: { cur: 0, list: [w('Kit', 'Sky Land', 1), null], t: [5, 9] } } };
+          const before = Object.assign(signedIn(), { ['family.save.kid:' + KIT + '.golden-stone']: JSON.stringify({ data: both, savedAt: 1, rev: 1, dirty: true }) });
+          const { context, page } = await device(browser, cloud, { before });
+          await page.goto(url);
+          await names(page, ['Sky Land']);
+          await page.waitForFunction(() => !JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => k.endsWith('.golden-stone')))).dirty, null, { timeout: 15000 });
+          assert.equal(cloud.saves[KIT + '/golden-stone'].state.data.list[1], null);
+          assert.ok(!(await page.textContent('#worlds')).includes('Moon Land'), 'not shown');
+          await context.close();
+        },
+        // Tapping a world before this kid's worlds have loaded does nothing.
+        'worlds wait for the save to load': async ({ browser, url, signedIn }) => {
+          const cloud = fakeCloud();
+          cloud.saves[KIT + '/golden-stone'] = { revision: 1, state: { savedAt: 1, data: { cur: 0, list: [null, w('Kit', 'Sky Land', 2)], t: [0, 5] } } };
+          const { context, page } = await device(browser, cloud, { before: signedIn() });
+          let letGo; const held = new Promise((ok) => { letGo = ok; });
+          await context.route('**/games/golden-stone/state', async (r) => { await held; r.fallback(); });
+          await context.addInitScript(() => { window.FAMILY_CONFIG = Object.assign(window.FAMILY_CONFIG || {}, { loadTimeoutMs: 120000 }); });
+          await page.goto(url);
+          await page.waitForSelector('#worlds .wslot');
+          await page.$eval('#worlds .wslot:nth-child(1)', (b) => b.click());
+          assert.equal(await page.evaluate(() => $('make').classList.contains('show')), false, 'maker stays shut');
+          letGo();
+          await names(page, ['Sky Land']);
+          await context.close();
+        },
+      },
+    };
+  })(),
 };
 
 (async () => {
