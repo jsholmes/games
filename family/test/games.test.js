@@ -757,6 +757,26 @@ const GAMES = {
           assert.equal(d.slots[0].score, 800);
           await context.close();
         },
+        // Slot 1 was last played here and then played further in another tab: erasing slot 2 still erases it.
+        'erasing a slot works after another tab played a different one': async ({ browser, url, signedIn }) => {
+          const cloud = fakeCloud();
+          cloud.saves[KIT + '/midnight-milk-run'] = { revision: 1, state: { savedAt: 1, data: { slots: [g(3, 500), g(2, 200)], t: [5, 5], last: 0 } } };
+          const { context, page } = await device(browser, cloud, { before: signedIn() });
+          await page.goto(url);
+          await shows(page, ['Night 3 · 500 pts', 'Night 2 · 200 pts']);
+          const k = 'family.save.kid:' + KIT + '.midnight-milk-run';
+          await page.waitForFunction((k) => { const r = JSON.parse(localStorage.getItem(k)); return r && !r.dirty; }, k);
+          const other = { slots: [g(5, 800), g(2, 200)], t: [Date.now(), 5], last: 0 };
+          cloud.saves[KIT + '/midnight-milk-run'] = { revision: 2, state: { savedAt: 2, data: other } };
+          await page.evaluate(([k, d]) => { const r = JSON.parse(localStorage.getItem(k)); r.data = d; r.rev = 2; r.dirty = false; localStorage.setItem(k, JSON.stringify(r)); }, [k, other]);
+          await page.click('#card [data-act="erase"][data-slot="1"]');
+          await page.click('#card [data-act="erase-yes"][data-slot="1"]');
+          await page.waitForFunction((k) => { const r = JSON.parse(localStorage.getItem(k)); return r && r.rev >= 3 && !r.dirty; }, k, { timeout: 15000 });
+          const d = cloud.saves[KIT + '/midnight-milk-run'].state.data;
+          assert.equal(d.slots[1], null, JSON.stringify(d));
+          assert.equal(d.slots[0].score, 800);
+          await context.close();
+        },
         // Pressing 1 or tapping a slot before this kid's slots have loaded does nothing.
         'slots wait for the save to load': async ({ browser, url, signedIn }) => {
           const cloud = fakeCloud();

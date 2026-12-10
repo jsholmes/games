@@ -381,7 +381,8 @@ function writeSaves(s) {
   // Another tab played this same slot further (or erased it) since this tab read it: this game is old, so it
   // goes back to the slots (a reload) instead of saving over the newer one.
   const stored = Fam && saveReady ? storedM() : null;
-  if (stored && stored.t[slot] > M.t[slot]) { replaced = true; location.reload(); return; }
+  // (Only while a night is being played: an erase on the slots screen is for the slot tapped, not this one.)
+  if (stored && mode !== "title" && stored.t[slot] > M.t[slot]) { replaced = true; location.reload(); return; }
   for (let i = 0; i < NS; i++) if (JSON.stringify(s[i] || null) !== JSON.stringify(M.slots[i])) M.t[i] = Date.now();
   M = fixM({ slots: s, t: M.t, last: slot });
   if (Fam) {
