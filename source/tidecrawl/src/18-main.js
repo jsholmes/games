@@ -4,7 +4,7 @@ const OLD_KEY='tidecrawl.save.v1',META_KEY='tidecrawl.meta.v1',SLOTS=4;
 // live: G.save belongs to slot cur. pend: the old single save could not be copied into slot 1 yet (storage full),
 // so slot 1 reads it where it lies until a save into slot 1 succeeds.
 // fam: the family kid (from family.js) whose online save is G.save, or null when a device slot is in use.
-const Store={cur:0,live:false,mute:false,pend:false,info:[],fam:null};
+const Store={cur:0,live:false,mute:false,pend:false,info:[],fam:null,famOld:null,famNext:null};
 const slotLive=()=>Store.live&&!Store.fam;
 const slotKey=i=>'tidecrawl.slot'+i+'.v1';
 function lsGet(k){try{return window.localStorage.getItem(k);}catch(e){return null;}}
@@ -21,7 +21,10 @@ function saveMeta(){return lsSet(META_KEY,JSON.stringify({v:1,cur:Store.cur,move
 function oldSave(){const o=parseSave(lsGet(OLD_KEY));return o&&(o.total>0||o.build.g>0)?o:null;}
 // quiet: no on-screen notice. Before a player has been chosen there is nothing to save.
 function saveGame(quiet){if(!Store.live){G.saveOk=G.storeOk!==false;return G.saveOk;}
-  if(Store.fam){let ok=false;try{Family.save(FAM_ID,G.save,{player:Store.fam.key});ok=!!Family.peek(FAM_ID,Store.fam.key);}catch(e){}G.saveOk=ok;if(!quiet)G.savedT=ok?1.6:6;return ok;}
+  if(Store.fam){if(famSwap())return G.saveOk=true;let ok=false;
+    // A device slot brought over stays a fallback (loses to any online save) until the kid plays on.
+    const js=Store.famOld!=null?JSON.stringify(G.save):null;if(js!==Store.famOld)Store.famOld=null;
+    try{Family.save(FAM_ID,G.save,{player:Store.fam.key,fallback:Store.famOld!=null});ok=!!Family.peek(FAM_ID,Store.fam.key);}catch(e){}G.saveOk=ok;if(!quiet)G.savedT=ok?1.6:6;return ok;}
   const ok=lsSet(slotKey(Store.cur),JSON.stringify(G.save));G.saveOk=ok;if(!quiet)G.savedT=ok?1.6:6;
   if(ok&&Store.pend&&Store.cur===0){Store.pend=false;saveMeta();}return ok;}
 function slotLoad(i){return parseSave(lsGet(slotKey(i)))||(i===0&&Store.pend?oldSave():null);}
@@ -53,12 +56,16 @@ function famEnter(k,then){if(G.famWait&&G.famWait.key===k.key)return;saveGame(tr
     if(!sv){// First time here: a device slot with the same name becomes theirs, unless an online save turns up later.
       const want=cleanName(k.name,0).toLowerCase();
       for(let i=0;i<SLOTS&&!sv;i++){const o=slotLoad(i);if(o&&cleanName(o.name,i).toLowerCase()===want){sv=o;old=true;}}}
-    Store.fam={key:k.key,id:k.id,name:k.name};
-    if(sv){sv.name=cleanName(k.name,0);G.save=sv;Store.live=true;if(old)try{Family.save(FAM_ID,G.save,{player:k.key,fallback:true});}catch(e){}}
+    Store.fam={key:k.key,id:k.id,name:k.name};Store.famOld=null;Store.famNext=null;
+    if(sv){sv.name=cleanName(k.name,0);G.save=sv;Store.live=true;if(old){Store.famOld=JSON.stringify(G.save);try{Family.save(FAM_ID,G.save,{player:k.key,fallback:true});}catch(e){}}}
     else{G.save=freshSave();Store.live=false;}
     slotEnter();
     if(then==='map'){if(Store.live){sfx('open');toMap();}else famNew();}};
   try{Family.load(FAM_ID).then(done,()=>done(null));}catch(e){done(null);}}
+// A newer save from another device replaced this kid's save here: use it (between stages, not mid-run).
+function famReplaced(e){if(Store.fam&&e&&e.gameId===FAM_ID&&e.key===Store.fam.key){Store.famNext=e.data;Store.famOld=null;famSwap();}}
+function famSwap(){if(!Store.famNext)return false;if(G.state==='play')return true;   // mid-run: don't save over the newer game
+  const sv=parseSave(JSON.stringify(Store.famNext));Store.famNext=null;if(sv){sv.name=cleanName(Store.fam.name,0);G.save=sv;Store.live=true;slotEnter();}return true;}
 function famNew(){G.save=freshSave();G.save.name=cleanName(Store.fam.name,0);G.save.tut=1;G.save.mute=Snd.mute;Store.live=true;saveGame(true);slotEnter();
   sfx('open');if(Lay.touch)openCtl('intro');else introCard();}
 function famLeave(){if(!Store.fam)return;saveGame(true);Store.fam=null;G.famWait=null;
@@ -105,7 +112,7 @@ window.addEventListener('pagehide',()=>saveGame());
 // ---- boot ----
 buildItems();
 G.storeOk=lsSet('tidecrawl.probe','1');bootStore();
-if(famOn()){try{Family.hideBadge();Family.onPlayerChange(famPicked);const p=Family.signedIn()&&Family.player();
+if(famOn()){try{Family.hideBadge();Family.onPlayerChange(famPicked);Family.onSaveReplaced(famReplaced);const p=Family.signedIn()&&Family.player();
   // A kid was playing last time: their online save loads behind the title screen.
   if(p&&!p.guest&&famKids().some(k=>k.key===p.key)){Store.live=false;G.save=freshSave();famEnter(p,'title');}}catch(e){}}setMute(Store.mute);G.P=newPlayer();refreshPlayer();
 try{if(window.matchMedia&&window.matchMedia('(pointer: coarse)').matches)setMode('touch');}catch(e){}

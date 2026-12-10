@@ -280,6 +280,7 @@
   }
 
   const timers = {};
+  const replaced = []; // games told when a newer save from another device replaces theirs
   const busy = {};
   function schedule(who, gameId, wait) {
     const id = who.key + '|' + gameId;
@@ -305,8 +306,14 @@
         if (cs && (cs.savedAt || 0) > rec.savedAt) {
           store.set('backup.' + who.key + '.' + gameId, rec);
           const latest = store.get(k);
-          if (latest && latest.savedAt === rec.savedAt)
+          if (latest && latest.savedAt === rec.savedAt) {
             store.set(k, { data: cs.data, savedAt: cs.savedAt, rev: cloud.revision, dirty: false });
+            replaced.forEach((f) => {
+              try {
+                f({ key: who.key, gameId, data: cs.data });
+              } catch (e) {}
+            });
+          }
           else if (latest) {
             store.set(k, Object.assign(latest, { rev: cloud.revision }));
             schedule(who, gameId, 0);
@@ -625,6 +632,11 @@
       return rec ? rec.data : null;
     },
     showPicker,
+    // Called with { key, gameId, data } when a newer save from another device replaced a player's save here.
+    // A game that keeps its save in memory should switch to data, so its next save does not undo it.
+    onSaveReplaced(fn) {
+      replaced.push(fn);
+    },
     // Called with the new player after a switch. Default: reload the page so the game starts fresh.
     onPlayerChange(fn) {
       listeners.push(fn);

@@ -51,9 +51,17 @@ module.exports=async(page,{shot,name,errors})=>{
     // Kit picks their family row: no online save yet, so the device's Kit moves over
     await row(page,100);await press(page,'Enter');await toState(page,'map');s=await st(page);
     ok('Kit (family) takes over the device save called Kit',s.state==='map'&&s.fam==='Kit'&&s.ep===42&&s.player==='Kit',s);
+    await ev(page,()=>window.__game.saveGame(true));
+    const rec0=await ev(page,k=>JSON.parse(localStorage.getItem('family.save.'+k+'.tidecrawl')),'kid:'+KIT);
+    ok('the moved-over slot stays a fallback until Kit plays on',rec0&&rec0.savedAt===0&&rec0.data.ep===42,rec0&&{savedAt:rec0.savedAt,ep:rec0.data.ep});
     await ev(page,()=>{const g=window.__game;g.G.save.ep=50;g.saveGame(true);});await wait(2200);
     const kitCloud=cloud.saves[KIT+'/tidecrawl'];
     ok("Kit's game went online",!!kitCloud&&kitCloud.state.data.ep===50,kitCloud&&{rev:kitCloud.revision,ep:kitCloud.state.data.ep});
+    // Another device saves newer progress for Kit; this device finds out when its own save bumps into it.
+    cloud.saves[KIT+'/tidecrawl']={revision:kitCloud.revision+1,state:{savedAt:Date.now()+60000,data:Object.assign({},kitCloud.state.data,{ep:64})}};
+    await ev(page,()=>{const g=window.__game;g.G.save.ep=51;g.saveGame(true);});await wait(2400);s=await st(page);
+    ok("a newer save from another device replaces Kit's game here instead of being saved over",s.fam==='Kit'&&s.ep===64&&cloud.saves[KIT+'/tidecrawl'].state.data.ep===64,{ep:s.ep,cloud:cloud.saves[KIT+'/tidecrawl'].state.data.ep});
+    await ev(page,()=>{const g=window.__game;g.G.save.ep=50;g.saveGame(true);});await wait(2200);
     ok('the device slot is left as it was',JSON.parse(await ev(page,()=>localStorage.getItem('tidecrawl.slot0.v1'))).ep===42);
     // Addie has nothing anywhere: a new game starts with her name
     await players(page);await row(page,101);await press(page,'Enter');await page.waitForTimeout(600);s=await st(page);
@@ -86,5 +94,7 @@ module.exports=async(page,{shot,name,errors})=>{
     ok('signed out: only the device slots',s.kids.length===0&&JSON.stringify(s.rows)==='[0,1,2,3,4]',s.rows);
     await shot(name+'-family-signedout');
   }finally{if(ctx2)await ctx2.close();srv.close();}
+  // the browser logs the pretend server's expected 409 (two devices saved at once); that one is not a problem
+  for(let i=errors.length-1;i>=0;i--)if(/status of 409/.test(errors[i]))errors.splice(i,1);
   console.log(out.join('\n'));
 };
