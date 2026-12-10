@@ -642,6 +642,80 @@ const GAMES = {
       },
     };
   })(),
+  // Three slots per kid, joined slot by slot like Cloud Castle Mystery's worlds.
+  'midnight-milk-run': (() => {
+    const g = (night, score, lives = 2) => ({ night, score, lives, best: score, saved: 1 });
+    const shows = (page, want) => page.waitForFunction((x) => { const c = document.getElementById('card'); const sl = c.querySelector('.slots');
+      return sl && sl.style.opacity === '' && x.every((n) => c.textContent.includes(n)); }, want, { timeout: 20000 });
+    const toSlots = async (page) => { await page.keyboard.press('Escape'); await page.click('#card [data-act="quit"]'); };
+    return {
+      cloud: { slots: [g(3, 500)], t: [5], last: 0 },
+      shows: (page) => shows(page, ['Night 3 · 500 pts']),
+      // Start a new game in slot 2.
+      earn: (page) => page.click('#card .slotbtn[data-slot="1"]'),
+      saved: (d) => d.slots[1] && d.slots[1].night === 1 && d.slots[0].score === 500,
+      // Meanwhile another device played slot 3.
+      conflict: { other: { slots: [g(3, 500), null, g(2, 200)], t: [5, 0, 5], last: 0 },
+        both: (d) => d.slots[1] && d.slots[1].night === 1 && d.slots[2] && d.slots[2].score === 200 && d.slots[0].score === 500,
+        leave: toSlots,
+        shows: (page) => shows(page, ['Night 1 · 0 pts', 'Night 2 · 200 pts']) },
+      offline: { here: { slots: [g(3, 500), g(1, 50)], t: [5, 5], last: 0 },
+        cloud: { slots: [g(3, 500), null, g(2, 200)], t: [5, 0, 5], last: 0 },
+        both: (d) => d.slots[1].score === 50 && d.slots[2].score === 200,
+        shows: (page) => shows(page, ['50 pts', '200 pts']) },
+      legacy: { before: { 'midnight-milk-saves': JSON.stringify([g(4, 900, 1)]), 'midnight-milk-last': '0' },
+        shows: (page) => shows(page, ['Night 4 · 900 pts']) },
+      extra: {
+        // An erased slot on the iPad stays erased, even though this device still had it.
+        'a slot erased on another device stays erased': async ({ browser, url, signedIn }) => {
+          const cloud = fakeCloud();
+          cloud.saves[KIT + '/midnight-milk-run'] = { revision: 2, state: { savedAt: 9, data: { slots: [g(3, 500), null], t: [5, 9], last: 0 } } };
+          const before = Object.assign(signedIn(), { ['family.save.kid:' + KIT + '.midnight-milk-run']: JSON.stringify({ data: { slots: [g(3, 500), g(1, 50)], t: [5, 5], last: 0 }, savedAt: 1, rev: 1, dirty: true }) });
+          const { context, page } = await device(browser, cloud, { before });
+          await page.goto(url);
+          await shows(page, ['500 pts']);
+          await page.waitForFunction(() => !JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => k.endsWith('.midnight-milk-run')))).dirty, null, { timeout: 15000 });
+          assert.equal(cloud.saves[KIT + '/midnight-milk-run'].state.data.slots[1], null);
+          assert.ok(!(await page.textContent('#card')).includes('50 pts ·'), 'not shown');
+          await context.close();
+        },
+        // Slot 1 was played further on the iPad: starting it here bumps into that, and this device goes back to the
+        // slots with the iPad's game, which nothing here overwrites.
+        'the same slot played further on another device wins': async ({ browser, url, signedIn }) => {
+          const cloud = fakeCloud();
+          cloud.saves[KIT + '/midnight-milk-run'] = { revision: 1, state: { savedAt: 1, data: { slots: [g(3, 500)], t: [5], last: 0 } } };
+          const { context, page } = await device(browser, cloud, { before: signedIn() });
+          await page.goto(url);
+          await shows(page, ['Night 3 · 500 pts']);
+          const later = Date.now() + 60000;
+          cloud.saves[KIT + '/midnight-milk-run'] = { revision: 9, state: { savedAt: later, data: { slots: [g(5, 800)], t: [later], last: 0 } } };
+          await page.click('#card .slotbtn[data-slot="0"]');
+          await page.waitForEvent('load', { timeout: 20000 });
+          await shows(page, ['Night 5 · 800 pts']);
+          await page.waitForTimeout(5000);
+          assert.equal(cloud.saves[KIT + '/midnight-milk-run'].state.data.slots[0].score, 800);
+          await context.close();
+        },
+        // Pressing 1 or tapping a slot before this kid's slots have loaded does nothing.
+        'slots wait for the save to load': async ({ browser, url, signedIn }) => {
+          const cloud = fakeCloud();
+          cloud.saves[KIT + '/midnight-milk-run'] = { revision: 1, state: { savedAt: 1, data: { slots: [g(3, 500)], t: [5], last: 0 } } };
+          const { context, page } = await device(browser, cloud, { before: signedIn() });
+          let letGo; const held = new Promise((ok) => { letGo = ok; });
+          await context.route('**/games/midnight-milk-run/state', async (r) => { await held; r.fallback(); });
+          await context.addInitScript(() => { window.FAMILY_CONFIG = Object.assign(window.FAMILY_CONFIG || {}, { loadTimeoutMs: 120000 }); });
+          await page.goto(url);
+          await page.waitForSelector('#card .slotbtn');
+          await page.keyboard.press('1');
+          await page.$eval('#card .slotbtn[data-slot="0"]', (b) => b.click());
+          assert.equal(await page.evaluate(() => window.__game.mode), 'title');
+          letGo();
+          await shows(page, ['Night 3 · 500 pts']);
+          await context.close();
+        },
+      },
+    };
+  })(),
 };
 
 (async () => {
