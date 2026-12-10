@@ -886,6 +886,13 @@ body[data-st="evo"] #saved { bottom:calc(env(safe-area-inset-bottom,0px) + 72px)
       const rec = store.get(recKey(key, checkGameId(gameId)));
       return rec ? rec.data : null;
     },
+    // True while a player's save on this device is an old one brought over with { fallback: true }
+    // that has not been checked against an online save yet. A game reopening it should keep saving
+    // it as a fallback until the kid makes real progress, so it can't beat a newer online game.
+    isFallback(gameId, key) {
+      const rec = store.get(recKey(key, checkGameId(gameId)));
+      return !!(rec && rec.dirty && !rec.savedAt);
+    },
     showPicker,
     // Called with { key, gameId, data } when a newer save from another device replaced a player's save here.
     // A game that keeps its save in memory should switch to data, so its next save does not undo it.
@@ -3518,6 +3525,8 @@ const Fam = {
       if (!sv) { const want = Slots.clean(k.name, 1).toLowerCase();
         for (let i = 1; i <= Slots.N && !sv; i++) { const s = Slots.get(i); if (s && Slots.clean(s.name, i).toLowerCase() === want) sv = JSON.parse(JSON.stringify(s)); }
         if (sv) { sv.name = Slots.clean(k.name, 1); this.old = this.sig(sv); try { Family.save(FAM_ID, sv, { player: key, fallback: true }); } catch (e) { } } }
+      // a slot brought over earlier (maybe offline, before a reload) is still only a fallback until the kid plays on
+      else { try { if (Family.isFallback(FAM_ID, key)) this.old = this.sig(sv); } catch (e) { } }
       if (G.state !== 'title') return;
       Game.startSlot(key, k.name);
     };

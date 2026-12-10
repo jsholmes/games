@@ -11,7 +11,7 @@ const routes = async ctx => {
     if (u.pathname === '/auth/v1/token') return json(200, { access_token: 'tok', refresh_token: 'ref', expires_in: 3600 });
     if (u.pathname === '/rest/v1/rpc/get_my_family') return json(200, [{ role: 'parent', member_player_profile_id: null, profiles: [{ player_profile_id: KIT, display_name: 'Kit' }, { player_profile_id: ADDIE, display_name: 'Addie' }] }]);
     return json(404, {}); });
-  await ctx.route(API + '/**', async r => { const q = r.request(), m = new URL(q.url()).pathname.match(/learners\/([^/]+)\/games\/([^/]+)\/state$/), k = m[1] + '/' + m[2];
+  await ctx.route(API + '/**', async r => { if (cloud.down) return r.abort(); const q = r.request(), m = new URL(q.url()).pathname.match(/learners\/([^/]+)\/games\/([^/]+)\/state$/), k = m[1] + '/' + m[2];
     const json = (s, o) => r.fulfill({ status: s, contentType: 'application/json', body: JSON.stringify(o) });
     if (q.method() === 'GET') { while (cloud.slow) await new Promise(res => setTimeout(res, 50)); const c = cloud.saves[k] || { revision: 0, state: null }; return json(200, { revision: c.revision, state: c.state }); }
     const b = q.postDataJSON(), c = cloud.saves[k] || { revision: 0 }; if (b.expectedRevision !== c.revision) return json(409, {});
@@ -66,6 +66,23 @@ const st = T => T.ev(() => { const g = __game; return { state: g.G.state, slot: 
   await P.page.click('#t-start'); ok(await until(P, () => __game.G.state === 'card'), 'Continue starts Kit');
   s = await st(P); const kOnline = cloud.saves[KIT + '/deep-time'].state.data.mp; ok(s.slot === 'kid:' + KIT && s.mp === kOnline && s.mp >= 82, "Kit's online game is here", { s, kOnline });
   ok(P.errors.length === 0, 'no errors on device B', P.errors);
+
+  console.log('D. offline: a slot moved over for a kid stays a fallback after a reload, until the kid plays on');
+  cloud.down = true;
+  const D = await launch({ browser, routes, init: seed(), quiet: true }); await D.ev(() => { __game.setQuality('low'); __game.lockScale(0.5); });
+  await D.ev(() => { const g = __game; g.Game.startSlot(2, 'Addie'); g.grant(30); g.Game.save(); g.Game.toTitle(); }); await D.frames(2);
+  await D.page.click(`#slots [data-kid="kid:${ADDIE}"]`); ok(await until(D, () => __game.G.state === 'card'), 'tapping Addie offline starts her moved-over game');
+  const fbRec = () => D.ev(k => JSON.parse(localStorage.getItem('family.save.' + k + '.deep-time')), 'kid:' + ADDIE);
+  ok((await fbRec()).savedAt === 0, 'it starts as a fallback');
+  await D.page.reload(); await D.page.waitForFunction('window.__booted', null, { timeout: 60000 }); await D.ev(() => { __game.setQuality('low'); __game.lockScale(0.5); });
+  await D.page.click(`#slots [data-kid="kid:${ADDIE}"]`); ok(await until(D, () => __game.G.state === 'card'), 'after a reload, tapping Addie opens it again');
+  s = await st(D); ok(s.slot === 'kid:' + ADDIE && s.mp === 30, 'the moved-over game is the one that opens', s);
+  await D.ev(() => __game.Game.save()); let fr = await fbRec();
+  ok(fr.savedAt === 0, 'saving with no new progress keeps it a fallback, so it cannot beat her online game', fr.savedAt);
+  await D.ev(() => { __game.grant(1); __game.Game.save(); }); fr = await fbRec();
+  ok(fr.savedAt > 0 && fr.data.mp === 31, 'real progress makes it count', fr.savedAt);
+  const dErr = D.errors.filter(e => !/Failed to load resource/.test(e)); ok(dErr.length === 0, 'no errors on device D (besides the made-up lost connection)', dErr);
+  cloud.down = false;
 
   console.log('C. signed out: only the device slots');
   await T.ev(() => { localStorage.removeItem('family.session'); localStorage.removeItem('family.kids'); __game.UI.renderSlots(); });

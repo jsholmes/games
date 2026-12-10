@@ -644,6 +644,13 @@
       const rec = store.get(recKey(key, checkGameId(gameId)));
       return rec ? rec.data : null;
     },
+    // True while a player's save on this device is an old one brought over with { fallback: true }
+    // that has not been checked against an online save yet. A game reopening it should keep saving
+    // it as a fallback until the kid makes real progress, so it can't beat a newer online game.
+    isFallback(gameId, key) {
+      const rec = store.get(recKey(key, checkGameId(gameId)));
+      return !!(rec && rec.dirty && !rec.savedAt);
+    },
     showPicker,
     // Called with { key, gameId, data } when a newer save from another device replaced a player's save here.
     // A game that keeps its save in memory should switch to data, so its next save does not undo it.

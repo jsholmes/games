@@ -57,7 +57,10 @@ function famEnter(k,then){if(G.famWait&&G.famWait.key===k.key)return;saveGame(tr
       const want=cleanName(k.name,0).toLowerCase();
       for(let i=0;i<SLOTS&&!sv;i++){const o=slotLoad(i);if(o&&cleanName(o.name,i).toLowerCase()===want){sv=o;old=true;}}}
     Store.fam={key:k.key,id:k.id,name:k.name};Store.famOld=null;Store.famNext=null;
-    if(sv){sv.name=cleanName(k.name,0);G.save=sv;Store.live=true;if(old){Store.famOld=JSON.stringify(G.save);try{Family.save(FAM_ID,G.save,{player:k.key,fallback:true});}catch(e){}}}
+    if(sv){sv.name=cleanName(k.name,0);G.save=sv;Store.live=true;
+      // A slot brought over earlier (maybe offline, before a reload) is still only a fallback until the kid plays on.
+      let fb=old;if(!fb)try{fb=Family.isFallback(FAM_ID,k.key);}catch(e){}
+      if(fb){Store.famOld=JSON.stringify(G.save);if(old)try{Family.save(FAM_ID,G.save,{player:k.key,fallback:true});}catch(e){}}}
     else{G.save=freshSave();Store.live=false;}
     slotEnter();
     if(then==='map'){if(Store.live){sfx('open');toMap();}else famNew();}};

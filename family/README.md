@@ -34,6 +34,7 @@
   - `Family.save(gameId, data, { player: key })` saves for that player even if someone else is now picked (save the one leaving before you switch).
   - `Family.onSaveReplaced(fn)` tells the game when a newer save from another device replaced one here (`{ key, gameId, data }`), so it can switch to it instead of saving over it.
   - `Family.save(gameId, data, { fallback: true })` saves an old device save for the player, but it only counts if no online save turns up.
+  - `Family.isFallback(gameId, key)` says whether that player's save here is still such an old save. A game reopening it (say after a reload while offline) keeps saving with `fallback: true` until the kid makes real progress.
 
 ## Where things are kept
 

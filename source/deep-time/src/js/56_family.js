@@ -33,6 +33,8 @@ const Fam = {
       if (!sv) { const want = Slots.clean(k.name, 1).toLowerCase();
         for (let i = 1; i <= Slots.N && !sv; i++) { const s = Slots.get(i); if (s && Slots.clean(s.name, i).toLowerCase() === want) sv = JSON.parse(JSON.stringify(s)); }
         if (sv) { sv.name = Slots.clean(k.name, 1); this.old = this.sig(sv); try { Family.save(FAM_ID, sv, { player: key, fallback: true }); } catch (e) { } } }
+      // a slot brought over earlier (maybe offline, before a reload) is still only a fallback until the kid plays on
+      else { try { if (Family.isFallback(FAM_ID, key)) this.old = this.sig(sv); } catch (e) { } }
       if (G.state !== 'title') return;
       Game.startSlot(key, k.name);
     };
