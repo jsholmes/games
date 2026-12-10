@@ -205,10 +205,35 @@ const NW=4,WKEY='sunny-acres-worlds';
 const DEV=(()=>{try{let d=localStorage.getItem('sunny-acres-device');if(!d){d=Math.random().toString(36).slice(2,10);localStorage.setItem('sunny-acres-device',d)}return d}catch(e){return 'here'}})();
 // Saves now come from other devices too, so no text in a world may hold markup: <>"`& are dropped from every
 // string in it (nothing in a save can become HTML or break out of an attribute).
-function cleanW(o,d){if(d>12)return;for(const k of Object.keys(o)){const x=o[k];
- if(typeof x==='string'){if(/[<>"`&]/.test(x))o[k]=x.replace(/[<>"`&]/g,'')}else if(x&&typeof x==='object')cleanW(x,d+1)}}
-// A farm only if it has a farmer, animals and plots that are all real objects.
-const fixW=w=>{if(!(w&&typeof w==='object'&&w.f&&typeof w.f==='object'&&Array.isArray(w.animals)&&w.animals.every(a=>a&&typeof a==='object')&&Array.isArray(w.P)&&w.P.every(q=>q&&typeof q==='object')))return null;cleanW(w,0);return w};
+// Anything nested deeper than any real farm is dropped, so no string escapes the cleaning.
+function cleanW(o,d){for(const k of Object.keys(o)){const x=o[k];
+ if(typeof x==='string'){if(/[<>"`&]/.test(x))o[k]=x.replace(/[<>"`&]/g,'')}else if(x&&typeof x==='object'){if(d>=12)delete o[k];else cleanW(x,d+1)}}}
+// A farm only if it has a farmer, animals and plots that are all real objects. Every field the game reads is then
+// made the right kind (a number, a word, a known animal, crop or decoration), so a damaged save can't stop the game.
+const fixW=w=>{if(!(w&&typeof w==='object'&&w.f&&typeof w.f==='object'&&Array.isArray(w.animals)&&w.animals.every(a=>a&&typeof a==='object')&&Array.isArray(w.P)&&w.P.every(q=>q&&typeof q==='object')))return null;
+ cleanW(w,0);const d=newWorld();
+ // Changes are made in place and only where something is wrong, so a good farm (even the one being played) is untouched.
+ const fix=(o,k,ok,v)=>{if(!ok(o[k]))o[k]=v};
+ const isNum=x=>typeof x==='number'&&Number.isFinite(x),isStr=x=>typeof x==='string',isBool=x=>typeof x==='boolean';
+ const has=(T,k)=>Object.prototype.hasOwnProperty.call(T,k);
+ fix(w,'farm',isStr,d.farm);for(const k in d.f)fix(w.f,k,isStr,d.f[k]);
+ for(const k of ['coins','earned','lvl','plots','treats','barn','day','tod','px','py','nid'])fix(w,k,isNum,d[k]);
+ fix(w,'lvl',x=>x>=1&&x<=LVNAME.length&&x===Math.floor(x),Math.max(1,Math.min(LVNAME.length,Math.floor(w.lvl)||1)));
+ fix(w,'plots',x=>x>=0&&x<=12&&x===Math.floor(x),Math.max(0,Math.min(12,Math.floor(w.plots)||0)));
+ for(const k of ['trough','sprinkler','tractor','onTractor','gbrush'])fix(w,k,isBool,!!w[k]);
+ for(const [k,T] of [['seeds',CROPS],['basket',null]]){fix(w,k,x=>x&&typeof x==='object'&&!Array.isArray(x),{});
+  for(const c of Object.keys(w[k]))if(!(T?has(T,c):has(ITEMS,c)||has(CROPS,c))||!isNum(w[k][c]))delete w[k][c]}
+ if(!w.animals.every(a=>has(ANIM,a.t)))w.animals=w.animals.filter(a=>has(ANIM,a.t));
+ for(const a of w.animals){fix(a,'n',isStr,ANIM[a.t].n);fix(a,'id',isNum,0);fix(a,'x',isNum,565);fix(a,'y',isNum,720);fix(a,'dir',isNum,1);
+  for(const k of ['food','water','love','clean','prod','ph','wait','joy'])fix(a,k,isNum,k==='food'||k==='water'||k==='clean'?90:k==='love'?80:0);
+  for(const k of ['tx','ty'])fix(a,k,x=>x===null||isNum(x),null);for(const k of ['ready','mv','sleep'])fix(a,k,isBool,false)}
+ for(let i=0;i<12;i++){fix(w.P,i,q=>q&&typeof q==='object',{c:null,g:0,w:false,r:false});const q=w.P[i];
+  fix(q,'c',c=>c===null||isStr(c)&&has(CROPS,c),null);fix(q,'g',isNum,0);fix(q,'w',isBool,false);fix(q,'r',isBool,false)}
+ fix(w,'decor',Array.isArray,[]);
+ if(!w.decor.every(x=>x&&typeof x==='object'&&has(DECOR,x.t)))w.decor=w.decor.filter(x=>x&&typeof x==='object'&&has(DECOR,x.t));
+ for(const x of w.decor){fix(x,'x',isNum,600);fix(x,'y',isNum,400);fix(x,'wig',isNum,0)}
+ const top=1+Math.max(0,...w.animals.map(a=>a.id));if(w.nid<top)w.nid=top;
+ return w};
 // A version mark: for every device that saved this farm slot's history, the time of its latest save in it (up to
 // 48 devices, far more than a family has; a device missing from a mark counts as not seen).
 function fixV(v){if(!v||typeof v!=='object'||Array.isArray(v))return null;const all=[];

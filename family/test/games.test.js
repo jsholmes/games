@@ -1113,6 +1113,18 @@ const GAMES = {
           assert.ok(dd.worlds[0] && dd.worlds[0].rider.name === 'Iggy', JSON.stringify(dd.worlds.map((x) => x && x.rider.name)));
           await context.close();
         },
+        // Markup hidden deep inside a saved name is dropped too.
+        'a name hidden deep in a save is cleaned': async ({ browser, url, signedIn }) => {
+          const cloud = fakeCloud();
+          let n = '<img src=x onerror=window.__hit=1>'; for (let i = 0; i < 14; i++) n = [n];
+          const bad = w('Kit', 'Star', 12); bad.horses[0].name = n;
+          cloud.saves[KIT + '/starlight-stables'] = { revision: 1, state: { savedAt: 1, data: { worlds: [bad], t: [5] } } };
+          const { context, page } = await device(browser, cloud, { before: signedIn() });
+          await page.goto(url);
+          await names(page, ['Kit']);
+          assert.ok(!(await page.evaluate(() => JSON.stringify(store.worlds[0]))).includes('<'));
+          await context.close();
+        },
         'deleting a world played here sticks': async ({ browser, url, signedIn }) => {
           const cloud = fakeCloud();
           cloud.saves[KIT + '/starlight-stables'] = { revision: 1, state: { savedAt: 1, data: { worlds: [w('Kit', 'Star', 12)], t: [5], v: [{ ipad: 5 }] } } };
@@ -1477,6 +1489,44 @@ const GAMES = {
           assert.equal(await page.$('#startIn img'), null);
           await context.close();
         },
+        // Markup hidden deep inside a saved animal's name never runs, even when the animal is tapped.
+        'a name hidden deep in a save never runs as script': async ({ browser, url, signedIn }) => {
+          const cloud = fakeCloud();
+          let n = '<img src=x onerror=window.__hit=1>'; for (let i = 0; i < 14; i++) n = [n];
+          const bad = Object.assign(farm('Kit Farm', 1), { animals: [{ id: 1, t: 'chicken', n, x: 520, y: 760, food: 90, water: 90, love: 80, clean: 90, prod: 0, ready: false }] });
+          cloud.saves[KIT + '/sunny-acres'] = { revision: 1, state: { savedAt: 1, data: { worlds: [bad], t: [5] } } };
+          const { context, page } = await device(browser, cloud, { before: signedIn() });
+          await page.goto(url);
+          await names(page, ['Kit Farm']);
+          await page.click('#startIn .slot >> nth=0 >> button.green');
+          await page.waitForFunction(() => running);
+          await page.evaluate(() => selectAnimal(W.animals[0]));
+          await page.waitForTimeout(500);
+          assert.equal(await page.evaluate(() => window.__hit), undefined);
+          assert.equal(await page.evaluate(() => typeof W.animals[0].n), 'string');
+          await context.close();
+        },
+        // A damaged farm (no decorations list, too few plots, an animal the game doesn't know, words for numbers)
+        // still opens and plays.
+        'a damaged farm still opens and plays': async ({ browser, url, signedIn }) => {
+          const cloud = fakeCloud();
+          const bad = Object.assign(farm('Kit Farm', 12), { decor: null, P: [{ c: 'nope', g: 'x' }], seeds: { carrot: 'lots', zz: 3 }, basket: 7, day: 'today', tod: null,
+            animals: [{ id: 1, t: 'dragon', n: 'Smoky' }, { id: 2, t: 'chicken', n: 'Clucky', x: 'here' }] });
+          cloud.saves[KIT + '/sunny-acres'] = { revision: 1, state: { savedAt: 1, data: { worlds: [bad], t: [5] } } };
+          const { context, page } = await device(browser, cloud, { before: signedIn() });
+          const errors = []; page.on('pageerror', (e) => errors.push(String(e)));
+          await page.goto(url);
+          await names(page, ['Kit Farm']);
+          await page.click('#startIn .slot >> nth=0 >> button.green');
+          await page.waitForFunction(() => running);
+          const t0 = await page.evaluate(() => W.tod);
+          await page.waitForTimeout(1500);
+          assert.ok(await page.evaluate((t0) => W.tod > t0, t0), 'the day goes on');
+          assert.deepEqual(errors, []);
+          assert.equal(await page.evaluate(() => W.animals.length), 1);
+          assert.equal(await page.evaluate(() => W.P.length), 12);
+          await context.close();
+        },
         // Kit switches to Addie in the middle of a game: the save made on the way out is Kit's, not Addie's.
         'switching kids never puts one kid\'s worlds in the other\'s save': async ({ browser, url, signedIn }) => {
           const cloud = fakeCloud();
@@ -1496,8 +1546,6 @@ const GAMES = {
           assert.ok(!(cloud.saves[ADDIE + '/sunny-acres'] && cloud.saves[ADDIE + '/sunny-acres'].state.data.worlds.some(Boolean)), 'online');
           await context.close();
         },
-        // While the world open here is being played, another device adds a world in another slot: the game here
-        // carries on (no reload), keeping what changed here since its last save.
         // While a new farm is being made in slot 2, another tab makes a farm there first and this page picks it up.
         // Finishing the new farm here goes back to the farms instead of putting this one over it.
         'a farm made in the same slot by another tab is never saved over': async ({ browser, url, signedIn }) => {
@@ -1523,6 +1571,8 @@ const GAMES = {
           assert.ok(d.worlds[1] && d.worlds[1].farm === 'Iggy Farm', JSON.stringify(d.worlds.map((x) => x && x.farm)));
           await context.close();
         },
+        // While the world open here is being played, another device adds a world in another slot: the game here
+        // carries on (no reload), keeping what changed here since its last save.
         'a change in another slot never interrupts the world being played': async ({ browser, url, signedIn }) => {
           const cloud = fakeCloud();
           cloud.saves[KIT + '/sunny-acres'] = { revision: 1, state: { savedAt: 1, data: { worlds: [farm('Kit Farm', 12)], t: [5] } } };

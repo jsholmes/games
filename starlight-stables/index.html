@@ -204,8 +204,9 @@ const NW=6;
 const DEV=(()=>{try{let d=localStorage.getItem('starlight-stables-device');if(!d){d=Math.random().toString(36).slice(2,10);localStorage.setItem('starlight-stables-device',d)}return d}catch(e){return 'here'}})();
 // Saves now come from other devices too, so no text in a world may hold markup: <>"`& are dropped from every
 // string in it (nothing in a save can become HTML or break out of an attribute).
-function cleanW(o,d){if(d>12)return;for(const k of Object.keys(o)){const x=o[k];
- if(typeof x==='string'){if(/[<>"`&]/.test(x))o[k]=x.replace(/[<>"`&]/g,'')}else if(x&&typeof x==='object')cleanW(x,d+1)}}
+// Anything nested deeper than any real world is dropped, so no string escapes the cleaning.
+function cleanW(o,d){for(const k of Object.keys(o)){const x=o[k];
+ if(typeof x==='string'){if(/[<>"`&]/.test(x))o[k]=x.replace(/[<>"`&]/g,'')}else if(x&&typeof x==='object'){if(d>=12)delete o[k];else cleanW(x,d+1)}}}
 // A world only if it has a rider and real horses.
 const fixW=w=>{if(!(w&&typeof w==='object'&&w.rider&&typeof w.rider==='object'&&Array.isArray(w.horses)&&w.horses.length&&w.horses.every(h=>h&&typeof h==='object')))return null;cleanW(w,0);return w};
 // A version mark: for every device that saved this slot's history, the time of its latest save in it (up to 48
