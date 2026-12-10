@@ -857,8 +857,12 @@ function showStart(){
  if(Fam&&saveReady)h+=`<p style="margin:10px 0 0">Playing as <b>${esc(Fam.player().name)}</b> · <a href="#" onclick="event.preventDefault();Fam.showPicker()" style="color:inherit">switch</a></p>`;
  $('startIn').innerHTML=h;$('start').classList.add('on');$('startIn').querySelectorAll('.slot').forEach(e=>e.style.opacity=saveReady?'':'.5');}
 function esc(t){return String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function delWorld(i){if(!saveReady)return;showPop(`<h2>Delete ${esc(worlds[i].farm)}?</h2><p>This farm will be gone forever.</p><button class="big pink" onclick="delYes(${i})">Yes, delete</button><button class="big gray" onclick="closePop()">No, keep it</button>`);}
-function delYes(i){if(!saveReady)return;stamp(i,null);if(cur===i){W=null;cur=-1}persist();closePop();showStart()}
+// delFrom: what the slot held when its delete was asked. If another tab changed that slot before "Yes", nothing is
+// deleted (the farm there now may be a different one).
+let delFrom=null;
+function delWorld(i){if(!saveReady)return;delFrom={i,v:S.v[i]&&Object.assign({},S.v[i]),t:S.t[i]};showPop(`<h2>Delete ${esc(worlds[i].farm)}?</h2><p>This farm will be gone forever.</p><button class="big pink" onclick="delYes(${i})">Yes, delete</button><button class="big gray" onclick="closePop()">No, keep it</button>`);}
+function delYes(i){if(!saveReady)return;const st=Fam?storedS():null;if(st)setS(joinFarms(S,st));
+ const m=delFrom;delFrom=null;if(!m||m.i!==i||changedSince(S,i,m)){closePop();showStart();return}stamp(i,null);if(cur===i){W=null;cur=-1}persist();closePop();showStart()}
 let setupFromGame=false,pendingSlot=-1;
 function newFarm(i){if(!saveReady)return;pendingSlot=i;W=newWorld();setupFrom={v:S.v[i]&&Object.assign({},S.v[i]),t:S.t[i]};openSetup(false);}
 function openSetup(fromGame){setupFromGame=fromGame;if(fromGame)paused=true;$('start').classList.remove('on');renderSetup();$('setup').classList.add('on');}

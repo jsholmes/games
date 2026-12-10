@@ -1090,6 +1090,29 @@ const GAMES = {
           await context.close();
         },
         // Kit's world was played here (saved a few times), then deleted here: the delete sticks.
+        // "Sure?" shown here, then another tab on this device replaces that world with a new one before the second
+        // tap: the new world is kept.
+        'a delete never removes a world made after it was asked': async ({ browser, url, signedIn }) => {
+          const cloud = fakeCloud();
+          cloud.saves[KIT + '/starlight-stables'] = { revision: 1, state: { savedAt: 1, data: { worlds: [w('Kit', 'Star', 12)], t: [5], v: [{ ipad: 5 }] } } };
+          const { context, page } = await device(browser, cloud, { before: signedIn() });
+          await page.goto(url);
+          await names(page, ['Kit']);
+          const k = 'family.save.kid:' + KIT + '.starlight-stables';
+          await page.waitForFunction((k) => { const r = JSON.parse(localStorage.getItem(k)); return r && !r.dirty; }, k);
+          await page.$eval('#slots .slot:nth-child(1) .del', (b) => b.click());
+          await page.evaluate(([k, g]) => {
+            const r = JSON.parse(localStorage.getItem(k)), at = Date.now() - 1000;
+            r.data = { worlds: [g], t: [at], v: [{ ipad: 5, [DEV]: at }] }; r.dirty = false; localStorage.setItem(k, JSON.stringify(r));
+          }, [k, w('Iggy', 'Blaze', 3)]);
+          await page.$eval('#slots .slot:nth-child(1) .del', (b) => b.click());
+          await names(page, ['Iggy']);
+          await page.evaluate(() => persist());
+          await page.waitForFunction((k) => { const r = JSON.parse(localStorage.getItem(k)); return r && !r.dirty; }, k, { timeout: 15000 });
+          const dd = cloud.saves[KIT + '/starlight-stables'].state.data;
+          assert.ok(dd.worlds[0] && dd.worlds[0].rider.name === 'Iggy', JSON.stringify(dd.worlds.map((x) => x && x.rider.name)));
+          await context.close();
+        },
         'deleting a world played here sticks': async ({ browser, url, signedIn }) => {
           const cloud = fakeCloud();
           cloud.saves[KIT + '/starlight-stables'] = { revision: 1, state: { savedAt: 1, data: { worlds: [w('Kit', 'Star', 12)], t: [5], v: [{ ipad: 5 }] } } };
@@ -1379,6 +1402,29 @@ const GAMES = {
           await context.close();
         },
         // Kit's farm was played here (saved a few times), then deleted here: the delete sticks.
+        // A delete asked here, then another tab on this device replaces that farm with a new one before "Yes": the new
+        // farm is kept.
+        'a delete never removes a farm made after it was asked': async ({ browser, url, signedIn }) => {
+          const cloud = fakeCloud();
+          cloud.saves[KIT + '/sunny-acres'] = { revision: 1, state: { savedAt: 1, data: { worlds: [farm('Kit Farm', 12)], t: [5], v: [{ ipad: 5 }] } } };
+          const { context, page } = await device(browser, cloud, { before: signedIn() });
+          await page.goto(url);
+          await names(page, ['Kit Farm']);
+          const k = 'family.save.kid:' + KIT + '.sunny-acres';
+          await page.waitForFunction((k) => { const r = JSON.parse(localStorage.getItem(k)); return r && !r.dirty; }, k);
+          await page.click('#startIn .slot >> nth=0 >> .del');
+          await page.evaluate(([k, g]) => {
+            const r = JSON.parse(localStorage.getItem(k)), at = Date.now() - 1000;
+            r.data = { worlds: [g], t: [at], v: [{ ipad: 5, [DEV]: at }] }; r.dirty = false; localStorage.setItem(k, JSON.stringify(r));
+          }, [k, farm('Other Farm', 12)]);
+          await page.click('#popIn >> text=Yes, delete');
+          await names(page, ['Other Farm']);
+          await page.evaluate(() => persist());
+          await page.waitForFunction((k) => { const r = JSON.parse(localStorage.getItem(k)); return r && !r.dirty; }, k, { timeout: 15000 });
+          const dd = cloud.saves[KIT + '/sunny-acres'].state.data;
+          assert.ok(dd.worlds[0] && dd.worlds[0].farm === 'Other Farm', JSON.stringify(dd.worlds.map((x) => x && x.farm)));
+          await context.close();
+        },
         'deleting a farm played here sticks': async ({ browser, url, signedIn }) => {
           const cloud = fakeCloud();
           cloud.saves[KIT + '/sunny-acres'] = { revision: 1, state: { savedAt: 1, data: { worlds: [farm('Kit Farm', 12)], t: [5], v: [{ ipad: 5 }] } } };

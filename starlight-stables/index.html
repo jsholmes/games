@@ -256,6 +256,8 @@ let W=null,wi=-1;
 // setupFrom: what slot wi held when this new world was started there. Saves made while the new world is half-made may join
 // in another tab's world for that slot, so the check at the end compares against this, not the joined copy.
 let setupFrom=null;
+// delFrom: what a slot held when its "Sure?" was shown.
+let delFrom=null;
 // The copy another tab of this kid saved last (it may be newer than this tab's).
 function storedStore(){try{const d=FK&&Fam.peek('starlight-stables',FK);return d?fixStore(d):null}catch(e){return null}}
 // Slot i gets a new version (world w, or null when deleted) that has seen every kept one. Its mark is always past
@@ -1023,7 +1025,10 @@ function setMode(m){mode=m;
 function drawSlots(){const box=$('slots');box.innerHTML='';
  store.worlds.forEach((w,i)=>{const d=document.createElement('div');d.className='slot';
   if(w){const b=document.createElement('button');b.className='big green';b.innerHTML=`🌍 <b>${esc(w.rider.name)}</b> &amp; ${esc(w.horses.map(h=>h.name).join(', '))}<br><small>🪙 ${Math.floor(+w.coins||0)} · 🎀 ${Math.floor(+w.ribbons||0)}</small>`;b.onclick=()=>{if(saveReady)openWorld(i)};d.appendChild(b);
-   const x=document.createElement('button');x.className='del';x.textContent='🗑️';x.onclick=()=>{if(!saveReady)return;if(x.dataset.sure){stamp(i,null);if(wi===i){W=null;wi=-1}persist();drawSlots()}else{x.dataset.sure=1;x.textContent='Sure?';setTimeout(()=>{x.dataset.sure='';x.textContent='🗑️'},2500)}};d.appendChild(x)}
+   const x=document.createElement('button');x.className='del';x.textContent='🗑️';x.onclick=()=>{if(!saveReady)return;if(x.dataset.sure){const st=Fam?storedStore():null;if(st)store=joinStores(store,st);
+     // Another tab changed this slot since "Sure?" was shown: the world there may be a different one, so nothing is deleted.
+     const m=delFrom;delFrom=null;if(!m||m.i!==i||changedSince(store,i,m)){drawSlots();return}
+     stamp(i,null);if(wi===i){W=null;wi=-1}persist();drawSlots()}else{delFrom={i,v:store.v[i]&&Object.assign({},store.v[i]),t:store.t[i]};x.dataset.sure=1;x.textContent='Sure?';setTimeout(()=>{x.dataset.sure='';x.textContent='🗑️'},2500)}};d.appendChild(x)}
   else{const b=document.createElement('button');b.className='big gray';b.textContent='➕ New world';b.onclick=()=>{if(!saveReady)return;wi=i;W=newWorld();setupFrom={v:store.v[i]&&Object.assign({},store.v[i]),t:store.t[i]};setupEdit=false;horseEdit=false;startSetup('rider')};d.appendChild(b)}
   box.appendChild(d)})}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
