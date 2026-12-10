@@ -372,15 +372,23 @@ const Fam = window.Family || null;
 let saveReady = !Fam, replaced = false;
 let M = fixM(Fam ? null : deviceM());
 function loadSaves() { return M.slots.slice(); }
+// What another tab of this game has stored for this kid (null without family.js).
+function storedM() {
+  try { const me = Fam && Fam.player(), d = me && Fam.peek("midnight-milk-run", me.key); return d ? fixM(d) : null; } catch (e) { return null; }
+}
 function writeSaves(s) {
   if (replaced) return;
+  // Another tab played this same slot further (or erased it) since this tab read it: this game is old, so it
+  // goes back to the slots (a reload) instead of saving over the newer one.
+  const stored = Fam && saveReady ? storedM() : null;
+  if (stored && stored.t[slot] > M.t[slot]) { replaced = true; location.reload(); return; }
   for (let i = 0; i < NS; i++) if (JSON.stringify(s[i] || null) !== JSON.stringify(M.slots[i])) M.t[i] = Date.now();
   M = fixM({ slots: s, t: M.t, last: slot });
   if (Fam) {
     if (!saveReady) return;
     // Another tab may have saved a newer game in another slot: join it in first, so this tab never sends
     // an older copy of that slot back.
-    try { const me = Fam.player(), latest = me && Fam.peek("midnight-milk-run", me.key); if (latest) M = joinM(M, latest); } catch (e) {}
+    if (stored) M = joinM(M, stored);
     Fam.save("midnight-milk-run", M); return;
   }
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(M.slots)); localStorage.setItem(LAST_KEY, String(slot)); } catch (e) {}
@@ -1114,7 +1122,7 @@ if (Fam) {
 }
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(boot);
 setTimeout(boot, 1500);
-window.__game = { N, F, walls, solids, plants, MILK_SPOTS, TOY_SPOTS, START, get adults() { return adults; }, get baby() { return baby; }, get milk() { return milk; }, get mode() { return mode; }, segBlocked };
+window.__game = { N, F, walls, solids, plants, MILK_SPOTS, TOY_SPOTS, START, get adults() { return adults; }, get baby() { return baby; }, get milk() { return milk; }, get mode() { return mode; }, segBlocked, saveNow: () => saveSlot() };
 })();
 </script>
 </body>

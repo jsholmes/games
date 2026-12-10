@@ -716,6 +716,28 @@ const GAMES = {
           assert.ok(d.slots[1] && d.slots[1].score === 200, JSON.stringify(d));
           await context.close();
         },
+        // Another tab played slot 1 further while this tab is still playing its older copy: this tab's next save
+        // doesn't put the older night back; it goes back to the slots instead.
+        'an older tab never saves over a slot another tab played further': async ({ browser, url, signedIn }) => {
+          const cloud = fakeCloud();
+          cloud.saves[KIT + '/midnight-milk-run'] = { revision: 1, state: { savedAt: 1, data: { slots: [g(3, 500)], t: [5], last: 0 } } };
+          const { context, page } = await device(browser, cloud, { before: signedIn() });
+          await page.goto(url);
+          await shows(page, ['Night 3 · 500 pts']);
+          await page.click('#card .slotbtn[data-slot="0"]');
+          const k = 'family.save.kid:' + KIT + '.midnight-milk-run';
+          await page.waitForFunction((k) => { const r = JSON.parse(localStorage.getItem(k)); return r && r.rev >= 2 && !r.dirty; }, k, { timeout: 15000 });
+          const other = { slots: [g(5, 800)], t: [Date.now() + 1000], last: 0 };
+          cloud.saves[KIT + '/midnight-milk-run'] = { revision: 3, state: { savedAt: 3, data: other } };
+          await page.evaluate(([k, d]) => { const r = JSON.parse(localStorage.getItem(k)); r.data = d; r.rev = 3; r.dirty = false; localStorage.setItem(k, JSON.stringify(r)); }, [k, other]);
+          const reloaded = page.waitForEvent('load', { timeout: 20000 });
+          await page.evaluate(() => window.__game.saveNow());
+          await reloaded;
+          await shows(page, ['Night 5 · 800 pts']);
+          await page.waitForTimeout(3000);
+          assert.equal(cloud.saves[KIT + '/midnight-milk-run'].state.data.slots[0].score, 800);
+          await context.close();
+        },
         // Pressing 1 or tapping a slot before this kid's slots have loaded does nothing.
         'slots wait for the save to load': async ({ browser, url, signedIn }) => {
           const cloud = fakeCloud();
