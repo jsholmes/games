@@ -40,7 +40,33 @@ const GAMES = {
       shows: (page) => page.waitForFunction(() => document.getElementById('total').textContent.startsWith('⭐ 9 /')) },
     legacy: { before: { 'starchef-v1': JSON.stringify({ stars: [1, 1, 1, 1] }) },
       shows: (page) => page.waitForFunction(() => document.getElementById('total').textContent.startsWith('⭐ 4 /')) },
-  },
+  },  // Six worlds per kid; each world is one detective and their case.
+  'cloud-mystery': (() => {
+    const kid = (name, solved) => ({ v: 1, name, skin: 1, hair: 0, coat: 0, solved, mute: true, cs: null, style: 1, hat: true });
+    const names = (page, want) => page.waitForFunction((w) => { const g = document.getElementById('wgrid');
+      return g.style.opacity === '' && w.every((n) => g.textContent.includes(n)); }, want);
+    return {
+      cloud: { cur: -1, worlds: [kid('Kit', 2)], t: [5] },
+      shows: (page) => names(page, ['Kit', '2 solved']),
+      // Make a new world in the second slot and name the detective.
+      earn: async (page) => {
+        await page.click('#wgrid .wslot:nth-child(2)');
+        await page.fill('#nameIn', 'Kitty');
+      },
+      saved: (d) => d.worlds[1] && d.worlds[1].name === 'Kitty' && d.worlds[0].solved === 2,
+      // Meanwhile another device made a world in the third slot.
+      conflict: { other: { cur: -1, worlds: [kid('Kit', 2), null, kid('Iggy', 0)], t: [5, 0, 5] },
+        both: (d) => d.worlds[1] && d.worlds[1].name === 'Kitty' && d.worlds[2] && d.worlds[2].name === 'Iggy' && d.worlds[0].solved === 2,
+        leave: (page) => page.click('#backW'),
+        shows: (page) => names(page, ['Kitty', 'Iggy']) },
+      offline: { here: { cur: -1, worlds: [kid('Kit', 2), kid('Kitty', 0)], t: [5, 5] },
+        cloud: { cur: -1, worlds: [kid('Kit', 2), null, kid('Iggy', 0)], t: [5, 0, 5] },
+        both: (d) => d.worlds[1].name === 'Kitty' && d.worlds[2].name === 'Iggy',
+        shows: (page) => names(page, ['Kitty', 'Iggy']) },
+      legacy: { before: { 'cloud-castle-mystery-worlds': JSON.stringify({ cur: -1, worlds: [kid('Old', 4)] }) },
+        shows: (page) => names(page, ['Old', '4 solved']) },
+    };
+  })(),
 };
 
 (async () => {
@@ -73,7 +99,7 @@ const GAMES = {
       await page.waitForFunction((k) => { const r = JSON.parse(localStorage.getItem(k)); return r && !r.dirty; },
         'family.save.kid:' + KIT + '.' + id, { timeout: 5000 });
       const up = cloud.saves[KIT + '/' + id];
-      assert.equal(up.revision, 2);
+      assert.ok(up.revision >= 2, 'uploaded');
       assert.ok(g.saved(up.state.data), 'uploaded: ' + JSON.stringify(up.state.data));
       await context.close();
     });

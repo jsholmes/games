@@ -97,6 +97,9 @@ async function device(browser, cloud, { key = 'anon-key', before } = {}) {
   const context = await browser.newContext({ viewport: { width: 1000, height: 760 } });
   if (cloud) await cloud.attach(context);
   else await context.route('https://**', (r) => r.abort());
+  // Games that draw with three.js load it from cdnjs, which tests can't reach: THREE_JS=<path to three.min.js r128> serves a copy.
+  if (process.env.THREE_JS) await context.route('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js', (r) =>
+    r.fulfill({ path: process.env.THREE_JS, contentType: 'application/javascript', headers: { 'access-control-allow-origin': '*' } }));
   await context.addInitScript(([k, init]) => {
     window.FAMILY_CONFIG = { supabaseAnonKey: k };
     if (init && !sessionStorage.getItem('seeded')) {
