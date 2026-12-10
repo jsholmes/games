@@ -134,6 +134,7 @@ h2{margin:.1em 0 .4em;font-size:26px}
 <div class="ov" id="title"><div class="inner">
   <h1>The Hunt for the<br>Golden Stone</h1>
   <p>Race the Shadow Hunt. Beat the bosses. Find the Golden Stone!<br>Pick a world to play:</p>
+  <p id="famWho" style="display:none;margin:-4px 0 10px">Playing as <b id="famName"></b> · <a href="#" id="famSwitch" style="color:inherit">switch</a></p>
   <div id="worlds" class="wgrid"></div>
 </div></div>
 
@@ -174,6 +175,7 @@ h2{margin:.1em 0 .4em;font-size:26px}
   <button class="btn alt" id="shopClose">Close</button>
 </div></div>
 
+<script src="../family/family.js?v=3"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" integrity="sha512-dLxUelApnYxpLt6K2iomGngnHO83iUvZytA3YjDUCjT0HDOHKXnVYdf3hU4JjM8uEhxf9nD1/ey98U3t2vZ0qQ==" crossorigin="anonymous"></script>
 <script>
 'use strict';
@@ -192,12 +194,25 @@ function tint(hex,p){const c=new THREE.Color(hex);if(p>0)c.lerp(new THREE.Color(
 // ---------------- save ----------------
 const SKEY='hunt-golden-stone-v1';
 function defSave(){return{world:'',name:'',kind:'dragon',c1:'#6fcf97',c2:'#ffb347',beaten:0,gems:0,won:false,zone:0,reach:0,hunt:0,house:[{t:'stone',x:0,z:-3.5,r:0}],intro:false,mute:false,zapped:false,home:false,wins:0}}
-const WKEY='hunt-golden-stone-worlds';let W={cur:0,list:[null,null,null,null,null,null]};
-try{const d=JSON.parse(localStorage.getItem(WKEY)||'null');if(d&&Array.isArray(d.list)){W=d;while(W.list.length<6)W.list.push(null)}else{const old=JSON.parse(localStorage.getItem(SKEY)||'null');if(old&&old.name){old.world=old.world||'World 1';W.list[0]=old}}}catch(e){}
+const WKEY='hunt-golden-stone-worlds',NW=6;
+// All the worlds on this device (before family.js, or when it can't load).
+function deviceW(){let W={cur:0,list:[]};
+ try{const d=JSON.parse(localStorage.getItem(WKEY)||'null');if(d&&Array.isArray(d.list))W=d;else{const old=JSON.parse(localStorage.getItem(SKEY)||'null');if(old&&old.name){old.world=old.world||'World 1';W.list[0]=old}}}catch(e){}
+ return fixW(W)}
+// t[i] says when world i last changed (or was deleted), so two copies can be joined world by world.
+function fixW(w){if(!w||!Array.isArray(w.list))w={cur:0,list:[]};if(!Array.isArray(w.t))w.t=[];w.cur=Math.floor(+w.cur)||0;if(w.cur<0||w.cur>=NW)w.cur=0;
+ for(let i=0;i<NW;i++){const x=w.list[i];w.list[i]=x&&typeof x==='object'&&x.name?x:null;w.t[i]=+w.t[i]||0}w.list.length=NW;w.t.length=NW;return w}
+// With family.js each kid has their own worlds that follow them to other devices.
+// Until that kid's worlds have loaded, the world buttons wait (so nobody starts in an empty list).
+const Fam=window.Family||null;
+let saveReady=!Fam,replaced=false;
+let W=fixW(Fam?null:deviceW());
 let S=defSave();
 function loadWorld(i){W.cur=i;S=Object.assign(defSave(),W.list[i]||{});if(S.won&&!S.home){S.home=true;S.wins=Math.max(1,S.wins||0)}}
 if(W.list[W.cur])loadWorld(W.cur);
-function save(){if(!S.name)return;W.list[W.cur]=S;try{localStorage.setItem(WKEY,JSON.stringify(W))}catch(e){}}
+function persist(){if(replaced)return;if(Fam){if(saveReady)Fam.save('golden-stone',W);return}try{localStorage.setItem(WKEY,JSON.stringify(W))}catch(e){}}
+// On the worlds screen nothing is being played, so there is nothing to save (and a world joined in from another device stays as it is).
+function save(){if(!S.name||replaced||mode==='title'&&!$('make').classList.contains('show'))return;W.list[W.cur]=S;W.t[W.cur]=Date.now();persist()}
 
 // ---------------- sound ----------------
 let AC=null;
@@ -1021,9 +1036,9 @@ function toTitle(){mode='title';paused=false;$('hud').classList.remove('show');[
 let delArm=-1;
 function renderWorlds(){const g=$('worlds');g.innerHTML='';W.list.forEach((w,i)=>{const b=document.createElement('button');
  if(w&&w.name){b.className='wslot';const k=KINDS[w.kind]||KINDS.dragon;const e1=document.createElement('span');e1.className='big';e1.textContent=k.e;const e2=document.createElement('span');e2.className='wn';e2.textContent=w.world||('World '+(i+1));const e3=document.createElement('span');e3.textContent=w.name+' the '+k.n;const e4=document.createElement('span');e4.style.cssText='display:block;font-size:14px;color:#7a6a90';e4.textContent=w.won?'🏆 Found the Golden Stone!'+((w.wins||0)>1?' ×'+w.wins:''):'⚔️ Bosses beaten: '+(w.beaten||0)+' of 4';b.append(e1,e2,e3,e4);
-  b.onclick=()=>{unlockAudio();loadWorld(i);save();setOv('title',false);startGame()};
-  const d=document.createElement('span');d.className='wdel';d.textContent=delArm===i?'Tap again to delete':'🗑️';d.onclick=ev=>{ev.stopPropagation();if(delArm!==i){delArm=i;renderWorlds();return}delArm=-1;W.list[i]=null;try{localStorage.setItem(WKEY,JSON.stringify(W))}catch(e){}renderWorlds()};b.appendChild(d)}
- else{b.className='wslot empty';b.innerHTML='<span class="big">➕</span>New world';b.onclick=()=>{unlockAudio();const m=S.mute;W.cur=i;S=defSave();S.mute=m;setOv('title',false);openMaker(true)}}
+  b.onclick=()=>{if(!saveReady)return;unlockAudio();loadWorld(i);save();setOv('title',false);startGame()};
+  const d=document.createElement('span');d.className='wdel';d.textContent=delArm===i?'Tap again to delete':'🗑️';d.onclick=ev=>{ev.stopPropagation();if(!saveReady)return;if(delArm!==i){delArm=i;renderWorlds();return}delArm=-1;W.list[i]=null;W.t[i]=Date.now();persist();renderWorlds()};b.appendChild(d)}
+ else{b.className='wslot empty';b.innerHTML='<span class="big">➕</span>New world';b.onclick=()=>{if(!saveReady)return;unlockAudio();const m=S.mute;W.cur=i;S=defSave();S.mute=m;setOv('title',false);openMaker(true)}}
  g.appendChild(b)})}
 function startGame(){grabKeys();mode='play';paused=false;setOv('title',false);rebuildPlayer();$('hud').classList.add('show');['magic','jump','pauseBtn','mapBtn'].forEach(id=>$(id).classList.add('show'));$('magic').textContent=KINDS[S.kind].m;P.hp=maxHP();
  let z=S.zone;if(z===5&&!S.home)z=0;enterZone(z,z===0?'start':z===5?null:'west');
@@ -1032,6 +1047,26 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){save();if(
 addEventListener('pagehide',save);
 
 // boot
+if(Fam){
+ Fam.hideBadge();$('worlds').style.opacity='.5';
+ // Two copies of a kid's worlds (say, one played offline here and one on the iPad) join world by world: the newer of each wins.
+ // A world never saved since the old device saves has time 0: then a world beats an empty slot (only a deleted world has a time).
+ const joinW=(a,b)=>{a=fixW(a);b=fixW(b);const w={cur:a.cur,list:[],t:[]};for(let i=0;i<NW;i++){const k=b.t[i]>a.t[i]||(b.t[i]===a.t[i]&&!a.list[i]&&b.list[i])?b:a;w.list[i]=k.list[i];w.t[i]=k.t[i]}return w};
+ if(Fam.merge)Fam.merge('golden-stone',joinW);
+ Fam.load('golden-stone',{legacy:()=>{const w=deviceW();return w.list.some(x=>x)?w:null}}).then(d=>{
+  W=fixW(d);if(mode!=='play'&&W.list[W.cur])loadWorld(W.cur);saveReady=true;$('worlds').style.opacity='';
+  $('famName').textContent=Fam.player().name;$('famWho').style.display='';if(mode==='title')renderWorlds()});
+ $('famSwitch').onclick=e=>{e.preventDefault();Fam.showPicker()};
+ // Played on another device at the same time: join the two, world by world.
+ Fam.onSaveReplaced(e=>{const me=Fam.player();if(!e||e.gameId!=='golden-stone'||!me||e.key!==me.key||replaced)return;
+  // The world open here: being played, or being made in the creature maker.
+  const making=$('make').classList.contains('show')&&!S.name,open=mode==='play'||S.name&&$('make').classList.contains('show')?W.cur:-1;
+  const was=making?W.list[W.cur]:null;W=joinW(W,e.data);
+  // If the world open here was changed (or deleted) on the other device more recently, or a world appeared in the slot
+  // being made, start over from the worlds (a reload, so nothing still running here, like a boss fight, saves the old copy back).
+  if(open>=0&&W.list[open]!==S||making&&W.list[W.cur]!==was){replaced=true;location.reload();return}
+  if(mode==='title'&&!$('make').classList.contains('show')){if(W.list[W.cur])loadWorld(W.cur);renderWorlds()}});
+}
 setTimeout(()=>{try{makeTextures();initParticles();enterZone(0,'start');mode='title';$('loading').style.display='none';toTitle();requestAnimationFrame(loop)}catch(e){$('loading').textContent='Oops! Something went wrong: '+e.message;console.error(e)}},30);
 </script>
 </body>
