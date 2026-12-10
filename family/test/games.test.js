@@ -889,6 +889,22 @@ const GAMES = {
           assert.equal(cloud.saves[KIT + '/midnight-milk-run'].state.data.slots[0].score, 800);
           await context.close();
         },
+        // Three copies of slot 1: an old Night 5, the game-over restart that came from it (Night 1), and a Night 3
+        // played at the same time elsewhere. Whatever order they meet in, the restart beats the old Night 5, and
+        // Night 3 (played at once with the restart and further) is shown.
+        'three copies of a slot end the same whatever order they meet in': async ({ browser, url }) => {
+          const { context, page } = await device(browser, fakeCloud());
+          await page.goto(url);
+          const got = await page.evaluate(() => {
+            const { fixM, joinM } = window.__game;
+            const one = (n, t, v) => fixM({ slots: [{ night: n, score: n * 100, lives: 3 }], t: [t], v: [v], last: 0 });
+            const old5 = one(5, 1, { a: 1 }), reset = one(1, 2, { a: 2 }), n3 = one(3, 1, { b: 1 });
+            const orders = [[old5, n3, reset], [reset, n3, old5], [n3, old5, reset], [old5, reset, n3], [n3, reset, old5], [reset, old5, n3]];
+            return orders.map(([x, y, z]) => { const m = joinM(joinM(x, y), z); return m.vs[0].map(k => k.g.night).join(','); });
+          });
+          assert.deepEqual([...new Set(got)], ['3,1']);
+          await context.close();
+        },
         // This device's clock jumps back after a game is saved here: erasing that slot still sticks.
         'an erase sticks even if the clock went back': async ({ browser, url, signedIn }) => {
           const cloud = fakeCloud();

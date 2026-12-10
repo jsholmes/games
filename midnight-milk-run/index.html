@@ -351,18 +351,54 @@ function fixV(v) {
   all.slice(0, 48).forEach(([k, n]) => { out[k] = n; });
   return out;
 }
+const fixG = g => g && typeof g === "object" && +g.night >= 1 ? { night: Math.floor(+g.night), score: Math.max(0, +g.score || 0), lives: Math.max(1, Math.min(9, +g.lives || 3)), best: Math.max(0, +g.best || 0), saved: +g.saved || 0 } : null;
+// Each slot keeps every version of it that no other version has seen past (vs: usually one; more when it was
+// played on two devices at once). The one shown is the furthest game (a game over an erase, then the higher
+// night, then score, then the newer). Keeping them all means any order of joining copies ends the same way.
 function fixM(m) {
-  if (!m || !Array.isArray(m.slots)) m = { slots: [], t: [], last: 0 };
-  if (!Array.isArray(m.t)) m.t = [];
-  const slots = [], t = [], v = [];
+  if (!m || typeof m !== "object") m = {};
+  const sl = Array.isArray(m.slots) ? m.slots : [], tt = Array.isArray(m.t) ? m.t : [], vv = Array.isArray(m.v) ? m.v : null;
+  const vs = Array.isArray(m.vs) ? m.vs : [];
+  const out = { slots: [], t: [], v: [], vs: [], last: +m.last >= 0 && +m.last < NS ? Math.floor(+m.last) : 0 };
   for (let i = 0; i < NS; i++) {
-    const g = m.slots[i];
-    slots[i] = g && typeof g === "object" && +g.night >= 1 ? { night: Math.floor(+g.night), score: Math.max(0, +g.score || 0), lives: Math.max(1, Math.min(9, +g.lives || 3)), best: Math.max(0, +g.best || 0), saved: +g.saved || 0 } : null;
-    t[i] = +m.t[i] || 0;
-    v[i] = Array.isArray(m.v) ? fixV(m.v[i]) : null;
+    let list = Array.isArray(vs[i]) ? vs[i].slice(0, 8).filter(x => x && typeof x === "object").map(x => ({ g: fixG(x.g), t: +x.t || 0, v: fixV(x.v) })) : [];
+    if (!list.length) list = [{ g: fixG(sl[i]), t: +tt[i] || 0, v: vv ? fixV(vv[i]) : null }];
+    setSlot(out, i, settle(list));
   }
-  const last = +m.last >= 0 && +m.last < NS ? Math.floor(+m.last) : 0;
-  return { slots, t, v, last };
+  return out;
+}
+// x is shown over y when both are kept.
+function better(x, y) {
+  if (!x.g !== !y.g) return !!x.g;
+  if (x.g && x.g.night !== y.g.night) return x.g.night > y.g.night;
+  if (x.g && x.g.score !== y.g.score) return x.g.score > y.g.score;
+  if (x.t !== y.t) return x.t > y.t;
+  return JSON.stringify(x) > JSON.stringify(y);
+}
+function settle(list) {
+  // Older saves with no version mark: the newest wins (a tie: a game over an erase; an erased slot has a time
+  // too, so it stays erased).
+  if (list.some(x => !x.v)) {
+    let w = list[0];
+    for (const x of list) if (x.t > w.t || (x.t === w.t && x.g && !w.g)) w = x;
+    return [w];
+  }
+  // Drop every version another one has seen past (later saves, erases and game-over restarts win over what
+  // they came from); the rest were played at once, and all are kept.
+  const sorted = list.slice().sort((x, y) => better(x, y) ? -1 : better(y, x) ? 1 : 0), keep = [];
+  for (const x of sorted) {
+    if (list.some(y => seen(y.v, x.v) && !seen(x.v, y.v))) continue;
+    if (keep.some(y => seen(y.v, x.v))) continue;   // the same version twice
+    keep.push(x);
+  }
+  return keep.slice(0, 6);
+}
+function setSlot(out, i, list) {
+  out.vs[i] = list; out.slots[i] = list[0].g; out.t[i] = list[0].t;
+  // What this copy has seen of slot i: every kept version's marks.
+  let v = null;
+  for (const x of list) if (x.v) { v = v || {}; for (const d in x.v) v[d] = Math.max(v[d] || 0, x.v[d]); }
+  out.v[i] = v;
 }
 // The slots on this device (before family.js, or when it can't load).
 function deviceM() {
@@ -376,36 +412,11 @@ const seen = (x, y) => Object.keys(y).every(k => (x[k] || 0) >= y[k]);
 function unseen(x, y, i) {
   return x.v[i] && y.v[i] ? !seen(y.v[i], x.v[i]) : x.t[i] > y.t[i];
 }
-// Two copies join slot by slot. A copy that has seen the other's version wins (so later saves, erases and
-// game-over restarts win over what they came from). If each has saves the other hasn't seen (played on two
-// devices at once), the one that got further wins, and an erase loses to a game. Older saves with no
-// version mark: the newer time wins (an erased slot has a time too, so it stays erased).
-function pickSlot(a, b, i) {
-  const va = a.v[i], vb = b.v[i];
-  if (va && vb) {
-    const ab = seen(va, vb), ba = seen(vb, va);
-    if (ab && ba) return !a.slots[i] && b.slots[i] ? b : a;
-    if (ab) return a;
-    if (ba) return b;
-    const ga = a.slots[i], gb = b.slots[i];
-    if (!ga || !gb) return ga ? a : gb ? b : (b.t[i] > a.t[i] ? b : a);
-    if (ga.night !== gb.night) return gb.night > ga.night ? b : a;
-    if (ga.score !== gb.score) return gb.score > ga.score ? b : a;
-    return b.t[i] > a.t[i] ? b : a;
-  }
-  if (b.t[i] === a.t[i]) return !a.slots[i] && b.slots[i] ? b : a;
-  return b.t[i] > a.t[i] ? b : a;
-}
+// Two copies join slot by slot.
 function joinM(a, b) {
   a = fixM(a); b = fixM(b);
-  const m = { slots: [], t: [], v: [], last: a.last };
-  for (let i = 0; i < NS; i++) {
-    const k = pickSlot(a, b, i), va = a.v[i], vb = b.v[i];
-    m.slots[i] = k.slots[i]; m.t[i] = k.t[i];
-    // The joined slot has seen both copies' saves.
-    if (va && vb) { const v = Object.assign({}, va); for (const d in vb) v[d] = Math.max(v[d] || 0, vb[d]); m.v[i] = v; }
-    else m.v[i] = k.v[i];
-  }
+  const m = { slots: [], t: [], v: [], vs: [], last: a.last };
+  for (let i = 0; i < NS; i++) setSlot(m, i, settle(a.vs[i].concat(b.vs[i])));
   return m;
 }
 // With family.js each kid has their own 3 slots that follow them to other devices.
@@ -425,12 +436,14 @@ function writeSaves(s) {
   const stored = Fam && saveReady ? storedM() : null;
   // (Only while a night is being played: an erase on the slots screen is for the slot tapped, not this one.)
   if (stored && mode !== "title" && unseen(stored, M, slot)) { replaced = true; location.reload(); return; }
-  for (let i = 0; i < NS; i++) if (JSON.stringify(s[i] || null) !== JSON.stringify(M.slots[i])) {
-    // Always past every mark this slot already has, even if this device's clock went back.
+  const vs = M.vs.slice();
+  for (let i = 0; i < NS; i++) if (JSON.stringify(fixG(s[i])) !== JSON.stringify(M.slots[i])) {
+    // A new version that has seen every kept one. Its mark is always past every mark this slot already has,
+    // even if this device's clock went back.
     const old = M.v[i] || {}, now = Math.max(Date.now(), M.t[i] + 1, ...Object.values(old).map(n => n + 1));
-    M.t[i] = now; M.v[i] = Object.assign({}, old, { [DEV]: now });
+    vs[i] = [{ g: s[i] || null, t: now, v: Object.assign({}, old, { [DEV]: now }) }];
   }
-  M = fixM({ slots: s, t: M.t, v: M.v, last: slot });
+  M = fixM({ vs, last: slot });
   if (Fam) {
     if (!saveReady) return;
     // Another tab may have saved a newer game in another slot: join it in first, so this tab never sends
