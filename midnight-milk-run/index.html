@@ -143,6 +143,7 @@ body.touch #hint .tap { display: inline; }
   <div id="hint"><span class="keys"><kbd>Arrows</kbd>/<kbd>WASD</kbd> crawl · <kbd>Space</kbd> throw toy · <kbd>P</kbd> pause · <kbd>M</kbd> sound</span><span class="tap">Drag on the house to crawl · tap <b>Throw</b> to throw a toy</span></div>
 </div>
 
+<script src="../family/family.js?v=3"></script>
 <script>
 (() => {
 "use strict";
@@ -332,13 +333,127 @@ const sfx = {
 let mode = "title", night = 1, score = 0, lives = 3, best = 0, modeT = 0, toast = null;
 // ---- save slots (stored in this browser) ----
 const SAVE_KEY = "midnight-milk-saves", LAST_KEY = "midnight-milk-last";
+// This device's id, for the version marks below.
+const DEV = (() => { try { let d = localStorage.getItem("midnight-milk-device"); if (!d) { d = Math.random().toString(36).slice(2, 10); localStorage.setItem("midnight-milk-device", d); } return d; } catch (e) { return "here"; } })();
 let slot = 0, pendingErase = -1;
-function loadSaves() {
-  try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (Array.isArray(s)) return [0, 1, 2].map(i => s[i] || null); } catch (e) {}
-  return [null, null, null];
+// M holds the 3 slots, when each last changed (t), a version mark for each (v: for every device that saved
+// that slot's history, the time of its latest save in it), and the slot played last.
+const NS = 3;
+// Up to 48 devices are kept by name (far more than a family has). A device that isn't in a copy's map counts as
+// not seen by that copy, so if the oldest ever drop off, the two copies are treated as played at once (a game
+// then wins over an erase) rather than risk losing a game.
+function fixV(v) {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return null;   // null: not known (an older save)
+  const all = [];
+  for (const k of Object.keys(v).slice(0, 64)) if (/^[\w-]{1,16}$/.test(k) && k !== "_" && +v[k] > 0) all.push([k, +v[k]]);
+  all.sort((p, q) => q[1] - p[1]);
+  const out = {};
+  all.slice(0, 48).forEach(([k, n]) => { out[k] = n; });
+  return out;
 }
-function writeSaves(s) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); localStorage.setItem(LAST_KEY, String(slot)); } catch (e) {} }
-function lastSlot() { try { const v = localStorage.getItem(LAST_KEY); if (v !== null && +v >= 0 && +v < 3) return +v; } catch (e) {} return 0; }
+const fixG = g => g && typeof g === "object" && +g.night >= 1 ? { night: Math.floor(+g.night), score: Math.max(0, +g.score || 0), lives: Math.max(1, Math.min(9, +g.lives || 3)), best: Math.max(0, +g.best || 0), saved: +g.saved || 0 } : null;
+// Each slot keeps every version of it that no other version has seen past (vs: usually one; more when it was
+// played on two devices at once). The one shown is the furthest game (a game over an erase, then the higher
+// night, then score, then the newer). Keeping them all means any order of joining copies ends the same way.
+function fixM(m) {
+  if (!m || typeof m !== "object") m = {};
+  const sl = Array.isArray(m.slots) ? m.slots : [], tt = Array.isArray(m.t) ? m.t : [], vv = Array.isArray(m.v) ? m.v : null;
+  const vs = Array.isArray(m.vs) ? m.vs : [];
+  const out = { slots: [], t: [], v: [], vs: [], last: +m.last >= 0 && +m.last < NS ? Math.floor(+m.last) : 0 };
+  for (let i = 0; i < NS; i++) {
+    let list = Array.isArray(vs[i]) ? vs[i].slice(0, 48).filter(x => x && typeof x === "object").map(x => ({ g: fixG(x.g), t: +x.t || 0, v: fixV(x.v) })) : [];
+    if (!list.length) list = [{ g: fixG(sl[i]), t: +tt[i] || 0, v: vv ? fixV(vv[i]) : null }];
+    setSlot(out, i, settle(list));
+  }
+  return out;
+}
+// x is shown over y when both are kept.
+function better(x, y) {
+  if (!x.g !== !y.g) return !!x.g;
+  if (x.g && x.g.night !== y.g.night) return x.g.night > y.g.night;
+  if (x.g && x.g.score !== y.g.score) return x.g.score > y.g.score;
+  if (x.t !== y.t) return x.t > y.t;
+  return JSON.stringify(x) > JSON.stringify(y);
+}
+function settle(list) {
+  // Older saves with no version mark: the newest wins (a tie: a game over an erase; an erased slot has a time
+  // too, so it stays erased).
+  if (list.some(x => !x.v)) {
+    let w = list[0];
+    for (const x of list) if (x.t > w.t || (x.t === w.t && x.g && !w.g)) w = x;
+    return [w];
+  }
+  // Drop every version another one has seen past (later saves, erases and game-over restarts win over what
+  // they came from); the rest were played at once, and all are kept.
+  const sorted = list.slice().sort((x, y) => better(x, y) ? -1 : better(y, x) ? 1 : 0), keep = [];
+  for (const x of sorted) {
+    if (list.some(y => seen(y.v, x.v) && !seen(x.v, y.v))) continue;
+    if (keep.some(y => seen(y.v, x.v))) continue;   // the same version twice
+    keep.push(x);
+  }
+  return keep;   // at most one per device: a device's new version has seen its own older ones
+}
+function setSlot(out, i, list) {
+  out.vs[i] = list; out.slots[i] = list[0].g; out.t[i] = list[0].t;
+  // What this copy has seen of slot i: every kept version's marks.
+  let v = null;
+  for (const x of list) if (x.v) { v = v || {}; for (const d in x.v) v[d] = Math.max(v[d] || 0, x.v[d]); }
+  out.v[i] = v;
+}
+// The slots on this device (before family.js, or when it can't load).
+function deviceM() {
+  let s = null, last = 0;
+  try { s = JSON.parse(localStorage.getItem(SAVE_KEY)); const v = localStorage.getItem(LAST_KEY); if (v !== null) last = +v; } catch (e) {}
+  return fixM({ slots: Array.isArray(s) ? s : [], last });
+}
+// x has seen everything y has (every device's latest save in y is in x too).
+const seen = (x, y) => Object.keys(y).every(k => (x[k] || 0) >= y[k]);
+// x holds a version of slot i that y has not seen.
+function unseen(x, y, i) {
+  return x.v[i] && y.v[i] ? !seen(y.v[i], x.v[i]) : x.t[i] > y.t[i];
+}
+// Two copies join slot by slot.
+function joinM(a, b) {
+  a = fixM(a); b = fixM(b);
+  const m = { slots: [], t: [], v: [], vs: [], last: a.last };
+  for (let i = 0; i < NS; i++) setSlot(m, i, settle(a.vs[i].concat(b.vs[i])));
+  return m;
+}
+// With family.js each kid has their own 3 slots that follow them to other devices.
+// Until that kid's slots have loaded, the slots wait (so nobody starts over an empty slot).
+const Fam = window.Family || null;
+let saveReady = !Fam, replaced = false;
+let M = fixM(Fam ? null : deviceM());
+function loadSaves() { return M.slots.slice(); }
+// What another tab of this game has stored for this kid (null without family.js).
+function storedM() {
+  try { const me = Fam && Fam.player(), d = me && Fam.peek("midnight-milk-run", me.key); return d ? fixM(d) : null; } catch (e) { return null; }
+}
+function writeSaves(s) {
+  if (replaced) return;
+  // Another tab played this same slot further (or erased it) since this tab read it: this game is old, so it
+  // goes back to the slots (a reload) instead of saving over the newer one.
+  const stored = Fam && saveReady ? storedM() : null;
+  // (Only while a night is being played: an erase on the slots screen is for the slot tapped, not this one.)
+  if (stored && mode !== "title" && unseen(stored, M, slot)) { replaced = true; location.reload(); return; }
+  const vs = M.vs.slice();
+  for (let i = 0; i < NS; i++) if (JSON.stringify(fixG(s[i])) !== JSON.stringify(M.slots[i])) {
+    // A new version that has seen every kept one. Its mark is always past every mark this slot already has,
+    // even if this device's clock went back.
+    const old = M.v[i] || {}, now = Math.max(Date.now(), M.t[i] + 1, ...Object.values(old).map(n => n + 1));
+    vs[i] = [{ g: s[i] || null, t: now, v: Object.assign({}, old, { [DEV]: now }) }];
+  }
+  M = fixM({ vs, last: slot });
+  if (Fam) {
+    if (!saveReady) return;
+    // Another tab may have saved a newer game in another slot: join it in first, so this tab never sends
+    // an older copy of that slot back.
+    if (stored) M = joinM(M, stored);
+    Fam.save("midnight-milk-run", M); return;
+  }
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(M.slots)); localStorage.setItem(LAST_KEY, String(slot)); } catch (e) {}
+}
+function lastSlot() { return M.last; }
 function saveSlot(atNight = night, sc = score, lv = lives) {
   const s = loadSaves(), prev = s[slot] || {};
   best = Math.max(prev.best || 0, best, score);
@@ -346,6 +461,8 @@ function saveSlot(atNight = night, sc = score, lv = lives) {
   writeSaves(s);
 }
 function playSlot(i) {
+  if (!saveReady) return;   // wait for this kid's slots first
+  const stored = storedM(); if (stored) M = joinM(M, stored);   // start from the newest copy any tab has saved
   slot = i; pendingErase = -1;
   const s = loadSaves()[i];
   best = s ? s.best || 0 : 0;
@@ -464,10 +581,12 @@ card.addEventListener("click", e => {
   else if (act === "play") playSlot(i);
   else if (act === "erase") { pendingErase = i; titleScreen(); }
   else if (act === "erase-no") { pendingErase = -1; titleScreen(); }
-  else if (act === "erase-yes") { const s = loadSaves(); s[i] = null; try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch (err) {} pendingErase = -1; titleScreen(); }
+  else if (act === "erase-yes") { if (!saveReady) return; const s = loadSaves(); s[i] = null; writeSaves(s); pendingErase = -1; titleScreen(); }
+  else if (act === "who") Fam.showPicker();
   else if (act === "quit") { mode = "title"; pendingErase = -1; titleScreen(); }
 });
 function hideOverlay() { overlay.hidden = true; }
+const esc = t => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 function titleScreen() {
   const saves = loadSaves(), last = lastSlot();
   const rows = saves.map((sv, i) => {
@@ -481,7 +600,8 @@ function titleScreen() {
   }).join("");
   showOverlay(`<h1>Midnight <span>Milk Run</span></h1>
   <p>It's way past bedtime and you are wide awake. Crawl out of the nursery, gulp every milk bottle in the house, and don't let the grown-ups see you.</p>
-  <div class="slots">${rows}</div>
+  ${Fam && saveReady ? `<p class="small" style="margin:0 0 8px">Playing as <b>${esc(Fam.player().name)}</b> · <button class="link" data-act="who">switch</button></p>` : ""}
+  <div class="slots"${saveReady ? "" : ' style="opacity:.5"'}>${rows}</div>
   <ul>
     <li><b>Crawl</b><span>Arrow keys or WASD</span></li>
     <li><b>Milk</b><span>Crawl over a bottle to gulp it. 100 points each.</span></li>
@@ -489,7 +609,7 @@ function titleScreen() {
     <li><b>Hide</b><span>Stay out of the flashlight beams. Furniture and plants block their view, and nobody looks under tables.</span></li>
     <li><b>The cat</b><span>Mittens doesn't care what you do.</span></li>
   </ul>
-  <p class="small">Pick a slot, or press 1, 2 or 3. Each slot saves at the start of every night, in this browser.</p>`);
+  <p class="small">Pick a slot, or press 1, 2 or 3. Each slot saves at the start of every night${Fam ? "" : ", in this browser"}.</p>`);
 }
 const $ = id => document.getElementById(id);
 function updateHud() {
@@ -1042,9 +1162,31 @@ function boot() {
   resize(); updateHud();
   requestAnimationFrame(frame);
 }
+if (Fam) {
+  Fam.hideBadge();
+  Fam.merge("midnight-milk-run", joinM);
+  Fam.load("midnight-milk-run", { legacy: () => { const m = deviceM(); return m.slots.some(Boolean) ? m : null; } }).then(d => {
+    M = fixM(d); saveReady = true;
+    if (mode === "title" && booted) titleScreen();
+  });
+  // Played on another device at the same time: join the two, slot by slot.
+  Fam.onSaveReplaced(e => {
+    const me = Fam.player();
+    if (!e || e.gameId !== "midnight-milk-run" || !me || e.key !== me.key || replaced || !saveReady) return;
+    const before = M;
+    M = joinM(M, e.data);
+    // The slot being played here was played further (or erased) on the other device: back to the slots
+    // (a reload, so the night running here can't save the older game back). Checked by what each copy has
+    // seen and by the slot itself, since two copies can carry the same time.
+    if (mode !== "title" && (unseen(fixM(e.data), before, slot) || JSON.stringify(M.slots[slot]) !== JSON.stringify(before.slots[slot]))) {
+      replaced = true; location.reload(); return;
+    }
+    if (mode === "title") titleScreen();
+  });
+}
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(boot);
 setTimeout(boot, 1500);
-window.__game = { N, F, walls, solids, plants, MILK_SPOTS, TOY_SPOTS, START, get adults() { return adults; }, get baby() { return baby; }, get milk() { return milk; }, get mode() { return mode; }, segBlocked };
+window.__game = { N, F, walls, solids, plants, MILK_SPOTS, TOY_SPOTS, START, get adults() { return adults; }, get baby() { return baby; }, get milk() { return milk; }, get mode() { return mode; }, segBlocked, fixM, joinM, saveNow: (n, sc, lv) => n ? saveSlot(n, sc, lv) : saveSlot() };
 })();
 </script>
 </body>
