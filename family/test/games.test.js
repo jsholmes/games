@@ -33,7 +33,8 @@ const GAMES = {
     saved: (d) => d.stars[2] === 3 && d.stars[0] === 3,
     // Another device earned 3 stars on Lemonade meanwhile; this one earns 3 on Pancakes.
     conflict: { other: { stars: [3, 3] }, both: (d) => d.stars[1] === 3 && d.stars[2] === 3,
-      shows: async (page) => { await page.click('#menuBtn'); await page.waitForFunction(() => document.getElementById('total').textContent.startsWith('⭐ 9 /')); } },
+      leave: (page) => page.click('#menuBtn'),
+      shows: async (page) => { await page.waitForFunction(() => document.getElementById('total').textContent.startsWith('⭐ 9 /')); } },
     legacy: { before: { 'starchef-v1': JSON.stringify({ stars: [1, 1, 1, 1] }) },
       shows: (page) => page.waitForFunction(() => document.getElementById('total').textContent.startsWith('⭐ 4 /')) },
   },
@@ -83,6 +84,7 @@ const GAMES = {
       // Meanwhile another device moves the online save on.
       cloud.saves[KIT + '/' + id] = { revision: 2, state: { savedAt: Date.now() + 60000, data: g.conflict.other } };
       await g.earn(page);
+      if (g.conflict.leave) await g.conflict.leave(page);  // back on the menu before the upload sorts itself out
       // The first upload bumps into the newer save; the game keeps the best of both and uploads again.
       await page.waitForFunction((k) => { const r = JSON.parse(localStorage.getItem(k)); return r && r.rev >= 2 && !r.dirty; },
         'family.save.kid:' + KIT + '.' + id, { timeout: 15000 });

@@ -967,7 +967,7 @@ if (window.Family) {
     $("levels").style.opacity = "";
     $("whoName").textContent = Family.player().name;
     $("who").style.display = "";
-    if (!G) drawMenu();
+    if ($("menu").classList.contains("show")) drawMenu();
   });
   $("whoBtn").onclick = e => { e.preventDefault(); Family.showPicker(); };
   // Played on another device at the same time: keep the best stars from both, so nothing earned is lost.
@@ -980,7 +980,7 @@ if (window.Family) {
     const mine = best.some((v, i) => v > (theirs.stars[i] || 0));
     save = { stars: best };
     if (mine) store();
-    if (!G) drawMenu();
+    if ($("menu").classList.contains("show")) drawMenu();
   });
 }
 </script>
