@@ -3,22 +3,31 @@
 const GRADES=[
  {id:'g0',n:'Early chordate',like:'like Pikaia',hp:10,bite:2,swim:50,walk:4,jump:0,up:.45,w:15,h:6,c:0,req:[],
   plus:'A soft sliver of muscle with a stiff rod along the back.',minus:''},
- {id:'g1',n:'Jawless fish',like:'like Haikouichthys',hp:16,bite:3,swim:62,walk:4,jump:0,up:.55,w:17,h:7,c:70,req:['tailfold','eyes'],
+ {id:'g1',from:0,n:'Jawless fish',like:'like Haikouichthys',hp:16,bite:3,swim:62,walk:4,jump:0,up:.55,w:17,h:7,c:70,req:['tailfold','eyes'],
   plus:'A true head: skull, brain and gills. Tougher, faster, better bite.',minus:'A bigger, busier body needs more food.'},
- {id:'g2',n:'Jawed fish',like:'like an early acanthodian',hp:24,bite:7,swim:72,walk:4,jump:0,up:.65,w:17,h:8,c:130,req:['gills'],
+ {id:'g2',from:1,n:'Jawed fish',like:'like Entelognathus',hp:24,bite:7,swim:72,walk:4,jump:0,up:.65,w:17,h:8,c:140,req:['gills'],
   plus:'The front gill arches become hinged jaws. Paired fins steer. Bite doubles.',minus:'Jaws replace the rasping mouth. Hungrier.'},
- {id:'g3',n:'Bony fish',like:'like Cheirolepis',hp:32,bite:10,swim:80,walk:4,jump:0,up:.75,w:19,h:9,c:190,req:[],
+ {id:'g3',from:2,n:'Bony fish',like:'like Guiyu',hp:32,bite:10,swim:80,walk:4,jump:0,up:.75,w:19,h:9,c:220,req:[],
   plus:'A skeleton of true bone: stronger and faster. The gut can now grow an air pouch.',minus:'Bone is costly to build and carry: more food.'},
- {id:'g4',n:'Lobe-finned fish',like:'like Eusthenopteron',hp:40,bite:12,swim:78,walk:9,jump:0,up:.85,w:21,h:9,c:260,req:[],
+ {id:'g4',from:3,n:'Lobe-finned fish',like:'like Eusthenopteron',hp:40,bite:12,swim:78,walk:9,jump:0,up:.85,w:21,h:9,c:320,req:[],
   plus:'Fleshy fins with bones inside. They can push off the bottom.',minus:'Stout fins: a touch slower in open water.'},
- {id:'g5',n:'Fishapod',like:'like Tiktaalik',hp:50,bite:14,swim:68,walk:28,jump:72,up:.95,w:23,h:8,c:340,req:['pouch'],
+ {id:'g5',from:4,land:1,n:'Fishapod',like:'like Tiktaalik',hp:50,bite:14,swim:68,walk:28,jump:72,up:.95,w:23,h:8,c:440,req:['pouch'],
   plus:'Flat head, a neck, and wrists. You can haul out and prop yourself up on mud.',minus:'Slower swimmer. In air your skin dries out.'},
- {id:'g6',n:'Early tetrapod',like:'like Ichthyostega',hp:60,bite:16,swim:58,walk:46,jump:114,up:1.05,w:25,h:9,c:420,req:['lungs'],
+ {id:'g6',from:5,land:1,n:'Early tetrapod',like:'like Ichthyostega',hp:60,bite:16,swim:58,walk:46,jump:114,up:1.05,w:25,h:9,c:560,req:['lungs'],
   plus:'Fins become limbs with digits. You walk on land.',minus:'Limbs drag in water. Still must stay damp and breed in water.'},
- {id:'g7',n:'Amphibian-grade walker',like:'like Pederpes',hp:70,bite:19,swim:50,walk:60,jump:150,up:1.15,w:25,h:10,c:440,req:[],
+ {id:'g7',from:6,land:1,n:'Amphibian-grade walker',like:'like Pederpes',hp:70,bite:19,swim:50,walk:60,jump:150,up:1.15,w:25,h:10,c:680,req:[],
   plus:'Strong limbs and spine lift the belly clear of the ground. Faster, jumps higher.',minus:'Tail fin and lateral line are lost. Poorer swimmer.'},
- {id:'g8',n:'First amniote',like:'like Hylonomus',hp:76,bite:22,swim:40,walk:78,jump:172,up:1.15,w:23,h:8,c:480,req:['waterproof','shell'],
-  plus:'Lays shelled eggs on dry land. Free of the water at last.',minus:'A land animal now: a weak swimmer.'}
+ {id:'g8',from:7,land:1,n:'First amniote',like:'like Hylonomus',hp:76,bite:22,swim:40,walk:78,jump:172,up:1.15,w:23,h:8,c:800,req:['waterproof','shell'],
+  plus:'Lays shelled eggs on dry land. Free of the water at last.',minus:'A land animal now: a weak swimmer.'},
+ // ---- side branch: placoderms (armoured jawed fish). They died out at the end of the Devonian (see DIEOUT) ----
+ {id:'g9',from:2,art:2,n:'Armoured fish',like:'like Coccosteus',hp:34,bite:10,swim:66,walk:4,jump:0,up:.75,w:19,h:9,c:220,req:['shield'],armor:.12,
+  look:{shield:1,plates:1,body:'#9a8a74'},
+  plus:'A box of bone around head and chest, and a hinged neck that swings the head up to bite. Tough and hard-hitting.',
+  minus:'A heavy box to push through the water. A side branch: no air pouch, no lungs, no legs.'},
+ {id:'g10',from:9,art:3,n:'Giant armoured fish',like:'like Dunkleosteus',hp:58,bite:17,swim:64,walk:4,jump:0,up:1.05,w:27,h:11,c:360,req:['jawmus'],armor:.2,
+  look:{shield:1,plates:1,crush:1,body:'#7a746c',szM:1.35},
+  plus:'Huge, with bony jaw blades that sharpen themselves as they close. Little can hurt you.',
+  minus:'Needs huge amounts of food, and is far too big to hide.'}
 ];
 const REGIONS=[{id:'form',n:'FORM'},{id:'jaws',n:'JAWS'},{id:'head',n:'HEAD'},{id:'body',n:'BODY'},{id:'back',n:'BACK'},
  {id:'limbs',n:'LIMB'},{id:'tail',n:'TAIL'},{id:'skin',n:'SKIN'},{id:'guts',n:'GUTS'},{id:'eggs',n:'EGGS'}];
@@ -42,8 +51,8 @@ const TRAITS=[
   plus:'You can see: the darkness lifts and threats are marked.',minus:'Eyes and nerves are hungry tissue.'},
  {id:'shield',r:'head',n:'Bony head shield',c:70,tier:2,g:1,gx:4,m:{armor:.18,swimM:.93,up:.06},
   plus:'Damage taken -18%.',minus:'Swim speed -7%. More food. Lost when you leave the water.'},
- {id:'ears',r:'head',n:'Ears',c:80,tier:2,g:6,m:{hear:1,up:.03},
-  plus:'Hear lurking ambushers and swooping hunters on land.',minus:'A little more food.'},
+ {id:'ears',r:'head',n:'Hearing bone',c:80,tier:2,g:6,m:{hear:1,up:.03},
+  plus:'A bone that once braced the gills now carries tremors to your inner ear. Sense lurking ambushers and swooping hunters on land.',minus:'A little more food.'},
  // body
  {id:'stream',r:'body',n:'Streamlined shape',c:40,tier:1,g:1,gx:4,m:{swimM:1.08,dashMul:.12,hpM:.92},
   plus:'Swim +8%, stronger dash.',minus:'A slimmer body: health -8%. No use on land.'},
@@ -79,7 +88,7 @@ const TRAITS=[
   plus:'Damage taken -14%.',minus:'Swim speed -4%.'},
  {id:'plates',r:'skin',n:'Bony armour plates',c:110,tier:2,g:1,gx:4,ex:'armour',m:{armor:.32,swimM:.86,accM:.85,up:.1},
   plus:'Damage taken -32%.',minus:'Swim -14%, slow turns, more food. Too heavy for land.'},
- {id:'camo',r:'skin',n:'Camouflage',c:50,tier:1,g:1,m:{camo:1},
+ {id:'camo',r:'skin',n:'Camouflage',c:50,tier:1,g:1,lose:[10],m:{camo:1},
   plus:'Hunters notice you from 35% less far.',minus:'Fails while you dash, and a giant body cannot hide.'},
  {id:'thickskin',r:'skin',n:'Thicker skin',c:80,tier:2,g:5,m:{dryM:.5,up:.05},
   plus:'On land you stay moist twice as long.',minus:'Less breathing through the skin: more food.'},
@@ -107,51 +116,116 @@ const TRAITS=[
   plus:'An egg with its own pond inside. You can breed on dry land.',minus:'Each egg is a big investment: more food.'}
 ];
 const TR={};for(const t of TRAITS)TR[t.id]=t;
+// ---- body plans form a tree ----
+// GRADES[i].from is the parent body plan (an index), so a lineage can split into branches. A build's
+// form b.g is an index into GRADES. Helpers below never assume the indexes run in one line.
+// Parts that a body plan cannot keep: t.lose lists body plans that drop the part (it is lost when your
+// form is one of them or descends from one). The older t.gx ("last grade that keeps it") becomes
+// lose:[gx+1] on the main line.
+for(let i=0;i<GRADES.length;i++){const g=GRADES[i];g.i=i;g.lvl=g.from===undefined?0:GRADES[g.from].lvl+1;
+  if(g.art===undefined)g.art=i;if(g.land===undefined&&g.from!==undefined)g.land=GRADES[g.from].land||0;}
+for(const t of TRAITS){if(!t.lose)t.lose=t.gx!==undefined?[t.gx+1]:[];if(!t.from)t.from=t.req||[];}
 function newBuild(){return{g:0,t:{}};}
-function nameOf(id){return id[0]==='g'&&id.length===2?GRADES[+id[1]].n:TR[id].n;}
-function traitActive(b,t){return b.t[t.id]&&(t.gx===undefined||b.g<=t.gx);}
+function isGradeId(id){return /^g\d+$/.test(id);}
+function gradeOf(id){return GRADES[+id.slice(1)];}
+function optOf(id){return isGradeId(id)?gradeOf(id):TR[id];}
+// the chain of body plans from the start to form gi, oldest first
+function lineOf(gi){const out=[];for(let i=gi;i!==undefined;i=GRADES[i].from)out.unshift(i);return out;}
+// is body plan gi your form now or one of your ancestors?
+function hasForm(b,gi){for(let i=b.g;i!==undefined;i=GRADES[i].from)if(i===gi)return true;return false;}
+function childrenOf(gi){return GRADES.filter(g=>g.from===gi);}
+function nameOf(id){return optOf(id).n;}
+function traitLost(b,t){for(const gi of t.lose)if(hasForm(b,gi))return true;return false;}
+function traitActive(b,t){return b.t[t.id]&&!traitLost(b,t);}
 function calcStats(b){const g=GRADES[b.g];
-  const s={hp:g.hp,bite:g.bite,swim:g.swim,walk:g.walk,jump:g.jump,up:g.up,armor:0,acc:1,bcd:.38,emax:100,notice:1,dashCd:.9,dashMul:1,
+  const s={hp:g.hp,bite:g.bite,swim:g.swim,walk:g.walk,jump:g.jump,up:g.up,armor:g.armor||0,acc:1,bcd:.38,emax:100,notice:1,dashCd:.9,dashMul:1,
     regen:1,lung:0,dry:1,thorns:0,pierce:0,pen:.15,rhp:.8,size:0,speed:1,sight:0,sense:0,hear:0,reachLand:0,biteWater:1,landEgg:0,camo:0,keen:0,reachB:0};
   for(const t of TRAITS){if(!traitActive(b,t))continue;for(const k in t.m){
     if(k[k.length-1]==='M')s[k.slice(0,-1)]*=t.m[k];else s[k]+=t.m[k];}}
   // mastered innovations (bonus questions answered correctly, 05b-quiz.js)
   let mm=[];try{mm=masteryMods(b);}catch(e){}
   for(const m of mm)for(const k in m){if(k[k.length-1]==='M')s[k.slice(0,-1)]*=m[k];else s[k]+=m[k];}
-  if(b.g>=1)s.sight=1;
+  if(g.lvl>=1)s.sight=1;
   s.swim*=s.speed;s.walk*=s.speed;s.armor=min(.6,s.armor);s.hp=round(s.hp);s.lung=min(1,s.lung);
   s.bite=round(s.bite*10)/10;s.emax=round(s.emax);
   const sm=[1,1.25,1.5][s.size];s.w=round(g.w*sm);s.h=s.size===2?17:round(g.h*(s.size?1.3:1));
-  s.reach=6+s.w*.2+s.reachB;s.pen=max(.02,s.pen);s.land=b.g>=5;s.grade=b.g;
+  s.reach=6+s.w*.2+s.reachB;s.pen=max(.02,s.pen);s.land=!!g.land;s.grade=b.g;s.lvl=g.lvl;
   return s;}
 // What stops an option from being bought. Returns list of human-readable needs (empty = available).
 function needsOf(b,o){const out=[];
-  if(o.id[0]==='g'&&o.id.length===2){const gi=+o.id[1];
-    if(gi>b.g+1)out.push(GRADES[gi-1].n+' form');
+  if(isGradeId(o.id)){if(o.from!==undefined&&o.from!==b.g&&!hasForm(b,o.i)){const line=lineOf(o.from);
+      for(const i of line)if(!hasForm(b,i)){out.push(GRADES[i].n+' form');break;}}
     for(const r of o.req)if(!b.t[r])out.push(TR[r].n);return out;}
-  if(b.g<o.g)out.push(GRADES[o.g].n+' form');
-  for(const r of(o.req||[]))if(!b.t[r])out.push(TR[r].n);
+  if(!hasForm(b,o.g))out.push(GRADES[o.g].n+' form');
+  for(const r of o.from)if(!b.t[r])out.push(TR[r].n);
   return out;}
-function tooLate(b,o){return o.gx!==undefined&&b.g>o.gx;}
+// too late: a part your body plan has dropped, or a body plan on a branch your lineage did not take,
+// or one whose line has died out in this save (G.save.gone)
+function isGone(gi){const gone=(typeof G!=='undefined'&&G.save&&G.save.gone)||{};return lineOf(gi).some(i=>gone[i]);}
+function reachable(b,gi){return hasForm(b,gi)||(lineOf(gi).includes(b.g)&&!isGone(gi));}
+function plural(n){return /fish$/.test(n)?n+'es':n+'s';}
+// Why an option is 'late', in words.
+function lateWhy(b,o){if(isGradeId(o.id))return isGone(o.i)?'This line died out.':'Your lineage took another branch.';
+  if(traitLost(b,o))return'This body plan cannot grow it.';
+  return'Only '+plural(GRADES[o.g].n.toLowerCase())+' and their descendants grow it. Your lineage took another branch.';}
+// ---- dying out ----
+// When your form is on a line that really died out, a stage with dieOut set ends that line: you choose one of
+// a few cousins that survived, and every point you spent comes back (a free respec).
+const DIEOUT=[
+ {form:9,n:'placoderms',when:'about 359 million years ago',
+  why:'The armoured fishes could not cope with the warm, airless seas at the end of the Devonian. Not one placoderm swims today.',
+  cousins:[
+   {g:1,t:['rasp'],note:'Jawless fishes slipped through. Lampreys and hagfish are still here today.'},
+   {g:3,t:['pouch'],note:'Bony fish with an air pouch filled the seas the armoured fishes left empty.'},
+   {g:4,t:['pouch','lungs'],note:'Lobe-finned fish gulped air through the bad times. Their kin walked onto land.'}]}];
+function dieOutOf(b){return DIEOUT.find(d=>hasForm(b,d.form))||null;}
+// every point spent on the body you have now: its line of body plans and the parts you own
+function spentOn(b){let c=0;for(const i of lineOf(b.g))c+=GRADES[i].c;for(const id in b.t)if(TR[id])c+=TR[id].c;return c;}
+// a body of form gi with the parts it needs (and the parts those need), plus extra parts
+function bodyFor(gi,extra){const b={g:gi,t:{}};const add=id=>{if(b.t[id])return;for(const r of TR[id].from)add(r);b.t[id]=1;};
+  for(const i of lineOf(gi))for(const r of GRADES[i].req)add(r);for(const id of extra||[])add(id);return b;}
+// Turn the build into cousin c of die-out row d. Returns the points given back.
+function becomeCousin(d,c){const sv=G.save,before=spentOn(sv.build),nb=bodyFor(c.g,c.t),back=max(0,before-spentOn(nb));
+  sv.build=nb;sv.ep+=back;sv.gone=sv.gone||{};sv.gone[d.form]=1;sv.dieOut=null;for(const i of lineOf(nb.g))sv.seen[GRADES[i].id]=1;refreshPlayer();return back;}
+function tooLate(b,o){if(isGradeId(o.id))return!reachable(b,o.i);return traitLost(b,o)||!reachable(b,o.g);}
+// The steps still between the player and option o, in the order to do them: the form before it, then each
+// part with the parts it is built on first. Rows: {id,n,tab,cost,done,then} (then = built on the row above).
+function needRows(b,o){const rows=[],seen={};
+  const form=gi=>{const g=GRADES[gi];rows.push({id:g.id,n:g.n+' form',tab:'form',cost:netCost(b,g),done:hasForm(b,gi),then:false});};
+  const part=(id,then)=>{if(seen[id])return;seen[id]=1;const t=TR[id],done=!!b.t[id];let sub=false;
+    if(!done)for(const r of t.from)if(!b.t[r]){part(r,false);sub=true;}
+    rows.push({id,n:t.n,tab:t.r,cost:netCost(b,t),done,then:sub});};
+  if(isGradeId(o.id)){if(o.from!==undefined)form(o.from);for(const r of o.req)part(r,false);}
+  else{if(o.g>0)form(o.g);for(const r of o.from)part(r,false);}
+  return rows;}
 function requiredBy(b,id){// owned things that depend on trait id
-  const out=[];for(const t of TRAITS)if(b.t[t.id]&&(t.req||[]).includes(id))out.push(t.n);
-  for(let i=1;i<=b.g;i++)if(GRADES[i].req.includes(id))out.push(GRADES[i].n);
+  const out=[];for(const t of TRAITS)if(b.t[t.id]&&t.from.includes(id))out.push(t.n);
+  for(const i of lineOf(b.g))if(GRADES[i].req.includes(id))out.push(GRADES[i].n);
   return out;}
 function swapOut(b,o){// traits removed (half refunded) when buying o
   const out=[];
-  if(o.id[0]==='g'&&o.id.length===2){const gi=+o.id[1];for(const t of TRAITS)if(b.t[t.id]&&t.gx!==undefined&&t.gx<gi)out.push(t);return out;}
+  if(isGradeId(o.id)){const nb={g:o.i,t:b.t};for(const t of TRAITS)if(b.t[t.id]&&!traitLost(b,t)&&traitLost(nb,t))out.push(t);return out;}
   if(o.ex)for(const t of TRAITS)if(t.ex===o.ex&&t.id!==o.id&&b.t[t.id])out.push(t);
   return out;}
 function refundOf(t){return floor(t.c/2);}
 function netCost(b,o){let c=o.c;for(const t of swapOut(b,o))c-=refundOf(t);return c;}
 // state: 'own','cur' (current grade),'ok','poor','lock','late','blocked'
-function optState(b,o,ep){const isG=o.id[0]==='g'&&o.id.length===2;
-  if(isG){const gi=+o.id[1];if(gi<b.g)return'own';if(gi===b.g)return'cur';}
+function optState(b,o,ep){const isG=isGradeId(o.id);
+  if(isG){if(o.i===b.g)return'cur';if(hasForm(b,o.i))return'own';if(tooLate(b,o))return'late';}
   else{if(b.t[o.id])return'own';if(tooLate(b,o))return'late';}
   if(needsOf(b,o).length)return'lock';
   if(!isG)for(const t of swapOut(b,o))if(requiredBy(b,t.id).length)return'blocked';
   return ep>=netCost(b,o)?'ok':'poor';}
 function applyBuy(b,o){for(const t of swapOut(b,o))delete b.t[t.id];
-  if(o.id[0]==='g'&&o.id.length===2)b.g=+o.id[1];else b.t[o.id]=1;}
-function canRegress(b,o){return!(o.id[0]==='g'&&o.id.length===2)&&b.t[o.id]&&requiredBy(b,o.id).length===0;}
-function optionsOf(region){return region==='form'?GRADES:TRAITS.filter(t=>t.r===region);}
+  if(isGradeId(o.id))b.g=o.i;else b.t[o.id]=1;}
+function canRegress(b,o){return!isGradeId(o.id)&&b.t[o.id]&&requiredBy(b,o.id).length===0;}
+// The FORM tab lists your own line, then every body plan you could still become (nearest first).
+// Branches your lineage did not take are left out.
+// Body plans that branch off your line but are closed to you are listed last, greyed, with the reason.
+function optionsOf(region){if(region!=='form')return TRAITS.filter(t=>t.r===region);
+  const b=G.save.build,line=lineOf(b.g),rest=GRADES.filter(g=>!hasForm(b,g.i)).sort((x,y)=>x.ord-y.ord);
+  return line.map(i=>GRADES[i]).concat(rest.filter(g=>reachable(b,g.i)),rest.filter(g=>!reachable(b,g.i)));}
+// tree order: each branch is listed in one piece, main line first
+{let k=0;const walk=i=>{GRADES[i].ord=k++;for(const c of childrenOf(i))walk(c.i);};walk(0);}
+// the other body plans that branch from the same parent as o
+function siblingsOf(o){return o.from===undefined?[]:childrenOf(o.from).filter(g=>g!==o);}

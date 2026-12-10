@@ -6,7 +6,9 @@ const http=require('http'),fs=require('fs'),path=require('path');
 module.exports=async(page,{shot,name,errors})=>{
   const out=[];const ok=(label,cond,extra)=>{out.push((cond?'PASS ':'FAIL ')+label+(extra!==undefined?'  '+JSON.stringify(extra):''));if(!cond)errors.push('check failed: '+label);};
   const OLD=process.env.OLD||path.resolve(__dirname,'fixtures/before-slots.html'),NEW=path.resolve(__dirname,'../dist/index.html');
-  const srv=http.createServer((q,r)=>{const f=q.url.indexOf('/old')===0?OLD:NEW;r.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store'});r.end(fs.readFileSync(f));});
+  const srv=http.createServer((q,r)=>{// the page registers the site's offline service worker (sw.js); give it an empty one
+    if(/\.js(\?|$)/.test(q.url)){r.writeHead(200,{'content-type':'text/javascript'});r.end('');return;}
+    const f=q.url.indexOf('/old')===0?OLD:NEW;r.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store'});r.end(fs.readFileSync(f));});
   await new Promise(res=>srv.listen(0,'127.0.0.1',res));const base='http://127.0.0.1:'+srv.address().port;
   const ev=(fn,arg)=>page.evaluate(fn,arg);const wait=ms=>page.waitForTimeout(ms);
   const press=async(code,ms)=>{await page.keyboard.down(code);await wait(ms||90);await page.keyboard.up(code);await wait(70);};

@@ -25,9 +25,9 @@
   const CONFIG = Object.assign(
     {
       supabaseUrl: 'https://ewyrannakvccsvuuvtpy.supabase.co',
-      // The Brainblades Supabase "anon public" key. It is meant to be public: it is
-      // already inside the Brainblades web page. Blank means saves stay on the device.
-      supabaseAnonKey: '',
+      // The Brainblades Supabase "publishable" key. It is meant to be public (it is the
+      // key web pages use). Blank means saves stay on the device.
+      supabaseAnonKey: 'sb_publishable_jwRAxKNxaDfuDMI1ouWhRQ_o3hhMXVY',
       apiBase: 'https://brainblades-api.prue-starfield-cloudflare.workers.dev',
     },
     window.FAMILY_CONFIG || {},
@@ -158,6 +158,7 @@
     });
     const fam = Array.isArray(rows) ? rows[0] : rows;
     if (!fam) return [];
+    store.set('role', fam.role || null);
     let kids = (fam.profiles || []).filter((p) => p.player_profile_id);
     // A child's own account may only play as that child.
     if (fam.role === 'child' && fam.member_player_profile_id)
@@ -617,6 +618,29 @@
       chip = null;
     },
     signedIn: () => !!store.get('session'),
+    // For grown-up pages (like feedback/): sign in with an emailed code, then read
+    // one save of every kid in the family. Kids' own accounts only ever see themselves.
+    sendCode,
+    verifyCode,
+    // gameIds: a list. Gives back each kid with { data: { gameId: save or null } }.
+    async readFamily(gameIds) {
+      gameIds.forEach(checkGameId);
+      const kids = await fetchKids();
+      if (store.get('role') === 'child') throw new Error('Grown-ups only');
+      return Promise.all(
+        kids.map(async (kid) => {
+          const data = {};
+          await Promise.all(
+            gameIds.map(async (gameId) => {
+              const cloud = await cloudGet(kid, gameId).catch((e) => (e.status === 404 ? null : Promise.reject(e)));
+              const st = cloud && cloud.state && typeof cloud.state === 'object' ? cloud.state : null;
+              data[gameId] = st ? st.data : null;
+            }),
+          );
+          return { id: kid.id, name: kid.name, color: kid.color, data };
+        }),
+      );
+    },
     config: CONFIG,
   };
   // Unless the game handles it, switching player reloads the page so the right save loads.

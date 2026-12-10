@@ -48,8 +48,14 @@ function tapAxis(){const tp=Input.tap,P=G.P,S=G.S,cam=G.cam,dt=DT,o={x:0,y:0};tp
   const dx=tp.tx-P.x,dy=P.inWater?tp.ty-P.y:0,d=hypot(dx,dy);
   if(d<4){if(!tp.down)tp.has=false;return o;}
   // after the finger lifts, give up on a spot that cannot be reached
-  if(!tp.down){if(d<tp.best-1){tp.best=d;tp.stall=0;}else{tp.stall+=dt;if(tp.stall>.8){tp.has=false;return o;}}}
-  const k=min(1,d/12);o.x=dx/d*k;o.y=dy/d*k;return o;}
+  // (rising over a wall counts as progress while the fish keeps going up)
+  if(!tp.down){const climb=(tp.blockT||0)>.25&&P.y<tp.climbY-.5;if(climb)tp.climbY=P.y;
+    if(d<tp.best-1){tp.best=d;tp.stall=0;}else if(climb)tp.stall=0;else{tp.stall+=dt;if(tp.stall>.8){tp.has=false;return o;}}}
+  const k=min(1,d/12);o.x=dx/d*k;o.y=dy/d*k;
+  // swimming into a wall towards a spot beyond it: after a moment, rise to get over it rather than stay pinned
+  if(P.inWater&&abs(o.x)>.5&&abs(dx)>P.w){if(abs(P.x-(tp.lastX||0))<.15)tp.blockT=(tp.blockT||0)+dt;else tp.blockT=0;tp.lastX=P.x;
+    if(tp.blockT>.25){o.y=-1;o.x*=.5;}else tp.climbY=P.y;}else{tp.blockT=0;tp.climbY=P.y;}
+  return o;}
 function updatePlayer(){const P=G.P,S=G.S,st=G.st,dt=DT;
   const a=Lay.tap?tapAxis():axis();let ix=a.x,iy=a.y;const m=hypot(ix,iy);if(m>1){ix/=m;iy/=m;}
   const hop=Lay.tap&&Input.tap.hop;Input.tap.hop=false;
@@ -59,11 +65,15 @@ function updatePlayer(){const P=G.P,S=G.S,st=G.st,dt=DT;
   const land=!P.inWater;
   // meters
   const z=G.zone;let slow=1;
-  P.en=max(0,P.en-S.up*dt*(z.cold?1.6:1));
-  const starving=P.en<=0;if(starving){slow*=.8;if(P.hp>S.hp*.25)envDamage(.6*dt);hint('starve');}
+  // in a survival chapter the cold bites harder: more energy used, a little slower, and starving there can kill
+  const svc=z.cold&&st.def.survival;if(svc){slow*=.9;G.coldT=(G.coldT||0)+dt;}
+  P.en=max(0,P.en-S.up*dt*(z.cold?(svc?2.2:1.6):1)*(st.def.hunger||1));
+  const starving=P.en<=0;if(starving){slow*=.8;if(P.hp>S.hp*.25)envDamage(.6*dt);else if(svc){P.hp-=S.hp*.04*dt;P.noDmg=0;P.hurtFlash=max(P.hurtFlash,.05);if(P.hp<1&&!G.god)killPlayer();}hint(svc?'coldsv':'starve');}
   P.noDmg+=dt;if(!starving&&P.noDmg>3&&P.hp<S.hp)P.hp=min(S.hp,P.hp+S.hp*.012*S.regen*dt);
   const needAir=(z.dead&&P.inWater)||(land&&S.lung<1);
-  if(needAir&&S.lung<1){P.breath=max(0,P.breath-(land?26:15)*(1-S.lung)*dt);if(P.breath<=0){envDamage(S.hp*.05*dt);slow*=land?.6:.75;}}
+  // in a survival chapter, heavy armour burns more oxygen and running out hurts more
+  const sv2=!land&&st.def.survival;
+  if(needAir&&S.lung<1){P.breath=max(0,P.breath-(land?26:15)*(1-S.lung)*(sv2?1+S.armor*1.5:1)*dt);if(P.breath<=0){envDamage(S.hp*(sv2?.08:.05)*dt);slow*=land?.6:.75;}}
   else P.breath=min(100,P.breath+45*dt);
   if(land&&S.land&&S.dry>0&&!z.rain){P.moist=max(0,P.moist-8.5*S.dry*dt);if(P.moist<=0){envDamage(S.hp*.035*dt);slow*=.75;hint('dry');}}
   else if(!land||S.dry<=0)P.moist=min(100,P.moist+60*dt);

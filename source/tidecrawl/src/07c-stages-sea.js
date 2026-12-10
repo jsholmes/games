@@ -1,0 +1,23 @@
+// Stage table (sea route). Added after the land era so the older stage indexes (and saves) do not move.
+// next: the stages a cleared stage opens. Stages without it open the one after them in the table.
+STAGES[3].next=[4,STAGES.length];   // the Devonian Reef forks: river mouth (land route) or open sea (sea route)
+STAGES[8].next=[];
+STAGES.push(
+{id:'dying',n:'The Dying Seas',per:'Late Devonian',ma:'about 372 to 359 million years ago',era:0,route:'sea',next:[],lv:4,w:460,h:40,sea:4,seed:59,music:'reef',far:'reef',
+ pal:{sky:['#9aa8b8','#c8d0d8'],water:['#4c8a8a','#2c5a66','#1a2c40'],g:['#9a9278','#6e6a5a','#4a4840'],r:['#8a7a6a','#5e544c','#3c3634'],far:'#24464e'},
+ ground:[[0,8],[30,6],[56,26],[84,26],[92,6],[150,6],[160,27],[186,27],[196,5],[262,5],[272,28],[296,28],[306,6],[370,6],[380,28],[402,28],[412,8],[460,10]],rough:.4,
+ feats:[['pillar',120,3,8],['mound',224,12,4],['pillar',336,4,9],['mound',430,10,4]],
+ deco:[['crinoid',.05],['sponge',.04],['algae',.03],['rockS',.06]],scraps:0,hunger:2,startEn:.6,
+ spawns:[['ammon',10,440,4],['bothrio',10,440,4],['cheiro',10,440,5],['dipterus',30,440,3],['clado',100,440,2],['cocco',150,440,2]],
+ // dead water fills each gap between the banks, rising as you go (columns 40 to 190) until only a thin strip
+ // under the surface is left: each gap becomes a held breath from bank to bank
+ zones:[{t:'dead',c0:0,c1:52,r0:37,r1:40,rise:1,rmin:14,p0:20,p1:190},{t:'dead',c0:88,c1:156,r0:37,r1:40,rise:1,rmin:6,p0:40,p1:190},
+  {t:'dead',c0:190,c1:266,r0:37,r1:40,rise:1,rmin:6,p0:40,p1:190},{t:'dead',c0:300,c1:376,r0:37,r1:40,rise:1,rmin:6,p0:40,p1:190},
+  {t:'dead',c0:406,c1:460,r0:37,r1:40,rise:1,rmin:6,p0:40,p1:190}],bonus:[[96,146,5],[200,258,6],[310,366,6]],
+ cps:[70,172,284,390],exit:452,
+ survival:{dieOut:1,lifeline:['pouch','lungs','slowmet'],
+  why:'Fish that could gulp air or live on very little came through best. The biggest bodies did worst.'},
+ event:{t:'The seas are dying',d:'Dead water rises as you swim. Rest on the high banks to breathe. Food hides in the deep. Air-gulpers and slow eaters keep their body; others shrink one size.'},
+ clearTxt:'The reefs are gone, and most of the armoured fish with them. The survivors are small, frugal, or able to breathe air.',
+ intro:'Late in the Devonian the seas lose their breath, again and again. This is one of the five great extinctions.'}
+);

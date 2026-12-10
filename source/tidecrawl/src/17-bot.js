@@ -1,13 +1,13 @@
 // Autopilot used only by the test hook (window.__game.bot / run). It plays with the same
 // inputs a person has: it steers, bites, eats, buys evolutions and crosses every stage.
 const BOT_ORDER=['tailfold','eyes','g1','gills','g2','teeth','sizeM','g3','scales','pouch','g4','lungs','g5','jawmus','thickskin','g6','g7','yolk','waterproof','shell','g8','limbs','backbone','sizeL'];
-const BOT_GOAL=[1,2,3,4,5,6,7,8,8];
-function botBuy(){const sv=G.save,b=sv.build;for(const id of BOT_ORDER){const o=id[0]==='g'&&id.length===2?GRADES[+id[1]]:TR[id],s=optState(b,o,sv.ep);
+const BOT_GOAL=[1,2,3,4,5,6,7,8,8,4,2];   // by stage index; 9 = The Dying Seas, 10 = The Great Freeze
+function botBuy(){const sv=G.save,b=sv.build;for(const id of BOT_ORDER){const o=optOf(id),s=optState(b,o,sv.ep);
   if(s==='ok'){doBuy(o);return;}if(s==='poor')return;}}
 function botStep(){const P=G.P,S=G.S,st=G.st,B=G.botS,h=Input.held,def=st.def,si=G.stageIdx;
   h.left=h.right=h.up=h.down=0;h.bite=0;if(P.dead)return;
   if((G.tick%20)===0)botBuy();
-  const ready=G.save.build.g>=BOT_GOAL[si]&&(def.gate!=='land'||!gateNeeds().length);
+  const ready=GRADES[G.save.build.g].lvl>=BOT_GOAL[si]&&(def.gate!=='land'||!gateNeeds().length);
   let limit=def.exit*T+40;if(!ready)limit=si===4?(def.exit-80)*T:(def.boss&&!G.bossDown?def.boss.a0*T-70:(def.exit-30)*T);
   if(B.dir===undefined)B.dir=1;
   if(!ready){if(P.x>limit-10)B.dir=-1;else if(P.x<max(70,limit-1500))B.dir=1;}else B.dir=1;
@@ -46,7 +46,7 @@ function botStep(){const P=G.P,S=G.S,st=G.st,B=G.botS,h=Input.held,def=st.def,si
 }
 function botAdvance(){switch(G.state){
   case'dead':respawn();break;
-  case'clear':(G.botLog=G.botLog||[]).push('S'+(G.stageIdx+1)+' cleared at '+(G.save.playT/60).toFixed(1)+'m g'+G.save.build.g+' deaths '+G.save.deaths+' total '+G.save.total);if(G.stageIdx===STAGES.length-1)ending();else G.state='map';break;
+  case'clear':(G.botLog=G.botLog||[]).push('S'+(G.stageIdx+1)+' cleared at '+(G.save.playT/60).toFixed(1)+'m g'+G.save.build.g+' deaths '+G.save.deaths+' total '+G.save.total);if(STAGES[G.stageIdx].nest)ending();else G.state='map';break;
   case'card':{const nx=CARD.next;CARD=null;nx();break;}
-  case'map':{let i=0;while(i<STAGES.length-1&&G.save.cleared[i])i++;if(stageLock(i))i=max(0,i-1);startStage(i);if(G.botS)G.botS.dir=1;break;}
+  case'map':{let i=0;while(nextOf(i).length&&G.save.cleared[i])i=nextOf(i)[0];if(stageLock(i))i=prevOf(i)[0]||0;startStage(i);if(G.botS)G.botS.dir=1;break;}
   case'evolve':closeEvolve();break;case'pause':case'guide':G.state='play';break;}}

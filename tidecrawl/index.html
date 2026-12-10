@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<!-- moved --><script>/* The games moved to https://pandafox.games. On the old address, bring the saved games along. */(function(){var L=location;if(L.hostname!=='jsholmes.github.io')return;var p=L.pathname,b='/games';if(p.indexOf(b)!==0||/[?&]stay(=|&|$)/.test(L.search))return;var to=(p.slice(b.length)||'/')+L.search+L.hash,d={},n=0;try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k==='family.session')continue;d[k]=localStorage.getItem(k);n++;}}catch(e){}var u='https://pandafox.games'+(n?'/move/#'+encodeURIComponent(JSON.stringify({to:to,data:d})):to);if(u.length<1500000)L.replace(u);})();</script><!-- /moved -->
 <meta charset="utf-8">
 <title>Tidecrawl</title>
 <meta name="claude:search" content="Tidecrawl is a retro pixel-art side-scrolling evolution game. You begin as a tiny Cambrian sea creature, bite and eat real prehistoric animals to earn points, and spend them in an evolution menu on jaws, fins, lungs, limbs and whole new body plans until your lineage crawls out of the ocean and lays the first shelled egg. It plays like a 16-bit action game, with a choice of a virtual stick and buttons or tap-to-move controls on phones and keyboard controls on a computer, and includes a field guide to the species you meet.">
@@ -261,10 +262,10 @@ function prof(pts,u){if(u<=pts[0][0])return pts[0][1];for(let i=1;i<pts.length;i
 
 // ---- 03-input.js ----
 // Input: keyboard and touch are both first-class. Whichever is used last decides the hints shown.
-const Input={mode:'',held:{},press:{},click:null,stick:{x:0,y:0,id:null,ox:0,oy:0},ptr:{},any:false};
+const Input={mode:'',held:{},press:{},click:null,scroll:0,tapUp:null,drag:null,stick:{x:0,y:0,id:null,ox:0,oy:0},ptr:{},any:false};
 const KEYMAP={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',
   Space:'bite',KeyZ:'bite',KeyX:'dash',ShiftLeft:'dash',ShiftRight:'dash',KeyE:'evo',Enter:'evo',KeyP:'pause',Escape:'pause',
-  KeyM:'mute',KeyG:'guide',Backspace:'back'};
+  KeyM:'mute',KeyG:'guide',Backspace:'back',PageDown:'pgdn',BracketRight:'pgdn',PageUp:'pgup',BracketLeft:'pgup'};
 function setMode(m){if(Input.mode===m)return;Input.mode=m;Lay.touch=(m==='touch');document.body.classList.toggle('touch',Lay.touch);layout();}
 function take(n){if(Input.press[n]){Input.press[n]=0;return true;}return false;}
 function axis(){const h=Input.held,s=Input.stick;return{x:clamp((h.right?1:0)-(h.left?1:0)+s.x,-1,1),y:clamp((h.down?1:0)-(h.up?1:0)+s.y,-1,1)};}
@@ -317,16 +318,20 @@ function ptDown(e){audioUnlock();const touch=e.pointerType==='touch'||e.pointerT
       stickSet(x,y);if(e.cancelable)e.preventDefault();return;}
   }
   if(x>=Lay.cx&&x<Lay.cx+Lay.cw&&y>=Lay.cy&&y<Lay.cy+Lay.ch)Input.click={x:(x-Lay.cx)/Lay.cw*W,y:(y-Lay.cy)/Lay.ch*H};
+  if(Input.click)Input.drag={id:e.pointerId,x0:x,y0:y,y:y,moved:false};
   if(e.cancelable&&touch)e.preventDefault();}
-function ptMove(e){if(Input.stick.id===e.pointerId){stickSet(e.clientX,e.clientY);if(e.cancelable)e.preventDefault();}
+function ptMove(e){const dg=Input.drag;if(dg&&dg.id===e.pointerId){if(abs(e.clientY-dg.y0)>8||abs(e.clientX-dg.x0)>8)dg.moved=true;if(dg.moved)Input.scroll-=(e.clientY-dg.y)/Lay.ch*H;dg.y=e.clientY;}
+  if(Input.stick.id===e.pointerId){stickSet(e.clientX,e.clientY);if(e.cancelable)e.preventDefault();}
   if(Input.tap.id===e.pointerId){Input.tap.sx=e.clientX;Input.tap.sy=e.clientY;if(e.cancelable)e.preventDefault();}}
-function ptUp(e){const a=Input.ptr[e.pointerId];
+function ptUp(e){const dg=Input.drag;if(dg&&dg.id===e.pointerId){if(!dg.moved)Input.tapUp={x:(dg.x0-Lay.cx)/Lay.cw*W,y:(dg.y0-Lay.cy)/Lay.ch*H};Input.drag=null;}
+  const a=Input.ptr[e.pointerId];
   if(a){delete Input.ptr[e.pointerId];Input.held[a]=0;for(const id in PBTN)if(PBTN[id]===a)$(id).style.transform='';}
   if(Input.tap.id===e.pointerId){const tp=Input.tap;tp.id=null;tp.down=false;tp.lock=null;tp.overE=null;tp.overT=0;}
   if(Input.stick.id===e.pointerId){const s=Input.stick;s.id=null;s.x=0;s.y=0;
     if(!Lay.low){const el=$('stk'),r=el._r;el.style.left=round(r.x)+'px';el.style.top=round(r.y)+'px';}moveKnob(0,0);}}
 const appEl=$('app');
 appEl.addEventListener('pointerdown',ptDown,{passive:false});
+window.addEventListener('wheel',e=>{Input.scroll+=e.deltaY/Lay.ch*H;},{passive:true});
 window.addEventListener('pointermove',ptMove,{passive:false});
 window.addEventListener('pointerup',ptUp);window.addEventListener('pointercancel',ptUp);
 appEl.addEventListener('touchstart',e=>{if(e.cancelable)e.preventDefault();},{passive:false});
@@ -689,22 +694,31 @@ boss:{bpm:152,bar:16,bass:'drive',arp:'chip',lv:.07,bv:.26,
 const GRADES=[
  {id:'g0',n:'Early chordate',like:'like Pikaia',hp:10,bite:2,swim:50,walk:4,jump:0,up:.45,w:15,h:6,c:0,req:[],
   plus:'A soft sliver of muscle with a stiff rod along the back.',minus:''},
- {id:'g1',n:'Jawless fish',like:'like Haikouichthys',hp:16,bite:3,swim:62,walk:4,jump:0,up:.55,w:17,h:7,c:70,req:['tailfold','eyes'],
+ {id:'g1',from:0,n:'Jawless fish',like:'like Haikouichthys',hp:16,bite:3,swim:62,walk:4,jump:0,up:.55,w:17,h:7,c:70,req:['tailfold','eyes'],
   plus:'A true head: skull, brain and gills. Tougher, faster, better bite.',minus:'A bigger, busier body needs more food.'},
- {id:'g2',n:'Jawed fish',like:'like an early acanthodian',hp:24,bite:7,swim:72,walk:4,jump:0,up:.65,w:17,h:8,c:130,req:['gills'],
+ {id:'g2',from:1,n:'Jawed fish',like:'like Entelognathus',hp:24,bite:7,swim:72,walk:4,jump:0,up:.65,w:17,h:8,c:140,req:['gills'],
   plus:'The front gill arches become hinged jaws. Paired fins steer. Bite doubles.',minus:'Jaws replace the rasping mouth. Hungrier.'},
- {id:'g3',n:'Bony fish',like:'like Cheirolepis',hp:32,bite:10,swim:80,walk:4,jump:0,up:.75,w:19,h:9,c:190,req:[],
+ {id:'g3',from:2,n:'Bony fish',like:'like Guiyu',hp:32,bite:10,swim:80,walk:4,jump:0,up:.75,w:19,h:9,c:220,req:[],
   plus:'A skeleton of true bone: stronger and faster. The gut can now grow an air pouch.',minus:'Bone is costly to build and carry: more food.'},
- {id:'g4',n:'Lobe-finned fish',like:'like Eusthenopteron',hp:40,bite:12,swim:78,walk:9,jump:0,up:.85,w:21,h:9,c:260,req:[],
+ {id:'g4',from:3,n:'Lobe-finned fish',like:'like Eusthenopteron',hp:40,bite:12,swim:78,walk:9,jump:0,up:.85,w:21,h:9,c:320,req:[],
   plus:'Fleshy fins with bones inside. They can push off the bottom.',minus:'Stout fins: a touch slower in open water.'},
- {id:'g5',n:'Fishapod',like:'like Tiktaalik',hp:50,bite:14,swim:68,walk:28,jump:72,up:.95,w:23,h:8,c:340,req:['pouch'],
+ {id:'g5',from:4,land:1,n:'Fishapod',like:'like Tiktaalik',hp:50,bite:14,swim:68,walk:28,jump:72,up:.95,w:23,h:8,c:440,req:['pouch'],
   plus:'Flat head, a neck, and wrists. You can haul out and prop yourself up on mud.',minus:'Slower swimmer. In air your skin dries out.'},
- {id:'g6',n:'Early tetrapod',like:'like Ichthyostega',hp:60,bite:16,swim:58,walk:46,jump:114,up:1.05,w:25,h:9,c:420,req:['lungs'],
+ {id:'g6',from:5,land:1,n:'Early tetrapod',like:'like Ichthyostega',hp:60,bite:16,swim:58,walk:46,jump:114,up:1.05,w:25,h:9,c:560,req:['lungs'],
   plus:'Fins become limbs with digits. You walk on land.',minus:'Limbs drag in water. Still must stay damp and breed in water.'},
- {id:'g7',n:'Amphibian-grade walker',like:'like Pederpes',hp:70,bite:19,swim:50,walk:60,jump:150,up:1.15,w:25,h:10,c:440,req:[],
+ {id:'g7',from:6,land:1,n:'Amphibian-grade walker',like:'like Pederpes',hp:70,bite:19,swim:50,walk:60,jump:150,up:1.15,w:25,h:10,c:680,req:[],
   plus:'Strong limbs and spine lift the belly clear of the ground. Faster, jumps higher.',minus:'Tail fin and lateral line are lost. Poorer swimmer.'},
- {id:'g8',n:'First amniote',like:'like Hylonomus',hp:76,bite:22,swim:40,walk:78,jump:172,up:1.15,w:23,h:8,c:480,req:['waterproof','shell'],
-  plus:'Lays shelled eggs on dry land. Free of the water at last.',minus:'A land animal now: a weak swimmer.'}
+ {id:'g8',from:7,land:1,n:'First amniote',like:'like Hylonomus',hp:76,bite:22,swim:40,walk:78,jump:172,up:1.15,w:23,h:8,c:800,req:['waterproof','shell'],
+  plus:'Lays shelled eggs on dry land. Free of the water at last.',minus:'A land animal now: a weak swimmer.'},
+ // ---- side branch: placoderms (armoured jawed fish). They died out at the end of the Devonian (see DIEOUT) ----
+ {id:'g9',from:2,art:2,n:'Armoured fish',like:'like Coccosteus',hp:34,bite:10,swim:66,walk:4,jump:0,up:.75,w:19,h:9,c:220,req:['shield'],armor:.12,
+  look:{shield:1,plates:1,body:'#9a8a74'},
+  plus:'A box of bone around head and chest, and a hinged neck that swings the head up to bite. Tough and hard-hitting.',
+  minus:'A heavy box to push through the water. A side branch: no air pouch, no lungs, no legs.'},
+ {id:'g10',from:9,art:3,n:'Giant armoured fish',like:'like Dunkleosteus',hp:58,bite:17,swim:64,walk:4,jump:0,up:1.05,w:27,h:11,c:360,req:['jawmus'],armor:.2,
+  look:{shield:1,plates:1,crush:1,body:'#7a746c',szM:1.35},
+  plus:'Huge, with bony jaw blades that sharpen themselves as they close. Little can hurt you.',
+  minus:'Needs huge amounts of food, and is far too big to hide.'}
 ];
 const REGIONS=[{id:'form',n:'FORM'},{id:'jaws',n:'JAWS'},{id:'head',n:'HEAD'},{id:'body',n:'BODY'},{id:'back',n:'BACK'},
  {id:'limbs',n:'LIMB'},{id:'tail',n:'TAIL'},{id:'skin',n:'SKIN'},{id:'guts',n:'GUTS'},{id:'eggs',n:'EGGS'}];
@@ -728,8 +742,8 @@ const TRAITS=[
   plus:'You can see: the darkness lifts and threats are marked.',minus:'Eyes and nerves are hungry tissue.'},
  {id:'shield',r:'head',n:'Bony head shield',c:70,tier:2,g:1,gx:4,m:{armor:.18,swimM:.93,up:.06},
   plus:'Damage taken -18%.',minus:'Swim speed -7%. More food. Lost when you leave the water.'},
- {id:'ears',r:'head',n:'Ears',c:80,tier:2,g:6,m:{hear:1,up:.03},
-  plus:'Hear lurking ambushers and swooping hunters on land.',minus:'A little more food.'},
+ {id:'ears',r:'head',n:'Hearing bone',c:80,tier:2,g:6,m:{hear:1,up:.03},
+  plus:'A bone that once braced the gills now carries tremors to your inner ear. Sense lurking ambushers and swooping hunters on land.',minus:'A little more food.'},
  // body
  {id:'stream',r:'body',n:'Streamlined shape',c:40,tier:1,g:1,gx:4,m:{swimM:1.08,dashMul:.12,hpM:.92},
   plus:'Swim +8%, stronger dash.',minus:'A slimmer body: health -8%. No use on land.'},
@@ -765,7 +779,7 @@ const TRAITS=[
   plus:'Damage taken -14%.',minus:'Swim speed -4%.'},
  {id:'plates',r:'skin',n:'Bony armour plates',c:110,tier:2,g:1,gx:4,ex:'armour',m:{armor:.32,swimM:.86,accM:.85,up:.1},
   plus:'Damage taken -32%.',minus:'Swim -14%, slow turns, more food. Too heavy for land.'},
- {id:'camo',r:'skin',n:'Camouflage',c:50,tier:1,g:1,m:{camo:1},
+ {id:'camo',r:'skin',n:'Camouflage',c:50,tier:1,g:1,lose:[10],m:{camo:1},
   plus:'Hunters notice you from 35% less far.',minus:'Fails while you dash, and a giant body cannot hide.'},
  {id:'thickskin',r:'skin',n:'Thicker skin',c:80,tier:2,g:5,m:{dryM:.5,up:.05},
   plus:'On land you stay moist twice as long.',minus:'Less breathing through the skin: more food.'},
@@ -793,54 +807,119 @@ const TRAITS=[
   plus:'An egg with its own pond inside. You can breed on dry land.',minus:'Each egg is a big investment: more food.'}
 ];
 const TR={};for(const t of TRAITS)TR[t.id]=t;
+// ---- body plans form a tree ----
+// GRADES[i].from is the parent body plan (an index), so a lineage can split into branches. A build's
+// form b.g is an index into GRADES. Helpers below never assume the indexes run in one line.
+// Parts that a body plan cannot keep: t.lose lists body plans that drop the part (it is lost when your
+// form is one of them or descends from one). The older t.gx ("last grade that keeps it") becomes
+// lose:[gx+1] on the main line.
+for(let i=0;i<GRADES.length;i++){const g=GRADES[i];g.i=i;g.lvl=g.from===undefined?0:GRADES[g.from].lvl+1;
+  if(g.art===undefined)g.art=i;if(g.land===undefined&&g.from!==undefined)g.land=GRADES[g.from].land||0;}
+for(const t of TRAITS){if(!t.lose)t.lose=t.gx!==undefined?[t.gx+1]:[];if(!t.from)t.from=t.req||[];}
 function newBuild(){return{g:0,t:{}};}
-function nameOf(id){return id[0]==='g'&&id.length===2?GRADES[+id[1]].n:TR[id].n;}
-function traitActive(b,t){return b.t[t.id]&&(t.gx===undefined||b.g<=t.gx);}
+function isGradeId(id){return /^g\d+$/.test(id);}
+function gradeOf(id){return GRADES[+id.slice(1)];}
+function optOf(id){return isGradeId(id)?gradeOf(id):TR[id];}
+// the chain of body plans from the start to form gi, oldest first
+function lineOf(gi){const out=[];for(let i=gi;i!==undefined;i=GRADES[i].from)out.unshift(i);return out;}
+// is body plan gi your form now or one of your ancestors?
+function hasForm(b,gi){for(let i=b.g;i!==undefined;i=GRADES[i].from)if(i===gi)return true;return false;}
+function childrenOf(gi){return GRADES.filter(g=>g.from===gi);}
+function nameOf(id){return optOf(id).n;}
+function traitLost(b,t){for(const gi of t.lose)if(hasForm(b,gi))return true;return false;}
+function traitActive(b,t){return b.t[t.id]&&!traitLost(b,t);}
 function calcStats(b){const g=GRADES[b.g];
-  const s={hp:g.hp,bite:g.bite,swim:g.swim,walk:g.walk,jump:g.jump,up:g.up,armor:0,acc:1,bcd:.38,emax:100,notice:1,dashCd:.9,dashMul:1,
+  const s={hp:g.hp,bite:g.bite,swim:g.swim,walk:g.walk,jump:g.jump,up:g.up,armor:g.armor||0,acc:1,bcd:.38,emax:100,notice:1,dashCd:.9,dashMul:1,
     regen:1,lung:0,dry:1,thorns:0,pierce:0,pen:.15,rhp:.8,size:0,speed:1,sight:0,sense:0,hear:0,reachLand:0,biteWater:1,landEgg:0,camo:0,keen:0,reachB:0};
   for(const t of TRAITS){if(!traitActive(b,t))continue;for(const k in t.m){
     if(k[k.length-1]==='M')s[k.slice(0,-1)]*=t.m[k];else s[k]+=t.m[k];}}
   // mastered innovations (bonus questions answered correctly, 05b-quiz.js)
   let mm=[];try{mm=masteryMods(b);}catch(e){}
   for(const m of mm)for(const k in m){if(k[k.length-1]==='M')s[k.slice(0,-1)]*=m[k];else s[k]+=m[k];}
-  if(b.g>=1)s.sight=1;
+  if(g.lvl>=1)s.sight=1;
   s.swim*=s.speed;s.walk*=s.speed;s.armor=min(.6,s.armor);s.hp=round(s.hp);s.lung=min(1,s.lung);
   s.bite=round(s.bite*10)/10;s.emax=round(s.emax);
   const sm=[1,1.25,1.5][s.size];s.w=round(g.w*sm);s.h=s.size===2?17:round(g.h*(s.size?1.3:1));
-  s.reach=6+s.w*.2+s.reachB;s.pen=max(.02,s.pen);s.land=b.g>=5;s.grade=b.g;
+  s.reach=6+s.w*.2+s.reachB;s.pen=max(.02,s.pen);s.land=!!g.land;s.grade=b.g;s.lvl=g.lvl;
   return s;}
 // What stops an option from being bought. Returns list of human-readable needs (empty = available).
 function needsOf(b,o){const out=[];
-  if(o.id[0]==='g'&&o.id.length===2){const gi=+o.id[1];
-    if(gi>b.g+1)out.push(GRADES[gi-1].n+' form');
+  if(isGradeId(o.id)){if(o.from!==undefined&&o.from!==b.g&&!hasForm(b,o.i)){const line=lineOf(o.from);
+      for(const i of line)if(!hasForm(b,i)){out.push(GRADES[i].n+' form');break;}}
     for(const r of o.req)if(!b.t[r])out.push(TR[r].n);return out;}
-  if(b.g<o.g)out.push(GRADES[o.g].n+' form');
-  for(const r of(o.req||[]))if(!b.t[r])out.push(TR[r].n);
+  if(!hasForm(b,o.g))out.push(GRADES[o.g].n+' form');
+  for(const r of o.from)if(!b.t[r])out.push(TR[r].n);
   return out;}
-function tooLate(b,o){return o.gx!==undefined&&b.g>o.gx;}
+// too late: a part your body plan has dropped, or a body plan on a branch your lineage did not take,
+// or one whose line has died out in this save (G.save.gone)
+function isGone(gi){const gone=(typeof G!=='undefined'&&G.save&&G.save.gone)||{};return lineOf(gi).some(i=>gone[i]);}
+function reachable(b,gi){return hasForm(b,gi)||(lineOf(gi).includes(b.g)&&!isGone(gi));}
+function plural(n){return /fish$/.test(n)?n+'es':n+'s';}
+// Why an option is 'late', in words.
+function lateWhy(b,o){if(isGradeId(o.id))return isGone(o.i)?'This line died out.':'Your lineage took another branch.';
+  if(traitLost(b,o))return'This body plan cannot grow it.';
+  return'Only '+plural(GRADES[o.g].n.toLowerCase())+' and their descendants grow it. Your lineage took another branch.';}
+// ---- dying out ----
+// When your form is on a line that really died out, a stage with dieOut set ends that line: you choose one of
+// a few cousins that survived, and every point you spent comes back (a free respec).
+const DIEOUT=[
+ {form:9,n:'placoderms',when:'about 359 million years ago',
+  why:'The armoured fishes could not cope with the warm, airless seas at the end of the Devonian. Not one placoderm swims today.',
+  cousins:[
+   {g:1,t:['rasp'],note:'Jawless fishes slipped through. Lampreys and hagfish are still here today.'},
+   {g:3,t:['pouch'],note:'Bony fish with an air pouch filled the seas the armoured fishes left empty.'},
+   {g:4,t:['pouch','lungs'],note:'Lobe-finned fish gulped air through the bad times. Their kin walked onto land.'}]}];
+function dieOutOf(b){return DIEOUT.find(d=>hasForm(b,d.form))||null;}
+// every point spent on the body you have now: its line of body plans and the parts you own
+function spentOn(b){let c=0;for(const i of lineOf(b.g))c+=GRADES[i].c;for(const id in b.t)if(TR[id])c+=TR[id].c;return c;}
+// a body of form gi with the parts it needs (and the parts those need), plus extra parts
+function bodyFor(gi,extra){const b={g:gi,t:{}};const add=id=>{if(b.t[id])return;for(const r of TR[id].from)add(r);b.t[id]=1;};
+  for(const i of lineOf(gi))for(const r of GRADES[i].req)add(r);for(const id of extra||[])add(id);return b;}
+// Turn the build into cousin c of die-out row d. Returns the points given back.
+function becomeCousin(d,c){const sv=G.save,before=spentOn(sv.build),nb=bodyFor(c.g,c.t),back=max(0,before-spentOn(nb));
+  sv.build=nb;sv.ep+=back;sv.gone=sv.gone||{};sv.gone[d.form]=1;sv.dieOut=null;for(const i of lineOf(nb.g))sv.seen[GRADES[i].id]=1;refreshPlayer();return back;}
+function tooLate(b,o){if(isGradeId(o.id))return!reachable(b,o.i);return traitLost(b,o)||!reachable(b,o.g);}
+// The steps still between the player and option o, in the order to do them: the form before it, then each
+// part with the parts it is built on first. Rows: {id,n,tab,cost,done,then} (then = built on the row above).
+function needRows(b,o){const rows=[],seen={};
+  const form=gi=>{const g=GRADES[gi];rows.push({id:g.id,n:g.n+' form',tab:'form',cost:netCost(b,g),done:hasForm(b,gi),then:false});};
+  const part=(id,then)=>{if(seen[id])return;seen[id]=1;const t=TR[id],done=!!b.t[id];let sub=false;
+    if(!done)for(const r of t.from)if(!b.t[r]){part(r,false);sub=true;}
+    rows.push({id,n:t.n,tab:t.r,cost:netCost(b,t),done,then:sub});};
+  if(isGradeId(o.id)){if(o.from!==undefined)form(o.from);for(const r of o.req)part(r,false);}
+  else{if(o.g>0)form(o.g);for(const r of o.from)part(r,false);}
+  return rows;}
 function requiredBy(b,id){// owned things that depend on trait id
-  const out=[];for(const t of TRAITS)if(b.t[t.id]&&(t.req||[]).includes(id))out.push(t.n);
-  for(let i=1;i<=b.g;i++)if(GRADES[i].req.includes(id))out.push(GRADES[i].n);
+  const out=[];for(const t of TRAITS)if(b.t[t.id]&&t.from.includes(id))out.push(t.n);
+  for(const i of lineOf(b.g))if(GRADES[i].req.includes(id))out.push(GRADES[i].n);
   return out;}
 function swapOut(b,o){// traits removed (half refunded) when buying o
   const out=[];
-  if(o.id[0]==='g'&&o.id.length===2){const gi=+o.id[1];for(const t of TRAITS)if(b.t[t.id]&&t.gx!==undefined&&t.gx<gi)out.push(t);return out;}
+  if(isGradeId(o.id)){const nb={g:o.i,t:b.t};for(const t of TRAITS)if(b.t[t.id]&&!traitLost(b,t)&&traitLost(nb,t))out.push(t);return out;}
   if(o.ex)for(const t of TRAITS)if(t.ex===o.ex&&t.id!==o.id&&b.t[t.id])out.push(t);
   return out;}
 function refundOf(t){return floor(t.c/2);}
 function netCost(b,o){let c=o.c;for(const t of swapOut(b,o))c-=refundOf(t);return c;}
 // state: 'own','cur' (current grade),'ok','poor','lock','late','blocked'
-function optState(b,o,ep){const isG=o.id[0]==='g'&&o.id.length===2;
-  if(isG){const gi=+o.id[1];if(gi<b.g)return'own';if(gi===b.g)return'cur';}
+function optState(b,o,ep){const isG=isGradeId(o.id);
+  if(isG){if(o.i===b.g)return'cur';if(hasForm(b,o.i))return'own';if(tooLate(b,o))return'late';}
   else{if(b.t[o.id])return'own';if(tooLate(b,o))return'late';}
   if(needsOf(b,o).length)return'lock';
   if(!isG)for(const t of swapOut(b,o))if(requiredBy(b,t.id).length)return'blocked';
   return ep>=netCost(b,o)?'ok':'poor';}
 function applyBuy(b,o){for(const t of swapOut(b,o))delete b.t[t.id];
-  if(o.id[0]==='g'&&o.id.length===2)b.g=+o.id[1];else b.t[o.id]=1;}
-function canRegress(b,o){return!(o.id[0]==='g'&&o.id.length===2)&&b.t[o.id]&&requiredBy(b,o.id).length===0;}
-function optionsOf(region){return region==='form'?GRADES:TRAITS.filter(t=>t.r===region);}
+  if(isGradeId(o.id))b.g=o.i;else b.t[o.id]=1;}
+function canRegress(b,o){return!isGradeId(o.id)&&b.t[o.id]&&requiredBy(b,o.id).length===0;}
+// The FORM tab lists your own line, then every body plan you could still become (nearest first).
+// Branches your lineage did not take are left out.
+// Body plans that branch off your line but are closed to you are listed last, greyed, with the reason.
+function optionsOf(region){if(region!=='form')return TRAITS.filter(t=>t.r===region);
+  const b=G.save.build,line=lineOf(b.g),rest=GRADES.filter(g=>!hasForm(b,g.i)).sort((x,y)=>x.ord-y.ord);
+  return line.map(i=>GRADES[i]).concat(rest.filter(g=>reachable(b,g.i)),rest.filter(g=>!reachable(b,g.i)));}
+// tree order: each branch is listed in one piece, main line first
+{let k=0;const walk=i=>{GRADES[i].ord=k++;for(const c of childrenOf(i))walk(c.i);};walk(0);}
+// the other body plans that branch from the same parent as o
+function siblingsOf(o){return o.from===undefined?[]:childrenOf(o.from).filter(g=>g!==o);}
 
 // ---- 05b-quiz.js ----
 // Bonus questions: "How did it really happen?" One question per big innovation.
@@ -852,15 +931,15 @@ function optionsOf(region){return region==='form'?GRADES:TRAITS.filter(t=>t.r===
 const QUIZ_RETRY=30;   // points you must earn before trying a missed question again
 const QUIZ={
  eyes:{q:'Many animals evolved eyes in the Cambrian seas. Why were eyes such an advantage?',
-  a:['You can find food and spot hunters from far away','They make you swim faster','They let you breathe'],
+  a:['You can find food and spot hunters from far away','They help you smell food','They keep you warm'],
   why:'Once some animals could see, others that could not were easy to catch or easy to lose. Sight spread fast.',
   m:{keen:1},bonus:'Keen eyes: food beyond the screen is marked at its edge.'},
  g1:{q:'The first fishes had a skull, eyes and gills. What did they not have yet?',
-  a:['Jaws','A tail','Muscles'],
+  a:['Jaws','A brain','A heart'],
   why:'For tens of millions of years fishes had no jaws. They sucked, scraped or filtered their food.',
   m:{hpM:1.12},bonus:'Sturdy skull: health +12%.'},
  gills:{q:'What do gill arches do in a fish?',
-  a:['They hold the gills open so water can flow over them','They store food','They pump the blood'],
+  a:['They hold the gills open so water can flow over them','They help the fish taste','They are the fish\'s ears'],
   why:'Gill arches are hoops of gristle or bone behind the mouth. One day the front pair will find another use.',
   m:{emaxM:1.15},bonus:'Efficient gills: energy reserve +15%.'},
  shield:{q:'Where did bone first appear in the history of fishes?',
@@ -868,64 +947,71 @@ const QUIZ={
   why:'The earliest bone was on the outside: shields and scales on jawless fishes. Bony skeletons inside came later.',
   m:{armor:.06},bonus:'Thicker shield: damage taken -6% more.'},
  g2:{q:'Jaws evolved from a body part that fishes already had. Which one?',
-  a:['The front gill arches','The front fins','The eyes'],
+  a:['The front gill arches','The teeth','The skull'],
   why:'The front pair of gill arches hinged forward and became the upper and lower jaws.',
   m:{biteM:1.15},bonus:'Strong hinge: bite +15%.'},
  latline:{q:'What does the lateral line of a fish sense?',
-  a:['Movement and pressure in the water','Light','Smells'],
+  a:['Movement and pressure in the water','Heat','Taste'],
   why:'A row of tiny sensors along each side feels the ripples made by anything moving nearby.',
   m:{sense:1},bonus:'Fine-tuned: you feel buried hunters from much farther away.'},
- g3:{q:'Sharks have skeletons of rubbery cartilage. What did the bony fishes grow instead?',
-  a:['A skeleton of hard bone','A shell','A second tail'],
-  why:'Bone is stronger and stiffer than cartilage. Most fishes alive today are bony fishes.',
+ g3:{q:'Bone had begun as armour on the skin. What new thing did the bony fishes do with it?',
+  a:['Grew it inside the body, as a skeleton','Grew a shell like a turtle\'s','Turned it back into cartilage'],
+  why:'Their inner skeleton of soft cartilage turned to hard, strong bone. Sharks went the other way and kept cartilage. Most fishes alive today are bony fishes.',
   m:{hpM:1.1,swimM:1.04},bonus:'Dense bone: health +10%, swim +4%.'},
  pouch:{q:'Lungs first appeared in fishes. What were they for?',
-  a:['Gulping air when the water ran low on oxygen','Making sounds','Storing food'],
-  why:'Warm, still water holds little oxygen. A pouch off the gut let a fish swallow air at the surface.',
+  a:['Gulping air when the water ran low on oxygen','Floating up and down','Smelling'],
+  why:'Warm, still water holds little oxygen. A pouch off the gut let a fish swallow air at the surface. Floating came later, when the pouch became a swim bladder.',
   m:{lung:.15},bonus:'Bigger pouch: your breath lasts longer still.'},
  g4:{q:'What is inside a lobe fin that an ordinary fish fin does not have?',
-  a:['Bones and muscles','Air','Extra gills'],
+  a:['Bones and muscles','Fat','Scales'],
   why:'One bone, then two, then many: the same pattern as the bones in your own arm.',
   m:{accM:1.15},bonus:'Muscular fins: turn and stop 15% faster.'},
+ g9:{q:'A 380-million-year-old armoured fish found in Australia held a surprise inside it. What was it?',
+  a:['An unborn baby, still joined to its mother','A swallowed shark','A pair of working lungs'],
+  why:'The fossil is called Materpiscis, "mother fish". Some placoderms gave birth to live young, long before any reptile or mammal did.',
+  m:{hpM:1.1},bonus:'Live young: health +10%.'},
+ g10:{q:'Dunkleosteus had no teeth. What did it bite with?',
+  a:['Blades of bone on its jaws that rubbed each other sharp','Rows of shark teeth','A beak like a parrot'],
+  why:'Its jaw plates ground against each other as they closed, so the edges stayed sharp. It could snap its jaws open in a fiftieth of a second.',
+  m:{bite:2},bonus:'Self-sharpening blades: bite +2.'},
  lungs:{q:'In most fishes alive today, the air pouch turned into something else. What?',
-  a:['A swim bladder that keeps them afloat','A second stomach','A new set of gills'],
+  a:['A swim bladder that keeps them afloat','A second stomach','A second heart'],
   why:'Lungs came first. The swim bladder that lets modern fishes hover in the water evolved from them.',
   m:{regenM:1.3},bonus:'Rich blood: you heal 30% faster.'},
- g5:{q:'Tiktaalik could do something no fish before it could. What?',
-  a:['Turn its head: it had a neck','Breathe underwater','Lay eggs'],
-  why:'In fishes the skull is joined to the shoulders. Tiktaalik lost that link, so its head could move on its own.',
+ g5:{q:'Tiktaalik could do something the earlier fishes in its family could not. What?',
+  a:['Turn its head: it had a neck','Walk about on dry land','Lay eggs'],
+  why:'In fishes the skull is joined to the shoulders. Tiktaalik lost that link, so its head could move on its own. It could prop itself up in the shallows, but it could not really walk on land.',
   m:{reachB:3},bonus:'Supple neck: your bite reaches farther.'},
  g6:{q:'Acanthostega was one of the first animals with fingers. How many did it have on each hand?',
   a:['Eight','Five','Two'],
-  why:'The earliest limbs had seven or eight digits. Five became the usual number later.',
+  why:'The earliest limbs had six, seven or eight digits. Five became the usual number later.',
   m:{walkM:1.12},bonus:'Sure-footed: walk +12%.'},
  limbs:{q:'Where did legs with toes first evolve?',
   a:['In the water, among weedy shallows','On dry land','Up in the trees'],
   why:'The first legs were paddles for pushing through weeds and shallows. Walking on land came afterwards.',
   m:{jumpM:1.12},bonus:'Springy legs: jump +12%.'},
  g7:{q:'Why did the early four-legged animals still have to go back to the water?',
-  a:['Their soft eggs would dry out on land','They could not breathe air','They could not see on land'],
+  a:['Their soft eggs would dry out on land','They could not breathe air','They needed to drink a lot'],
   why:'Like frog spawn, their eggs had no shell and had to be laid in water.',
   m:{hpM:1.1,walkM:1.05},bonus:'Strong frame: health +10%, walk +5%.'},
  waterproof:{q:'What does waterproof, scaly skin protect a land animal from?',
-  a:['Drying out','Getting wet','The dark'],
+  a:['Drying out','Getting cold','Being heard by hunters'],
   why:'Skin sealed with tough keratin keeps the water inside the body, so the animal can live far from a pond.',
   m:{armor:.05},bonus:'Tough scales: damage taken -5% more.'},
  shell:{q:'Why can a shelled egg be laid on dry land?',
   a:['It holds its own water and food inside','It is too hard to break','It can float'],
   why:'Inside the shell, thin membranes wrap the embryo in fluid: a private pond.',
   m:{pen:-.05},bonus:'Safe nest: dying costs 5% less of your points.'},
- g8:{q:'Which animals alive today descend from the first amniotes?',
+ g8:{q:'Which animals alive today descend from the first amniotes, people included?',
   a:['Reptiles, birds and mammals','Frogs and newts','Sharks and rays'],
   why:'Every reptile, bird and mammal, people included, descends from those small egg-layers.',
   m:{hpM:1.1,biteM:1.1},bonus:'Fully adapted: health and bite +10%.'}
 };
-function isGradeId(id){return id[0]==='g'&&id.length===2;}
-function optById(id){return isGradeId(id)?GRADES[+id[1]]:TR[id];}
+function optById(id){return optOf(id);}
 function quizState(id){try{return(G.save.quiz&&G.save.quiz[id])|0;}catch(e){return 0;}}
 function quizWon(o){return!!QUIZ[o.id]&&quizState(o.id)===1;}
 // does this build have the thing the question is about?
-function ownsOpt(b,id){return isGradeId(id)?(+id[1]>0&&+id[1]<=b.g):!!b.t[id];}
+function ownsOpt(b,id){return isGradeId(id)?(gradeOf(id).lvl>0&&hasForm(b,gradeOf(id).i)):!!b.t[id];}
 // a question can be asked now: you own the thing, have not mastered it, and are not waiting after a miss
 function quizReady(o){if(!QUIZ[o.id])return false;const sv=G.save,st=quizState(o.id);if(st===1||!ownsOpt(sv.build,o.id))return false;
   return st!==2||sv.total>=((sv.quizAt&&sv.quizAt[o.id])||0)+QUIZ_RETRY;}
@@ -978,7 +1064,7 @@ const SPECIES={
  atele:{n:'Ateleaspis',d:'vert',look:{plan:1,len:20,ht:7,body:'#a48c5c',armhead:.4,arm:'#c8b884',tail:'hetero',dorsal:1,eye:1,eyeTop:1,pecflap:1},w:18,h:7,hp:14,armor:.3,ep:12,ai:'crawl',mood:'calm',spd:14,when:'Silurian, about 430 million years ago',size:'about 15 to 20 cm',
   g:'A jawless fish from Scotland with a flat bony head shield. Behind the shield it had a pair of flap-like fins: one of the earliest known animals with paired fins.'},
  climatius:{n:'Climatius',d:'vert',look:{plan:2,len:14,ht:7,body:'#5f9c8c',tail:'hetero',dorsal:2,spines:1,eye:1},w:13,h:7,hp:12,ep:13,ai:'swim',mood:'shy',spd:56,when:'Late Silurian to Early Devonian',size:'about 7.5 cm',
-  g:'A "spiny shark": a small early jawed fish with a stout spine in front of every fin and extra pairs along its belly. A prickly mouthful for any hunter.'},
+  g:'A "spiny shark": a small early jawed fish with a stout spine in front of every fin and extra pairs along its belly. A prickly mouthful for any hunter. Spiny sharks belong on the shark side of the family.'},
  eurypt:{n:'Eurypterus',d:'eury',look:{len:22,ht:9,kind:'eury',col:'#8a9a4a'},poses:2,w:22,h:8,hp:18,dmg:5,ep:15,ai:'swim',mood:'hunt',spd:40,aggro:66,when:'Silurian, about 425 million years ago',size:'mostly 13 to 23 cm',
   g:'The best-known sea scorpion, common in Silurian lagoons. Its rear legs were flattened into paddles for swimming, and its tail ended in a spike.'},
  ptery:{n:'Pterygotus',d:'eury',look:{len:92,ht:30,kind:'ptery',col:'#5c7c60'},poses:2,fr:4,w:96,h:24,hp:230,dmg:9,ep:160,ai:'boss',spd:44,aggro:125,when:'Silurian to Devonian',size:'up to about 1.6 m',
@@ -996,7 +1082,7 @@ const SPECIES={
  dipterus:{n:'Dipterus',d:'vert',look:{plan:4,len:24,ht:8,body:'#7c8c4c',tail:'diphy',dorsal:2,eye:1,scales:1},w:22,h:8,hp:20,ep:18,ai:'swim',mood:'shy',spd:44,when:'Middle Devonian, about 385 million years ago',size:'about 35 cm',
   g:'An early lungfish from Scotland with crushing tooth plates. Lungfish are lobe-finned fishes; the few kinds alive today can gulp air with their lungs.'},
  cheiro:{n:'Cheirolepis',d:'vert',look:{plan:3,len:16,ht:6,body:'#b4a45c',tail:'hetero',dorsal:1,eye:1,scales:1},w:15,h:6,hp:12,ep:12,ai:'swim',mood:'shy',spd:60,when:'Middle to Late Devonian',size:'about 25 to 50 cm',
-  g:'One of the earliest ray-finned fishes, the group that includes most fish alive today. It had tiny scales and a big mouth, and was an active hunter.'},
+  g:'One of the earliest ray-finned fishes, the group that includes most fish alive today. It had tiny scales and a big mouth, and was an active hunter. It is a cousin of your line, not an ancestor: the ray-fins split off early.'},
  dunk:{n:'Dunkleosteus',d:'vert',look:{plan:2,len:96,ht:36,body:'#4f6070',belly:'#bcc5c2',armhead:.4,arm:'#7f8c92',tail:'hetero',tl:22,dorsal:1,dfk:.5,blades:1,eye:1},poses:2,w:92,h:32,hp:380,dmg:15,ep:220,ai:'boss',spd:40,aggro:135,when:'Late Devonian, about 370 to 360 million years ago',size:'around 4 m',
   boss:{tele:.85,atkV:230,atkT:.62,rest:2,front:.25,vert:0},
   g:'A giant placoderm with an armoured head and jaws of bone sharpened into self-honing blades. It had one of the strongest bites of any fish, and opened its mouth so fast that prey was sucked in.'},
@@ -1098,7 +1184,7 @@ const TIPS={
  pulmono:'It charges along the ground. Jump over the charge, then bite from behind while it rests.',
  mega:'It swoops from above, then climbs away. Duck into a pool: it will not follow you under water.',
  eryops:'Slow but powerful, in water or out of it. Outwalk it, or bite just after its lunge.',
- protero:'It lies hidden in the water until you are close. Ears or a lateral line warn you. Strike while it rests.',
+ protero:'It lies hidden in the water until you are close. A hearing bone or a lateral line warns you. Strike while it rests.',
  hylo:'Small and quick. This is what your own line is about to become.'
 };
 function factsOf(sp){const g=sp.g||'',i=g.indexOf('. ');return i<0?[g,'']:[g.slice(0,i+1),g.slice(i+2)];}
@@ -1205,7 +1291,7 @@ STAGES.push(
  spawns:[['roach',18,400,9],['mega',40,400,5],['arthro',140,176,1],['arthro',276,308,1],['eryops',76,112,1],['eryops',206,246,1],['eryops',274,308,1],['milli',20,300,4],['pederpes',20,180,2]],
  boss:{sp:'protero',c:350,r:27,a0:313,a1:383},
  cps:[62,126,192,260],exit:428,
- event:{t:'Hunters above and below',d:'Griffinflies with wings as long as your body patrol the canopy, and something long and patient lies in the black pool ahead. Ears warn you of both. A fallen trunk bridges that pool, with gaps.'},
+ event:{t:'Hunters above and below',d:'Griffinflies with wings as long as your body patrol the canopy, and something long and patient lies in the black pool ahead. A hearing bone warns you of both. A fallen trunk bridges that pool, with gaps.'},
  intro:'The forest closes in. Trunks like scaled pillars vanish into the mist.'},
 {id:'uplands',n:'Drying Uplands',per:'Late Carboniferous',ma:'305 million years ago',era:1,w:360,h:34,sea:null,seed:97,music:'land',far:'dry',walk:1,horizon:21,start:6,needGrade:8,nest:1,
  pal:{sky:['#f0d8a0','#f8e8c0','#fbf4dc'],g:['#c8a468','#a07a4c','#7a5838'],r:['#9a8a6a','#7a6a50','#5a4c3a'],far:'#b89c6c'},
@@ -1216,6 +1302,55 @@ STAGES.push(
  cps:[110,220],exit:344,
  event:{t:'The rainforest is breaking up',d:'The climate has turned dry and the great forest has collapsed into scrub. The ponds here are cracked mud. Only an animal with waterproof skin and a shelled egg can cross this country and breed in it.'},
  intro:'Dry ground, hollow stumps, and no water anywhere. Find a safe stump for your eggs.'}
+);
+
+// ---- 07c-stages-sea.js ----
+// Stage table (sea route). Added after the land era so the older stage indexes (and saves) do not move.
+// next: the stages a cleared stage opens. Stages without it open the one after them in the table.
+STAGES[3].next=[4,STAGES.length];   // the Devonian Reef forks: river mouth (land route) or open sea (sea route)
+STAGES[8].next=[];
+STAGES.push(
+{id:'dying',n:'The Dying Seas',per:'Late Devonian',ma:'about 372 to 359 million years ago',era:0,route:'sea',next:[],lv:4,w:460,h:40,sea:4,seed:59,music:'reef',far:'reef',
+ pal:{sky:['#9aa8b8','#c8d0d8'],water:['#4c8a8a','#2c5a66','#1a2c40'],g:['#9a9278','#6e6a5a','#4a4840'],r:['#8a7a6a','#5e544c','#3c3634'],far:'#24464e'},
+ ground:[[0,8],[30,6],[56,26],[84,26],[92,6],[150,6],[160,27],[186,27],[196,5],[262,5],[272,28],[296,28],[306,6],[370,6],[380,28],[402,28],[412,8],[460,10]],rough:.4,
+ feats:[['pillar',120,3,8],['mound',224,12,4],['pillar',336,4,9],['mound',430,10,4]],
+ deco:[['crinoid',.05],['sponge',.04],['algae',.03],['rockS',.06]],scraps:0,hunger:2,startEn:.6,
+ spawns:[['ammon',10,440,4],['bothrio',10,440,4],['cheiro',10,440,5],['dipterus',30,440,3],['clado',100,440,2],['cocco',150,440,2]],
+ // dead water fills each gap between the banks, rising as you go (columns 40 to 190) until only a thin strip
+ // under the surface is left: each gap becomes a held breath from bank to bank
+ zones:[{t:'dead',c0:0,c1:52,r0:37,r1:40,rise:1,rmin:14,p0:20,p1:190},{t:'dead',c0:88,c1:156,r0:37,r1:40,rise:1,rmin:6,p0:40,p1:190},
+  {t:'dead',c0:190,c1:266,r0:37,r1:40,rise:1,rmin:6,p0:40,p1:190},{t:'dead',c0:300,c1:376,r0:37,r1:40,rise:1,rmin:6,p0:40,p1:190},
+  {t:'dead',c0:406,c1:460,r0:37,r1:40,rise:1,rmin:6,p0:40,p1:190}],bonus:[[96,146,5],[200,258,6],[310,366,6]],
+ cps:[70,172,284,390],exit:452,
+ survival:{dieOut:1,lifeline:['pouch','lungs','slowmet'],
+  why:'Fish that could gulp air or live on very little came through best. The biggest bodies did worst.'},
+ event:{t:'The seas are dying',d:'Dead water rises as you swim. Rest on the high banks to breathe. Food hides in the deep. Air-gulpers and slow eaters keep their body; others shrink one size.'},
+ clearTxt:'The reefs are gone, and most of the armoured fish with them. The survivors are small, frugal, or able to breathe air.',
+ intro:'Late in the Devonian the seas lose their breath, again and again. This is one of the five great extinctions.'}
+);
+
+// ---- 07d-stages-freeze.js ----
+// The Great Freeze: the end-Ordovician extinction, a survival chapter on the main line between the Ordovician
+// Open Sea and the Silurian Reef. Pushed onto the end of the table so older stage indexes (and saves) do not move;
+// `next` links put it in its place, and `at` puts it in its place on the map.
+STAGES[1].next=[STAGES.length];
+STAGES.push(
+{id:'freeze',n:'The Great Freeze',per:'Late Ordovician',ma:'about 445 million years ago',era:0,at:1,lv:2,w:420,h:40,sea:4,seed:67,music:'tide',far:'reef',next:[2],
+ pal:{sky:['#c8d8e8','#eef4f8'],water:['#7ab4d0','#3a78a8','#1a3c6a'],g:['#d8dce0','#a0a8b4','#6a7080'],r:['#9aa4b8','#6a7488','#454c60'],far:'#2a5a88'},
+ // high banks (cols 70-96, 166-196, 272-300) between deep warm basins (106-156, 206-262, 310-366)
+ ground:[[0,10],[24,6],[60,6],[70,22],[96,22],[106,4],[156,4],[166,23],[196,23],[206,3],[262,3],[272,24],[300,24],[310,4],[366,4],[376,12],[420,12]],rough:.5,
+ feats:[['mound',130,10,4],['pillar',232,3,8],['mound',338,10,4]],
+ deco:[['brach',.06],['crinoid',.03],['rockS',.06]],scraps:0,hunger:1.5,startEn:.5,
+ spawns:[['conodont',10,410,7],['isotelus',20,410,4],['ortho',106,156,2],['ortho',206,262,2],['ortho',310,366,2],['astraspis',30,300,3],['jelly',40,400,3]],
+ // cold water sinks from the surface as you swim (columns 20 to 300), until only the bottoms of the deep basins stay warm
+ zones:[{t:'cold',c0:0,c1:420,r0:8,r1:40,sink:1,rmax:32,p0:20,p1:300}],
+ bonus:[[26,58,5],[110,152,6],[210,258,6],[314,362,5]],
+ cps:[66,162,268,372],exit:412,
+ survival:{lifeline:['slowmet','clutch'],
+  why:'Animals that needed little food, or laid huge numbers of eggs, bounced back fastest when the ice melted.'},
+ event:{t:'The great freeze',d:'Ice is growing and the sea is getting cold. The cold sinks deeper as you swim on. Stay down in the deep warm water and dash over the cold banks. Animals that eat little or lay lots of eggs keep their body. Others shrink one size.'},
+ clearTxt:'The ice melts and the seas rise again. Most of the reef builders and trilobites are gone, but the small and frugal swim on.',
+ intro:'At the end of the Ordovician, ice covers the south pole and the warm shallow seas drain away. This is the first of the five great extinctions.'}
 );
 
 // ---- 08-vert.js ----
@@ -1336,7 +1471,7 @@ function drawVert(L,f,open){
 // The player's look, derived from the current build.
 const P_DIMS=[[15,5],[17,7],[17,8],[19,9],[21,9],[25,7],[27,8],[28,9],[29,7]];
 const P_COL=['#f09aa8','#ee8a5c','#ee763a','#ee763a','#e36f36','#d5743a','#cb6c38','#c26236','#c45a2e'];
-function lookOf(b){const g=b.g,t={};for(const tr of TRAITS)if(traitActive(b,tr))t[tr.id]=1;
+function lookOf(b){const g=GRADES[b.g].art,t={};for(const tr of TRAITS)if(traitActive(b,tr))t[tr.id]=1;
   let body=P_COL[g];if(t.slowmet)body=mixHex(body,'#7f88ad',.5);if(t.fastmet)body=mixHex(body,'#ff2a1a',.42);
   if(t.waterproof&&g<8)body=mixHex(body,'#a8923a',.3);
   const d=P_DIMS[g],L={plan:g,len:d[0],ht:d[1]-(t.stream?1:0),sz:[1,1.25,1.55][(t.sizeM?1:0)+(t.sizeL?1:0)],body,belly:'#fbe6b8',fin:'#ffc246',
@@ -1350,6 +1485,7 @@ function lookOf(b){const g=b.g,t={};for(const tr of TRAITS)if(traitActive(b,tr))
   L.scales=t.scales||(g===8);L.camo=t.camo;L.thick=t.thickskin&&!t.waterproof;L.waterproof=t.waterproof||g===8;
   L.gills=t.gills;L.pouch=t.pouch;L.lungs=t.lungs;L.latline=t.latline;L.backbone=t.backbone;L.limbs=t.limbs;L.webbed=t.webbed;L.fattail=t.fattail;
   L.eggs=t.shell?'shell':t.yolk?'yolk':t.clutch?'clutch':null;
+  const gl=GRADES[b.g].look;if(gl){for(const k in gl)if(k!=='body'&&k!=='szM')L[k]=gl[k];if(gl.body)L.body=mixHex(gl.body,L.body,.15);if(gl.szM)L.sz*=gl.szM;}
   return L;}
 function playerSprites(b){const L=lookOf(b),out={f:[],o:[]};for(let f=0;f<4;f++){out.f.push(drawVert(L,f,false));out.o.push(drawVert(L,f,true));}return out;}
 
@@ -1683,8 +1819,14 @@ function tapAxis(){const tp=Input.tap,P=G.P,S=G.S,cam=G.cam,dt=DT,o={x:0,y:0};tp
   const dx=tp.tx-P.x,dy=P.inWater?tp.ty-P.y:0,d=hypot(dx,dy);
   if(d<4){if(!tp.down)tp.has=false;return o;}
   // after the finger lifts, give up on a spot that cannot be reached
-  if(!tp.down){if(d<tp.best-1){tp.best=d;tp.stall=0;}else{tp.stall+=dt;if(tp.stall>.8){tp.has=false;return o;}}}
-  const k=min(1,d/12);o.x=dx/d*k;o.y=dy/d*k;return o;}
+  // (rising over a wall counts as progress while the fish keeps going up)
+  if(!tp.down){const climb=(tp.blockT||0)>.25&&P.y<tp.climbY-.5;if(climb)tp.climbY=P.y;
+    if(d<tp.best-1){tp.best=d;tp.stall=0;}else if(climb)tp.stall=0;else{tp.stall+=dt;if(tp.stall>.8){tp.has=false;return o;}}}
+  const k=min(1,d/12);o.x=dx/d*k;o.y=dy/d*k;
+  // swimming into a wall towards a spot beyond it: after a moment, rise to get over it rather than stay pinned
+  if(P.inWater&&abs(o.x)>.5&&abs(dx)>P.w){if(abs(P.x-(tp.lastX||0))<.15)tp.blockT=(tp.blockT||0)+dt;else tp.blockT=0;tp.lastX=P.x;
+    if(tp.blockT>.25){o.y=-1;o.x*=.5;}else tp.climbY=P.y;}else{tp.blockT=0;tp.climbY=P.y;}
+  return o;}
 function updatePlayer(){const P=G.P,S=G.S,st=G.st,dt=DT;
   const a=Lay.tap?tapAxis():axis();let ix=a.x,iy=a.y;const m=hypot(ix,iy);if(m>1){ix/=m;iy/=m;}
   const hop=Lay.tap&&Input.tap.hop;Input.tap.hop=false;
@@ -1694,11 +1836,15 @@ function updatePlayer(){const P=G.P,S=G.S,st=G.st,dt=DT;
   const land=!P.inWater;
   // meters
   const z=G.zone;let slow=1;
-  P.en=max(0,P.en-S.up*dt*(z.cold?1.6:1));
-  const starving=P.en<=0;if(starving){slow*=.8;if(P.hp>S.hp*.25)envDamage(.6*dt);hint('starve');}
+  // in a survival chapter the cold bites harder: more energy used, a little slower, and starving there can kill
+  const svc=z.cold&&st.def.survival;if(svc){slow*=.9;G.coldT=(G.coldT||0)+dt;}
+  P.en=max(0,P.en-S.up*dt*(z.cold?(svc?2.2:1.6):1)*(st.def.hunger||1));
+  const starving=P.en<=0;if(starving){slow*=.8;if(P.hp>S.hp*.25)envDamage(.6*dt);else if(svc){P.hp-=S.hp*.04*dt;P.noDmg=0;P.hurtFlash=max(P.hurtFlash,.05);if(P.hp<1&&!G.god)killPlayer();}hint(svc?'coldsv':'starve');}
   P.noDmg+=dt;if(!starving&&P.noDmg>3&&P.hp<S.hp)P.hp=min(S.hp,P.hp+S.hp*.012*S.regen*dt);
   const needAir=(z.dead&&P.inWater)||(land&&S.lung<1);
-  if(needAir&&S.lung<1){P.breath=max(0,P.breath-(land?26:15)*(1-S.lung)*dt);if(P.breath<=0){envDamage(S.hp*.05*dt);slow*=land?.6:.75;}}
+  // in a survival chapter, heavy armour burns more oxygen and running out hurts more
+  const sv2=!land&&st.def.survival;
+  if(needAir&&S.lung<1){P.breath=max(0,P.breath-(land?26:15)*(1-S.lung)*(sv2?1+S.armor*1.5:1)*dt);if(P.breath<=0){envDamage(S.hp*(sv2?.08:.05)*dt);slow*=land?.6:.75;}}
   else P.breath=min(100,P.breath+45*dt);
   if(land&&S.land&&S.dry>0&&!z.rain){P.moist=max(0,P.moist-8.5*S.dry*dt);if(P.moist<=0){envDamage(S.hp*.035*dt);slow*=.75;hint('dry');}}
   else if(!land||S.dry<=0)P.moist=min(100,P.moist+60*dt);
@@ -1938,6 +2084,7 @@ const HINTS={
  goal:{key:'Head right to reach the next age',touch:'Head right to reach the next age'},
  dead:{key:'Dead water! Rise above it to breathe',touch:'Dead water! Rise above it to breathe'},
  cold:{key:'Cold water saps energy. Keep eating',touch:'Cold water saps energy. Keep eating'},
+ coldsv:{key:'Too cold! Dive down into the deep warm water',touch:'Too cold! Dive down into the deep warm water'},
  land:{key:'In air your skin dries (H2 bar). Dip into pools to soak',touch:'In air your skin dries (H2 bar). Dip into pools to soak'}
 };
 function hint(k,force){const sv=G.save;if(G.tut)return;if(!sv||(!force&&sv.hints[k]))return;if(G.hintCur&&G.hintCur.k===k)return;if(G.hintCur&&!force&&G.hintCur.t>1.5)return;sv.hints[k]=1;G.hintCur={k,t:6.5};}
@@ -1948,15 +2095,20 @@ function part(x,y,vx,vy,t,col,g){if(G.parts.length<220)G.parts.push({x,y,vx,vy,t
 function burst(x,y,col,n){for(let i=0;i<n;i++){const a=rnd()*TAU,s=rnd.r(20,70);part(x,y,cos(a)*s,sin(a)*s,rnd.r(.2,.5),col,0);}}
 function splash(x,y){sfx('splash');for(let i=0;i<7;i++)part(x+rnd.r(-5,5),y,rnd.r(-30,30),rnd.r(-70,-20),.5,'#e8fbff',260);}
 function pop(x,y,s,col){G.pops.push({x,y,s:String(s),col,t:.9});}
-G.inDead=(x,y)=>{const zs=G.st.def.zones;if(!zs)return false;const c=x/T,r=y/T;for(const q of zs)if(q.t==='dead'&&c>=q.c0&&c<=q.c1&&r>=q.r0&&r<=q.r1)return true;return false;};
+// A zone with rise climbs from r0 up to rmin as you get further into the stage (the dead water of a survival
+// chapter). It follows the furthest point you have reached, never a clock, and is at its highest by 70% of the way.
+function zoneTop(q){if(!q.rise)return q.r0;const p0=q.p0!==undefined?q.p0:q.c0,p1=q.p1!==undefined?q.p1:q.c0+(q.c1-q.c0)*.7,t=clamp(((G.far||0)-p0)/(p1-p0),0,1);return round(lerp(q.r0,q.rmin,t)*4)/4;}
+// cold water that sinks from the surface as you swim: rows r0 down to zoneBot(q)
+function zoneBot(q){if(!q.sink)return q.r1;const p0=q.p0!==undefined?q.p0:q.c0,p1=q.p1!==undefined?q.p1:q.c1,t=clamp(((G.far||0)-p0)/(p1-p0),0,1);return round(lerp(q.r0,q.rmax,t)*4)/4;}
+G.inDead=(x,y)=>{const zs=G.st.def.zones;if(!zs)return false;const c=x/T,r=y/T;for(const q of zs)if(q.t==='dead'&&c>=q.c0&&c<=q.c1&&r>=zoneTop(q)&&r<=q.r1)return true;return false;};
 function startStage(i,keep){const def=STAGES[i];G.stageIdx=i;G.hatch=null;G.earT=0;MUS.tier=0;const st=G.st=stageCache[def.id]||(stageCache[def.id]=buildStage(def));
-  G.ents=[];G.meats=[];G.parts=[];G.pops=[];G.respawns=[];G.scraps=[];G.boss=null;G.bossSeen=false;G.bossDown=false;G.cp=-1;G.stageT=0;G.fire=null;st.tide=0;G.hintCur=null;G.gateT=0;G.watch={};G.tut=null;
+  G.far=0;G.coldT=0;G.ents=[];G.meats=[];G.parts=[];G.pops=[];G.respawns=[];G.scraps=[];G.boss=null;G.bossSeen=false;G.bossDown=false;G.cp=-1;G.stageT=0;G.fire=null;st.tide=0;G.hintCur=null;G.gateT=0;G.watch={};G.tut=null;
   for(const s of def.spawns){const sp=SPECIES[s[0]];for(let k=0;k<s[3];k++){const p=spawnPoint(st,sp,s[1],s[2]);if(p)spawnEnemy(s[0],p.x,p.y,{id:s[0],c0:s[1],c1:s[2]});}}
   if(def.boss){const b=def.boss,sp=SPECIES[b.sp];let y=b.r*T;if(sp.boss.gnd)y=groundBelow(st,b.c*T,0)-sp.h/2;G.boss=spawnEnemy(b.sp,b.c*T,y,null);G.bossDef=b;}
   for(let k=0;k<(def.scraps||0);k++)G.scraps.push(newScrap(st,true));
-  for(const b of def.bonus||[])for(let k=0;k<b[2];k++){const c=rnd.i(b[0],b[1]);G.meats.push({x:c*T,y:st.floor[c]*T-4,vx:0,vy:0,ep:6+i*3,size:1,t:1e9,roast:false,bob:rnd()*6});}
+  for(const b of def.bonus||[])for(let k=0;k<b[2];k++){const c=rnd.i(b[0],b[1]);G.meats.push({x:c*T,y:st.floor[c]*T-4,vx:0,vy:0,ep:6+(def.lv!==undefined?def.lv:i)*3,size:1,t:1e9,roast:false,bob:rnd()*6});}
   if(def.fire)G.fire={x:0,on:false,done:false};
-  const P=G.P=newPlayer();refreshPlayer();P.hp=G.S.hp;P.en=G.S.emax;placePlayer(-1);
+  const P=G.P=newPlayer();refreshPlayer();P.hp=G.S.hp;P.en=G.S.emax*(def.startEn||1);placePlayer(-1);
   G.state='play';banner(def.n,def.per+', '+def.ma,4.5);music(def.music);G.save.stage=i;
   // a new player's first stage, or "How to play" from the title: the hands-on tutorial
   if(i===0&&!G.bot&&(G.save.tut||G.tutWant)){tutStart();G.ban=null;}G.tutWant=false;
@@ -1969,15 +2121,15 @@ function placePlayer(cp){const st=G.st,P=G.P,c=cp>=0?st.def.cps[cp]:(st.def.star
   P.x=c*T+4;P.y=fy>wt+18?max(wt+14,fy-38):fy-P.h/2-1;P.vx=P.vy=0;
   for(let i=0;i<30&&boxSolid(st,P.x,P.y,P.w,P.h);i++)P.y-=4;
   P.inWater=isWater(st,P.x,P.y);P.wasWater=P.inWater;G.cam.x=clamp(P.x-W/2,0,max(0,st.pw-W));G.cam.y=clamp(P.y-H/2,0,max(0,st.ph-H));}
-function gateNeeds(){const S=G.S,o=[];if(S.grade<5)o.push('the Fishapod form');if(S.lung<1)o.push('Working lungs');return o;}
+function gateNeeds(){const S=G.S,o=[];if(!hasForm(G.save.build,5))o.push('the Fishapod form');if(S.lung<1)o.push('Working lungs');return o;}
 function computeZone(){const z={cold:false,dead:false,fx:0,fy:0,fire:false,rain:false},P=G.P,c=P.x/T,r=P.y/T,zs=G.st.def.zones;
-  if(zs)for(const q of zs){if(c<q.c0||c>q.c1)continue;if(q.t==='cold'){z.cold=true;hint('cold');}else if(r>=q.r0&&r<=q.r1){
+  if(zs)for(const q of zs){if(c<q.c0||c>q.c1)continue;if(q.t==='cold'){if(!q.sink||r<=zoneBot(q)){z.cold=true;hint(G.st.def.survival?'coldsv':'cold');}}else if(r>=zoneTop(q)&&r<=q.r1){
     if(q.t==='dead'&&P.inWater){z.dead=true;if(G.S.lung<1)hint('dead');}if(q.t==='cur'&&P.inWater){z.fx+=q.fx;z.fy+=q.fy;}}}
   if(G.fire&&G.fire.on&&!P.inWater&&P.x<G.fire.x&&P.x>G.fire.x-72)z.fire=true;
   G.zone=z;}
 function eatMeat(m){const P=G.P,S=G.S,sv=G.save;sv.ep+=m.ep;sv.total+=m.ep;P.en=min(S.emax,P.en+m.ep*1.6+6);P.hp=min(S.hp,P.hp+max(1,m.ep*.3));
   pop(m.x,m.y-6,'+'+m.ep,'#b8f070');sfx('eat');P.biteT=max(P.biteT,.1);hintDone('eat');tutEvent('meat');tutEvent('eat');}
-function updateWorld(){const P=G.P,st=G.st,dt=DT,def=st.def;G.stageT+=dt;
+function updateWorld(){const P=G.P,st=G.st,dt=DT,def=st.def;G.stageT+=dt;G.far=max(G.far||0,P.x/T);
   if(def.tide)st.tide=def.tide.amp*sin(G.stageT*TAU/def.tide.per);
   computeZone();updatePlayer();if(G.state!=='play')return;
   const cx=G.cam.x;
@@ -2004,13 +2156,13 @@ function updateWorld(){const P=G.P,st=G.st,dt=DT,def=st.def;G.stageT+=dt;
   if(G.tut)tutUpdate(dt);
   // nudges (held back while the hands-on tutorial is running)
   if(G.stageIdx===0){if(G.stageT>7&&!G.S.sight)hint('blind');if(!G.save.hints.bite&&G.stageT>10)for(const e of G.ents)if(!e.dead&&!e.hidden&&abs(e.x-P.x)<46&&abs(e.y-P.y)<36){hint('bite');break;}
-    if(G.stageT>70)hint('goal');if(G.save.build.g>=1&&G.stageT>20)hint('dash');}
+    if(G.stageT>70)hint('goal');if(GRADES[G.save.build.g].lvl>=1&&G.stageT>20)hint('dash');}
   if(!G.bot){if(!G.save.hints.guide&&G.newSeen>0)hint('guide');
     if(!G.save.hints.marks)for(const e of G.ents)if(!e.dead&&!e.hidden&&abs(e.x-P.x)<40&&abs(e.y-P.y)<34){hint('marks');break;}}
   if((G.tick%30)===0){G.canEvo=anyAffordable();if(G.canEvo)hint('evo');}
   // checkpoints, gate, exit
   def.cps.forEach((c,i)=>{if(i>G.cp&&P.x>c*T){G.cp=i;sfx('cp');pop(P.x,P.y-14,'Spawning ground reached','#c8f4ff');}});
-  if(def.gate==='land'&&P.x>(def.exit-64)*T){const need=gateNeeds();if(need.length){G.gateT-=dt;if(G.gateT<=0){G.gateT=7;hintText('To leave the water you need: '+need.join(' and '));}}}
+  if(def.gate==='land'&&P.x>(def.exit-64)*T){const need=gateNeeds();if(need.length){G.gateT-=dt;if(G.gateT<=0){G.gateT=7;if(!reachable(G.save.build,5)){hintText(plural(GRADES[G.save.build.g].n)+' never grew legs. Your lineage stays in the water: on the map, the SEA route goes on from the reef.',7);}else{G.evoGo={id:hasForm(G.save.build,5)?'lungs':'g5',at:G.time};hintText('To leave the water you need: '+need.join(' and ')+'. '+(Input.mode==='touch'?'Tap EVOLVE':'Press E')+' to see how.',7);}}}}
   if(P.x>def.exit*T){if(def.gate==='land'&&gateNeeds().length){P.x=def.exit*T;P.vx=-40;}else stageClear();}
   // camera
   const cam=G.cam,tx=P.x-W/2+P.face*W*.1,ty=P.y-H*(P.inWater?.5:.58);
@@ -2019,7 +2171,7 @@ function updateWorld(){const P=G.P,st=G.st,dt=DT,def=st.def;G.stageT+=dt;
   if(take('evo'))openEvolve('play');else if(take('pause'))openPause();
   if(take('guide'))openGuide('play');
 }
-function affordable(){const b=G.save.build,ep=G.save.ep,o=[];if(b.g<8&&optState(b,GRADES[b.g+1],ep)==='ok')o.push(GRADES[b.g+1].id);for(const t of TRAITS)if(optState(b,t,ep)==='ok')o.push(t.id);
+function affordable(){const b=G.save.build,ep=G.save.ep,o=[];for(const g of childrenOf(b.g))if(optState(b,g,ep)==='ok')o.push(g.id);for(const t of TRAITS)if(optState(b,t,ep)==='ok')o.push(t.id);
   if(!G.bot)for(const id in QUIZ)if(quizReady(optById(id)))o.push('q:'+id);return o;}
 // only nag about options that became affordable since the menu was last looked at
 function anyAffordable(){const seen=G.seenOk||{};return affordable().some(id=>!seen[id]);}
@@ -2029,7 +2181,22 @@ function respawn(){const S=G.S;const P=G.P=newPlayer();refreshPlayer();P.hp=max(
   if(G.boss&&!G.boss.dead){const b=G.boss;b.hp=b.mhp;b.x=b.hx;b.y=b.hy;b.st=b.sp.boss.lurk?'lurk':'idle';b.hidden=!!b.sp.boss.lurk;b.vx=b.vy=0;b.t=1;}G.bossSeen=false;
   if(G.fire&&!G.fire.done){G.fire.on=false;G.fire.warned=false;}
   G.state='play';music(G.st.def.music);drawPadButtons();}
-function stageClear(){const sv=G.save,i=G.stageIdx;if(G.tut)tutDone();sv.cleared[i]=1;sv.stage=min(STAGES.length-1,i+1);sfx('clear');saveGame();music(null);
+// the stage graph: which stages a stage opens, and which open it
+function nextOf(i){const d=STAGES[i];return d.next||(i+1<STAGES.length?[i+1]:[]);}
+function prevOf(i){const o=[];for(let k=0;k<STAGES.length;k++)if(nextOf(k).includes(i))o.push(k);return o;}
+// The end of a survival chapter: a body with any lifeline part comes through as it is. Any other comes out one
+// size smaller, with half that size step's cost given back, and keeps every other part (John, 9 Dec).
+function hasLifeline(rule){const b=G.save.build;return rule.lifeline.some(id=>TR[id]&&traitActive(b,TR[id]));}
+function bottleneck(rule){const sv=G.save,b=sv.build,out={lost:[],back:0,safe:false};
+  if(hasLifeline(rule)){out.safe=true;return out;}
+  const drop=id=>{if(!b.t[id]||requiredBy(b,id).length)return;delete b.t[id];out.lost.push(TR[id].n);out.back+=refundOf(TR[id]);};
+  drop(b.t.sizeL?'sizeL':'sizeM');
+  sv.ep+=out.back;refreshPlayer();return out;}
+const WARM_S=30;function coldSink(i){const z=STAGES[i].zones;return!!(z&&z.some(q=>q.t==='cold'&&q.sink));}
+function stageClear(){const sv=G.save,i=G.stageIdx;if(G.tut)tutDone();sv.cleared[i]=1;const nx=nextOf(i);if(nx.length)sv.stage=nx[0];
+  const sur=STAGES[i].survival;G.dieOut=sur&&sur.dieOut?dieOutOf(sv.build):null;if(G.dieOut)sv.dieOut={form:G.dieOut.form,stage:i};G.lost=sur&&!G.dieOut?bottleneck(sur):null;
+  // a cold survival chapter crossed with little time in the cold earns a few points
+  G.warm=sur&&coldSink(i)?(G.coldT||0)<=WARM_S:undefined;if(G.warm){sv.ep+=20;sv.total+=20;}sfx('clear');saveGame();music(null);
   G.state='clear';G.cardT=0;}
 // ---------- drawing ----------
 let visionHole=null;
@@ -2052,9 +2219,12 @@ function drawWorld(){const st=G.st,cam=G.cam,P=G.P,def=st.def;
   drawPools(st,cam,G.time);
   // zones
   if(def.zones)for(const q of def.zones){const x0=q.c0*T-cam.x,x1=(q.c1+1)*T-cam.x;if(x1<0||x0>W)continue;
-    if(q.t==='dead'){const y0=q.r0*T-cam.y,y1=(q.r1+1)*T-cam.y;ctx.fillStyle='rgba(120,36,140,.5)';ctx.fillRect(x0,y0,x1-x0,y1-y0);
+    if(q.t==='dead'){const y0=zoneTop(q)*T-cam.y,y1=(q.r1+1)*T-cam.y;ctx.fillStyle='rgba(120,36,140,.5)';ctx.fillRect(x0,y0,x1-x0,y1-y0);
       ctx.fillStyle='rgba(190,150,220,.5)';for(let k=0;k<26;k++){const px=x0+((k*53+floor(G.time*4)*7)%(x1-x0)),py=y0+((k*29)%(max(1,y1-y0)));if(px>=0&&px<W)ctx.fillRect(round(px),round(py-(G.time*6+k*5)%8),1,1);}
       ctx.fillStyle='rgba(210,170,240,.6)';for(let x=max(0,x0);x<min(W,x1);x+=4)ctx.fillRect(x+((floor(G.time*2)+x)&2),y0,2,1);}
+    else if(q.t==='cold'&&q.sink){const yb=(zoneBot(q)+1)*T-cam.y,a=max(0,x0),b=min(W,x1);ctx.fillStyle='rgba(210,236,255,.24)';ctx.fillRect(a,0,b-a,max(0,yb));
+      ctx.fillStyle='rgba(240,250,255,.7)';for(let x=a;x<b;x+=3)ctx.fillRect(x,round(yb)-((x+floor(G.time*3))%5===0?1:0),2,1);
+      ctx.fillStyle='#ffffff';for(let k=0;k<40;k++){const px=((k*71+G.time*(8+k%5))%W),py=((k*37+G.time*(10+k%7))%max(1,yb));if(px>a&&px<b)ctx.fillRect(round(px),round(py),1,1);}}
     else if(q.t==='cold'){ctx.fillStyle='rgba(200,232,255,.16)';ctx.fillRect(max(0,x0),0,min(W,x1)-max(0,x0),H);
       ctx.fillStyle='#ffffff';for(let k=0;k<30;k++){const px=((k*71+G.time*(8+k%5))%W),py=((k*37+G.time*(10+k%7))%H);if(px>x0&&px<x1)ctx.fillRect(round(px),round(py),1,1);}
       const sy=def.sea*T-cam.y;for(let c=q.c0;c<=q.c1;c+=9){const fx=c*T-cam.x+sin(G.time*.5+c)*4;if(fx>-30&&fx<W)for(let j=0;j<3;j++){ctx.fillStyle=j?'#c8e4f8':'#ffffff';ctx.fillRect(round(fx)+j,sy-2+j*2,22-j*3+(c%4)*3,2);}}}
@@ -2128,6 +2298,9 @@ function drawHUD(){const P=G.P,S=G.S,sv=G.save,bw=min(64,round(W*.2));
   hbar(4,4,bw,P.hp/S.hp,'#f0503c','#501820','HP',P.hp<S.hp*.3);hbar(4,13,bw,P.en/S.emax,'#f4cc3c','#4c3c10','EN',P.en<S.emax*.15);
   if(P.breath<99.5)hbar(4,22,bw,P.breath/100,'#7adcf4','#103c50','O2',P.breath<25);
   else if(S.land&&S.dry>0&&(P.moist<99.5||!P.inWater))hbar(4,22,bw,P.moist/100,'#5c9cf4','#102850','H2',P.moist<25);
+  // survival chapter: show whether your body has a lifeline, lit while it is helping you
+  const sr=G.st.def.survival;if(sr){const own=sr.lifeline.filter(id=>TR[id]&&traitActive(sv.build,TR[id])).map(id=>TR[id].n),y=P.breath<99.5?31:22,
+    lit=own.length&&((G.zone.dead&&S.lung>0)||(G.zone.cold&&own.length));const dd=sr.dieOut&&dieOutOf(sv.build);if(dd)txt('THE LAST '+dd.n.toUpperCase(),4,y,'#c8a0a8',0,'#101420');else txt(own.length?'LIFELINE: '+own[0]:'NO LIFELINE',4,y,own.length?(lit&&((G.tick>>3)&1)?'#ffffff':'#90f0a0'):'#c8a0a8',0,'#101420');}
   const ex=W-4-Lay.hudR;txt(IC.ep+' '+sv.ep,ex,4,'#ffe070',2,'#402800');
   if(G.canEvo&&((G.tick>>4)&1))txt(Input.mode==='touch'?'EVOLVE!':'E: EVOLVE!',ex,14,'#90f090',2,'#103010');
   if(Input.mode!=='touch'&&G.newSeen>0&&G.time-(G.newT||0)<15&&((G.tick>>5)&1))txt('G: GUIDE +'+G.newSeen,ex,23,'#9fd8ff',2,'#102030');
@@ -2145,8 +2318,8 @@ function drawHUD(){const P=G.P,S=G.S,sv=G.save,bw=min(64,round(W*.2));
 // ---- 14-ui.js ----
 // Screens: title, map, evolution menu, field guide, pause, death, stage clear, story cards.
 // Immediate-mode: each screen draws itself and handles keyboard, stick and pointer in one pass.
-const UI={click:null,nav:'',ok:false,back:false,t:0};
-function uiBegin(dt){UI.click=Input.click;Input.click=null;UI.nav=navDir(dt);UI.ok=take('ok');UI.back=take('back');UI.t+=dt;
+const UI={click:null,nav:'',ok:false,back:false,t:0,scroll:0,tap:null};
+function uiBegin(dt){UI.click=Input.click;Input.click=null;UI.nav=navDir(dt);UI.ok=take('ok');UI.back=take('back');UI.t+=dt;UI.scroll=Input.scroll;Input.scroll=0;UI.tap=Input.tapUp;Input.tapUp=null;
   Input.press.bite=0;Input.press.dash=0;}
 function hit(x,y,w,h){const c=UI.click;return!!c&&c.x>=x&&c.x<x+w&&c.y>=y&&c.y<y+h;}
 function panel(x,y,w,h,bg,bd){ctx.fillStyle=bd||'#0a0e1c';ctx.fillRect(x,y,w,h);ctx.fillStyle=bg||'#182040';ctx.fillRect(x+1,y+1,w-2,h-2);
@@ -2280,60 +2453,111 @@ function drawCardArt(kind,t){const hy=round(H*.56);
   else if(kind==='nest'){['#e8c890','#f0d8a8','#f8ecd0'].forEach((c,i)=>{ctx.fillStyle=c;ctx.fillRect(0,i*hy/4,W,hy/4+1);});ctx.fillStyle='#a8845c';ctx.fillRect(0,hy*.75,W,hy*.25);
     {const n=ITEM.nest;ctx.drawImage(n.c,round(W/2-n.w),round(hy*.75-n.h*2+4),n.w*2,n.h*2);}
     ctx.fillStyle='#7a9a5a';for(let k=0;k<9;k++){const x=(k*47+13)%W;ctx.fillRect(x,hy*.75-3-(k%3),1,4+(k%3));ctx.fillRect(x+2,hy*.75-2,1,3);}if(!CARD.spr)CARD.spr=playerSprites(G.save.build);const s=CARD.spr.f[0];blit(s,W/2-60,hy*.75-s.h/2+1);}
+  else if(kind==='fossil'){['#2a2420','#3a3028','#4a3c30'].forEach((c,i)=>{ctx.fillStyle=c;ctx.fillRect(0,i*hy/3,W,hy/3+1);});
+    ctx.fillStyle='#5c4c3c';for(let k=0;k<5;k++)ctx.fillRect(0,round(hy*(.2+k*.17)),W,1);
+    if(!CARD.fos){const s=playerSprites(G.save.build).f[0],tint=col=>{const c=mkCanvas(s.w,s.h),g=c.getContext('2d');g.drawImage(s.c,0,0);g.globalCompositeOperation='source-in';g.fillStyle=col;g.fillRect(0,0,s.w,s.h);return c;};
+      const bone=mkCanvas(s.w,s.h),bg=bone.getContext('2d');bg.drawImage(s.c,0,0);const im=bg.getImageData(0,0,s.w,s.h),d=im.data;
+      for(let q=0;q<d.length;q+=4){const v=(d[q]*.3+d[q+1]*.59+d[q+2]*.11)/255,l=60+v*170;d[q]=l;d[q+1]=l*.9;d[q+2]=l*.72;}bg.putImageData(im,0,0);
+      CARD.fos={dark:tint('#1e1812'),bone,w:s.w,h:s.h};}
+    const F=CARD.fos,k=max(2,min(4,floor(W*.4/F.w))),fw=F.w*k,fh=F.h*k,fx=round(W/2-fw/2),fy=round(hy*.52-fh/2);
+    ctx.fillStyle='#6a5a48';ctx.fillRect(fx-10,fy-8,fw+20,fh+16);ctx.fillStyle='#584a3a';ctx.fillRect(fx-8,fy-6,fw+16,fh+12);
+    for(const [dx,dy] of [[-k,0],[k,0],[0,-k],[0,k]])ctx.drawImage(F.dark,fx+dx,fy+dy,fw,fh);
+    ctx.globalAlpha=.8+.1*sin(t*1.5);ctx.drawImage(F.bone,fx,fy,fw,fh);ctx.globalAlpha=1;
+    }
   else if(kind==='permian'){['#3a1430','#7a2438','#c8443a','#f08a3c','#f8c860'].forEach((c,i)=>{ctx.fillStyle=c;ctx.fillRect(0,i*hy/5,W,hy/5+1);});
     ctx.fillStyle='#f8e8a0';ctx.beginPath();ctx.arc(W*.72,hy*.8,16,0,TAU);ctx.fill();
     ctx.fillStyle='#1a0c14';ctx.beginPath();ctx.moveTo(0,hy);ctx.lineTo(0,hy*.78);ctx.lineTo(W*.3,hy*.7);ctx.lineTo(W*.55,hy*.82);ctx.lineTo(W*.8,hy*.74);ctx.lineTo(W,hy*.84);ctx.lineTo(W,hy);ctx.fill();
     if(!CARD.dim)CARD.dim=dimetro();blit(CARD.dim,W*.3,hy*.705-24);}
   ctx.fillStyle='#0a0e1c';ctx.fillRect(0,hy,W,H-hy);ctx.fillStyle='#fff6b0';ctx.fillRect(0,hy,W,1);}
-function drawCard(dt){uiBegin(dt);const c=CARD;c.t+=dt;drawCardArt(c.art,c.t);const hy=round(H*.56);
-  txt(c.title,W/2,hy+6,'#fff2c0',1,'#402010');let y=hy+19,shown=floor(c.t*38),n=0;
-  for(const l of c.lines){for(const w of wrapTxt(l,W-20)){if(n<shown)txt(w.slice(0,max(0,shown-n)),10,y,'#d8e8ff');n+=w.length;y+=9;}y+=2;}
-  const done=shown>=n;if(done&&((G.tick>>4)&1))txt(Input.mode==='touch'?'tap to go on':'press Z or ENTER',W-6,H-10,'#90f090',2);
-  if(UI.ok||UI.click||UI.back){if(!done)c.t=999;else{sfx('sel');const nx=c.next;CARD=null;nx();}}}
+function drawChoiceCard(c){if(c.selT===undefined)c.selT=0;const n=c.choices.length,hy=round(H*.56),cw=floor((W-8)/n),ready=c.t>1.5;
+  ['#0e2c4c','#124a6c','#1a6c8c'].forEach((k,i)=>{ctx.fillStyle=k;ctx.fillRect(0,i*hy/3,W,hy/3+1);});
+  txt(c.title,W/2,4,'#fff2c0',1,'#402010');
+  const choose=k=>{if(k!==c.sel){c.sel=k;c.selT=c.t;sfx('sel');}};
+  if(UI.nav==='left')choose(c.sel<0?0:max(0,c.sel-1));if(UI.nav==='right')choose(c.sel<0?0:min(n-1,c.sel+1));
+  let pick=-1;c.choices.forEach((ch,k)=>{const x=4+k*cw,on=k===c.sel,ph=hy-18;
+    if(!ch.spr)ch.spr=playerSprites(ch.b);const s=ch.spr.f[on?floor(c.t*5)&3:0],sc=min(3,max(1,floor((cw-8)/s.w)),max(1,floor(ph*.38/s.h)));
+    panel(x+1,16,cw-2,ph,on?'#2a5a8a':'#183a5c',on?'#fff6b0':'#0a0e1c');
+    const nl=wrapTxt(ch.n,cw-6),ll=wrapTxt(ch.like,cw-6),lines=nl.concat(ll),pts=ch.back>0?'+'+ch.back+' '+IC.ep:'no points back';
+    const top=16+ph-6-lines.length*9-10;
+    ctx.drawImage(s.c,round(x+cw/2-s.w*sc/2),round(16+(top-16)/2-s.h*sc/2+(on?sin(c.t*2)*2:0)),s.w*sc,s.h*sc);
+    lines.forEach((l,j)=>txt(l,x+cw/2,top+j*9,j<nl.length?(on?'#ffffff':'#c0d0e8'):'#a0b8d8',1));
+    txt(pts,x+cw/2,top+lines.length*9+1,ch.back>0?'#ffe070':'#a0a8c0',1);
+    if(hit(x+1,16,cw-2,ph))choose(k);});
+  ctx.fillStyle='#0a0e1c';ctx.fillRect(0,hy,W,H-hy);ctx.fillStyle='#fff6b0';ctx.fillRect(0,hy,W,1);
+  let y=hy+6;const note=c.sel<0?c.intro:c.choices[c.sel].c.note;for(const w of wrapTxt(note,W-20)){txt(w,10,y,'#d8e8ff');y+=9;}
+  const bw=min(120,W-20),by=H-20,dis=c.sel<0||!ready||c.t-c.selT<.8;if(button(W/2-bw/2,by,bw,15,c.sel<0?'PICK ONE ABOVE':'BECOME THIS COUSIN',!dis,'#2f8a5c',dis)&&!dis)pick=c.sel;
+  if(UI.ok&&!dis)pick=c.sel;
+  if(pick>=0){sfx('sel');const ch=c.choices[pick];CARD=null;c.pick(ch);}}
+function drawCard(dt){uiBegin(dt);const c=CARD;c.t+=dt;if(c.choices){drawChoiceCard(c);return;}drawCardArt(c.art,c.t);const hy=round(H*.56);
+  txt(c.title,W/2,hy+6,'#fff2c0',1,'#402010');
+  // lines that do not fit under the art go on to a second page (a tap turns it)
+  if(!c.pages||c.pagesW!==W||c.pagesH!==H){c.pagesW=W;c.pagesH=H;c.pi=0;c.tt=c.tt||0;const room=H-hy-20;c.pages=[[]];let h=0;
+    for(const l of c.lines){const rows=wrapTxt(l,W-20),need=rows.length*9+2;if(h&&h+need>room){c.pages.push([]);h=0;}c.pages[c.pages.length-1].push(rows);h+=need;}}
+  c.tt=(c.tt||0)+dt;let y=hy+19,shown=floor(c.tt*38),n=0;const last=c.pi>=c.pages.length-1;
+  for(const rows of c.pages[c.pi]){for(const w of rows){if(n<shown)txt(w.slice(0,max(0,shown-n)),10,y,'#d8e8ff');n+=w.length;y+=9;}y+=2;}
+  const done=shown>=n;if(done&&((G.tick>>4)&1))txt(last?(Input.mode==='touch'?'tap to go on':'press Z or ENTER'):(Input.mode==='touch'?'tap for more':'Z: more'),W-6,H-10,'#90f090',2);
+  if(!last)txt((c.pi+1)+'/'+c.pages.length,6,H-10,'#8090b0');
+  if(UI.ok||UI.click||UI.back){if(!done)c.tt=999;else if(!last){sfx('sel');c.pi++;c.tt=0;}else{sfx('sel');const nx=c.next;CARD=null;nx();}}}
 // ---------------- map ----------------
 const MAP={sel:0};
-function stageLock(i){const sv=G.save;if(i>0&&!sv.cleared[i-1])return'Cross '+STAGES[i-1].n+' first';
-  const def=STAGES[i];if(def.needGrade&&sv.build.g<def.needGrade){const g=GRADES[def.needGrade],miss=g.req.filter(r=>!sv.build.t[r]).map(r=>TR[r].n);
+function stageLock(i){const sv=G.save,pv=prevOf(i);if(pv.length&&!sv.cleared[i]&&!pv.some(k=>sv.cleared[k]))return'Cross '+STAGES[pv[0]].n+' first';
+  const def=STAGES[i];if(def.needGrade&&!hasForm(sv.build,def.needGrade)){const g=GRADES[def.needGrade],miss=g.req.filter(r=>!sv.build.t[r]).map(r=>TR[r].n);
     return'Needs the '+g.n+' form'+(miss.length?' ('+miss.join(' + ')+')':'');}return'';}
-function drawMap(dt){uiBegin(dt);const sv=G.save,n=STAGES.length,ty=round(H*.3);
+// Map order and places: the main line runs left to right; a sea-route stage sits above the stage it forks beside.
+// main-line stages in time order (a stage with `at` goes right after stage `at`), then each side route after its twin
+function mapMain(){const o=[];for(let i=0;i<STAGES.length;i++)if(!STAGES[i].route&&STAGES[i].at===undefined)o.push(i);
+  for(let i=0;i<STAGES.length;i++)if(!STAGES[i].route&&STAGES[i].at!==undefined)o.splice(o.indexOf(STAGES[i].at)+1,0,i);return o;}
+function mapOrder(){const o=mapMain();
+  for(let i=0;i<STAGES.length;i++)if(STAGES[i].route){const p=prevOf(i)[0],at=o.indexOf(nextOf(p).find(k=>!STAGES[k].route));o.splice(at+1,0,i);}return o;}
+function mapPos(i,nx,ty){const d=STAGES[i],m=mapMain();if(d.route){const p=prevOf(i)[0],twin=nextOf(p).find(k=>!STAGES[k].route);return[nx(m.indexOf(twin)),ty-10];}
+  const fork=prevOf(i).some(p=>nextOf(p).some(k=>STAGES[k].route)),k=m.indexOf(i);return[nx(k),fork?ty+8:ty+((k&1)?5:-5)];}
+function drawMap(dt){
+  // a die-out whose cousin was never chosen (the page was closed on the cards): show the cards again
+  if(G.save.dieOut){const p=G.save.dieOut,d=DIEOUT.find(r=>r.form===p.form);
+    if(d&&hasForm(G.save.build,d.form)){G.dieOut=d;G.stageIdx=p.stage;dieOutCards(STAGES[p.stage]);return;}G.save.dieOut=null;}
+  uiBegin(dt);const sv=G.save,n=STAGES.filter(d=>!d.route).length,ty=round(H*.3),ord=mapOrder();
   ctx.fillStyle='#0c1428';ctx.fillRect(0,0,W,H);
   // timeline band: sea then land
-  const nx=i=>round(20+(W-40)*i/(n-1)),sx=round((nx(4)+nx(5))/2);
+  const nx=i=>round(20+(W-40)*i/(n-1)),mm=mapMain(),sx=round((nx(mm.indexOf(4))+nx(mm.indexOf(5)))/2);
   for(let y=0;y<34;y++){ctx.fillStyle=mixHex('#1a6c9c','#123a6c',y/34);ctx.fillRect(0,ty-17+y,sx,1);ctx.fillStyle=mixHex('#5c8a3c','#3c5a2c',y/34);ctx.fillRect(sx,ty-17+y,W-sx,1);}
   ctx.fillStyle='#e8d49a';ctx.fillRect(sx-1,ty-17,2,34);ctx.fillStyle='rgba(255,255,255,.25)';for(let x=0;x<sx;x+=9)ctx.fillRect(x+(floor(G.time*2)&3),ty-17+((x*7)%30),4,1);
   txt('DEEP TIME',6,5,'#fff2c0',0,'#402010');txt(IC.ep+' '+sv.ep,W-6,5,'#ffe070',2,'#402800');if(sv.name)txt(fitTxt(sv.name,W-150),W/2,5,'#bfe8ff',1);
   txt('OCEAN',4,ty-27,'#7ac8f0');txt('LAND',W-4,ty-27,'#a8d878',2);
-  if(UI.nav==='left'&&MAP.sel>0){MAP.sel--;sfx('sel');}if(UI.nav==='right'&&MAP.sel<n-1){MAP.sel++;sfx('sel');}
-  for(let i=0;i<n;i++){const x=nx(i),y=ty+((i&1)?5:-5),lk=stageLock(i),cl=sv.cleared[i];
-    if(i<n-1){ctx.fillStyle='rgba(255,255,255,.35)';const x2=nx(i+1),y2=ty+(((i+1)&1)?5:-5);for(let k=1;k<5;k++)ctx.fillRect(round(lerp(x,x2,k/5)),round(lerp(y,y2,k/5)),1,1);}
-    ctx.fillStyle='#0a0e1c';ctx.fillRect(x-5,y-5,10,10);ctx.fillStyle=lk?'#59607a':cl?'#58c878':'#ffd860';ctx.fillRect(x-4,y-4,8,8);
-    if(cl)txt(IC.ok,x-2,y-3,'#0a3018');else if(lk)txt(IC.lock,x-2,y-3,'#1c2030');else txt(String(i+1),x-(i===0?1:2),y-3,'#402800');
+  {const at=max(0,ord.indexOf(MAP.sel));if(UI.nav==='left'&&at>0){MAP.sel=ord[at-1];sfx('sel');}if(UI.nav==='right'&&at<ord.length-1){MAP.sel=ord[at+1];sfx('sel');}
+   if(UI.nav==='up'||UI.nav==='down'){const p=prevOf(MAP.sel)[0],tw=p===undefined?[]:nextOf(p);if(tw.length>1){const k=tw.find(q=>q!==MAP.sel&&(UI.nav==='up')===!!STAGES[q].route);if(k!==undefined){MAP.sel=k;sfx('sel');}}}}
+  for(const i of ord){const [x,y]=mapPos(i,nx,ty),lk=stageLock(i),cl=sv.cleared[i];
+    for(const j of nextOf(i)){ctx.fillStyle='rgba(255,255,255,.35)';const [x2,y2]=mapPos(j,nx,ty);for(let k=1;k<5;k++)ctx.fillRect(round(lerp(x,x2,k/5)),round(lerp(y,y2,k/5)),1,1);}
+    ctx.fillStyle='#0a0e1c';ctx.fillRect(x-5,y-5,10,10);const sea=!!STAGES[i].route;ctx.fillStyle=lk?'#59607a':cl?'#58c878':sea?'#7ad0ff':'#ffd860';ctx.fillRect(x-4,y-4,8,8);if(sea)txt('SEA',x,y+6,'#9fe0ff',1,'#081830');else if(y===ty+8)txt('RIVER',x-8,y-4,'#ffe8a0',2,'#201808');
+    if(cl)txt(IC.ok,x-2,y-3,'#0a3018');else if(lk)txt(IC.lock,x-2,y-3,'#1c2030');else{const num=String(ord.indexOf(i)+1-ord.slice(0,ord.indexOf(i)).filter(k=>STAGES[k].route).length-(STAGES[i].route?1:0));txt(num,x-(num==='1'?1:2),y-3,'#402800');}
     if(STAGES[i].event&&!lk)txt('!',x+5,y-9,'#ff9a40',0,'#200800');
     if(i===MAP.sel){ctx.fillStyle='#ffffff';const b=(G.tick>>3)&1;ctx.fillRect(x-7-b,y-7-b,3,1);ctx.fillRect(x-7-b,y-7-b,1,3);ctx.fillRect(x+5+b,y-7-b,3,1);ctx.fillRect(x+7+b,y-7-b,1,3);
       ctx.fillRect(x-7-b,y+7+b,3,1);ctx.fillRect(x-7-b,y+5+b,1,3);ctx.fillRect(x+5+b,y+7+b,3,1);ctx.fillRect(x+7+b,y+5+b,1,3);
-      if(G.spr){const s=G.spr.f[floor(G.time*4)&3];blit(s,clamp(x,s.w/2+2,W-s.w/2-2),y+12+s.h/2);}}
-    if(hit(x-12,ty-20,24,40)){MAP.sel=i;sfx('sel');}}
+      if(G.spr){const s=G.spr.f[floor(G.time*4)&3],twin=y!==ty+5&&y!==ty-5;blit(s,clamp(x,s.w/2+2,W-s.w/2-2),twin?(STAGES[i].route?y-9-s.h/2:y+7+s.h/2):y+12+s.h/2);}}
+    const twin=y!==ty+5&&y!==ty-5;if((twin?hit(x-12,y-9,24,18):hit(x-12,ty-20,24,40))&&MAP.sel!==i){MAP.sel=i;sfx('sel');}}
   const i=MAP.sel,def=STAGES[i],lk=stageLock(i),py=ty+22,ph=H-py-20;panel(3,py,W-6,ph,'#141c38');
   let y=py+4;txt(def.n,8,y,'#fff6d0');txt(sv.cleared[i]?'crossed':lk?'locked':'open',W-8,y,sv.cleared[i]?'#58c878':lk?'#a0a8c0':'#ffd860',2);y+=10;
   txt(def.per+', '+def.ma,8,y,'#9fc8f0');y+=11;
   if(lk){y+=txtBlock(IC.lock+' '+lk,8,y,W-16,'#ffb0a0');}
-  else if(def.event){txt('! '+def.event.t,8,y,'#ff9a40');y+=10;const L=wrapTxt(def.event.d,W-16),mx=max(1,floor((py+ph-y-2)/9));L.slice(0,mx).forEach((l,k)=>txt(l,8,y+k*9,'#c8d4f0'));}
+  else if(def.event){txt('! '+def.event.t,8,y,'#ff9a40');y+=10;const L=wrapTxt(mapNote(def)||def.event.d,W-16),mx=max(1,floor((py+ph-y-2)/9));L.slice(0,mx).forEach((l,k)=>txt(l,8,y+k*9,'#c8d4f0'));}
   else txtBlock(def.intro,8,y,W-16,'#c8d4f0');
   const bw=floor((W-12)/3)-2,by=H-17;
-  const a=button(4,by,bw,15,lk?'LOCKED':'START',true,'#2f8a5c',!!lk),b=button(6+bw,by,bw,15,Input.mode==='key'?'E: EVOLVE':'EVOLVE',false,'#8a5a2c'),c=button(8+bw*2,by,bw,15,Input.mode==='key'?'G: GUIDE':'GUIDE',false);
+  const pvs=prevOf(i),show=lk&&def.needGrade&&(!pvs.length||pvs.some(k=>sv.cleared[k])),a=show?button(4,by,bw,15,'SHOW ME',true,'#8a6a1c'):button(4,by,bw,15,lk?'LOCKED':'START',true,'#2f8a5c',!!lk),b=button(6+bw,by,bw,15,Input.mode==='key'?'E: EVOLVE':'EVOLVE',false,'#8a5a2c'),c=button(8+bw*2,by,bw,15,Input.mode==='key'?'G: GUIDE':'GUIDE',false);
+  if((a||UI.ok)&&show){openEvolve('map');evoGoto(GRADES[def.needGrade].id);return;}
   if(a||UI.ok){if(lk)sfx('no');else{sfx('open');startStage(i);return;}}
   if(b||take('evo')){openEvolve('map');return;}if(c||take('guide')){openGuide('map');return;}
   if(take('pause')){G.state='title';TI.sel=0;TI.scanAt=-9;drawPadButtons();}}
 // ---------------- evolution menu ----------------
-const EV={tab:0,sel:0,ret:'play',msg:'',msgT:0,confirm:'',pk:'',pv:null,quiz:null};
-function openEvolve(ret){EV.ret=ret;EV.msg='';EV.msgT=0;EV.confirm='';EV.quiz=null;G.state='evolve';sfx('open');hintDone('evo');
+const EV={tab:0,sel:0,ret:'play',msg:'',msgT:0,confirm:'',pk:'',pv:null,buyT:0,confT:0,jumpT:0,quiz:null,scroll:0,hist:[],need:{}};
+function evoGoto(id){const isG=isGradeId(id),r=isG?'form':TR[id].r;EV.tab=REGIONS.findIndex(x=>x.id===r);EV.sel=optionsOf(r).findIndex(x=>x.id===id);EV.confirm='';}
+function openEvolve(ret){EV.ret=ret;EV.hist=[];EV.need={};EV.msg='';EV.msgT=0;EV.confirm='';EV.quiz=null;G.state='evolve';sfx('open');hintDone('evo');
   if(!G.save.hints.evoSeen){G.save.hints.evoSeen=1;EV.tab=G.save.build.t.tailfold?2:6;EV.sel=0;}
+  if(G.evoGo&&ret==='play'&&G.time-G.evoGo.at<9){evoGoto(G.evoGo.id);}G.evoGo=null;
   if(tutIs('evo')){EV.msg=Input.mode==='touch'?'Choose one you can afford, then tap EVOLVE':'Choose one you can afford, then press Z';EV.msgT=7;}drawPadButtons();}
 function closeEvolve(){G.state=EV.ret;sfx('sel');
   // tutorial: looking is enough when there is nothing the player could have bought
   if(tutIs('evo')&&!affordable().some(id=>id.indexOf('q:')!==0))tutEvent('evo');
   G.seenOk={};for(const id of affordable())G.seenOk[id]=1;G.canEvo=false;drawPadButtons();}
-function doBuy(o){MUS.tier++;const sv=G.save,b=sv.build,P=G.P,isG=o.id[0]==='g'&&o.id.length===2,cost=netCost(b,o),lost=swapOut(b,o).map(t=>t.n);
+function doBuy(o){MUS.tier++;const sv=G.save,b=sv.build,P=G.P,isG=isGradeId(o.id),cost=netCost(b,o),lost=swapOut(b,o).map(t=>t.n);
   sv.ep-=cost;applyBuy(b,o);const oldHp=G.S.hp;refreshPlayer();P.hp=isG?G.S.hp:min(G.S.hp,P.hp+(G.S.hp-oldHp>0?G.S.hp-oldHp:0)+G.S.hp*.3);P.morph=1;P.moist=100;P.breath=100;
   if(isG){sv.seen[o.id]=1;sfx('grade');}else sfx('evolve');EV.msg='Evolved: '+o.n+(lost.length?'  (lost '+lost.join(', ')+')':'');EV.msgT=3;EV.pk='';saveGame();G.canEvo=anyAffordable();tutEvent('evo');}
 function doRegress(o){const sv=G.save;delete sv.build.t[o.id];sv.ep+=refundOf(o);refreshPlayer();sfx('no');EV.msg='Lost: '+o.n+'  (+'+refundOf(o)+' back)';EV.msgT=3;EV.pk='';saveGame();}
@@ -2344,16 +2568,17 @@ function drawEvolve(dt){uiBegin(dt);const sv=G.save,b=sv.build,ep=sv.ep;
   if(EV.quiz){drawQuiz(dt);return;}
   // header
   txt('EVOLVE',5,4,'#fff2c0',0,'#402010');txt(fitTxt(GRADES[b.g].n,W-150),W/2-8,4,'#bfe8ff',1);txt(IC.ep+' '+ep,W-36,4,'#ffe070',2,'#402800');
-  if(button(W-32,1,31,13,'BACK',false,'#8a3838')){closeEvolve();return;}
+  if(button(W-32,1,31,13,'BACK',false,'#8a3838')){if(EV.hist.length){evoGoto(EV.hist.pop());sfx('sel');}else{closeEvolve();return;}}
   // tabs
   const tw=floor((W-4)/REGIONS.length),tx0=round((W-tw*REGIONS.length)/2);
-  if(UI.nav==='left'){EV.tab=(EV.tab+REGIONS.length-1)%REGIONS.length;EV.sel=0;EV.confirm='';sfx('sel');}
-  if(UI.nav==='right'){EV.tab=(EV.tab+1)%REGIONS.length;EV.sel=0;EV.confirm='';sfx('sel');}
+  if(UI.nav==='left'){EV.tab=(EV.tab+REGIONS.length-1)%REGIONS.length;EV.sel=0;EV.confirm='';EV.hist=[];sfx('sel');}
+  if(UI.nav==='right'){EV.tab=(EV.tab+1)%REGIONS.length;EV.sel=0;EV.confirm='';EV.hist=[];sfx('sel');}
   REGIONS.forEach((r,i)=>{const x=tx0+i*tw,on=i===EV.tab,opts=optionsOf(r.id),can=opts.some(o=>optState(b,o,ep)==='ok');
     panel(x,15,tw-1,13,on?'#3a6ab0':'#1a2244',on?'#fff6b0':'#0a0e1c');txt(r.n,x+(tw-1)/2,18,on?'#ffffff':'#9aa8d0',1);
+    if(EV.need[r.id]&&!on){const bl=(G.tick>>4)&1;ctx.fillStyle=bl?'#ffd860':'#c89020';ctx.fillRect(x,15,tw-1,1);ctx.fillRect(x,27,tw-1,1);ctx.fillRect(x,15,1,13);ctx.fillRect(x+tw-2,15,1,13);txt(r.n,x+(tw-1)/2,18,'#ffd860',1);}
     if(can){ctx.fillStyle='#70f080';ctx.fillRect(x+tw-5,16,3,3);}
     if(opts.some(o=>quizReady(o))){ctx.fillStyle='#7ac8ff';ctx.fillRect(x+1,16,3,3);}
-    if(hit(x,13,tw,16)&&!on){EV.tab=i;EV.sel=0;EV.confirm='';sfx('sel');}});
+    if(hit(x,13,tw,16)&&!on){EV.tab=i;EV.sel=0;EV.confirm='';EV.hist=[];sfx('sel');}});
   const reg=REGIONS[EV.tab],opts=optionsOf(reg.id);
   if(reg.id==='form'&&EV.fresh!==b.g){EV.fresh=b.g;}
   if(UI.nav==='up'){EV.sel=(EV.sel+opts.length-1)%opts.length;EV.confirm='';sfx('sel');}if(UI.nav==='down'){EV.sel=(EV.sel+1)%opts.length;EV.confirm='';sfx('sel');}
@@ -2371,7 +2596,7 @@ function drawEvolve(dt){uiBegin(dt);const sv=G.save,b=sv.build,ep=sv.ep;
   // detail
   const o=opts[EV.sel],isG=reg.id==='form',s=optState(b,o,ep),dx=LW+4,dw=W-dx-2,dy=ly;panel(dx,dy,dw,H-dy-2,'#121a34');
   const pk=o.id+'|'+b.g+'|'+Object.keys(b.t).join(',');
-  if(EV.pk!==pk){EV.pk=pk;const nb={g:b.g,t:Object.assign({},b.t)};if(s!=='own'&&s!=='cur'&&!(isG&&+o.id[1]<b.g)){for(const t of swapOut(nb,o))delete nb.t[t.id];if(isG)nb.g=+o.id[1];else nb.t[o.id]=1;
+  if(EV.pk!==pk){EV.pk=pk;const nb={g:b.g,t:Object.assign({},b.t)};if(s!=='own'&&s!=='cur'&&s!=='late'){for(const t of swapOut(nb,o))delete nb.t[t.id];if(isG)nb.g=o.i;else nb.t[o.id]=1;
       if(isG)for(const r of o.req)nb.t[r]=1;}EV.pv=(s==='own'||s==='cur')?null:playerSprites(nb);EV.diff=EV.pv?statDiff(G.S,calcStats(nb)):[];EV.dif=[];}
   const tall=H>=200,pvh=tall?34:26,f=floor(G.time*5)&3,cur=G.spr.f[f];
   ctx.fillStyle='#1c2c50';ctx.fillRect(dx+2,dy+2,dw-4,pvh);
@@ -2385,29 +2610,52 @@ function drawEvolve(dt){uiBegin(dt);const sv=G.save,b=sv.build,ep=sv.ep;
   txt(fitTxt(o.n+(quizWon(o)&&ownsOpt(b,o.id)?' +':''),tw2),tx,y,quizWon(o)&&ownsOpt(b,o.id)?'#ffd860':'#ffffff');y+=9;
   txt((IC.pip.repeat(tier)+IC.pip0.repeat(3-tier))+' '+TIER_NAME[tier],tx,y,['','#90d8f0','#f0c060','#f08060'][tier]);y+=9;
   if(isG&&o.like){txt(o.like,tx,y,'#8a98c0');y+=9;}
-  const lines=[];const add=(t,c)=>{wrapTxt(t,tw2).forEach(l=>lines.push([l,c]));};
-  if(o.plus)add('+ '+o.plus,'#90e8a0');if(o.minus)add('- '+o.minus,'#f0a088');
+  // Everything below the title scrolls as one column. What is needed comes first, so it can never be pushed off.
+  const by=H-19,vy=y,lockNow=s==='lock',vh=(lockNow?H-4:by-2)-vy,items=[],sbw=4,cw2=tw2-sbw;
+  const add=(t,c)=>{wrapTxt(t,cw2).forEach(l=>items.push({h:9,d:yy=>txt(l,tx,yy,c)}));};
   const need=needsOf(b,o),sw=swapOut(b,o),QZ=QUIZ[o.id],qz=quizReady(o);
-  if(QZ){if(quizWon(o))add('+ MASTERED. '+QZ.bonus,'#ffd860');else if(qz)add('? Bonus question ready. '+QZ.bonus,'#9fd8ff');
-    else if(ownsOpt(b,o.id))add('? Bonus question: eat a little more, then try again.','#7a98c0');else add('? Bonus question when you evolve this. '+QZ.bonus,'#7a98c0');}
-  if(s==='lock')add('Needs: '+need.join(', '),'#ffd860');
-  else if(s==='late')add('This body plan cannot grow it.','#a0a8c0');
+  const rows=s==='lock'?needRows(b,o):[],todo=rows.filter(r=>!r.done);EV.need={};for(const r of todo)EV.need[r.tab]=1;
+  let jump='';
+  if(s==='lock'){items.push({h:10,d:yy=>{txt('NEEDS',tx,yy,'#ffd860');txt(Input.mode==='key'?'Z: go to step':'tap a step',tx+cw2,yy,'#c8a850',2);}});
+    const rh2=Lay.touch?16:13,first=todo[0];
+    rows.forEach(r=>{const tab=REGIONS.find(x=>x.id===r.tab).n,rt=r.done?'':tab+' '+IC.ep+r.cost,nm=(r.then?IC.r+' ':'')+r.n,two=!r.done&&txtW(nm)+txtW(rt)+24>cw2;
+      items.push({h:two?rh2+8:rh2,d:yy=>{const hh=two?rh2+8:rh2,vis=yy>=vy-2&&yy+hh<=vy+vh+2;
+        if(!r.done){const hot=r===first;ctx.fillStyle=hot&&((G.tick>>4)&1)?'#fff6b0':'#ffd860';ctx.fillRect(tx-1,yy,cw2+1,hh-1);ctx.fillStyle=hot?'#3a5490':'#2a3c68';ctx.fillRect(tx,yy+1,cw2-1,hh-3);if(!two)txt(IC.r,tx+cw2-7,yy+floor((rh2-8)/2),'#fff6b0');}
+        const ty2=yy+floor((rh2-8)/2);txt(r.done?IC.ok:IC.lock,tx+2,ty2,r.done?'#70e088':'#ffd860');
+        txt(fitTxt(nm,cw2-12-(two||r.done?0:txtW(rt)+12)),tx+10,ty2,r.done?'#70a880':'#ffffff');
+        if(!r.done)txt(rt,tx+cw2-(two?2:10),two?ty2+9:ty2,'#ffe070',2);
+        const c=UI.tap;if(!r.done&&vis&&c&&c.x>=tx-1&&c.x<tx+cw2&&c.y>=yy&&c.y<yy+hh)jump=r.id;}});});
+    items.push({h:3,d:()=>{}});}
+  if(s==='late')add(lateWhy(b,o),'#ffd860');
+  if(o.plus)add('+ '+o.plus,'#90e8a0');if(o.minus)add('- '+o.minus,'#f0a088');
+  if(s==='late'){}
   else if(s==='blocked')add('Cannot swap: '+requiredBy(b,sw[0].id)[0]+' depends on '+sw[0].n+'.','#ffd860');
   else if(s==='ok'||s==='poor'){if(sw.length)add((isG?'You lose ':'Replaces ')+sw.map(t=>t.n).join(', ')+' (half its cost back).','#ffd860');}
   else if(s==='own'&&!isG){const rb=requiredBy(b,o.id);if(rb.length)add('Kept for good: '+rb[0]+' is built on it.','#a0a8c0');else if(tooLate(b,o))add('Vestigial now.','#a0a8c0');}
-  const maxL=floor((H-21-y)/9);lines.slice(0,maxL).forEach((l,i)=>txt(l[0],tx,y+i*9,l[1]));
-  if(EV.diff&&EV.diff.length&&s!=='own'&&s!=='cur'){let yy=y+min(lines.length,maxL)*9+2,xx=tx;for(const d of EV.diff){const w=txtW(d[0])+6;if(xx+w>tx+tw2+6){xx=tx;yy+=9;}if(yy>H-29)break;txt(d[0],xx,yy,d[1]?'#b0f0a0':'#f0b090');xx+=w;}}
+  if(EV.diff&&EV.diff.length&&s!=='own'&&s!=='cur'){let line=[],xx=0;const flush=()=>{if(!line.length)return;const L=line;items.push({h:9,d:yy=>L.forEach(e=>txt(e[0],tx+e[2],yy,e[1]?'#b0f0a0':'#f0b090'))});line=[];xx=0;};
+    items.push({h:2,d:()=>{}});for(const d of EV.diff){const w=txtW(d[0])+6;if(xx+w>cw2+6)flush();line.push([d[0],d[1],xx]);xx+=w;}flush();}
+  if(QZ){items.push({h:2,d:()=>{}});if(quizWon(o))add('+ MASTERED. '+QZ.bonus,'#ffd860');else if(qz)add('? Bonus question ready. '+QZ.bonus,'#9fd8ff');
+    else if(ownsOpt(b,o.id))add('? Bonus question: eat a little more, then try again.','#7a98c0');else add('? Bonus question when you evolve this. '+QZ.bonus,'#7a98c0');}
+  let total=0;for(const it of items)total+=it.h;const maxS=max(0,total-vh);
+  if(EV.spk!==pk){EV.spk=pk;EV.scroll=0;}EV.scroll=clamp(EV.scroll+UI.scroll+((Input.held.pgdn?1:0)-(Input.held.pgup?1:0))*dt*90,0,maxS);
+  ctx.save();ctx.beginPath();ctx.rect(dx+1,vy,dw-2,vh);ctx.clip();let yy=vy-round(EV.scroll);
+  for(const it of items){if(yy+it.h>vy&&yy<vy+vh)it.d(yy);yy+=it.h;}ctx.restore();
+  if(maxS>0){const bx=dx+dw-4,th=max(8,round(vh*vh/total)),ty3=vy+round((vh-th)*EV.scroll/maxS);ctx.fillStyle='#0a0e1c';ctx.fillRect(bx,vy,2,vh);ctx.fillStyle='#8aa0d8';ctx.fillRect(bx,ty3,2,th);
+    if(EV.scroll<maxS-1){ctx.fillStyle='rgba(18,26,52,.9)';ctx.fillRect(dx+1,vy+vh-9,dw-6,9);if((G.tick>>4)&1)txt(Input.mode==='key'?'more '+IC.d+'  press ]':'more '+IC.d,dx+dw/2,vy+vh-8,'#9fc8f0',1);}}
   // action button
-  const by=H-19,cost=netCost(b,o);let lab='',col='#2f8a5c',dis=false,act='';
+  const cost=netCost(b,o);let lab='',col='#2f8a5c',dis=false,act='';
   if(qz){lab='BONUS QUESTION';col='#2c6c9c';act='quiz';}
-  else if(s==='ok'){lab='EVOLVE  '+IC.ep+cost;act='buy';}else if(s==='poor'){lab='Need '+(cost-ep)+' more';dis=true;}
+  else if(s==='ok'){const fork=isG&&siblingsOf(o).some(g=>reachable(b,g.i));lab=fork&&EV.confirm===o.id?'SURE? '+IC.ep+cost:'EVOLVE  '+IC.ep+cost;act=fork?'fork':'buy';}else if(s==='poor'){lab='Need '+(cost-ep)+' more';dis=true;}
   else if(s==='lock'||s==='blocked'){lab='LOCKED';dis=true;}else if(s==='late'){lab='NOT POSSIBLE';dis=true;}else if(s==='cur'){lab='YOUR FORM';dis=true;}
-  else if(s==='own'){if(canRegress(b,o)){lab=EV.confirm===o.id?'SURE? +'+refundOf(o)+' back':'GIVE UP (+'+refundOf(o)+')';col='#8a3838';act='reg';}else{lab='OWNED';dis=true;}}
-  const press=button(dx+3,by,dw-6,15,lab,!dis,col,dis)||UI.ok;
-  if(press){if(act==='quiz')openQuiz(o.id);else if(act==='buy'){doBuy(o);if(quizReady(o))openQuiz(o.id);}else if(act==='reg'){if(EV.confirm===o.id){EV.confirm='';doRegress(o);}else{EV.confirm=o.id;sfx('sel');}}else sfx('no');}
+  else if(s==='own'){if(canRegress(b,o)&&Date.now()-(EV.buyT||0)<1500){lab='OWNED';dis=true;}else if(canRegress(b,o)){lab=EV.confirm===o.id?'SURE? +'+refundOf(o)+' back':'GIVE UP (+'+refundOf(o)+')';col='#8a3838';act='reg';}else{lab='OWNED';dis=true;}}
+  // a quick second press just after a jump must not buy the step you landed on
+  const press=(lockNow?UI.ok:(button(dx+3,by,dw-6,15,lab,!dis,col,dis)||UI.ok))&&Date.now()-(EV.jumpT||0)>400;
+  if(jump||(press&&lockNow&&todo.length)){EV.hist.push(o.id);evoGoto(jump||todo[0].id);EV.jumpT=Date.now();Input.press.evo=0;EV.msg='BACK returns to '+o.n;EV.msgT=2.5;sfx('sel');}
+  else if(press){if(act==='quiz')openQuiz(o.id);else if(act==='buy'){doBuy(o);EV.buyT=Date.now();if(quizReady(o))openQuiz(o.id);}else if(act==='fork'){if(EV.confirm===o.id&&Date.now()-EV.confT>400){EV.confirm='';doBuy(o);EV.buyT=Date.now();if(quizReady(o))openQuiz(o.id);}else if(EV.confirm!==o.id){EV.confirm=o.id;EV.confT=Date.now();EV.msg='A fork: '+siblingsOf(o).map(g=>g.n).join(', ')+' will be closed for good. Press again.';EV.msgT=3;sfx('sel');}}else if(act==='reg'){if(EV.confirm===o.id&&Date.now()-EV.confT>400){EV.confirm='';doRegress(o);}else if(EV.confirm!==o.id){EV.confirm=o.id;EV.confT=Date.now();sfx('sel');}}else sfx('no');}
   if(EV.msgT>0){EV.msgT-=dt;const m=fitTxt(EV.msg,W-8);ctx.fillStyle='rgba(20,60,30,.95)';ctx.fillRect(0,H-33,W,11);txt(m,W/2,H-31,'#c8ffd0',1);}
   // Enter both confirms and toggles this menu: do not close it on the press that just opened a question
-  if(!EV.quiz&&(UI.back||take('evo')||take('pause')))closeEvolve();}
+  if(!EV.quiz&&UI.back&&EV.hist.length){evoGoto(EV.hist.pop());sfx('sel');}
+  else if(!EV.quiz&&(UI.back||take('evo')||take('pause')))closeEvolve();}
 // Bonus question card. Phase 1: choose one of three answers. Phase 2: the real answer, why, and what you won.
 function openQuiz(id){EV.quiz={id,order:quizOrder(id),sel:0,picked:-1,right:false,t:0};sfx('open');}
 function drawQuiz(dt){const sv=G.save,Q=EV.quiz,q=QUIZ[Q.id],o=optById(Q.id),x=6,w=W-12;let y=6;
@@ -2433,15 +2681,17 @@ function drawQuiz(dt){const sv=G.save,Q=EV.quiz,q=QUIZ[Q.id],o=optById(Q.id),x=6
     if(Q.t>.35&&(go||UI.ok||UI.back)){EV.quiz=null;EV.msg=Q.right?'Mastered: '+o.n:'';EV.msgT=Q.right?3:0;sfx('sel');}}}
 // ---------------- field guide ----------------
 const GUIDE_LINE=[
- ['g0','Pikaia','Cambrian, about 508 million years ago','about 5 cm','A soft, leaf-shaped swimmer with a stiff rod along its back and zig-zag blocks of muscle. It is one of the earliest known chordates, the group that includes every animal with a backbone. This is where your lineage starts.'],
+ ['g0','Pikaia','Cambrian, about 508 million years ago','about 5 cm','A soft, leaf-shaped swimmer with a stiff rod along its back and zig-zag blocks of muscle. It is one of the earliest known chordates, the group that includes every animal with a backbone. This is where your lineage starts. Pikaia itself lived a little after the first fishes, so think of it as a stand-in for an older ancestor that looked much like it.'],
  ['g1','Jawless fish','from about 520 million years ago','','The first fishes had skulls, eyes and gills but no jaws, so they sucked, rasped or filtered their food. Many later kinds grew heavy head shields of bone. Lampreys and hagfish are jawless survivors.'],
- ['g2','Jawed fish','from about 440 million years ago','','Jaws evolved from the front pair of gill arches, the hoops that hold the gills open. Paired fins came with them. Among the early jawed fishes were the armoured placoderms and the spiny acanthodians.'],
- ['g3','Bony fish','from about 425 million years ago','','Bony fishes grew a skeleton of true bone and an air-filled pouch off the gut. In most modern fish that pouch is a swim bladder; in others it works as a lung.'],
+ ['g2','Jawed fish','from about 440 million years ago','','Jaws evolved from the front pair of gill arches, the hoops that hold the gills open. They also added a second pair of fins, near the tail: some jawless fishes already had a front pair. Among the early jawed fishes were the armoured placoderms and the spiny acanthodians.'],
+ ['g3','Bony fish','from about 425 million years ago','','Bone had begun as armour on the skin. Bony fishes grew it inside too, as a skeleton, along with an air-filled pouch off the gut. In most modern fish that pouch is a swim bladder; in others it works as a lung.'],
  ['g4','Lobe-finned fish','from about 420 million years ago','','Lobe-finned fishes have fleshy fins with one bone at the base, then a pair: the pattern of every arm and leg since. Coelacanths and lungfish are the living examples.'],
  ['g5','Fishapod','about 375 million years ago','','Part fish, part four-legged animal. A flat head with eyes on top, a neck, lungs, and front fins that could bend at a wrist and prop up the body in the shallows. Tiktaalik is the best-known example.'],
  ['g6','Early tetrapod','about 365 million years ago','','The first animals with limbs and digits, often more than five per limb, still lived mostly in water. They breathed air, but their skin and their jelly-coated eggs tied them to it.'],
- ['g7','Amphibian-grade walker','about 350 to 320 million years ago','','By the Carboniferous many four-legged animals walked well on land, with stout limbs, a strong backbone and ears tuned to air. They still laid their eggs in water.'],
- ['g8','First amniote','about 312 million years ago','','Amniotes wrap the embryo in membranes inside a shelled egg: a private pond that can be laid on dry land. With waterproof scaly skin as well, they could live far from water. Reptiles, birds and mammals all descend from them.']];
+ ['g7','Amphibian-grade walker','about 350 to 320 million years ago','','By the Carboniferous many four-legged animals walked well on land, with stout limbs and a strong backbone. A bone that once braced the gills now carried ground tremors to the ear. They still laid their eggs in water.'],
+ ['g8','First amniote','about 312 million years ago','','Amniotes wrap the embryo in membranes inside a shelled egg: a private pond that can be laid on dry land. With waterproof scaly skin as well, they could live far from water. Reptiles, birds and mammals all descend from them.'],
+ ['g9','Armoured fish','from about 430 million years ago','about 40 cm','Placoderms were jawed fishes with plates of bone over the head and chest, joined by a hinge so the head could tip back as the mouth opened. Coccosteus was a common one. A placoderm fossil called Materpiscis holds an unborn baby: the oldest known live birth. They all died out at the end of the Devonian, about 359 million years ago.'],
+ ['g10','Giant armoured fish','about 372 million years ago','about 3 to 4 m','Dunkleosteus was one of the first giant hunters with a backbone. It had no real teeth: bony blades in its jaws sharpened each other as they closed, and its bite could crack armour. It died out with the rest of the placoderms.']];
 let GUIDE_LIST=null;const GD={sel:0,top:0,ret:'map',page:0,pk:''};
 function guideList(){if(GUIDE_LIST)return GUIDE_LIST;const L=[];GUIDE_LINE.forEach((g,i)=>L.push({id:g[0],n:g[1],when:g[2],size:g[3],g:g[4],line:i}));
   const seen={};for(const st of STAGES){for(const s of st.spawns)if(!seen[s[0]]){seen[s[0]]=1;L.push(Object.assign({id:s[0]},SPECIES[s[0]]));}
@@ -2452,7 +2702,7 @@ function openGuide(ret){GD.ret=ret;G.state='guide';sfx('open');G.newSeen=0;
   if(G.lastStudy){const i=guideList().findIndex(e=>e.id===G.lastStudy);if(i>=0)GD.sel=i;G.lastStudy=null;}drawPadButtons();}
 function guideSprite(e){if(e.line!==undefined){if(!e.spr){const t={};if(e.line>=1)t.tailfold=1;e.spr=drawVert(lookOf({g:e.line,t}),0,false);}return e.spr;}const s=sprOf(e.id);return s[min(1,s.length-1)][0].w>s[0][0].w&&e.ai==='ambush'?s[1][0]:s[0][floor(G.time*3)%s[0].length];}
 function drawGuide(dt){uiBegin(dt);const L=guideList(),sv=G.save;ctx.fillStyle='#10182c';ctx.fillRect(0,0,W,H);
-  const known=e=>!!sv.seen[e.id]||(e.line!==undefined&&e.line<=sv.build.g);let cnt=0;for(const e of L)if(known(e))cnt++;
+  const known=e=>!!sv.seen[e.id]||(e.line!==undefined&&hasForm(sv.build,e.line));let cnt=0;for(const e of L)if(known(e))cnt++;
   let stud=0,tot=0;for(const e of L)if(e.line===undefined){tot++;if(studyOf(e.id)===3)stud++;}
   txt('FIELD GUIDE',5,4,'#fff2c0',0,'#402010');txt(cnt+'/'+L.length+' found  '+stud+'/'+tot+' studied',W-36,4,'#9fc8f0',2);
   if(button(W-32,1,31,13,'BACK',false,'#8a3838')||UI.back||take('guide')||take('pause')){G.state=GD.ret;sfx('sel');drawPadButtons();return;}
@@ -2512,10 +2762,10 @@ const CLEAR_TXT=['Seventy million years pass. The seas deepen and fill with shel
  'Forests rise. Their roots hold the mud and their fallen trunks will one day be coal.','The coal forests spread across the world, and the air grows thick with oxygen.','The climate dries. The great rainforest breaks into islands of green.',''];
 function drawClear(dt){uiBegin(dt);G.cardT+=dt;drawWorld();dim(min(.78,G.cardT));const i=G.stageIdx,def=STAGES[i],y=round(H*.2);
   txt(def.n,W/2,y,'#fff2c0',1,'#402010',txtW(def.n,2)<W-8?2:1);txt('crossed',W/2,y+20,'#90f090',1);
-  if(G.cardT>.8){txtBlock(CLEAR_TXT[i]||'',16,y+38,W-32,'#d8e8ff');txt('Points: '+IC.ep+G.save.ep+'     Species met: '+Object.keys(G.save.seen).length,W/2,H-34,'#ffe070',1);}
+  if(G.cardT>.8){txtBlock(def.clearTxt||CLEAR_TXT[i]||'',16,y+38,W-32,'#d8e8ff');txt('Points: '+IC.ep+G.save.ep+'     Species met: '+Object.keys(G.save.seen).length,W/2,H-34,'#ffe070',1);}
   if(G.cardT>1.4){if(((G.tick>>4)&1))txt(Input.mode==='touch'?'tap to go on':'press Z or ENTER',W/2,H-18,'#90f090',1);
     if(UI.ok||UI.click){if(i===4&&!G.save.landCard){G.save.landCard=1;saveGame();showCard({title:'OUT OF THE WATER',lines:['You haul yourself onto the mud and breathe.','The land is quiet. There are no footprints here but those of insects and their kin.','Your skin still dries in the sun, and your eggs still need a pond. The shore is only the beginning.'],art:'shore',music:'land',next:()=>{G.state='map';MAP.sel=5;}});}
-      else if(i===STAGES.length-1)ending();else{G.state='map';MAP.sel=min(STAGES.length-1,i+1);music('title');drawPadButtons();}}}}
+      else if(def.nest)ending();else if(def.survival)survivalCards(def);else{G.state='map';MAP.sel=G.save.stage;music('title');drawPadButtons();}}}}
 // Pixels of b that differ from a (both drawn centred), as a bright overlay. Null when nothing small changed.
 function diffSpr(a,b){try{const ga=a.c.getContext('2d').getImageData(0,0,a.w,a.h).data,gb=b.c.getContext('2d').getImageData(0,0,b.w,b.h).data;
   const ox=(b.w-a.w)>>1,oy=(b.h-a.h)>>1,c=mkCanvas(b.w,b.h),g=c.getContext('2d'),id=g.createImageData(b.w,b.h),o=id.data;let n=0,all=0;
@@ -2523,6 +2773,36 @@ function diffSpr(a,b){try{const ga=a.c.getContext('2d').getImageData(0,0,a.w,a.h
     const j=(ax>=0&&ay>=0&&ax<a.w&&ay<a.h)?(ay*a.w+ax)*4:-1;
     if(j<0||ga[j+3]!==gb[i+3]||ga[j]!==gb[i]||ga[j+1]!==gb[i+1]||ga[j+2]!==gb[i+2]){o[i]=255;o[i+1]=250;o[i+2]=170;o[i+3]=235;n++;}}
   if(!n||n>all*.6)return null;g.putImageData(id,0,0);return{c,w:b.w,h:b.h};}catch(e){return null;}}
+// After a survival chapter: what the bottleneck took, then where the route goes next.
+// Your line died out: say so plainly, then choose a cousin that survived. Every point spent comes back.
+function dieOutCards(def){const d=G.dieOut,sv=G.save,i=G.stageIdx,form=GRADES[sv.build.g];
+  const after=()=>{G.dieOut=null;G.lost={lost:[],back:0,safe:true,cousin:1};survivalCards(def);};
+  showCard({title:'YOUR LINE DIED OUT',lines:['Your lineage of '+d.n+' ends here, '+d.when+'.',d.why,'But cousins of yours came through. You carry on as one of them.'],art:'fossil',music:'title',next:()=>{
+    const spent=spentOn(sv.build);
+    showCard({title:'CHOOSE A COUSIN',lines:[],art:'cousins',music:'title',sel:-1,
+      intro:'Three cousins that survived. Look at each one, then choose who you carry on as. The points under each are what you get back to spend.',
+      choices:d.cousins.map(c=>{const b=bodyFor(c.g,c.t);return{c,b,n:GRADES[c.g].n,like:GRADES[c.g].like,back:max(0,spent-spentOn(b))};}),
+      pick:ch=>{const back=becomeCousin(d,ch.c);saveGame();const kept=Object.keys(ch.b.t).filter(id=>ch.c.t.includes(id)).map(id=>TR[id].n);
+        showCard({title:'A FRESH START',lines:['You are now a '+ch.n.toLowerCase()+', '+ch.like+'.',(kept.length?'It already has: '+kept.join(', ')+'. ':'')+(back>0?'The rest of the points you spent come back: '+IC.ep+' '+back+'.':'All your points went into this body.'),'Try other parts and see what did work. '+form.n+' is now a fossil in your story.'],art:'shore',music:'title',next:after});}});}});}
+// What the map says about a stage for this body, when the usual text would mislead.
+function mapNote(def){const b=G.save.build,d=def.survival&&def.survival.dieOut&&dieOutOf(b),k=STAGES.indexOf(def);
+  if(d)return def.event.d.replace(/ Air-gulpers.*$/,'')+' The '+d.n+' will not come through this: no part can save them. What happens to your line here is history.';
+  if(def.route!=='sea'&&mapMain().indexOf(k)>=mapMain().indexOf(4)&&!reachable(b,5))return plural(GRADES[b.g].n)+' never grew legs, so this route ends at the river mouth for you. On the map, the SEA route goes on from the reef. '+def.event.d;
+  return null;}
+// what would have kept the body: the stage's lifeline parts by name, with the reason
+function lifeTip(def){const n=def.survival.lifeline.map(id=>TR[id].n);return'A lifeline would have kept it: '+n.join(' or ')+'. '+def.survival.why;}
+// a line about how you swam it; a warm run earns a few points
+function coldLine(){const s=round(G.coldT||0);
+  return G.warm?'You stayed warm: only '+s+' s in the cold water. '+IC.ep+' +20 for keeping warm.':'You spent '+s+' s in the cold water.';}
+function survivalCards(def){if(G.dieOut)return dieOutCards(def);const L=G.lost||{lost:[],back:0,safe:true},sv=G.save,i=G.stageIdx;
+  const lines=L.cousin?['Your new lineage swims on into a changed sea.',def.survival.why]:L.safe?['Your lineage came through untouched: its lifeline saw it through.',def.survival.why]
+    :L.lost.length?['Only the smaller, hardier ones survived. Your lineage is one size smaller.','Lost: '+L.lost.join(', ')+'. Half its points come back: '+IC.ep+' '+L.back,lifeTip(def)]
+    :['Your lineage was already small, so it slipped through.',lifeTip(def)];
+  if(G.warm!==undefined)lines.push(coldLine());
+  const toMap=()=>{G.state='map';MAP.sel=sv.stage;music('title');drawPadButtons();};
+  showCard({title:'THE SURVIVORS',lines,art:'sea',music:'title',next:()=>{
+    if(nextOf(i).length)toMap();
+    else showCard({title:'TO BE CONTINUED',lines:['Your lineage swims on into the next age of the sea.','That part of the story comes in a later update.','Until then, the land route goes on from the river mouth.'],art:'sea',music:'title',next:()=>{sv.stage=4;MAP.sel=4;toMap();}});}});}
 function ending(){const sv=G.save;sv.done=1;saveGame();const mins=max(1,round(sv.playT/60));
   showCard({title:'THE FIRST EGG ON DRY LAND',lines:['Inside a hollow stump, far from any pond, you lay a clutch of shelled eggs.','Each one holds its own small sea. Your young will hatch as tiny copies of you and never need the water.','It took 200 million years to get here from the Cambrian shallows.'],art:'nest',music:'land',next:()=>{
     showCard({title:'NEXT: THE PERMIAN',lines:['The swamps are drying into red plains. Something with a sail on its back is watching from the ridge.','To be continued.','Your run: about '+mins+' min, '+sv.deaths+' deaths, '+Object.keys(sv.seen).length+' species met.'],art:'permian',music:'boss',next:()=>{G.state='title';TI.sel=0;TI.scanAt=-9;music('title');drawPadButtons();}});}});}
@@ -2625,13 +2905,13 @@ function drawFire(){const f=G.fire,cam=G.cam,st=G.st;
 // Autopilot used only by the test hook (window.__game.bot / run). It plays with the same
 // inputs a person has: it steers, bites, eats, buys evolutions and crosses every stage.
 const BOT_ORDER=['tailfold','eyes','g1','gills','g2','teeth','sizeM','g3','scales','pouch','g4','lungs','g5','jawmus','thickskin','g6','g7','yolk','waterproof','shell','g8','limbs','backbone','sizeL'];
-const BOT_GOAL=[1,2,3,4,5,6,7,8,8];
-function botBuy(){const sv=G.save,b=sv.build;for(const id of BOT_ORDER){const o=id[0]==='g'&&id.length===2?GRADES[+id[1]]:TR[id],s=optState(b,o,sv.ep);
+const BOT_GOAL=[1,2,3,4,5,6,7,8,8,4,2];   // by stage index; 9 = The Dying Seas, 10 = The Great Freeze
+function botBuy(){const sv=G.save,b=sv.build;for(const id of BOT_ORDER){const o=optOf(id),s=optState(b,o,sv.ep);
   if(s==='ok'){doBuy(o);return;}if(s==='poor')return;}}
 function botStep(){const P=G.P,S=G.S,st=G.st,B=G.botS,h=Input.held,def=st.def,si=G.stageIdx;
   h.left=h.right=h.up=h.down=0;h.bite=0;if(P.dead)return;
   if((G.tick%20)===0)botBuy();
-  const ready=G.save.build.g>=BOT_GOAL[si]&&(def.gate!=='land'||!gateNeeds().length);
+  const ready=GRADES[G.save.build.g].lvl>=BOT_GOAL[si]&&(def.gate!=='land'||!gateNeeds().length);
   let limit=def.exit*T+40;if(!ready)limit=si===4?(def.exit-80)*T:(def.boss&&!G.bossDown?def.boss.a0*T-70:(def.exit-30)*T);
   if(B.dir===undefined)B.dir=1;
   if(!ready){if(P.x>limit-10)B.dir=-1;else if(P.x<max(70,limit-1500))B.dir=1;}else B.dir=1;
@@ -2670,9 +2950,9 @@ function botStep(){const P=G.P,S=G.S,st=G.st,B=G.botS,h=Input.held,def=st.def,si
 }
 function botAdvance(){switch(G.state){
   case'dead':respawn();break;
-  case'clear':(G.botLog=G.botLog||[]).push('S'+(G.stageIdx+1)+' cleared at '+(G.save.playT/60).toFixed(1)+'m g'+G.save.build.g+' deaths '+G.save.deaths+' total '+G.save.total);if(G.stageIdx===STAGES.length-1)ending();else G.state='map';break;
+  case'clear':(G.botLog=G.botLog||[]).push('S'+(G.stageIdx+1)+' cleared at '+(G.save.playT/60).toFixed(1)+'m g'+G.save.build.g+' deaths '+G.save.deaths+' total '+G.save.total);if(STAGES[G.stageIdx].nest)ending();else G.state='map';break;
   case'card':{const nx=CARD.next;CARD=null;nx();break;}
-  case'map':{let i=0;while(i<STAGES.length-1&&G.save.cleared[i])i++;if(stageLock(i))i=max(0,i-1);startStage(i);if(G.botS)G.botS.dir=1;break;}
+  case'map':{let i=0;while(nextOf(i).length&&G.save.cleared[i])i=nextOf(i)[0];if(stageLock(i))i=prevOf(i)[0]||0;startStage(i);if(G.botS)G.botS.dir=1;break;}
   case'evolve':closeEvolve();break;case'pause':case'guide':G.state='play';break;}}
 
 // ---- 18-main.js ----
@@ -2730,10 +3010,12 @@ let lastT=0,acc=0;
 function frame(t){requestAnimationFrame(frame);let dt=(t-lastT)/1000;lastT=t;if(!(dt>0))dt=0;if(dt>.1)dt=.1;if(document.hidden)return;
   const t0=performance.now(),was=G.state;
   acc+=dt*G.timeScale;let n=0;while(acc>=DT&&n<8){step();acc-=DT;n++;}if(n>=8)acc=0;
+  // a key that opened a menu from play (Escape is both PAUSE and BACK, Enter both EVOLVE and OK) must not also act in that menu
+  if(was==='play'&&G.state!=='play'){Input.press.ok=0;Input.press.back=0;}
   if(take('mute'))toggleMute();
   render(dt);musicTick();
   const p=Input.press;if(was!=='play'||G.state!=='play'){for(const k in p)p[k]=0;}else{p.ok=0;p.back=0;if(n>0){p.bite=0;p.dash=0;}}
-  Input.click=null;
+  Input.click=null;Input.scroll=0;Input.tapUp=null;
   const cpu=performance.now()-t0,pf=G.perf;pf.n++;pf.sum+=dt*1000;pf.max=max(pf.max,dt*1000);pf.cpu+=cpu;pf.cpuMax=max(pf.cpuMax||0,cpu);
   if(Lay.touch&&(G.tick&31)===0){drawPadButtons();const tb=tutBtn(),bl=(G.tick>>5)&1;$('bE').style.filter=(G.canEvo||tb==='bE')&&G.state==='play'&&bl?'brightness(1.5)':'';
     $('bA').style.filter=tb==='bA'&&bl?'brightness(1.7)':'';$('bB').style.filter=tb==='bB'&&bl?'brightness(1.7)':'';
@@ -2750,12 +3032,12 @@ layout();G.state='title';music('title');requestAnimationFrame(frame);
 // ---- test hook (harmless for players: nothing calls it) ----
 window.__held=o=>{Input.held=Object.assign({},o);};
 window.Input_dbg=()=>{const o={};for(const k in Input.held)if(Input.held[k])o[k]=1;return o;};
-window.__game={G,audio:()=>({ctx:Snd.ac&&Snd.ac.state,tune:Snd.tune,pos:MUS.M&&MUS.M.pos,step:MUS.M&&MUS.M.step,tier:MUS.tier,order:MUS.M&&MUS.M.order&&MUS.M.order.map(o=>o.id).join(' ')}),music,sprOf,playerSprites,DECO,RNG,ITEM,STAGES,SPECIES,TRAITS,GRADES,
+window.__game={G,setCtl,zoneBot,reachable,lateWhy,spentOn,DIEOUT,card:()=>CARD&&{title:CARD.title,lines:CARD.lines,sel:CARD.sel,n:CARD.choices?CARD.choices.length:0},mapSel:()=>MAP.sel,nextOf,prevOf,stageLock,bottleneck,zoneTop,optOf,optState,childrenOf,applyBuy,lineOf,hasForm,traitActive,audio:()=>({ctx:Snd.ac&&Snd.ac.state,tune:Snd.tune,pos:MUS.M&&MUS.M.pos,step:MUS.M&&MUS.M.step,tier:MUS.tier,order:MUS.M&&MUS.M.order&&MUS.M.order.map(o=>o.id).join(' ')}),music,sprOf,playerSprites,DECO,RNG,ITEM,STAGES,SPECIES,TRAITS,GRADES,
   state:()=>G.state,view:()=>({W,H,SCALE,DPR,touch:Lay.touch,split:Lay.split}),
   newGame(){Store.cur=0;Store.live=true;G.save=freshSave();G.save.name='Tester';G.tut=null;G.P=newPlayer();refreshPlayer();G.state='map';MAP.sel=0;},
   Store,SL,CT,NM,TI,slots(){slotScan();return Store.info;},slotNew,slotUse,slotErase,tutOn(){G.tutWant=true;startStage(0);},tutStep:()=>G.tut?TUT_STEPS[G.tut.i]:null,tutDone,openCtl,openSlots,openName,
   start(i){startStage(i);},grant(n){G.save.ep+=n;G.save.total+=n;},
-  buy(id){const o=id[0]==='g'&&id.length===2?GRADES[+id[1]]:TR[id];const s=optState(G.save.build,o,G.save.ep);if(s!=='ok')return s;doBuy(o);return'ok';},
+  buy(id){const o=optOf(id);const s=optState(G.save.build,o,G.save.ep);if(s!=='ok')return s;doBuy(o);return'ok';},
   unlock(n){for(let i=0;i<n;i++)G.save.cleared[i]=1;},
   fast(n){for(let i=0;i<n;i++)step();},
   tp(col){const P=G.P;P.x=col*T;const st=G.st;P.y=min(st.floor[col]*T-P.h/2-1,max(st.wt[col]+20,st.floor[col]*T-40));G.cam.x=clamp(P.x-W/2,0,st.pw-W);},

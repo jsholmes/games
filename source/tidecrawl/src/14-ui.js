@@ -1,7 +1,7 @@
 // Screens: title, map, evolution menu, field guide, pause, death, stage clear, story cards.
 // Immediate-mode: each screen draws itself and handles keyboard, stick and pointer in one pass.
-const UI={click:null,nav:'',ok:false,back:false,t:0};
-function uiBegin(dt){UI.click=Input.click;Input.click=null;UI.nav=navDir(dt);UI.ok=take('ok');UI.back=take('back');UI.t+=dt;
+const UI={click:null,nav:'',ok:false,back:false,t:0,scroll:0,tap:null};
+function uiBegin(dt){UI.click=Input.click;Input.click=null;UI.nav=navDir(dt);UI.ok=take('ok');UI.back=take('back');UI.t+=dt;UI.scroll=Input.scroll;Input.scroll=0;UI.tap=Input.tapUp;Input.tapUp=null;
   Input.press.bite=0;Input.press.dash=0;}
 function hit(x,y,w,h){const c=UI.click;return!!c&&c.x>=x&&c.x<x+w&&c.y>=y&&c.y<y+h;}
 function panel(x,y,w,h,bg,bd){ctx.fillStyle=bd||'#0a0e1c';ctx.fillRect(x,y,w,h);ctx.fillStyle=bg||'#182040';ctx.fillRect(x+1,y+1,w-2,h-2);
@@ -135,60 +135,111 @@ function drawCardArt(kind,t){const hy=round(H*.56);
   else if(kind==='nest'){['#e8c890','#f0d8a8','#f8ecd0'].forEach((c,i)=>{ctx.fillStyle=c;ctx.fillRect(0,i*hy/4,W,hy/4+1);});ctx.fillStyle='#a8845c';ctx.fillRect(0,hy*.75,W,hy*.25);
     {const n=ITEM.nest;ctx.drawImage(n.c,round(W/2-n.w),round(hy*.75-n.h*2+4),n.w*2,n.h*2);}
     ctx.fillStyle='#7a9a5a';for(let k=0;k<9;k++){const x=(k*47+13)%W;ctx.fillRect(x,hy*.75-3-(k%3),1,4+(k%3));ctx.fillRect(x+2,hy*.75-2,1,3);}if(!CARD.spr)CARD.spr=playerSprites(G.save.build);const s=CARD.spr.f[0];blit(s,W/2-60,hy*.75-s.h/2+1);}
+  else if(kind==='fossil'){['#2a2420','#3a3028','#4a3c30'].forEach((c,i)=>{ctx.fillStyle=c;ctx.fillRect(0,i*hy/3,W,hy/3+1);});
+    ctx.fillStyle='#5c4c3c';for(let k=0;k<5;k++)ctx.fillRect(0,round(hy*(.2+k*.17)),W,1);
+    if(!CARD.fos){const s=playerSprites(G.save.build).f[0],tint=col=>{const c=mkCanvas(s.w,s.h),g=c.getContext('2d');g.drawImage(s.c,0,0);g.globalCompositeOperation='source-in';g.fillStyle=col;g.fillRect(0,0,s.w,s.h);return c;};
+      const bone=mkCanvas(s.w,s.h),bg=bone.getContext('2d');bg.drawImage(s.c,0,0);const im=bg.getImageData(0,0,s.w,s.h),d=im.data;
+      for(let q=0;q<d.length;q+=4){const v=(d[q]*.3+d[q+1]*.59+d[q+2]*.11)/255,l=60+v*170;d[q]=l;d[q+1]=l*.9;d[q+2]=l*.72;}bg.putImageData(im,0,0);
+      CARD.fos={dark:tint('#1e1812'),bone,w:s.w,h:s.h};}
+    const F=CARD.fos,k=max(2,min(4,floor(W*.4/F.w))),fw=F.w*k,fh=F.h*k,fx=round(W/2-fw/2),fy=round(hy*.52-fh/2);
+    ctx.fillStyle='#6a5a48';ctx.fillRect(fx-10,fy-8,fw+20,fh+16);ctx.fillStyle='#584a3a';ctx.fillRect(fx-8,fy-6,fw+16,fh+12);
+    for(const [dx,dy] of [[-k,0],[k,0],[0,-k],[0,k]])ctx.drawImage(F.dark,fx+dx,fy+dy,fw,fh);
+    ctx.globalAlpha=.8+.1*sin(t*1.5);ctx.drawImage(F.bone,fx,fy,fw,fh);ctx.globalAlpha=1;
+    }
   else if(kind==='permian'){['#3a1430','#7a2438','#c8443a','#f08a3c','#f8c860'].forEach((c,i)=>{ctx.fillStyle=c;ctx.fillRect(0,i*hy/5,W,hy/5+1);});
     ctx.fillStyle='#f8e8a0';ctx.beginPath();ctx.arc(W*.72,hy*.8,16,0,TAU);ctx.fill();
     ctx.fillStyle='#1a0c14';ctx.beginPath();ctx.moveTo(0,hy);ctx.lineTo(0,hy*.78);ctx.lineTo(W*.3,hy*.7);ctx.lineTo(W*.55,hy*.82);ctx.lineTo(W*.8,hy*.74);ctx.lineTo(W,hy*.84);ctx.lineTo(W,hy);ctx.fill();
     if(!CARD.dim)CARD.dim=dimetro();blit(CARD.dim,W*.3,hy*.705-24);}
   ctx.fillStyle='#0a0e1c';ctx.fillRect(0,hy,W,H-hy);ctx.fillStyle='#fff6b0';ctx.fillRect(0,hy,W,1);}
-function drawCard(dt){uiBegin(dt);const c=CARD;c.t+=dt;drawCardArt(c.art,c.t);const hy=round(H*.56);
-  txt(c.title,W/2,hy+6,'#fff2c0',1,'#402010');let y=hy+19,shown=floor(c.t*38),n=0;
-  for(const l of c.lines){for(const w of wrapTxt(l,W-20)){if(n<shown)txt(w.slice(0,max(0,shown-n)),10,y,'#d8e8ff');n+=w.length;y+=9;}y+=2;}
-  const done=shown>=n;if(done&&((G.tick>>4)&1))txt(Input.mode==='touch'?'tap to go on':'press Z or ENTER',W-6,H-10,'#90f090',2);
-  if(UI.ok||UI.click||UI.back){if(!done)c.t=999;else{sfx('sel');const nx=c.next;CARD=null;nx();}}}
+function drawChoiceCard(c){if(c.selT===undefined)c.selT=0;const n=c.choices.length,hy=round(H*.56),cw=floor((W-8)/n),ready=c.t>1.5;
+  ['#0e2c4c','#124a6c','#1a6c8c'].forEach((k,i)=>{ctx.fillStyle=k;ctx.fillRect(0,i*hy/3,W,hy/3+1);});
+  txt(c.title,W/2,4,'#fff2c0',1,'#402010');
+  const choose=k=>{if(k!==c.sel){c.sel=k;c.selT=c.t;sfx('sel');}};
+  if(UI.nav==='left')choose(c.sel<0?0:max(0,c.sel-1));if(UI.nav==='right')choose(c.sel<0?0:min(n-1,c.sel+1));
+  let pick=-1;c.choices.forEach((ch,k)=>{const x=4+k*cw,on=k===c.sel,ph=hy-18;
+    if(!ch.spr)ch.spr=playerSprites(ch.b);const s=ch.spr.f[on?floor(c.t*5)&3:0],sc=min(3,max(1,floor((cw-8)/s.w)),max(1,floor(ph*.38/s.h)));
+    panel(x+1,16,cw-2,ph,on?'#2a5a8a':'#183a5c',on?'#fff6b0':'#0a0e1c');
+    const nl=wrapTxt(ch.n,cw-6),ll=wrapTxt(ch.like,cw-6),lines=nl.concat(ll),pts=ch.back>0?'+'+ch.back+' '+IC.ep:'no points back';
+    const top=16+ph-6-lines.length*9-10;
+    ctx.drawImage(s.c,round(x+cw/2-s.w*sc/2),round(16+(top-16)/2-s.h*sc/2+(on?sin(c.t*2)*2:0)),s.w*sc,s.h*sc);
+    lines.forEach((l,j)=>txt(l,x+cw/2,top+j*9,j<nl.length?(on?'#ffffff':'#c0d0e8'):'#a0b8d8',1));
+    txt(pts,x+cw/2,top+lines.length*9+1,ch.back>0?'#ffe070':'#a0a8c0',1);
+    if(hit(x+1,16,cw-2,ph))choose(k);});
+  ctx.fillStyle='#0a0e1c';ctx.fillRect(0,hy,W,H-hy);ctx.fillStyle='#fff6b0';ctx.fillRect(0,hy,W,1);
+  let y=hy+6;const note=c.sel<0?c.intro:c.choices[c.sel].c.note;for(const w of wrapTxt(note,W-20)){txt(w,10,y,'#d8e8ff');y+=9;}
+  const bw=min(120,W-20),by=H-20,dis=c.sel<0||!ready||c.t-c.selT<.8;if(button(W/2-bw/2,by,bw,15,c.sel<0?'PICK ONE ABOVE':'BECOME THIS COUSIN',!dis,'#2f8a5c',dis)&&!dis)pick=c.sel;
+  if(UI.ok&&!dis)pick=c.sel;
+  if(pick>=0){sfx('sel');const ch=c.choices[pick];CARD=null;c.pick(ch);}}
+function drawCard(dt){uiBegin(dt);const c=CARD;c.t+=dt;if(c.choices){drawChoiceCard(c);return;}drawCardArt(c.art,c.t);const hy=round(H*.56);
+  txt(c.title,W/2,hy+6,'#fff2c0',1,'#402010');
+  // lines that do not fit under the art go on to a second page (a tap turns it)
+  if(!c.pages||c.pagesW!==W||c.pagesH!==H){c.pagesW=W;c.pagesH=H;c.pi=0;c.tt=c.tt||0;const room=H-hy-20;c.pages=[[]];let h=0;
+    for(const l of c.lines){const rows=wrapTxt(l,W-20),need=rows.length*9+2;if(h&&h+need>room){c.pages.push([]);h=0;}c.pages[c.pages.length-1].push(rows);h+=need;}}
+  c.tt=(c.tt||0)+dt;let y=hy+19,shown=floor(c.tt*38),n=0;const last=c.pi>=c.pages.length-1;
+  for(const rows of c.pages[c.pi]){for(const w of rows){if(n<shown)txt(w.slice(0,max(0,shown-n)),10,y,'#d8e8ff');n+=w.length;y+=9;}y+=2;}
+  const done=shown>=n;if(done&&((G.tick>>4)&1))txt(last?(Input.mode==='touch'?'tap to go on':'press Z or ENTER'):(Input.mode==='touch'?'tap for more':'Z: more'),W-6,H-10,'#90f090',2);
+  if(!last)txt((c.pi+1)+'/'+c.pages.length,6,H-10,'#8090b0');
+  if(UI.ok||UI.click||UI.back){if(!done)c.tt=999;else if(!last){sfx('sel');c.pi++;c.tt=0;}else{sfx('sel');const nx=c.next;CARD=null;nx();}}}
 // ---------------- map ----------------
 const MAP={sel:0};
-function stageLock(i){const sv=G.save;if(i>0&&!sv.cleared[i-1])return'Cross '+STAGES[i-1].n+' first';
-  const def=STAGES[i];if(def.needGrade&&sv.build.g<def.needGrade){const g=GRADES[def.needGrade],miss=g.req.filter(r=>!sv.build.t[r]).map(r=>TR[r].n);
+function stageLock(i){const sv=G.save,pv=prevOf(i);if(pv.length&&!sv.cleared[i]&&!pv.some(k=>sv.cleared[k]))return'Cross '+STAGES[pv[0]].n+' first';
+  const def=STAGES[i];if(def.needGrade&&!hasForm(sv.build,def.needGrade)){const g=GRADES[def.needGrade],miss=g.req.filter(r=>!sv.build.t[r]).map(r=>TR[r].n);
     return'Needs the '+g.n+' form'+(miss.length?' ('+miss.join(' + ')+')':'');}return'';}
-function drawMap(dt){uiBegin(dt);const sv=G.save,n=STAGES.length,ty=round(H*.3);
+// Map order and places: the main line runs left to right; a sea-route stage sits above the stage it forks beside.
+// main-line stages in time order (a stage with `at` goes right after stage `at`), then each side route after its twin
+function mapMain(){const o=[];for(let i=0;i<STAGES.length;i++)if(!STAGES[i].route&&STAGES[i].at===undefined)o.push(i);
+  for(let i=0;i<STAGES.length;i++)if(!STAGES[i].route&&STAGES[i].at!==undefined)o.splice(o.indexOf(STAGES[i].at)+1,0,i);return o;}
+function mapOrder(){const o=mapMain();
+  for(let i=0;i<STAGES.length;i++)if(STAGES[i].route){const p=prevOf(i)[0],at=o.indexOf(nextOf(p).find(k=>!STAGES[k].route));o.splice(at+1,0,i);}return o;}
+function mapPos(i,nx,ty){const d=STAGES[i],m=mapMain();if(d.route){const p=prevOf(i)[0],twin=nextOf(p).find(k=>!STAGES[k].route);return[nx(m.indexOf(twin)),ty-10];}
+  const fork=prevOf(i).some(p=>nextOf(p).some(k=>STAGES[k].route)),k=m.indexOf(i);return[nx(k),fork?ty+8:ty+((k&1)?5:-5)];}
+function drawMap(dt){
+  // a die-out whose cousin was never chosen (the page was closed on the cards): show the cards again
+  if(G.save.dieOut){const p=G.save.dieOut,d=DIEOUT.find(r=>r.form===p.form);
+    if(d&&hasForm(G.save.build,d.form)){G.dieOut=d;G.stageIdx=p.stage;dieOutCards(STAGES[p.stage]);return;}G.save.dieOut=null;}
+  uiBegin(dt);const sv=G.save,n=STAGES.filter(d=>!d.route).length,ty=round(H*.3),ord=mapOrder();
   ctx.fillStyle='#0c1428';ctx.fillRect(0,0,W,H);
   // timeline band: sea then land
-  const nx=i=>round(20+(W-40)*i/(n-1)),sx=round((nx(4)+nx(5))/2);
+  const nx=i=>round(20+(W-40)*i/(n-1)),mm=mapMain(),sx=round((nx(mm.indexOf(4))+nx(mm.indexOf(5)))/2);
   for(let y=0;y<34;y++){ctx.fillStyle=mixHex('#1a6c9c','#123a6c',y/34);ctx.fillRect(0,ty-17+y,sx,1);ctx.fillStyle=mixHex('#5c8a3c','#3c5a2c',y/34);ctx.fillRect(sx,ty-17+y,W-sx,1);}
   ctx.fillStyle='#e8d49a';ctx.fillRect(sx-1,ty-17,2,34);ctx.fillStyle='rgba(255,255,255,.25)';for(let x=0;x<sx;x+=9)ctx.fillRect(x+(floor(G.time*2)&3),ty-17+((x*7)%30),4,1);
   txt('DEEP TIME',6,5,'#fff2c0',0,'#402010');txt(IC.ep+' '+sv.ep,W-6,5,'#ffe070',2,'#402800');if(sv.name)txt(fitTxt(sv.name,W-150),W/2,5,'#bfe8ff',1);
   txt('OCEAN',4,ty-27,'#7ac8f0');txt('LAND',W-4,ty-27,'#a8d878',2);
-  if(UI.nav==='left'&&MAP.sel>0){MAP.sel--;sfx('sel');}if(UI.nav==='right'&&MAP.sel<n-1){MAP.sel++;sfx('sel');}
-  for(let i=0;i<n;i++){const x=nx(i),y=ty+((i&1)?5:-5),lk=stageLock(i),cl=sv.cleared[i];
-    if(i<n-1){ctx.fillStyle='rgba(255,255,255,.35)';const x2=nx(i+1),y2=ty+(((i+1)&1)?5:-5);for(let k=1;k<5;k++)ctx.fillRect(round(lerp(x,x2,k/5)),round(lerp(y,y2,k/5)),1,1);}
-    ctx.fillStyle='#0a0e1c';ctx.fillRect(x-5,y-5,10,10);ctx.fillStyle=lk?'#59607a':cl?'#58c878':'#ffd860';ctx.fillRect(x-4,y-4,8,8);
-    if(cl)txt(IC.ok,x-2,y-3,'#0a3018');else if(lk)txt(IC.lock,x-2,y-3,'#1c2030');else txt(String(i+1),x-(i===0?1:2),y-3,'#402800');
+  {const at=max(0,ord.indexOf(MAP.sel));if(UI.nav==='left'&&at>0){MAP.sel=ord[at-1];sfx('sel');}if(UI.nav==='right'&&at<ord.length-1){MAP.sel=ord[at+1];sfx('sel');}
+   if(UI.nav==='up'||UI.nav==='down'){const p=prevOf(MAP.sel)[0],tw=p===undefined?[]:nextOf(p);if(tw.length>1){const k=tw.find(q=>q!==MAP.sel&&(UI.nav==='up')===!!STAGES[q].route);if(k!==undefined){MAP.sel=k;sfx('sel');}}}}
+  for(const i of ord){const [x,y]=mapPos(i,nx,ty),lk=stageLock(i),cl=sv.cleared[i];
+    for(const j of nextOf(i)){ctx.fillStyle='rgba(255,255,255,.35)';const [x2,y2]=mapPos(j,nx,ty);for(let k=1;k<5;k++)ctx.fillRect(round(lerp(x,x2,k/5)),round(lerp(y,y2,k/5)),1,1);}
+    ctx.fillStyle='#0a0e1c';ctx.fillRect(x-5,y-5,10,10);const sea=!!STAGES[i].route;ctx.fillStyle=lk?'#59607a':cl?'#58c878':sea?'#7ad0ff':'#ffd860';ctx.fillRect(x-4,y-4,8,8);if(sea)txt('SEA',x,y+6,'#9fe0ff',1,'#081830');else if(y===ty+8)txt('RIVER',x-8,y-4,'#ffe8a0',2,'#201808');
+    if(cl)txt(IC.ok,x-2,y-3,'#0a3018');else if(lk)txt(IC.lock,x-2,y-3,'#1c2030');else{const num=String(ord.indexOf(i)+1-ord.slice(0,ord.indexOf(i)).filter(k=>STAGES[k].route).length-(STAGES[i].route?1:0));txt(num,x-(num==='1'?1:2),y-3,'#402800');}
     if(STAGES[i].event&&!lk)txt('!',x+5,y-9,'#ff9a40',0,'#200800');
     if(i===MAP.sel){ctx.fillStyle='#ffffff';const b=(G.tick>>3)&1;ctx.fillRect(x-7-b,y-7-b,3,1);ctx.fillRect(x-7-b,y-7-b,1,3);ctx.fillRect(x+5+b,y-7-b,3,1);ctx.fillRect(x+7+b,y-7-b,1,3);
       ctx.fillRect(x-7-b,y+7+b,3,1);ctx.fillRect(x-7-b,y+5+b,1,3);ctx.fillRect(x+5+b,y+7+b,3,1);ctx.fillRect(x+7+b,y+5+b,1,3);
-      if(G.spr){const s=G.spr.f[floor(G.time*4)&3];blit(s,clamp(x,s.w/2+2,W-s.w/2-2),y+12+s.h/2);}}
-    if(hit(x-12,ty-20,24,40)){MAP.sel=i;sfx('sel');}}
+      if(G.spr){const s=G.spr.f[floor(G.time*4)&3],twin=y!==ty+5&&y!==ty-5;blit(s,clamp(x,s.w/2+2,W-s.w/2-2),twin?(STAGES[i].route?y-9-s.h/2:y+7+s.h/2):y+12+s.h/2);}}
+    const twin=y!==ty+5&&y!==ty-5;if((twin?hit(x-12,y-9,24,18):hit(x-12,ty-20,24,40))&&MAP.sel!==i){MAP.sel=i;sfx('sel');}}
   const i=MAP.sel,def=STAGES[i],lk=stageLock(i),py=ty+22,ph=H-py-20;panel(3,py,W-6,ph,'#141c38');
   let y=py+4;txt(def.n,8,y,'#fff6d0');txt(sv.cleared[i]?'crossed':lk?'locked':'open',W-8,y,sv.cleared[i]?'#58c878':lk?'#a0a8c0':'#ffd860',2);y+=10;
   txt(def.per+', '+def.ma,8,y,'#9fc8f0');y+=11;
   if(lk){y+=txtBlock(IC.lock+' '+lk,8,y,W-16,'#ffb0a0');}
-  else if(def.event){txt('! '+def.event.t,8,y,'#ff9a40');y+=10;const L=wrapTxt(def.event.d,W-16),mx=max(1,floor((py+ph-y-2)/9));L.slice(0,mx).forEach((l,k)=>txt(l,8,y+k*9,'#c8d4f0'));}
+  else if(def.event){txt('! '+def.event.t,8,y,'#ff9a40');y+=10;const L=wrapTxt(mapNote(def)||def.event.d,W-16),mx=max(1,floor((py+ph-y-2)/9));L.slice(0,mx).forEach((l,k)=>txt(l,8,y+k*9,'#c8d4f0'));}
   else txtBlock(def.intro,8,y,W-16,'#c8d4f0');
   const bw=floor((W-12)/3)-2,by=H-17;
-  const a=button(4,by,bw,15,lk?'LOCKED':'START',true,'#2f8a5c',!!lk),b=button(6+bw,by,bw,15,Input.mode==='key'?'E: EVOLVE':'EVOLVE',false,'#8a5a2c'),c=button(8+bw*2,by,bw,15,Input.mode==='key'?'G: GUIDE':'GUIDE',false);
+  const pvs=prevOf(i),show=lk&&def.needGrade&&(!pvs.length||pvs.some(k=>sv.cleared[k])),a=show?button(4,by,bw,15,'SHOW ME',true,'#8a6a1c'):button(4,by,bw,15,lk?'LOCKED':'START',true,'#2f8a5c',!!lk),b=button(6+bw,by,bw,15,Input.mode==='key'?'E: EVOLVE':'EVOLVE',false,'#8a5a2c'),c=button(8+bw*2,by,bw,15,Input.mode==='key'?'G: GUIDE':'GUIDE',false);
+  if((a||UI.ok)&&show){openEvolve('map');evoGoto(GRADES[def.needGrade].id);return;}
   if(a||UI.ok){if(lk)sfx('no');else{sfx('open');startStage(i);return;}}
   if(b||take('evo')){openEvolve('map');return;}if(c||take('guide')){openGuide('map');return;}
   if(take('pause')){G.state='title';TI.sel=0;TI.scanAt=-9;drawPadButtons();}}
 // ---------------- evolution menu ----------------
-const EV={tab:0,sel:0,ret:'play',msg:'',msgT:0,confirm:'',pk:'',pv:null,quiz:null};
-function openEvolve(ret){EV.ret=ret;EV.msg='';EV.msgT=0;EV.confirm='';EV.quiz=null;G.state='evolve';sfx('open');hintDone('evo');
+const EV={tab:0,sel:0,ret:'play',msg:'',msgT:0,confirm:'',pk:'',pv:null,buyT:0,confT:0,jumpT:0,quiz:null,scroll:0,hist:[],need:{}};
+function evoGoto(id){const isG=isGradeId(id),r=isG?'form':TR[id].r;EV.tab=REGIONS.findIndex(x=>x.id===r);EV.sel=optionsOf(r).findIndex(x=>x.id===id);EV.confirm='';}
+function openEvolve(ret){EV.ret=ret;EV.hist=[];EV.need={};EV.msg='';EV.msgT=0;EV.confirm='';EV.quiz=null;G.state='evolve';sfx('open');hintDone('evo');
   if(!G.save.hints.evoSeen){G.save.hints.evoSeen=1;EV.tab=G.save.build.t.tailfold?2:6;EV.sel=0;}
+  if(G.evoGo&&ret==='play'&&G.time-G.evoGo.at<9){evoGoto(G.evoGo.id);}G.evoGo=null;
   if(tutIs('evo')){EV.msg=Input.mode==='touch'?'Choose one you can afford, then tap EVOLVE':'Choose one you can afford, then press Z';EV.msgT=7;}drawPadButtons();}
 function closeEvolve(){G.state=EV.ret;sfx('sel');
   // tutorial: looking is enough when there is nothing the player could have bought
   if(tutIs('evo')&&!affordable().some(id=>id.indexOf('q:')!==0))tutEvent('evo');
   G.seenOk={};for(const id of affordable())G.seenOk[id]=1;G.canEvo=false;drawPadButtons();}
-function doBuy(o){MUS.tier++;const sv=G.save,b=sv.build,P=G.P,isG=o.id[0]==='g'&&o.id.length===2,cost=netCost(b,o),lost=swapOut(b,o).map(t=>t.n);
+function doBuy(o){MUS.tier++;const sv=G.save,b=sv.build,P=G.P,isG=isGradeId(o.id),cost=netCost(b,o),lost=swapOut(b,o).map(t=>t.n);
   sv.ep-=cost;applyBuy(b,o);const oldHp=G.S.hp;refreshPlayer();P.hp=isG?G.S.hp:min(G.S.hp,P.hp+(G.S.hp-oldHp>0?G.S.hp-oldHp:0)+G.S.hp*.3);P.morph=1;P.moist=100;P.breath=100;
   if(isG){sv.seen[o.id]=1;sfx('grade');}else sfx('evolve');EV.msg='Evolved: '+o.n+(lost.length?'  (lost '+lost.join(', ')+')':'');EV.msgT=3;EV.pk='';saveGame();G.canEvo=anyAffordable();tutEvent('evo');}
 function doRegress(o){const sv=G.save;delete sv.build.t[o.id];sv.ep+=refundOf(o);refreshPlayer();sfx('no');EV.msg='Lost: '+o.n+'  (+'+refundOf(o)+' back)';EV.msgT=3;EV.pk='';saveGame();}
@@ -199,16 +250,17 @@ function drawEvolve(dt){uiBegin(dt);const sv=G.save,b=sv.build,ep=sv.ep;
   if(EV.quiz){drawQuiz(dt);return;}
   // header
   txt('EVOLVE',5,4,'#fff2c0',0,'#402010');txt(fitTxt(GRADES[b.g].n,W-150),W/2-8,4,'#bfe8ff',1);txt(IC.ep+' '+ep,W-36,4,'#ffe070',2,'#402800');
-  if(button(W-32,1,31,13,'BACK',false,'#8a3838')){closeEvolve();return;}
+  if(button(W-32,1,31,13,'BACK',false,'#8a3838')){if(EV.hist.length){evoGoto(EV.hist.pop());sfx('sel');}else{closeEvolve();return;}}
   // tabs
   const tw=floor((W-4)/REGIONS.length),tx0=round((W-tw*REGIONS.length)/2);
-  if(UI.nav==='left'){EV.tab=(EV.tab+REGIONS.length-1)%REGIONS.length;EV.sel=0;EV.confirm='';sfx('sel');}
-  if(UI.nav==='right'){EV.tab=(EV.tab+1)%REGIONS.length;EV.sel=0;EV.confirm='';sfx('sel');}
+  if(UI.nav==='left'){EV.tab=(EV.tab+REGIONS.length-1)%REGIONS.length;EV.sel=0;EV.confirm='';EV.hist=[];sfx('sel');}
+  if(UI.nav==='right'){EV.tab=(EV.tab+1)%REGIONS.length;EV.sel=0;EV.confirm='';EV.hist=[];sfx('sel');}
   REGIONS.forEach((r,i)=>{const x=tx0+i*tw,on=i===EV.tab,opts=optionsOf(r.id),can=opts.some(o=>optState(b,o,ep)==='ok');
     panel(x,15,tw-1,13,on?'#3a6ab0':'#1a2244',on?'#fff6b0':'#0a0e1c');txt(r.n,x+(tw-1)/2,18,on?'#ffffff':'#9aa8d0',1);
+    if(EV.need[r.id]&&!on){const bl=(G.tick>>4)&1;ctx.fillStyle=bl?'#ffd860':'#c89020';ctx.fillRect(x,15,tw-1,1);ctx.fillRect(x,27,tw-1,1);ctx.fillRect(x,15,1,13);ctx.fillRect(x+tw-2,15,1,13);txt(r.n,x+(tw-1)/2,18,'#ffd860',1);}
     if(can){ctx.fillStyle='#70f080';ctx.fillRect(x+tw-5,16,3,3);}
     if(opts.some(o=>quizReady(o))){ctx.fillStyle='#7ac8ff';ctx.fillRect(x+1,16,3,3);}
-    if(hit(x,13,tw,16)&&!on){EV.tab=i;EV.sel=0;EV.confirm='';sfx('sel');}});
+    if(hit(x,13,tw,16)&&!on){EV.tab=i;EV.sel=0;EV.confirm='';EV.hist=[];sfx('sel');}});
   const reg=REGIONS[EV.tab],opts=optionsOf(reg.id);
   if(reg.id==='form'&&EV.fresh!==b.g){EV.fresh=b.g;}
   if(UI.nav==='up'){EV.sel=(EV.sel+opts.length-1)%opts.length;EV.confirm='';sfx('sel');}if(UI.nav==='down'){EV.sel=(EV.sel+1)%opts.length;EV.confirm='';sfx('sel');}
@@ -226,7 +278,7 @@ function drawEvolve(dt){uiBegin(dt);const sv=G.save,b=sv.build,ep=sv.ep;
   // detail
   const o=opts[EV.sel],isG=reg.id==='form',s=optState(b,o,ep),dx=LW+4,dw=W-dx-2,dy=ly;panel(dx,dy,dw,H-dy-2,'#121a34');
   const pk=o.id+'|'+b.g+'|'+Object.keys(b.t).join(',');
-  if(EV.pk!==pk){EV.pk=pk;const nb={g:b.g,t:Object.assign({},b.t)};if(s!=='own'&&s!=='cur'&&!(isG&&+o.id[1]<b.g)){for(const t of swapOut(nb,o))delete nb.t[t.id];if(isG)nb.g=+o.id[1];else nb.t[o.id]=1;
+  if(EV.pk!==pk){EV.pk=pk;const nb={g:b.g,t:Object.assign({},b.t)};if(s!=='own'&&s!=='cur'&&s!=='late'){for(const t of swapOut(nb,o))delete nb.t[t.id];if(isG)nb.g=o.i;else nb.t[o.id]=1;
       if(isG)for(const r of o.req)nb.t[r]=1;}EV.pv=(s==='own'||s==='cur')?null:playerSprites(nb);EV.diff=EV.pv?statDiff(G.S,calcStats(nb)):[];EV.dif=[];}
   const tall=H>=200,pvh=tall?34:26,f=floor(G.time*5)&3,cur=G.spr.f[f];
   ctx.fillStyle='#1c2c50';ctx.fillRect(dx+2,dy+2,dw-4,pvh);
@@ -240,29 +292,52 @@ function drawEvolve(dt){uiBegin(dt);const sv=G.save,b=sv.build,ep=sv.ep;
   txt(fitTxt(o.n+(quizWon(o)&&ownsOpt(b,o.id)?' +':''),tw2),tx,y,quizWon(o)&&ownsOpt(b,o.id)?'#ffd860':'#ffffff');y+=9;
   txt((IC.pip.repeat(tier)+IC.pip0.repeat(3-tier))+' '+TIER_NAME[tier],tx,y,['','#90d8f0','#f0c060','#f08060'][tier]);y+=9;
   if(isG&&o.like){txt(o.like,tx,y,'#8a98c0');y+=9;}
-  const lines=[];const add=(t,c)=>{wrapTxt(t,tw2).forEach(l=>lines.push([l,c]));};
-  if(o.plus)add('+ '+o.plus,'#90e8a0');if(o.minus)add('- '+o.minus,'#f0a088');
+  // Everything below the title scrolls as one column. What is needed comes first, so it can never be pushed off.
+  const by=H-19,vy=y,lockNow=s==='lock',vh=(lockNow?H-4:by-2)-vy,items=[],sbw=4,cw2=tw2-sbw;
+  const add=(t,c)=>{wrapTxt(t,cw2).forEach(l=>items.push({h:9,d:yy=>txt(l,tx,yy,c)}));};
   const need=needsOf(b,o),sw=swapOut(b,o),QZ=QUIZ[o.id],qz=quizReady(o);
-  if(QZ){if(quizWon(o))add('+ MASTERED. '+QZ.bonus,'#ffd860');else if(qz)add('? Bonus question ready. '+QZ.bonus,'#9fd8ff');
-    else if(ownsOpt(b,o.id))add('? Bonus question: eat a little more, then try again.','#7a98c0');else add('? Bonus question when you evolve this. '+QZ.bonus,'#7a98c0');}
-  if(s==='lock')add('Needs: '+need.join(', '),'#ffd860');
-  else if(s==='late')add('This body plan cannot grow it.','#a0a8c0');
+  const rows=s==='lock'?needRows(b,o):[],todo=rows.filter(r=>!r.done);EV.need={};for(const r of todo)EV.need[r.tab]=1;
+  let jump='';
+  if(s==='lock'){items.push({h:10,d:yy=>{txt('NEEDS',tx,yy,'#ffd860');txt(Input.mode==='key'?'Z: go to step':'tap a step',tx+cw2,yy,'#c8a850',2);}});
+    const rh2=Lay.touch?16:13,first=todo[0];
+    rows.forEach(r=>{const tab=REGIONS.find(x=>x.id===r.tab).n,rt=r.done?'':tab+' '+IC.ep+r.cost,nm=(r.then?IC.r+' ':'')+r.n,two=!r.done&&txtW(nm)+txtW(rt)+24>cw2;
+      items.push({h:two?rh2+8:rh2,d:yy=>{const hh=two?rh2+8:rh2,vis=yy>=vy-2&&yy+hh<=vy+vh+2;
+        if(!r.done){const hot=r===first;ctx.fillStyle=hot&&((G.tick>>4)&1)?'#fff6b0':'#ffd860';ctx.fillRect(tx-1,yy,cw2+1,hh-1);ctx.fillStyle=hot?'#3a5490':'#2a3c68';ctx.fillRect(tx,yy+1,cw2-1,hh-3);if(!two)txt(IC.r,tx+cw2-7,yy+floor((rh2-8)/2),'#fff6b0');}
+        const ty2=yy+floor((rh2-8)/2);txt(r.done?IC.ok:IC.lock,tx+2,ty2,r.done?'#70e088':'#ffd860');
+        txt(fitTxt(nm,cw2-12-(two||r.done?0:txtW(rt)+12)),tx+10,ty2,r.done?'#70a880':'#ffffff');
+        if(!r.done)txt(rt,tx+cw2-(two?2:10),two?ty2+9:ty2,'#ffe070',2);
+        const c=UI.tap;if(!r.done&&vis&&c&&c.x>=tx-1&&c.x<tx+cw2&&c.y>=yy&&c.y<yy+hh)jump=r.id;}});});
+    items.push({h:3,d:()=>{}});}
+  if(s==='late')add(lateWhy(b,o),'#ffd860');
+  if(o.plus)add('+ '+o.plus,'#90e8a0');if(o.minus)add('- '+o.minus,'#f0a088');
+  if(s==='late'){}
   else if(s==='blocked')add('Cannot swap: '+requiredBy(b,sw[0].id)[0]+' depends on '+sw[0].n+'.','#ffd860');
   else if(s==='ok'||s==='poor'){if(sw.length)add((isG?'You lose ':'Replaces ')+sw.map(t=>t.n).join(', ')+' (half its cost back).','#ffd860');}
   else if(s==='own'&&!isG){const rb=requiredBy(b,o.id);if(rb.length)add('Kept for good: '+rb[0]+' is built on it.','#a0a8c0');else if(tooLate(b,o))add('Vestigial now.','#a0a8c0');}
-  const maxL=floor((H-21-y)/9);lines.slice(0,maxL).forEach((l,i)=>txt(l[0],tx,y+i*9,l[1]));
-  if(EV.diff&&EV.diff.length&&s!=='own'&&s!=='cur'){let yy=y+min(lines.length,maxL)*9+2,xx=tx;for(const d of EV.diff){const w=txtW(d[0])+6;if(xx+w>tx+tw2+6){xx=tx;yy+=9;}if(yy>H-29)break;txt(d[0],xx,yy,d[1]?'#b0f0a0':'#f0b090');xx+=w;}}
+  if(EV.diff&&EV.diff.length&&s!=='own'&&s!=='cur'){let line=[],xx=0;const flush=()=>{if(!line.length)return;const L=line;items.push({h:9,d:yy=>L.forEach(e=>txt(e[0],tx+e[2],yy,e[1]?'#b0f0a0':'#f0b090'))});line=[];xx=0;};
+    items.push({h:2,d:()=>{}});for(const d of EV.diff){const w=txtW(d[0])+6;if(xx+w>cw2+6)flush();line.push([d[0],d[1],xx]);xx+=w;}flush();}
+  if(QZ){items.push({h:2,d:()=>{}});if(quizWon(o))add('+ MASTERED. '+QZ.bonus,'#ffd860');else if(qz)add('? Bonus question ready. '+QZ.bonus,'#9fd8ff');
+    else if(ownsOpt(b,o.id))add('? Bonus question: eat a little more, then try again.','#7a98c0');else add('? Bonus question when you evolve this. '+QZ.bonus,'#7a98c0');}
+  let total=0;for(const it of items)total+=it.h;const maxS=max(0,total-vh);
+  if(EV.spk!==pk){EV.spk=pk;EV.scroll=0;}EV.scroll=clamp(EV.scroll+UI.scroll+((Input.held.pgdn?1:0)-(Input.held.pgup?1:0))*dt*90,0,maxS);
+  ctx.save();ctx.beginPath();ctx.rect(dx+1,vy,dw-2,vh);ctx.clip();let yy=vy-round(EV.scroll);
+  for(const it of items){if(yy+it.h>vy&&yy<vy+vh)it.d(yy);yy+=it.h;}ctx.restore();
+  if(maxS>0){const bx=dx+dw-4,th=max(8,round(vh*vh/total)),ty3=vy+round((vh-th)*EV.scroll/maxS);ctx.fillStyle='#0a0e1c';ctx.fillRect(bx,vy,2,vh);ctx.fillStyle='#8aa0d8';ctx.fillRect(bx,ty3,2,th);
+    if(EV.scroll<maxS-1){ctx.fillStyle='rgba(18,26,52,.9)';ctx.fillRect(dx+1,vy+vh-9,dw-6,9);if((G.tick>>4)&1)txt(Input.mode==='key'?'more '+IC.d+'  press ]':'more '+IC.d,dx+dw/2,vy+vh-8,'#9fc8f0',1);}}
   // action button
-  const by=H-19,cost=netCost(b,o);let lab='',col='#2f8a5c',dis=false,act='';
+  const cost=netCost(b,o);let lab='',col='#2f8a5c',dis=false,act='';
   if(qz){lab='BONUS QUESTION';col='#2c6c9c';act='quiz';}
-  else if(s==='ok'){lab='EVOLVE  '+IC.ep+cost;act='buy';}else if(s==='poor'){lab='Need '+(cost-ep)+' more';dis=true;}
+  else if(s==='ok'){const fork=isG&&siblingsOf(o).some(g=>reachable(b,g.i));lab=fork&&EV.confirm===o.id?'SURE? '+IC.ep+cost:'EVOLVE  '+IC.ep+cost;act=fork?'fork':'buy';}else if(s==='poor'){lab='Need '+(cost-ep)+' more';dis=true;}
   else if(s==='lock'||s==='blocked'){lab='LOCKED';dis=true;}else if(s==='late'){lab='NOT POSSIBLE';dis=true;}else if(s==='cur'){lab='YOUR FORM';dis=true;}
-  else if(s==='own'){if(canRegress(b,o)){lab=EV.confirm===o.id?'SURE? +'+refundOf(o)+' back':'GIVE UP (+'+refundOf(o)+')';col='#8a3838';act='reg';}else{lab='OWNED';dis=true;}}
-  const press=button(dx+3,by,dw-6,15,lab,!dis,col,dis)||UI.ok;
-  if(press){if(act==='quiz')openQuiz(o.id);else if(act==='buy'){doBuy(o);if(quizReady(o))openQuiz(o.id);}else if(act==='reg'){if(EV.confirm===o.id){EV.confirm='';doRegress(o);}else{EV.confirm=o.id;sfx('sel');}}else sfx('no');}
+  else if(s==='own'){if(canRegress(b,o)&&Date.now()-(EV.buyT||0)<1500){lab='OWNED';dis=true;}else if(canRegress(b,o)){lab=EV.confirm===o.id?'SURE? +'+refundOf(o)+' back':'GIVE UP (+'+refundOf(o)+')';col='#8a3838';act='reg';}else{lab='OWNED';dis=true;}}
+  // a quick second press just after a jump must not buy the step you landed on
+  const press=(lockNow?UI.ok:(button(dx+3,by,dw-6,15,lab,!dis,col,dis)||UI.ok))&&Date.now()-(EV.jumpT||0)>400;
+  if(jump||(press&&lockNow&&todo.length)){EV.hist.push(o.id);evoGoto(jump||todo[0].id);EV.jumpT=Date.now();Input.press.evo=0;EV.msg='BACK returns to '+o.n;EV.msgT=2.5;sfx('sel');}
+  else if(press){if(act==='quiz')openQuiz(o.id);else if(act==='buy'){doBuy(o);EV.buyT=Date.now();if(quizReady(o))openQuiz(o.id);}else if(act==='fork'){if(EV.confirm===o.id&&Date.now()-EV.confT>400){EV.confirm='';doBuy(o);EV.buyT=Date.now();if(quizReady(o))openQuiz(o.id);}else if(EV.confirm!==o.id){EV.confirm=o.id;EV.confT=Date.now();EV.msg='A fork: '+siblingsOf(o).map(g=>g.n).join(', ')+' will be closed for good. Press again.';EV.msgT=3;sfx('sel');}}else if(act==='reg'){if(EV.confirm===o.id&&Date.now()-EV.confT>400){EV.confirm='';doRegress(o);}else if(EV.confirm!==o.id){EV.confirm=o.id;EV.confT=Date.now();sfx('sel');}}else sfx('no');}
   if(EV.msgT>0){EV.msgT-=dt;const m=fitTxt(EV.msg,W-8);ctx.fillStyle='rgba(20,60,30,.95)';ctx.fillRect(0,H-33,W,11);txt(m,W/2,H-31,'#c8ffd0',1);}
   // Enter both confirms and toggles this menu: do not close it on the press that just opened a question
-  if(!EV.quiz&&(UI.back||take('evo')||take('pause')))closeEvolve();}
+  if(!EV.quiz&&UI.back&&EV.hist.length){evoGoto(EV.hist.pop());sfx('sel');}
+  else if(!EV.quiz&&(UI.back||take('evo')||take('pause')))closeEvolve();}
 // Bonus question card. Phase 1: choose one of three answers. Phase 2: the real answer, why, and what you won.
 function openQuiz(id){EV.quiz={id,order:quizOrder(id),sel:0,picked:-1,right:false,t:0};sfx('open');}
 function drawQuiz(dt){const sv=G.save,Q=EV.quiz,q=QUIZ[Q.id],o=optById(Q.id),x=6,w=W-12;let y=6;
@@ -288,15 +363,17 @@ function drawQuiz(dt){const sv=G.save,Q=EV.quiz,q=QUIZ[Q.id],o=optById(Q.id),x=6
     if(Q.t>.35&&(go||UI.ok||UI.back)){EV.quiz=null;EV.msg=Q.right?'Mastered: '+o.n:'';EV.msgT=Q.right?3:0;sfx('sel');}}}
 // ---------------- field guide ----------------
 const GUIDE_LINE=[
- ['g0','Pikaia','Cambrian, about 508 million years ago','about 5 cm','A soft, leaf-shaped swimmer with a stiff rod along its back and zig-zag blocks of muscle. It is one of the earliest known chordates, the group that includes every animal with a backbone. This is where your lineage starts.'],
+ ['g0','Pikaia','Cambrian, about 508 million years ago','about 5 cm','A soft, leaf-shaped swimmer with a stiff rod along its back and zig-zag blocks of muscle. It is one of the earliest known chordates, the group that includes every animal with a backbone. This is where your lineage starts. Pikaia itself lived a little after the first fishes, so think of it as a stand-in for an older ancestor that looked much like it.'],
  ['g1','Jawless fish','from about 520 million years ago','','The first fishes had skulls, eyes and gills but no jaws, so they sucked, rasped or filtered their food. Many later kinds grew heavy head shields of bone. Lampreys and hagfish are jawless survivors.'],
- ['g2','Jawed fish','from about 440 million years ago','','Jaws evolved from the front pair of gill arches, the hoops that hold the gills open. Paired fins came with them. Among the early jawed fishes were the armoured placoderms and the spiny acanthodians.'],
- ['g3','Bony fish','from about 425 million years ago','','Bony fishes grew a skeleton of true bone and an air-filled pouch off the gut. In most modern fish that pouch is a swim bladder; in others it works as a lung.'],
+ ['g2','Jawed fish','from about 440 million years ago','','Jaws evolved from the front pair of gill arches, the hoops that hold the gills open. They also added a second pair of fins, near the tail: some jawless fishes already had a front pair. Among the early jawed fishes were the armoured placoderms and the spiny acanthodians.'],
+ ['g3','Bony fish','from about 425 million years ago','','Bone had begun as armour on the skin. Bony fishes grew it inside too, as a skeleton, along with an air-filled pouch off the gut. In most modern fish that pouch is a swim bladder; in others it works as a lung.'],
  ['g4','Lobe-finned fish','from about 420 million years ago','','Lobe-finned fishes have fleshy fins with one bone at the base, then a pair: the pattern of every arm and leg since. Coelacanths and lungfish are the living examples.'],
  ['g5','Fishapod','about 375 million years ago','','Part fish, part four-legged animal. A flat head with eyes on top, a neck, lungs, and front fins that could bend at a wrist and prop up the body in the shallows. Tiktaalik is the best-known example.'],
  ['g6','Early tetrapod','about 365 million years ago','','The first animals with limbs and digits, often more than five per limb, still lived mostly in water. They breathed air, but their skin and their jelly-coated eggs tied them to it.'],
- ['g7','Amphibian-grade walker','about 350 to 320 million years ago','','By the Carboniferous many four-legged animals walked well on land, with stout limbs, a strong backbone and ears tuned to air. They still laid their eggs in water.'],
- ['g8','First amniote','about 312 million years ago','','Amniotes wrap the embryo in membranes inside a shelled egg: a private pond that can be laid on dry land. With waterproof scaly skin as well, they could live far from water. Reptiles, birds and mammals all descend from them.']];
+ ['g7','Amphibian-grade walker','about 350 to 320 million years ago','','By the Carboniferous many four-legged animals walked well on land, with stout limbs and a strong backbone. A bone that once braced the gills now carried ground tremors to the ear. They still laid their eggs in water.'],
+ ['g8','First amniote','about 312 million years ago','','Amniotes wrap the embryo in membranes inside a shelled egg: a private pond that can be laid on dry land. With waterproof scaly skin as well, they could live far from water. Reptiles, birds and mammals all descend from them.'],
+ ['g9','Armoured fish','from about 430 million years ago','about 40 cm','Placoderms were jawed fishes with plates of bone over the head and chest, joined by a hinge so the head could tip back as the mouth opened. Coccosteus was a common one. A placoderm fossil called Materpiscis holds an unborn baby: the oldest known live birth. They all died out at the end of the Devonian, about 359 million years ago.'],
+ ['g10','Giant armoured fish','about 372 million years ago','about 3 to 4 m','Dunkleosteus was one of the first giant hunters with a backbone. It had no real teeth: bony blades in its jaws sharpened each other as they closed, and its bite could crack armour. It died out with the rest of the placoderms.']];
 let GUIDE_LIST=null;const GD={sel:0,top:0,ret:'map',page:0,pk:''};
 function guideList(){if(GUIDE_LIST)return GUIDE_LIST;const L=[];GUIDE_LINE.forEach((g,i)=>L.push({id:g[0],n:g[1],when:g[2],size:g[3],g:g[4],line:i}));
   const seen={};for(const st of STAGES){for(const s of st.spawns)if(!seen[s[0]]){seen[s[0]]=1;L.push(Object.assign({id:s[0]},SPECIES[s[0]]));}
@@ -307,7 +384,7 @@ function openGuide(ret){GD.ret=ret;G.state='guide';sfx('open');G.newSeen=0;
   if(G.lastStudy){const i=guideList().findIndex(e=>e.id===G.lastStudy);if(i>=0)GD.sel=i;G.lastStudy=null;}drawPadButtons();}
 function guideSprite(e){if(e.line!==undefined){if(!e.spr){const t={};if(e.line>=1)t.tailfold=1;e.spr=drawVert(lookOf({g:e.line,t}),0,false);}return e.spr;}const s=sprOf(e.id);return s[min(1,s.length-1)][0].w>s[0][0].w&&e.ai==='ambush'?s[1][0]:s[0][floor(G.time*3)%s[0].length];}
 function drawGuide(dt){uiBegin(dt);const L=guideList(),sv=G.save;ctx.fillStyle='#10182c';ctx.fillRect(0,0,W,H);
-  const known=e=>!!sv.seen[e.id]||(e.line!==undefined&&e.line<=sv.build.g);let cnt=0;for(const e of L)if(known(e))cnt++;
+  const known=e=>!!sv.seen[e.id]||(e.line!==undefined&&hasForm(sv.build,e.line));let cnt=0;for(const e of L)if(known(e))cnt++;
   let stud=0,tot=0;for(const e of L)if(e.line===undefined){tot++;if(studyOf(e.id)===3)stud++;}
   txt('FIELD GUIDE',5,4,'#fff2c0',0,'#402010');txt(cnt+'/'+L.length+' found  '+stud+'/'+tot+' studied',W-36,4,'#9fc8f0',2);
   if(button(W-32,1,31,13,'BACK',false,'#8a3838')||UI.back||take('guide')||take('pause')){G.state=GD.ret;sfx('sel');drawPadButtons();return;}
@@ -367,10 +444,10 @@ const CLEAR_TXT=['Seventy million years pass. The seas deepen and fill with shel
  'Forests rise. Their roots hold the mud and their fallen trunks will one day be coal.','The coal forests spread across the world, and the air grows thick with oxygen.','The climate dries. The great rainforest breaks into islands of green.',''];
 function drawClear(dt){uiBegin(dt);G.cardT+=dt;drawWorld();dim(min(.78,G.cardT));const i=G.stageIdx,def=STAGES[i],y=round(H*.2);
   txt(def.n,W/2,y,'#fff2c0',1,'#402010',txtW(def.n,2)<W-8?2:1);txt('crossed',W/2,y+20,'#90f090',1);
-  if(G.cardT>.8){txtBlock(CLEAR_TXT[i]||'',16,y+38,W-32,'#d8e8ff');txt('Points: '+IC.ep+G.save.ep+'     Species met: '+Object.keys(G.save.seen).length,W/2,H-34,'#ffe070',1);}
+  if(G.cardT>.8){txtBlock(def.clearTxt||CLEAR_TXT[i]||'',16,y+38,W-32,'#d8e8ff');txt('Points: '+IC.ep+G.save.ep+'     Species met: '+Object.keys(G.save.seen).length,W/2,H-34,'#ffe070',1);}
   if(G.cardT>1.4){if(((G.tick>>4)&1))txt(Input.mode==='touch'?'tap to go on':'press Z or ENTER',W/2,H-18,'#90f090',1);
     if(UI.ok||UI.click){if(i===4&&!G.save.landCard){G.save.landCard=1;saveGame();showCard({title:'OUT OF THE WATER',lines:['You haul yourself onto the mud and breathe.','The land is quiet. There are no footprints here but those of insects and their kin.','Your skin still dries in the sun, and your eggs still need a pond. The shore is only the beginning.'],art:'shore',music:'land',next:()=>{G.state='map';MAP.sel=5;}});}
-      else if(i===STAGES.length-1)ending();else{G.state='map';MAP.sel=min(STAGES.length-1,i+1);music('title');drawPadButtons();}}}}
+      else if(def.nest)ending();else if(def.survival)survivalCards(def);else{G.state='map';MAP.sel=G.save.stage;music('title');drawPadButtons();}}}}
 // Pixels of b that differ from a (both drawn centred), as a bright overlay. Null when nothing small changed.
 function diffSpr(a,b){try{const ga=a.c.getContext('2d').getImageData(0,0,a.w,a.h).data,gb=b.c.getContext('2d').getImageData(0,0,b.w,b.h).data;
   const ox=(b.w-a.w)>>1,oy=(b.h-a.h)>>1,c=mkCanvas(b.w,b.h),g=c.getContext('2d'),id=g.createImageData(b.w,b.h),o=id.data;let n=0,all=0;
@@ -378,6 +455,36 @@ function diffSpr(a,b){try{const ga=a.c.getContext('2d').getImageData(0,0,a.w,a.h
     const j=(ax>=0&&ay>=0&&ax<a.w&&ay<a.h)?(ay*a.w+ax)*4:-1;
     if(j<0||ga[j+3]!==gb[i+3]||ga[j]!==gb[i]||ga[j+1]!==gb[i+1]||ga[j+2]!==gb[i+2]){o[i]=255;o[i+1]=250;o[i+2]=170;o[i+3]=235;n++;}}
   if(!n||n>all*.6)return null;g.putImageData(id,0,0);return{c,w:b.w,h:b.h};}catch(e){return null;}}
+// After a survival chapter: what the bottleneck took, then where the route goes next.
+// Your line died out: say so plainly, then choose a cousin that survived. Every point spent comes back.
+function dieOutCards(def){const d=G.dieOut,sv=G.save,i=G.stageIdx,form=GRADES[sv.build.g];
+  const after=()=>{G.dieOut=null;G.lost={lost:[],back:0,safe:true,cousin:1};survivalCards(def);};
+  showCard({title:'YOUR LINE DIED OUT',lines:['Your lineage of '+d.n+' ends here, '+d.when+'.',d.why,'But cousins of yours came through. You carry on as one of them.'],art:'fossil',music:'title',next:()=>{
+    const spent=spentOn(sv.build);
+    showCard({title:'CHOOSE A COUSIN',lines:[],art:'cousins',music:'title',sel:-1,
+      intro:'Three cousins that survived. Look at each one, then choose who you carry on as. The points under each are what you get back to spend.',
+      choices:d.cousins.map(c=>{const b=bodyFor(c.g,c.t);return{c,b,n:GRADES[c.g].n,like:GRADES[c.g].like,back:max(0,spent-spentOn(b))};}),
+      pick:ch=>{const back=becomeCousin(d,ch.c);saveGame();const kept=Object.keys(ch.b.t).filter(id=>ch.c.t.includes(id)).map(id=>TR[id].n);
+        showCard({title:'A FRESH START',lines:['You are now a '+ch.n.toLowerCase()+', '+ch.like+'.',(kept.length?'It already has: '+kept.join(', ')+'. ':'')+(back>0?'The rest of the points you spent come back: '+IC.ep+' '+back+'.':'All your points went into this body.'),'Try other parts and see what did work. '+form.n+' is now a fossil in your story.'],art:'shore',music:'title',next:after});}});}});}
+// What the map says about a stage for this body, when the usual text would mislead.
+function mapNote(def){const b=G.save.build,d=def.survival&&def.survival.dieOut&&dieOutOf(b),k=STAGES.indexOf(def);
+  if(d)return def.event.d.replace(/ Air-gulpers.*$/,'')+' The '+d.n+' will not come through this: no part can save them. What happens to your line here is history.';
+  if(def.route!=='sea'&&mapMain().indexOf(k)>=mapMain().indexOf(4)&&!reachable(b,5))return plural(GRADES[b.g].n)+' never grew legs, so this route ends at the river mouth for you. On the map, the SEA route goes on from the reef. '+def.event.d;
+  return null;}
+// what would have kept the body: the stage's lifeline parts by name, with the reason
+function lifeTip(def){const n=def.survival.lifeline.map(id=>TR[id].n);return'A lifeline would have kept it: '+n.join(' or ')+'. '+def.survival.why;}
+// a line about how you swam it; a warm run earns a few points
+function coldLine(){const s=round(G.coldT||0);
+  return G.warm?'You stayed warm: only '+s+' s in the cold water. '+IC.ep+' +20 for keeping warm.':'You spent '+s+' s in the cold water.';}
+function survivalCards(def){if(G.dieOut)return dieOutCards(def);const L=G.lost||{lost:[],back:0,safe:true},sv=G.save,i=G.stageIdx;
+  const lines=L.cousin?['Your new lineage swims on into a changed sea.',def.survival.why]:L.safe?['Your lineage came through untouched: its lifeline saw it through.',def.survival.why]
+    :L.lost.length?['Only the smaller, hardier ones survived. Your lineage is one size smaller.','Lost: '+L.lost.join(', ')+'. Half its points come back: '+IC.ep+' '+L.back,lifeTip(def)]
+    :['Your lineage was already small, so it slipped through.',lifeTip(def)];
+  if(G.warm!==undefined)lines.push(coldLine());
+  const toMap=()=>{G.state='map';MAP.sel=sv.stage;music('title');drawPadButtons();};
+  showCard({title:'THE SURVIVORS',lines,art:'sea',music:'title',next:()=>{
+    if(nextOf(i).length)toMap();
+    else showCard({title:'TO BE CONTINUED',lines:['Your lineage swims on into the next age of the sea.','That part of the story comes in a later update.','Until then, the land route goes on from the river mouth.'],art:'sea',music:'title',next:()=>{sv.stage=4;MAP.sel=4;toMap();}});}});}
 function ending(){const sv=G.save;sv.done=1;saveGame();const mins=max(1,round(sv.playT/60));
   showCard({title:'THE FIRST EGG ON DRY LAND',lines:['Inside a hollow stump, far from any pond, you lay a clutch of shelled eggs.','Each one holds its own small sea. Your young will hatch as tiny copies of you and never need the water.','It took 200 million years to get here from the Cambrian shallows.'],art:'nest',music:'land',next:()=>{
     showCard({title:'NEXT: THE PERMIAN',lines:['The swamps are drying into red plains. Something with a sail on its back is watching from the ridge.','To be continued.','Your run: about '+mins+' min, '+sv.deaths+' deaths, '+Object.keys(sv.seen).length+' species met.'],art:'permian',music:'boss',next:()=>{G.state='title';TI.sel=0;TI.scanAt=-9;music('title');drawPadButtons();}});}});}

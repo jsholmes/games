@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- moved --><script>/* The games moved to https://pandafox.games. On the old address, bring the saved games along. */(function(){var L=location;if(L.hostname!=='jsholmes.github.io')return;var p=L.pathname,b='/games';if(p.indexOf(b)!==0||/[?&]stay(=|&|$)/.test(L.search))return;var to=(p.slice(b.length)||'/')+L.search+L.hash,d={},n=0;try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k==='family.session')continue;d[k]=localStorage.getItem(k);n++;}}catch(e){}var u='https://pandafox.games'+(n?'/move/#'+encodeURIComponent(JSON.stringify({to:to,data:d})):to);if(u.length<1500000)L.replace(u);})();</script><!-- /moved -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1b1033">
+<link rel="icon" href="../img/pandafox.svg" type="image/svg+xml">
+<link rel="icon" href="../img/app/favicon-64.png" type="image/png" sizes="64x64">
+<title>What the kids thought · PandaFox Games</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Press+Start+2P&display=swap">
+<style>
+/* The grown-ups' page: every star and note the kids left on the home page. Same night sky, calmer. */
+:root{--night:#1b1033;--night2:#2b1757;--ink:#fff7ec;--soft:#cbb9f5;--card:#2e1d5c;--bezel:#0d0720;--gold:#ffd23f;--fox:#ff8a3d;color-scheme:dark}
+*{box-sizing:border-box}
+html{background:var(--night)}
+body{margin:0;color:var(--ink);font-family:"Baloo 2","Trebuchet MS",system-ui,sans-serif;min-height:100vh;background:linear-gradient(var(--night),var(--night2) 900px,var(--night2));
+  padding:calc(16px + env(safe-area-inset-top,0px)) max(14px,env(safe-area-inset-right,0px)) calc(40px + env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px))}
+main{max-width:900px;margin:0 auto}
+header{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+header img{width:64px;height:auto;image-rendering:pixelated}
+h1{margin:0;font-family:"Press Start 2P",monospace;font-weight:400;font-size:clamp(16px,4vw,26px);line-height:1.4;color:var(--fox);text-shadow:3px 3px 0 var(--bezel)}
+header p{margin:2px 0 0;color:var(--soft);font-weight:600;font-size:18px}
+header a{color:var(--soft)}
+.box{background:var(--card);border:3px solid var(--bezel);border-radius:22px;padding:18px;box-shadow:0 6px 0 var(--bezel)}
+#signin{max-width:440px;margin:30px auto}
+#signin h2{margin:0 0 4px;font-size:28px}
+#signin p{margin:0 0 12px;color:var(--soft);font-size:18px;font-weight:600}
+input{width:100%;font:inherit;font-size:22px;font-weight:700;padding:8px 14px;border-radius:14px;border:3px solid var(--bezel);background:#fff7ec;color:#2a1a28}
+input.code{letter-spacing:.4em;text-align:center}
+button{font:inherit;font-size:21px;font-weight:800;border:0;border-radius:999px;padding:8px 22px 6px;cursor:pointer;color:var(--bezel);background:var(--gold);box-shadow:0 5px 0 #c98a00;margin-top:12px}
+button:disabled{opacity:.6}
+.err{color:#ff9db1;font-weight:700;min-height:1.4em;margin-top:6px}
+.summary{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 16px}
+.summary span{background:#ffffff10;border-radius:999px;padding:4px 14px;font-weight:700;color:var(--soft)}
+.game{display:grid;grid-template-columns:92px 1fr;gap:14px;margin:0 0 16px}
+.game > img{width:92px;height:92px;border-radius:14px;border:3px solid var(--bezel);object-fit:cover;background:#000}
+.game h3{margin:0;font-size:26px;line-height:1.1}
+.avg{color:var(--gold);font-size:20px;letter-spacing:2px}
+.avg small{color:var(--soft);letter-spacing:0;font-size:16px;font-weight:600;margin-left:6px}
+.say{margin:10px 0 0;padding:10px 12px;border-radius:14px;background:#0d072055}
+.say .who{font-weight:800}
+.say .stars{color:var(--gold);letter-spacing:1px;margin:0 6px}
+.say time{color:var(--soft);font-size:15px;font-weight:600}
+.say q{display:block;margin-top:4px;font-size:19px;font-weight:600;quotes:"“" "”"}
+.none{color:var(--soft);font-size:20px;font-weight:600;text-align:center;margin:40px 0}
+@media (max-width:520px){.game{grid-template-columns:64px 1fr}.game > img{width:64px;height:64px}.game h3{font-size:22px}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="../img/pandafox.svg" alt="">
+    <div><h1>What the kids thought</h1><p>Only grown-ups can open this. <a href="../">Back to the games</a></p></div>
+  </header>
+
+  <!-- A fresh emailed code every visit, so a kid on a signed-in iPad can't peek. -->
+  <form id="signin" class="box" autocomplete="on">
+    <div id="step-email">
+      <h2>Grown-ups only</h2>
+      <p>We'll email a 6-digit code to the family's Brainblades account.</p>
+      <input id="email" type="email" autocomplete="email" placeholder="you@example.com" required>
+      <button id="send" type="submit">Send code</button>
+    </div>
+    <div id="step-code" hidden>
+      <h2>Check your email</h2>
+      <p id="sent-to"></p>
+      <input id="code" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10">
+      <button id="check" type="submit">Show me</button>
+    </div>
+    <div class="err" id="err" role="alert"></div>
+  </form>
+
+  <div id="results" hidden>
+    <div class="summary" id="summary"></div>
+    <div id="games"></div>
+  </div>
+</main>
+<script src="../family/family.js?v=2"></script>
+<script>
+Family.hideBadge();
+const $ = (id) => document.getElementById(id);
+let email = "";
+try { email = JSON.parse(localStorage.getItem("family.lastEmail")) || ""; } catch {}
+$("email").value = email;
+
+$("signin").onsubmit = async (e) => {
+  e.preventDefault();
+  $("err").textContent = "";
+  if (!$("step-email").hidden) {
+    email = $("email").value.trim();
+    $("send").disabled = true;
+    try {
+      await Family.sendCode(email);
+      $("sent-to").textContent = `Type the code we sent to ${email}.`;
+      $("step-email").hidden = true; $("step-code").hidden = false; $("code").focus();
+    } catch (err) {
+      $("err").textContent = err.status === 429 ? "Too many tries. Wait a minute." : "Couldn't send a code. Is this the family's email?";
+    }
+    $("send").disabled = false;
+    return;
+  }
+  $("check").disabled = true;
+  try {
+    await Family.verifyCode(email, $("code").value);
+    show(await Family.readFamily(await ratingIds()));
+    $("signin").hidden = true; $("results").hidden = false;
+  } catch (err) {
+    $("err").textContent = err.message === "Grown-ups only" ? "This page is for grown-ups' accounts." : "That code didn't work. Try again.";
+  }
+  $("check").disabled = false;
+};
+$("code").oninput = () => { if ($("code").value.replace(/\D/g, "").length === 6) $("signin").requestSubmit(); };
+
+// Leaving the page hides the notes again, so Back then Forward can't show them without a new code.
+function lock() {
+  $("games").replaceChildren(); $("summary").replaceChildren();
+  $("results").hidden = true; $("signin").hidden = false;
+  $("step-email").hidden = false; $("step-code").hidden = true; $("code").value = ""; $("err").textContent = "";
+}
+addEventListener("pagehide", lock);
+addEventListener("pageshow", (e) => { if (e.persisted) lock(); });
+
+// Each game's ratings are their own save, "rate-<game name>" (see the home page). The game list is the home page's.
+async function ratingIds() {
+  const home = await (await fetch("../")).text();
+  const names = [...home.split("const GAMES")[1].split("};")[0].matchAll(/name:\s*"([^"]+)"/g)].map((m) => m[1]);
+  const slugs = names.map((n) => n.replace(/\u00ad/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""));
+  return slugs.flatMap((s) => ["rate-" + s, "note-" + s]);
+}
+
+const starCount = (n) => Math.max(1, Math.min(5, Math.round(Number(n) || 1)));
+const starText = (n) => "★".repeat(starCount(n)) + "☆".repeat(5 - starCount(n));
+const when = (t) => new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+const picture = (src) => (/^(https?:|\/)/.test(src) ? src : "../" + src);
+
+// kids: [{ name, color, data: { "rate-tidecrawl": { stars, game, url, img, at }, "note-tidecrawl": { note, at }, … } }]
+function show(kids) {
+  const games = new Map();
+  for (const kid of kids) {
+    const saves = kid.data || {};
+    for (const [id, r] of Object.entries(saves)) {
+      if (!id.startsWith("rate-") || !r || !r.game) continue;
+      const n = saves["note-" + id.slice(5)];
+      if (n && n.note) r.note = n.note;
+      const url = r.url || r.game;
+      if (!games.has(url)) games.set(url, { url, name: r.game, img: r.img, says: [] });
+      games.get(url).says.push({ ...r, who: kid.name, color: kid.color });
+    }
+  }
+  const list = [...games.values()];
+  for (const g of list) g.says.sort((a, b) => b.at - a.at);
+  list.sort((a, b) => (b.says[0].at || 0) - (a.says[0].at || 0));   // newest first
+  const notes = list.reduce((n, g) => n + g.says.filter((s) => s.note).length, 0);
+  $("summary").replaceChildren(...[`${list.length} game${list.length === 1 ? "" : "s"} rated`, `${notes} note${notes === 1 ? "" : "s"}`]
+    .map((t) => Object.assign(document.createElement("span"), { textContent: t })));
+  if (!list.length) {
+    $("games").innerHTML = '<p class="none">No ratings yet. Kids can rate a game from the "Keep playing" row on the home page.</p>';
+    return;
+  }
+  $("games").replaceChildren(...list.map((g) => {
+    const box = document.createElement("article");
+    box.className = "game box";
+    const avg = g.says.reduce((n, s) => n + starCount(s.stars), 0) / g.says.length;
+    box.innerHTML = `<img alt=""><div><h3></h3><div class="avg">${starText(Math.round(avg))}<small>${avg.toFixed(1)} from ${g.says.length}</small></div></div>`;
+    box.querySelector("img").src = picture(g.img || "");
+    box.querySelector("h3").textContent = g.name;
+    const right = box.querySelector("div");
+    for (const s of g.says) {
+      const say = document.createElement("div");
+      say.className = "say";
+      say.innerHTML = `<span class="who"></span><span class="stars">${starText(s.stars)}</span><time></time>`;
+      say.querySelector(".who").textContent = s.who;
+      say.querySelector(".who").style.color = s.color;
+      say.querySelector("time").textContent = when(Number(s.at) || 0);
+      if (s.note) say.appendChild(Object.assign(document.createElement("q"), { textContent: s.note }));
+      right.appendChild(say);
+    }
+    return box;
+  }));
+}
+</script>
+</body>
+</html>

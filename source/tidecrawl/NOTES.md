@@ -119,7 +119,7 @@ buttons on phones and keyboard controls on a computer, and includes a field guid
   is quicker than the ocean for the bot (about 8 of 22 minutes). The last stage is a short victory lap.
 - Sprites are procedural: readable, but some are generic (small Eurypterus, shark-like Dunkleosteus),
   and sprites never tilt when swimming up or down.
-- Ears, lateral line and the sticky tongue have small effects. The field guide has no plant entries.
+- The hearing bone (trait id `ears`), lateral line and the sticky tongue have small effects. The field guide has no plant entries.
 - Portrait mode leaves empty space in the control panel. Movement needs a keyboard or touch.
 
 ## Changes after first playtest (8 Dec)
@@ -156,6 +156,70 @@ buttons on phones and keyboard controls on a computer, and includes a field guid
 
 Looks only: nothing here changes the rules.
 
-- **Bolder marks** (`08-vert.js`): eggs show as a small window in the belly (speckled roe, one yolky egg, or a white shelled egg); the air pouch and lungs are a pale blue air sac with a dark rim; the lateral line is a solid stripe; ears are a small round eardrum; thicker skin has more speckles; the metabolism tints are stronger.
+- **Bolder marks** (`08-vert.js`): eggs show as a small window in the belly (speckled roe, one yolky egg, or a white shelled egg); the air pouch and lungs are a pale blue air sac with a dark rim; the lateral line is a solid stripe; the hearing bone (`ears`) is a small round mark by the head; thicker skin has more speckles; the metabolism tints are stronger.
 - **Evolve menu**: the pixels that change blink on the "after" picture (`diffSpr` in `14-ui.js`), so even a small change is easy to spot. It is skipped when most of the body changes, as with a new body plan.
-- **Things your traits do** (`traitFx` in `11-player.js`): lungs or an air pouch gulp air at the surface and leave a trail of bubbles in dead water; a fast metabolism beats the tail quicker and leaves speed streaks, a slow one beats lazily; camouflage fades you while you keep still; after a death you hatch from your own kind of egg at the spawning ground (`G.hatch`); the lateral line sends ripple rings out from a buried hunter; ears show sound waves by your head when they pick something up.
+- **Things your traits do** (`traitFx` in `11-player.js`): lungs or an air pouch gulp air at the surface and leave a trail of bubbles in dead water; a fast metabolism beats the tail quicker and leaves speed streaks, a slow one beats lazily; camouflage fades you while you keep still; after a death you hatch from your own kind of egg at the spawning ground (`G.hatch`); the lateral line sends ripple rings out from a buried hunter; the hearing bone shows sound waves by your head when they pick something up.
+
+## Pacing and the purchase mash (9 Dec, from the playtest)
+
+- **Body plans cost more**, climbing faster at each step: 70, 140, 220, 320, 440, 560, 680, 800 (were 70 to 480). Over six autopilot runs (seeds 1 to 6) every run still reached the ending, in 18 to 28 game-minutes; the first amniote now arrives in the Coal Swamp or later instead of on the Tidal Flats, and 800 to 1,700 points are left unspent instead of 1,400 to 2,600. Cutting land-animal points by a fifth as well was tried and dropped: at the Amphibian-grade walker the autopilot got stuck dying in the Deep Swamp Forest.
+- **A purchase can no longer be undone by mashing.** For 1.5 s after a purchase the button shows OWNED and ignores presses, and the GIVE UP confirmation only counts a second press made at least 0.4 s after the first. Test: `test/mash.js`.
+
+## Evolve menu: saying how to get a locked thing (December 2026)
+
+- **Needs come first.** In the detail panel the NEEDS list is drawn straight after the name, before the plus and minus lines and the bonus question text. Before this, the single "Needs:" line was last and was cut off on the desktop-sized layout.
+- **One row per step** (`needRows` in `05-traits.js`): the form before it, then each part, with the parts it is built on listed first. A row shows a tick or a padlock, the tab it is in and its cost. An arrow in front of a name means "built on the row above".
+- **Rows are the links.** Tapping or clicking a missing step jumps to it (`evoGoto`). With keys or the OK button, Z or OK on a locked thing goes to the first missing step, which blinks. BACK returns to where you came from (`EV.hist`) before it closes the menu. There is no button under a locked thing.
+- **Tabs that hold a missing step get a gold frame** (`EV.need`).
+- **The panel scrolls** when its text is too long: finger drag or mouse wheel (`Input.scroll`), with a bar at the right and a blinking "more". A tap only counts as a tap if the finger did not move (`Input.tapUp`). On a keyboard, ] or Page Down scrolls down and [ or Page Up scrolls up.
+- **"Show me".** On the map, a level that is waiting on a body plan shows SHOW ME instead of LOCKED and opens the menu on that body plan. At the estuary exit the banner ends with "Press E to see how" and the menu opens on the missing thing (`G.evoGo`).
+- John's rule for this menu: explain, do not steer. No recommended path, no goal tracker.
+- Checked at iMac, iPad and iPhone sizes, upright and sideways.
+
+## Body plans form a tree (9 Dec, wave 1 of the branching expansion)
+
+No visible change yet: the nine body plans still run in one line. What changed is how they are stored, so that later waves can add branches as data rows. Plan for the whole expansion: `../DIRECTION.md`, "Tidecrawl grows into a branching tree".
+
+### What exists now (`src/05-traits.js`)
+
+- `GRADES[i].from`: the parent body plan (an index). A build's form `b.g` is an index into `GRADES`; new body plans are appended, so indexes no longer run in one line.
+- Filled in at load: `g.i` (own index), `g.lvl` (steps from the start; the old grade number on the main line), `g.art` (which body plan's drawing to start from; defaults to itself), `g.land` (inherited from the parent; set on the Fishapod).
+- `TRAITS[].g`: the body plan that must be your form or an ancestor before you can buy the part. `TRAITS[].lose`: body plans that drop the part (lost when your form is one of them or descends from one); the older `gx` becomes `lose:[gx+1]`. `TRAITS[].from`: parts this part grows from (the older `req`).
+- Helpers: `lineOf(gi)` (start to gi), `hasForm(b,gi)`, `childrenOf(gi)`, `reachable(b,gi)`, `optOf(id)`, `isGradeId(id)` (`g` plus any number). An option on a branch your lineage did not take, or a part tied to one, is `'late'` (NOT POSSIBLE). The FORM tab lists your own line, then every body plan you could still become, nearest first; branches your lineage did not take are left out.
+- Test: `test/tree.js` adds a made-up side branch and checks choosing, ruling out the other branch, keeping a part the main line drops, and the lineage.
+
+### Agreed for later waves (not built yet)
+
+The planning threads for waves 3 to 6 asked for these; build them into the same tables when they are needed.
+
+- **Chapters as a graph.** A stage can be entered from more than one earlier stage and by several body plans, with exits that lead to a different route (whales walk from the land route into the sea route). The Future chapter is entered from either route.
+- **Endings as data.** Rules over the final build (form, parts, size, diet), first match wins, with a fallback per branch, judged at the end of chapter 8. A save keeps a list of endings, so a real ending and an optional imagined one can both be stored. Early endings leave the save playable for the next wave.
+- **Dying out.** A table of form, date, reason, cousins (each with its signature parts already owned) and a full free respec. Placoderms are the first row; later waves add pterosaurs, mosasaurs, megalodon and others. Saved bodies of a died-out form become fossils you can look at but not switch to.
+- **Survival chapters.** A stage type with timed beats, hazard zones that grow, refuge checkpoints and no boss. At the end, parts tagged as at risk are lost with half refunded and size drops a step.
+- **Conditions several parts can answer** (dead water, cold, heat, drying), instead of one hard-coded part.
+- **Imagined things.** `imagined`, `basedOn` and `stamp` fields on species, parts and endings, and a save `mode` of `'story'` or `'wild'`; only story saves fill the endings tree.
+
+## The sea route and the first survival chapter (9 Dec, wave 1)
+
+- **The map forks.** Stages now say which stages they open (`next`, default the one after). The Devonian Reef opens both the Devonian Estuary (land route) and **The Dying Seas** (sea route, `src/07c-stages-sea.js`). New stages are appended to `STAGES`, so older indexes and saves do not move. On the map a sea-route stage sits above the stage it forks beside; left and right walk the stages in order, up and down switch between the forks. `nextOf(i)`, `prevOf(i)` and `stageLock(i)` (open once any stage leading to it is crossed) hold the rules.
+- **The Dying Seas** (Late Devonian, about 372 to 359 million years ago) is a survival chapter (`survival` on the stage): no boss, no free scraps, energy that drains twice as fast (`hunger`) from a start at 60% (`startEn`), and dead water that fills each gap between the high banks as you get further in (`rise`, `rmin`, `p0`, `p1` on a zone; `zoneTop(q)` follows `G.far`, the furthest column reached, never a clock). By column 190 only a thin strip under the surface is clear, so each gap is a held breath from bank to bank; the banks, where the spawning grounds are, stay clear. The dead hollows hold free food. Two fun checks by a separate playtesting agent shaped this: the first version could be crossed by holding Right in clear mid-water. Holding Right now runs a body with no lifeline out of breath and energy. The HUD shows LIFELINE (your lifeline part, flashing while it keeps you alive in dead water) or NO LIFELINE.
+- **The bottleneck** (`bottleneck(rule)` in `13-game.js`) runs when the chapter is crossed. Owning any lifeline part (air pouch, working lungs, slow metabolism) keeps the body as it is. Otherwise the body comes out one size step smaller (Giant to Bigger, or Bigger to normal) with half that step's cost given back, and keeps every other part: John's choice on 9 December, made in the wave 3 planning thread. A card says what happened, then, because the sea route goes no further yet, a second card says the story continues in a later update and the map points back at the river mouth.
+
+## The placoderm branch and dying out (9 Dec, wave 2)
+
+- **Two new body plans on a side branch** from Jawed fish: Armoured fish (like Coccosteus, needs Bony head shield) and Giant armoured fish (like Dunkleosteus, needs Strong jaw muscles). Grade rows can now carry `armor` (built-in armour) and `look` (drawing overrides: `shield`, `plates`, `crush`, `body` colour, `szM` size).
+- Parts and body plans on other branches say why they are NOT POSSIBLE (`lateWhy`): "Only bony fishes and their descendants grow it", "Your lineage took another branch", "This line died out".
+- At the river mouth exit an armoured fish is told its line never grew legs and that the SEA route goes on from the reef.
+- **Dying out.** `DIEOUT` rows: `{form, n, when, why, cousins:[{g, t, note}]}`. A survival stage with `survival.dieOut` checks `dieOutOf(build)` at its end instead of shrinking you. Cards: YOUR LINE DIED OUT (your body as a fossil), CHOOSE A COUSIN (left/right or tap, then BECOME THIS COUSIN; presses in the first 0.6 s are ignored), A FRESH START. `becomeCousin` gives back every point spent on the old body (`spentOn`) less the cousin body's own cost, never below zero, and marks the form in `save.gone`; gone forms and their descendants are 'late' for the rest of that save.
+- Bonus questions: Materpiscis (live birth in a placoderm) and Dunkleosteus' self-sharpening jaw blades.
+- After the fun check: the cousin card starts with nothing picked, shows the points each cousin gives back, needs 1.5 s and a picked cousin held for 0.8 s before BECOME works, and tapping a panel only selects it. The FORM list shows body plans on closed branches last, greyed, with the reason first in the panel; a form at a fork needs a second press (SURE?) and names what it closes. In a survival chapter heavy armour uses up breath faster (×1 + 1.5 × armour) and suffocating hurts more (8% a second): holding right now kills an armoured fish. The map and HUD say plainly that placoderms will not come through (THE LAST PLACODERMS), and the river route's map text warns a legless line early. The fossil is the real sprite in bone colours on a slab.
+- Test: `test/placo.js` (desk, phone, landscape).
+
+## The Great Freeze (10 Dec, wave 2)
+- The end-Ordovician extinction is a survival chapter on the main line, between the Ordovician Open Sea and the Silurian Reef (`src/07d-stages-freeze.js`). It is pushed onto the end of `STAGES`, so old stage numbers and saves do not move. `next` links put it in the story, and `at:1` puts it on the map (`mapMain()` in 14-ui.js).
+- `stageLock` keeps a stage open if the save already cleared it. Old saves that crossed the Silurian before the freeze existed keep it.
+- Cold water sinks as you swim, not as time passes (`zoneBot`, the `sink` zone). By the end only the bottoms of the deep basins stay warm. In a survival chapter's cold you use energy 2.2 times as fast and swim a little slower. Starving there drains health below a quarter and can kill you. Without that, the stage had no threat (fun check).
+- Lifelines are Slow metabolism or Huge clutches. Without one you lose one size step with half the points back, as John chose for every extinction. The card now names the lifeline that would have helped.
+- How you swam shows on the survivors card: seconds spent in the cold, and 20 points for 30 s or less. A careful route takes about 22 to 24 s, and swimming along the top takes 40 s or more. Skill earns points but never changes the extinction rule.
+- Orthocone hunters live in each deep basin, so the warm water is not a safe room.
+- Not done from the fun check: text is still small on a small iPhone (an old layout issue across the whole game). The survivors card still shows a plain sea instead of your creature before and after.
