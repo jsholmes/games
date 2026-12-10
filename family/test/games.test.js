@@ -1175,6 +1175,34 @@ const GAMES = {
           assert.equal(await page.evaluate(() => store.worlds[1]), null);
           await context.close();
         },
+        // While a new world is being made in slot 2, another tab makes a world there first. Saves made here while the
+        // new world is half-made pick that world up, but finishing the new world here still goes back to the worlds
+        // instead of putting this one over it.
+        'a world made in the same slot by another tab is never saved over': async ({ browser, url, signedIn }) => {
+          const cloud = fakeCloud();
+          cloud.saves[KIT + '/starlight-stables'] = { revision: 1, state: { savedAt: 1, data: { worlds: [w('Kit', 'Star', 12)], t: [5] } } };
+          const { context, page } = await device(browser, cloud, { before: signedIn() });
+          await page.goto(url);
+          await names(page, ['Kit']);
+          const k = 'family.save.kid:' + KIT + '.starlight-stables';
+          await page.waitForFunction((k) => { const r = JSON.parse(localStorage.getItem(k)); return r && !r.dirty; }, k);
+          await page.click('#slots .slot:nth-child(2) button');
+          await page.fill('#rName', 'Kitty');
+          const other = { worlds: [w('Kit', 'Star', 12), w('Iggy', 'Blaze', 3)], t: [5, Date.now()] };
+          cloud.saves[KIT + '/starlight-stables'] = { revision: 2, state: { savedAt: 2, data: other } };
+          await page.evaluate(([k, d]) => { const r = JSON.parse(localStorage.getItem(k)); r.data = d; r.rev = 2; r.dirty = false; localStorage.setItem(k, JSON.stringify(r)); }, [k, other]);
+          await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide')));
+          assert.equal(await page.evaluate(() => store.worlds[1] && store.worlds[1].rider.name), 'Iggy', 'picked up');
+          await page.$eval('#sNext', (b) => b.click());
+          await page.fill('#hName', 'Comet');
+          const reload = page.waitForEvent('load', { timeout: 15000 });
+          await page.$eval('#sGo', (b) => b.click());
+          await reload;
+          await names(page, ['Kit', 'Iggy']);
+          const d = cloud.saves[KIT + '/starlight-stables'].state.data;
+          assert.ok(d.worlds[1] && d.worlds[1].rider.name === 'Iggy', JSON.stringify(d.worlds.map((x) => x && x.rider.name)));
+          await context.close();
+        },
         // While the world open here is being played, another device adds a world in another slot: the game here
         // carries on (no reload), keeping what changed here since its last save.
         'a change in another slot never interrupts the world being played': async ({ browser, url, signedIn }) => {

@@ -253,6 +253,9 @@ const Fam=window.Family||null;
 let saveReady=!Fam,replaced=false,FK=null;
 let store=fixStore(Fam?null:deviceStore());
 let W=null,wi=-1;
+// setupFrom: what slot wi held when this new world was started there. Saves made while the new world is half-made may join
+// in another tab's world for that slot, so the check at the end compares against this, not the joined copy.
+let setupFrom=null;
 // The copy another tab of this kid saved last (it may be newer than this tab's).
 function storedStore(){try{const d=FK&&Fam.peek('starlight-stables',FK);return d?fixStore(d):null}catch(e){return null}}
 // Slot i gets a new version (world w, or null when deleted) that has seen every kept one. Its mark is always past
@@ -270,8 +273,11 @@ function save(make){if(replaced)return;
  // Another tab played this world further (or deleted it, or made a world in this slot) since this tab read it:
  // back to the worlds (a reload) instead of saving over it.
  const st=open&&Fam&&saveReady?storedStore():null;
- if(st&&unseen(st,store,wi)){replaced=true;location.reload();return}
- if(open)stamp(wi,W);persist()}
+ if(st&&unseen(st,store,wi)||make===true&&setupFrom&&(changedSince(store,wi,setupFrom)||st&&changedSince(st,wi,setupFrom))){
+  replaced=true;location.reload();return}
+ if(make===true)setupFrom=null;if(open)stamp(wi,W);persist()}
+// Slot i of x has a version that the slot did not have when the new world was started there.
+function changedSince(x,i,m){return x.v[i]&&m.v?!seen(m.v,x.v[i]):x.t[i]>m.t}
 const H=()=>W.horses[W.cur];
 
 /* ================= DATA ================= */
@@ -1018,7 +1024,7 @@ function drawSlots(){const box=$('slots');box.innerHTML='';
  store.worlds.forEach((w,i)=>{const d=document.createElement('div');d.className='slot';
   if(w){const b=document.createElement('button');b.className='big green';b.innerHTML=`🌍 <b>${esc(w.rider.name)}</b> &amp; ${esc(w.horses.map(h=>h.name).join(', '))}<br><small>🪙 ${Math.floor(+w.coins||0)} · 🎀 ${Math.floor(+w.ribbons||0)}</small>`;b.onclick=()=>{if(saveReady)openWorld(i)};d.appendChild(b);
    const x=document.createElement('button');x.className='del';x.textContent='🗑️';x.onclick=()=>{if(!saveReady)return;if(x.dataset.sure){stamp(i,null);if(wi===i){W=null;wi=-1}persist();drawSlots()}else{x.dataset.sure=1;x.textContent='Sure?';setTimeout(()=>{x.dataset.sure='';x.textContent='🗑️'},2500)}};d.appendChild(x)}
-  else{const b=document.createElement('button');b.className='big gray';b.textContent='➕ New world';b.onclick=()=>{if(!saveReady)return;wi=i;W=newWorld();setupEdit=false;horseEdit=false;startSetup('rider')};d.appendChild(b)}
+  else{const b=document.createElement('button');b.className='big gray';b.textContent='➕ New world';b.onclick=()=>{if(!saveReady)return;wi=i;W=newWorld();setupFrom={v:store.v[i]&&Object.assign({},store.v[i]),t:store.t[i]};setupEdit=false;horseEdit=false;startSetup('rider')};d.appendChild(b)}
   box.appendChild(d)})}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 function openWorld(i){const st=Fam?storedStore():null;if(st)store=joinStores(store,st);if(!store.worlds[i]){drawSlots();return}
