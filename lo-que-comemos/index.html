@@ -445,6 +445,7 @@ h1 {
       <div class="pill-stat">⭐ <span class="num" id="totalStars">0</span> estrellas</div>
       <div class="pill-stat">🏆 Mejor racha: <span class="num" id="bestStreak">0</span></div>
     </div>
+    <p class="subtitle" id="famWho" style="display:none;margin-top:0">Playing as <b id="famName"></b> · <a href="#" id="famSwitch" style="color:inherit">switch</a></p>
 
     <div class="section-label">Grupo de comida (para Emparejar y Escuchar):</div>
     <div class="chips" id="categoryChips"></div>
@@ -508,6 +509,7 @@ h1 {
   </div>
 </div>
 
+<script src="../family/family.js?v=3"></script>
 <script>
 'use strict';
 
@@ -744,17 +746,42 @@ const PHRASES = [
 ];
 
 const SAVE_KEY = 'lo_que_comemos_save_v2';
-let save = { stars: 0, bestStreak: 0 };
-try {
-  const raw = localStorage.getItem(SAVE_KEY);
-  if (raw) {
-    const parsed = JSON.parse(raw);
-    save.stars = Number(parsed.stars) || 0;
-    save.bestStreak = Number(parsed.bestStreak) || 0;
-  }
-} catch (_) {}
+// Stars are counted per device (by: device id -> stars earned there), so when a kid plays on two
+// devices at once the two copies can be joined without losing or double-counting any stars.
+const DEV_KEY = 'lo_que_comemos_device';
+let DEV = '';
+try { DEV = localStorage.getItem(DEV_KEY) || ''; if (!DEV) { DEV = Math.random().toString(36).slice(2, 10); localStorage.setItem(DEV_KEY, DEV); } } catch (_) {}
+if (!DEV) DEV = Math.random().toString(36).slice(2, 10);
+function fixSave(d) {
+  const by = {};
+  if (d && d.by && typeof d.by === 'object') for (const k in d.by) by[k] = Math.max(0, Math.floor(Number(d.by[k]) || 0));
+  else if (d && Number(d.stars) > 0) by.old = Math.floor(Number(d.stars));  // a save from before stars were counted per device
+  const stars = Object.values(by).reduce((a, b) => a + b, 0);
+  return { stars, bestStreak: Math.max(0, Math.floor(Number(d && d.bestStreak) || 0)), by };
+}
+function joinSaves(a, b) {
+  a = fixSave(a); b = fixSave(b);
+  const by = Object.assign({}, a.by);
+  for (const k in b.by) by[k] = Math.max(by[k] || 0, b.by[k]);
+  return fixSave({ by, bestStreak: Math.max(a.bestStreak, b.bestStreak) });
+}
+function deviceSave() {
+  let d = null;
+  try { const raw = localStorage.getItem(SAVE_KEY); if (raw) d = JSON.parse(raw); } catch (_) {}
+  d = fixSave(d);
+  // The old device save counts as stars earned on this device.
+  if (d.by.old) { d.by = { [DEV]: d.by.old }; }
+  return fixSave(d);
+}
+// With family.js each kid has their own stars that follow them to other devices.
+// Until that kid's stars have loaded, the games wait (so a round's stars aren't lost).
+const Fam = window.Family || null;
+let saveReady = !Fam;
+let save = Fam ? fixSave(null) : deviceSave();
+function addStars(n) { save.by[DEV] = (save.by[DEV] || 0) + n; save = fixSave(save); }
 
 function persistSave() {
+  if (Fam) { if (saveReady) Fam.save('lo-que-comemos', save); return; }
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (_) {}
 }
 
@@ -874,6 +901,7 @@ function returnToMenu() {
 }
 
 function startGame(mode) {
+  if (!saveReady) return;  // wait for this kid's stars first
   roundToken++;
   stopAudio();
   currentMode = mode;
@@ -1115,7 +1143,7 @@ function endGame() {
   document.getElementById('progressFill').style.width = '100%';
   const pct = score / totalQuestions;
   const stars = pct >= 0.9 ? 3 : pct >= 0.6 ? 2 : 1;
-  save.stars += stars;
+  addStars(stars);
   persistSave();
 
   document.getElementById('resultEmoji').textContent = stars === 3 ? '🏆' : stars === 2 ? '🎉' : '🌟';
@@ -1153,8 +1181,26 @@ document.getElementById('soundBtn').onclick = () => {
   if (!soundEnabled) stopAudio();
   document.getElementById('soundBtn').textContent = soundEnabled ? '🔊' : '🔇';
 };
-
 updateMenuStats();
+if (Fam) {
+  Fam.hideBadge();
+  document.getElementById('menuScreen').style.opacity = '.5';
+  Fam.merge('lo-que-comemos', joinSaves);
+  Fam.load('lo-que-comemos', { legacy: () => { const d = deviceSave(); return d.stars || d.bestStreak ? d : null; } }).then(d => {
+    save = fixSave(d); saveReady = true;
+    document.getElementById('menuScreen').style.opacity = '';
+    document.getElementById('famName').textContent = Fam.player().name;
+    document.getElementById('famWho').style.display = '';
+    updateMenuStats();
+  });
+  document.getElementById('famSwitch').onclick = e => { e.preventDefault(); Fam.showPicker(); };
+  // Played on another device at the same time: join the two (stars are counted per device, so none are lost).
+  Fam.onSaveReplaced(e => {
+    const me = Fam.player();
+    if (!e || e.gameId !== 'lo-que-comemos' || !me || e.key !== me.key || !saveReady) return;
+    save = joinSaves(save, e.data); updateMenuStats();
+  });
+}
 </script>
 </body>
 </html>

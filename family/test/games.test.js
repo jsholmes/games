@@ -552,6 +552,53 @@ const GAMES = {
       },
     };
   })(),
+  // Stars are counted per device, so two devices' stars add up instead of one winning.
+  'lo-que-comemos': (() => {
+    const stars = (page, n) => page.waitForFunction((x) => document.getElementById('menuScreen').style.opacity === ''
+      && document.getElementById('totalStars').textContent === String(x), n, { timeout: 15000 });
+    return {
+      cloud: { stars: 5, bestStreak: 4, by: { ipad: 5 } },
+      shows: (page) => stars(page, 5),
+      // Play a round of Emparejar and get everything right: 3 stars.
+      earn: async (page) => {
+        await page.click('.mode-btn[data-mode="match"]');
+        await page.waitForSelector('#gameScreen:not(.hidden)');
+        await page.evaluate(() => { score = totalQuestions; endGame(); });
+        await page.click('#overlayMenuBtn');
+      },
+      saved: (d) => d.stars === 8 && d.by.ipad === 5,
+      // Meanwhile the iPad earned 4 more.
+      conflict: { other: { stars: 9, bestStreak: 6, by: { ipad: 9 } },
+        both: (d) => d.stars === 12 && d.by.ipad === 9 && d.bestStreak === 6,
+        shows: (page) => stars(page, 12) },
+      offline: { here: { stars: 3, bestStreak: 1, by: { here: 3 } },
+        cloud: { stars: 9, bestStreak: 6, by: { ipad: 9 } },
+        both: (d) => d.stars === 12,
+        shows: (page) => stars(page, 12) },
+      legacy: { before: { 'lo_que_comemos_save_v2': JSON.stringify({ stars: 7, bestStreak: 2 }) },
+        shows: (page) => stars(page, 7) },
+      extra: {
+        // Tapping a game before this kid's stars have loaded does nothing.
+        'games wait for the save to load': async ({ browser, url, signedIn }) => {
+          const cloud = fakeCloud();
+          cloud.saves[KIT + '/lo-que-comemos'] = { revision: 1, state: { savedAt: 1, data: { stars: 5, bestStreak: 4, by: { ipad: 5 } } } };
+          const { context, page } = await device(browser, cloud, { before: signedIn() });
+          let letGo; const held = new Promise((ok) => { letGo = ok; });
+          await context.route('**/games/lo-que-comemos/state', async (r) => { await held; r.fallback(); });
+          await context.addInitScript(() => { window.FAMILY_CONFIG = Object.assign(window.FAMILY_CONFIG || {}, { loadTimeoutMs: 120000 }); });
+          await page.goto(url);
+          await page.waitForSelector('.mode-btn[data-mode="match"]');
+          await page.$eval('.mode-btn[data-mode="match"]', (b) => b.click());
+          assert.equal(await page.isVisible('#gameScreen'), false, 'no round yet');
+          letGo();
+          await stars(page, 5);
+          await page.click('.mode-btn[data-mode="match"]');
+          await page.waitForSelector('#gameScreen:not(.hidden)');
+          await context.close();
+        },
+      },
+    };
+  })(),
 };
 
 (async () => {
