@@ -281,6 +281,9 @@ function loadInto(save) {
   S.bucket = (Array.isArray(S.bucket) ? S.bucket : []).filter((b) => b && FI[b.id]).map((b) => ({ id: b.id, size: +b.size || FI[b.id].min }));
   const num = (v, a = 0) => (Number.isFinite(+v) ? +v : a);
   S.coins = num(S.coins); S.xp = num(S.xp); S.lvl = Math.max(1, num(S.lvl, 1));
+  for (const k of Object.keys(COOK)) S.cooked[k] = num(S.cooked[k]);
+  for (const k of ['candy', 'blv']) { const o = {}; for (const f of FLAVORS) if (S[k] && S[k][f.id] != null) o[f.id] = Math.max(0, num(S[k][f.id])); S[k] = o; }
+  for (const f of FLAVORS) if (S.blv[f.id]) S.blv[f.id] = clamp(Math.round(S.blv[f.id]), 1, MAX_BAIT);
   for (const k of ['rods', 'hats', 'spots']) if (!Array.isArray(S[k])) S[k] = fresh()[k];
   for (const k of Object.keys(S.dex || {})) if (!FI[k]) delete S.dex[k]; else S.dex[k] = { n: num(S.dex[k].n), best: num(S.dex[k].best) };
 }
