@@ -1,0 +1,14 @@
+functions/api/cat-snuggle.js
+  h_bd75cb71bb37cb 12,92-93
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e4c63a1407aa0a499c7daed391f5c92b26c1b71e",
+  "prompts": {},
+  "humans": {
+    "h_bd75cb71bb37cb": {
+      "author": "jsholmes <john@hudson-trading.com>"
+    }
+  }
+}
