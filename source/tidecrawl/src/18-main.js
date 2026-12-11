@@ -14,7 +14,7 @@ function lsDel(k){try{window.localStorage.removeItem(k);}catch(e){}}
 function freshSave(){return{v:1,name:'',build:newBuild(),ep:0,total:0,cleared:[],seen:{g0:1},kills:{},beaten:{},deaths:0,playT:0,done:0,mute:false,hints:{},stage:0,ctl:'pad',study:{},gseen:{},quiz:{},quizAt:{},tut:0,seed:(Date.now()&0xffff)|1};}
 function parseSave(s){try{if(!s)return null;const o=JSON.parse(s);
     if(!o||o.v!==1||!o.build||!(o.build.g>=0&&o.build.g<GRADES.length))return null;
-    for(const k in o.build.t)if(!TR[k])delete o.build.t[k];if(!o.gseen)o.gseen=null;return Object.assign(freshSave(),o);}catch(e){return null;}}
+    for(const k in o.build.t)if(!TR[k])delete o.build.t[k];const sv=Object.assign(freshSave(),o);if(!o.gseen){sv.gseen=null;guideInit(sv);}return sv;}catch(e){return null;}}
 // Names are drawn with the pixel font, which has plain ASCII only.
 function cleanName(s,i){s=String(s||'').replace(/[^\x20-\x7e]/g,'').replace(/\s+/g,' ').trim().slice(0,10);return s||('Player '+(i+1));}
 function saveMeta(){return lsSet(META_KEY,JSON.stringify({v:1,cur:Store.cur,moved:Store.pend?0:1,mute:Store.mute}));}

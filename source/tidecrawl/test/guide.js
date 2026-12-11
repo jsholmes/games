@@ -10,7 +10,7 @@ module.exports=async(page,{shot,name,size,errors})=>{
 
   // ---- old saves start with nothing new ----
   const mig=await ev(()=>{const g=window.__game,o=JSON.parse(JSON.stringify(g.G.save));delete o.gseen;o.seen.trilo=1;o.study={trilo:3};const s=g.parseSave(JSON.stringify(o));return{gseen:s.gseen};});
-  ok('a save from before NEW marks loads with gseen unset',mig.gseen===null,mig);
+  ok('a save from before NEW marks loads with what it already knew marked as looked at',mig.gseen&&mig.gseen.trilo===7&&mig.gseen.g0===4,mig);
 
   // ---- a first look, then learn some things ----
   await ev(()=>{const g=window.__game;g.Input.press.guide=1;});await wait(300);

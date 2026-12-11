@@ -409,11 +409,11 @@ function guideList(){if(GUIDE_LIST)return GUIDE_LIST;const L=[];GUIDE_LINE.forEa
 function guideRows(){guideList();return GUIDE_ROWS;}
 // What the guide knows about an entry, as bits: 4 met, 1 habits watched, 2 tip tasted.
 // G.save.gseen keeps the bits the player has already looked at, so anything learned since shows as NEW
-// until they open that entry. Saves from before this existed start with everything already looked at.
-function guideBits(e){const sv=G.save;if(e.line!==undefined)return sv.seen[e.id]||hasForm(sv.build,e.line)?4:0;return(sv.seen[e.id]?4:0)|studyOf(e.id);}
+// until they open that entry. Saves from before this existed start, as they load, with everything already looked at.
+function guideBits(e,sv){sv=sv||G.save;if(e.line!==undefined)return sv.seen[e.id]||hasForm(sv.build,e.line)?4:0;return(sv.seen[e.id]?4:0)|(sv.study?(sv.study[e.id]|0):0);}
 function guideNew(e){const s=G.save.gseen;return s?guideBits(e)&~(s[e.id]|0):0;}
 function guideNewCount(){let n=0;for(const e of guideList())if(guideNew(e))n++;return n;}
-function guideInit(){const sv=G.save;if(sv.gseen)return;sv.gseen={};for(const e of guideList()){const b=guideBits(e);if(b)sv.gseen[e.id]=b;}}
+function guideInit(sv){sv=sv||G.save;if(sv.gseen)return;sv.gseen={};for(const e of guideList()){const b=guideBits(e,sv);if(b)sv.gseen[e.id]=b;}}
 function guideLook(e){const n=guideNew(e);if(!n)return;GD.fresh[e.id]=(GD.fresh[e.id]|0)|n;G.save.gseen[e.id]=guideBits(e);GD.dirty=true;}
 function openGuide(ret){GD.ret=ret;G.state='guide';sfx('open');G.newSeen=0;guideInit();GD.fresh={};GD.dirty=false;Input.press.next=0;
   // open on whatever was learned most recently, or else on the first thing not looked at yet
