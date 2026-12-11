@@ -424,7 +424,9 @@ function guideSprite(e){if(e.line!==undefined){if(!e.spr){const t={};if(e.line>=
 // One smooth scroller for both halves of the guide. The finger moves it directly; a flick coasts and slows;
 // the mouse wheel, keys and taps set a target that the view glides to.
 function glide(o,k,dt,mx,mine){const v=k+'v',t=k+'t';if(mine&&UI.scroll){if(UI.wheel)o[t]+=UI.scroll;else{o[t]=o[k]+UI.scroll;o[k]=o[t];}o[v]=0;}
-  if(mine&&UI.fling)o[v]=UI.fling.v;if(Input.drag&&Input.drag.moved)o[v]=0;
+  if(mine&&UI.fling)o[v]=UI.fling.v;
+  // a finger on the screen stops a coasting list at once; that touch only stops it and does not pick a row
+  const dg=Input.drag;if(dg){if(o[v]||abs(o[t]-o[k])>1)dg.stop=true;o[v]=0;if(!dg.moved)o[t]=o[k];}
   if(o[v]){o[t]+=o[v]*dt;o[v]*=Math.exp(-dt*4);if(abs(o[v])<8)o[v]=0;}
   o[t]=clamp(o[t],0,mx);if(o[t]<=0||o[t]>=mx)o[v]=0;o[k]+=(o[t]-o[k])*min(1,dt*16);if(abs(o[t]-o[k])<.3)o[k]=o[t];o[k]=clamp(o[k],0,mx);}
 function scrollBar(x,y,h,pos,mx,total){if(mx<=0)return;const th=max(8,round(h*h/total)),ty=y+round((h-th)*pos/mx);ctx.fillStyle='#0a0e1c';ctx.fillRect(x,y,2,h);ctx.fillStyle='#8aa0d8';ctx.fillRect(x,ty,2,th);}
@@ -461,7 +463,7 @@ function drawGuide(dt){uiBegin(dt);const L=guideList(),sv=G.save;ctx.fillStyle='
     txt(kn?fitTxt(e.n,LW-12-(sp2?13:0)-tw):'? ? ?',6,y+1,kn?(e.line!==undefined?'#ffd8a0':on?'#ffffff':'#c8d4f0'):'#56607e');
     if(nw)newTag(LW-(sp2?15:2),y+1,2);
     if(sp2)txt((st2&1?IC.pip:IC.pip0)+(st2&2?IC.pip:IC.pip0),LW-3,y+1,st2===3?'#ffd860':'#6c84b0',2);
-    if(tp&&tp.x>=2&&tp.x<2+LW&&tp.y>=max(vy,y)&&tp.y<min(vy+vh,y+rh)){GD.sel=k;sfx('sel');}}
+    if(tp&&!tp.stop&&tp.x>=2&&tp.x<2+LW&&tp.y>=max(vy,y)&&tp.y<min(vy+vh,y+rh)){GD.sel=k;sfx('sel');}}
   ctx.restore();scrollBar(LW-1,vy,vh,GD.l,maxL,total);
   const e=L[GD.sel],dx=LW+4,dw=W-dx-2;panel(dx,ly,dw,H-ly-2,'#121a34');
   if(!known(e)){txt('Not yet met.',dx+dw/2,ly+30,'#56607e',1);txt('Explore to fill the guide.',dx+dw/2,ly+42,'#56607e',1);return;}

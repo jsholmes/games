@@ -64,7 +64,7 @@ function ptMove(e){const dg=Input.drag;if(dg&&dg.id===e.pointerId){if(abs(e.clie
       dg.v=(dg.v||0)*.6+(-d/ms*1000)*.4;dg.t=now;}dg.y=e.clientY;}
   if(Input.stick.id===e.pointerId){stickSet(e.clientX,e.clientY);if(e.cancelable)e.preventDefault();}
   if(Input.tap.id===e.pointerId){Input.tap.sx=e.clientX;Input.tap.sy=e.clientY;if(e.cancelable)e.preventDefault();}}
-function ptUp(e){const dg=Input.drag;if(dg&&dg.id===e.pointerId){if(!dg.moved)Input.tapUp={x:(dg.x0-Lay.cx)/Lay.cw*W,y:(dg.y0-Lay.cy)/Lay.ch*H};
+function ptUp(e){const dg=Input.drag;if(dg&&dg.id===e.pointerId){if(!dg.moved)Input.tapUp={x:(dg.x0-Lay.cx)/Lay.cw*W,y:(dg.y0-Lay.cy)/Lay.ch*H,stop:!!dg.stop};
     else if(dg.t&&performance.now()-dg.t<90&&abs(dg.v)>40)Input.fling={v:dg.v,x:(dg.x0-Lay.cx)/Lay.cw*W};Input.drag=null;}
   const a=Input.ptr[e.pointerId];
   if(a){delete Input.ptr[e.pointerId];Input.held[a]=0;for(const id in PBTN)if(PBTN[id]===a)$(id).style.transform='';}

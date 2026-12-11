@@ -46,7 +46,12 @@ module.exports=async(page,{shot,name,size,errors})=>{
   if(size.touch){await touch('touchStart',[P.list]);for(let i=1;i<=8;i++){await touch('touchMove',[{x:P.list.x,y:P.list.y-i*14}]);await wait(16);samples.push(await ev(()=>window.__game.GD.l));}
     const atLift=samples[samples.length-1];await touch('touchEnd',[]);await wait(250);const after=await ev(()=>window.__game.GD.l);
     ok('the list follows the finger a little at a time',samples.every((v,i)=>i===0||v>=samples[i-1])&&new Set(samples.map(Math.round)).size>=5,samples);
-    ok('a flick keeps it coasting after the finger lifts',after>atLift+3,{atLift,after});}
+    ok('a flick keeps it coasting after the finger lifts',after>atLift+3,{atLift,after});
+    // flick again, then hold a finger still: the list stops at once, and that touch picks nothing
+    await ev(()=>{window.__game.GD.l=window.__game.GD.lt=0;});await touch('touchStart',[P.list]);for(let i=1;i<=8;i++){await touch('touchMove',[{x:P.list.x,y:P.list.y-i*14}]);await wait(16);}await touch('touchEnd',[]);await wait(30);
+    const s0=await ev(()=>window.__game.GD.sel);await touch('touchStart',[P.listTop]);await wait(60);const h1=await ev(()=>window.__game.GD.l);await wait(250);const h2=await ev(()=>window.__game.GD.l);await touch('touchEnd',[]);await wait(120);
+    const s1=await ev(()=>window.__game.GD.sel);
+    ok('a finger on a coasting list stops it without picking a row',Math.abs(h2-h1)<0.5&&s1===s0,{h1,h2,s0,s1});}
   else{await page.mouse.move(P.list.x,P.list.y);await page.mouse.wheel(0,300);for(let i=0;i<8;i++){await wait(20);samples.push(await ev(()=>window.__game.GD.l));}
     ok('a mouse wheel glides the list rather than jumping',samples[0]<samples[samples.length-1]&&new Set(samples.map(Math.round)).size>=4,samples);}
   const sel=await ev(()=>window.__game.GD.sel);ok('scrolling does not change the chosen entry',sel===0,sel);
