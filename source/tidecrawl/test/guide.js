@@ -64,5 +64,12 @@ module.exports=async(page,{shot,name,size,errors})=>{
   // a tall phone fits the whole entry, so there is nothing to scroll there
   ok('long entry text scrolls where you scroll, and only there',d1.dm===0?d1.d===0:d1.d>d0&&d1.l===lBefore,{d0,d1,lBefore});
   await shot(name+'-guide-text-scrolled');
+  // ---- a narrow desktop window still shows the NEW count, and N still jumps ----
+  if(!size.touch){await page.setViewportSize({width:1024,height:768});await wait(300);
+    await ev(()=>{const g=window.__game,sv=g.G.save;sv.gseen={};g.GD.sel=0;});await wait(200);
+    const before=await ev(()=>({W:window.__game.view().W,sel:window.__game.GD.sel,n:window.__game.guideNewCount()}));
+    await page.keyboard.press('KeyN');await wait(250);const after=await ev(()=>window.__game.GD.sel);
+    ok('N jumps to the next new entry on a narrow window too',before.n>0&&after!==before.sel,{before,after});
+    await shot(name+'-guide-narrow');await page.setViewportSize({width:size.w,height:size.h});}
   console.log(out.join('\n'));
 };

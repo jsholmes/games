@@ -432,14 +432,15 @@ function newTag(x,y,al){const w=txtW('NEW')+4;x=round(al===2?x-w:x);ctx.fillStyl
 function drawGuide(dt){uiBegin(dt);const L=guideList(),sv=G.save;ctx.fillStyle='#10182c';ctx.fillRect(0,0,W,H);guideInit();
   const known=e=>!!sv.seen[e.id]||(e.line!==undefined&&hasForm(sv.build,e.line));let cnt=0;for(const e of L)if(known(e))cnt++;
   let stud=0,tot=0;for(const e of L)if(e.line===undefined){tot++;if(studyOf(e.id)===3)stud++;}
-  txt('FIELD GUIDE',5,4,'#fff2c0',0,'#402010');txt(cnt+'/'+L.length+' found  '+stud+'/'+tot+' studied',W-36,4,'#9fc8f0',2);
+  // header: title, the NEW count, then the totals; on a narrow screen the totals shorten, then go, to keep the NEW count
+  const nn=guideNewCount(),nx=5+txtW('FIELD GUIDE')+6,nlab=nn+' NEW'+(W>=300?' '+IC.r:''),room=W-36-4-(nn?nx+txtW(nlab)+6:0);
+  const tots=[cnt+'/'+L.length+' found  '+stud+'/'+tot+' studied',cnt+'/'+L.length+' found',''].find(t=>!t||!nn||txtW(t)<=room);
+  txt('FIELD GUIDE',5,4,'#fff2c0',0,'#402010');if(tots)txt(tots,W-36,4,'#9fc8f0',2);
   if(button(W-32,1,31,13,'BACK',false,'#8a3838')||UI.back||take('guide')||take('pause')){guideClose();return;}
   const LW=min(120,floor(W*.38)),ly=16,rh=GROW.rh,vy=ly+2,vh=H-ly-6,rows=max(1,floor(vh/rh)),RW=guideRows(),total=GROW.total,maxL=max(0,total-vh);
   // the count of new things doubles as a button that jumps to the next one (N on a keyboard)
-  const nn=guideNewCount(),nx=5+txtW('FIELD GUIDE')+6,nlab=nn+' NEW'+(W>=300?' '+IC.r:'');
-  if(nn&&nx+txtW(nlab)+6<W-36-txtW(cnt+'/'+L.length+' found  '+stud+'/'+tot+' studied')-4){const bw=txtW(nlab)+6;ctx.fillStyle=(G.tick>>4)&1?'#ffd040':'#e8b020';ctx.fillRect(nx,2,bw,11);txt(nlab,nx+3,4,'#3a2000');
-    if(hit(nx,1,bw,13)||take('next')){const j=L.findIndex((e,k)=>k>GD.sel&&guideNew(e)),k=j>=0?j:L.findIndex(e=>guideNew(e));if(k>=0){GD.sel=k;GD.lt=-1;sfx('sel');}}}
-  else take('next');
+  {const bw=txtW(nlab)+6;let go=take('next');if(nn){ctx.fillStyle=(G.tick>>4)&1?'#ffd040':'#e8b020';ctx.fillRect(nx,2,bw,11);txt(nlab,nx+3,4,'#3a2000');go=hit(nx,1,bw,13)||go;}
+    if(go&&nn){const j=L.findIndex((e,k)=>k>GD.sel&&guideNew(e)),k=j>=0?j:L.findIndex(e=>guideNew(e));if(k>=0){GD.sel=k;GD.lt=-1;sfx('sel');}}}
   let moved=false;
   if(UI.nav==='up'&&GD.sel>0){GD.sel--;sfx('sel');moved=true;}if(UI.nav==='down'&&GD.sel<L.length-1){GD.sel++;sfx('sel');moved=true;}
   if(UI.nav==='left'){GD.sel=max(0,GD.sel-rows);sfx('sel');moved=true;}if(UI.nav==='right'){GD.sel=min(L.length-1,GD.sel+rows);sfx('sel');moved=true;}
