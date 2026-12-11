@@ -30,4 +30,8 @@ module.exports=async(page,{shot,name,errors})=>{
     if(await g('__game.state()')!=='play')errors.push(id+': the victory screen showed again on a replay');
     const ban=await g('__game.G.ban&&__game.G.ban.a');if(!ban||!/defeated/.test(ban))errors.push(id+': no banner on a replay: '+ban);
   }
+  // a menu key pressed on the very tick the fall ends must not swallow the victory screen
+  await g(`__game.newGame();__game.start(0);__game.god(true)`);await wait(200);await g('__game.bossKill()');
+  await g(`__game.G.hitstop=0;__game.G.fall.t=2.29;__game.Input.press.evo=1;__game.Input.press.pause=1;__game.fast(1)`);
+  const st=await g('__game.state()');if(st!=='victory')errors.push('a key pressed as the fall ended skipped the victory screen: '+st);
 };
