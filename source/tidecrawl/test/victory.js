@@ -6,7 +6,9 @@ module.exports=async(page,{shot,name,errors})=>{
   for(const stage of (process.env.STAGES||'0,6').split(',').map(Number)){
     await g(`__game.newGame();__game.unlock(${stage});__game.start(${stage});__game.god(true)`);await wait(300);
     const id=await g('__game.G.boss.id');
-    await g(`(()=>{const b=__game.G.boss;b.hidden=false;b.st='idle';__game.tp(Math.round(b.x/16)-6);__game.G.bossSeen=true;})()`);await wait(500);
+    await g(`(()=>{const b=__game.G.boss;b.hidden=false;b.st='idle';__game.tp(Math.round(b.x/8)-5);__game.G.bossSeen=true;})()`);await wait(600);
+    const inView=await g(`(()=>{const b=__game.G.boss,c=__game.G.cam,v=__game.view();return b.x>c.x&&b.x<c.x+v.W&&b.y>c.y&&b.y<c.y+v.H;})()`);
+    if(!inView)errors.push(id+': the boss is not on screen for the fall screenshots');
     await g('__game.bossKill()');
     let f=await g('__game.fall()');if(!f)errors.push(id+': no fall after the boss was beaten');
     if(await g('__game.state()')!=='play')errors.push(id+': the game should keep running while the boss falls');
