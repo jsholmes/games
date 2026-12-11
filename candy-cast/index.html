@@ -273,15 +273,27 @@ function loadInto(save) {
   if (!SP[S.spot]) S.spot = 'dock';
   if (!RD[S.rod]) S.rod = 'twig';
   if (!FL[S.bait]) S.bait = 'cherry';
+  // Only keep things the game knows about, so an odd save can't put strange text on the page.
+  const lk = S.look, d0 = fresh().look;
+  for (const k of ['skin', 'hair', 'shirt', 'pants']) if (![...SKINS, ...HAIRS, ...CLOTHES].includes(lk[k])) lk[k] = d0[k];
+  if (!HAIR_STYLES.some(([k]) => k === lk.hairStyle)) lk.hairStyle = d0.hairStyle;
+  if (!HATS.some((h) => h.id === lk.hat)) lk.hat = d0.hat;
+  S.bucket = (Array.isArray(S.bucket) ? S.bucket : []).filter((b) => b && FI[b.id]).map((b) => ({ id: b.id, size: +b.size || FI[b.id].min }));
+  const num = (v, a = 0) => (Number.isFinite(+v) ? +v : a);
+  S.coins = num(S.coins); S.xp = num(S.xp); S.lvl = Math.max(1, num(S.lvl, 1));
+  for (const k of ['rods', 'hats', 'spots']) if (!Array.isArray(S[k])) S[k] = fresh()[k];
+  for (const k of Object.keys(S.dex || {})) if (!FI[k]) delete S.dex[k]; else S.dex[k] = { n: num(S.dex[k].n), best: num(S.dex[k].best) };
 }
-let saveTimer = 0;
-function save() {
-  clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => {
-    if (window.Family) Family.save('candy-cast', S);
-    else try { localStorage.setItem('candy-cast', JSON.stringify(S)); } catch (e) {}
-  }, 300);
+let saveTimer = 0, loaded = false;
+function saveNow() {
+  clearTimeout(saveTimer); saveTimer = 0;
+  if (!loaded) return;
+  if (window.Family) Family.save('candy-cast', S);
+  else try { localStorage.setItem('candy-cast', JSON.stringify(S)); } catch (e) {}
 }
+function save() { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 300); }
+addEventListener('pagehide', () => { if (saveTimer) saveNow(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && saveTimer) saveNow(); });
 const baitLv = (f) => S.blv[f] || 1;
 const needXp = (l) => 10 + l * 10;
 const unlocked = (f) => S.lvl >= FL[f].lvl;
@@ -930,19 +942,22 @@ function renderCandy() {
       </div>
       <p class="small">Higher bait level: fish bite faster, and rare fish come more often.</p>` : `<p>Reach level ${f.lvl} to unlock this flavor!</p>`}
     </div>`;
+  batch++;
   document.querySelectorAll('[data-f]').forEach((el) => el.onclick = () => { candySel = el.dataset.f; beep(500, .05); render(); });
   if (!un) return;
   $('useBtn').onclick = () => { S.bait = f.id; beep(700, .1); toast(`${f.name} candy is on your hook!`); render(); };
   if ($('upBtn')) $('upBtn').onclick = () => { const c = BAIT_COST[lv + 1]; if (S.coins < c) return; S.coins -= c; S.blv[f.id] = lv + 1; tune([600, 800, 1000]); toast(`${f.name} bait is now level ${lv + 1}! ⭐`); render(); };
   $('makeBtn').onclick = () => makeCandy(f);
 }
+let batch = 0;
 function makeCandy(f) {
-  const k = $('kitchen'); let round = 0, total = 0;
+  const k = $('kitchen'), me = ++batch; let round = 0, total = 0;
   k.innerHTML = `<h3>Cooking ${f.name} candy!</h3><p id="mkTip">Stop the needle in the <span style="color:#34903f">green</span> to make the most candy.</p><div id="mkRound"></div><div class="candyrow" id="mkCandy"></div><div id="mkMeter"></div>`;
   const next = () => {
-    if (!$('mkMeter')) return;
+    if (!$('mkMeter') || me !== batch) return;
     if (round >= 3) {
       S.candy[f.id] = (S.candy[f.id] || 0) + total; save(); hud();
+      const cnt = document.querySelector(`[data-f="${f.id}"] span:not(.dot):not(.stars)`); if (cnt) cnt.textContent = '× ' + S.candy[f.id];
       $('mkMeter').innerHTML = `<p style="font-size:22px">You made ${total} ${f.name} Twinkle Drops! 🎉</p><div class="row"><button class="btn" id="again">Make more</button><button class="btn blue" id="goFish">Go fishing!</button></div>`;
       tune([660, 880, 1100]);
       $('again').onclick = () => makeCandy(f);
@@ -1104,12 +1119,12 @@ if (window.Family) {
   Family.hideBadge();
   $('playBtn').disabled = true; $('playBtn').style.opacity = '.5';
   Family.load('candy-cast').then((sv) => {
-    loadInto(sv); hud(); makeAmbient();
+    loadInto(sv); loaded = true; hud(); makeAmbient();
     $('whoName').textContent = Family.player().name; $('who').style.display = '';
     $('playBtn').disabled = false; $('playBtn').style.opacity = '';
   });
   $('whoBtn').onclick = (e) => { e.preventDefault(); Family.showPicker(); };
-} else { loadInto(oldSave()); hud(); }
+} else { loadInto(oldSave()); loaded = true; hud(); }
 requestAnimationFrame(frame);
 // for testing and the home page clip
 window.__game = { get S() { return S; }, G, step, press, release, startGame, open, closePanel, bot(on) { G.bot = on; }, FISH, SPOTS, loadInto };
