@@ -3539,7 +3539,7 @@ function drawGuide(dt){uiBegin(dt);const L=guideList(),sv=G.save;ctx.fillStyle='
   const ty=y,th=H-4-ty,ttot=T2.length*9,maxD=GD.dm=max(0,ttot-th);
   if(GD.pk!==e.id){GD.pk=e.id;GD.d=GD.dt=GD.dv=0;}
   // Z, a tap or ] moves on by most of a screen, and back to the top after the end
-  const tpD=tp&&tp.x>=dx&&tp.y>=ly&&tp.y<H;
+  const tpD=tp&&!tp.stop&&tp.x>=dx&&tp.y>=ly&&tp.y<H;
   if(maxD>0&&(UI.ok||tpD)){GD.dt=GD.dt>=maxD-1?0:GD.dt+max(9,th-18);GD.dv=0;sfx('sel');}
   if(Input.held.pgdn||Input.held.pgup){GD.dt+=((Input.held.pgdn?1:0)-(Input.held.pgup?1:0))*dt*90;GD.dv=0;}
   glide(GD,'d',dt,maxD,!inList);
