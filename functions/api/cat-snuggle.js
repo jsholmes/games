@@ -9,7 +9,7 @@
  */
 
 const GEMINI_ENDPOINT =
-  'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent';
+  'https://generativelanguage.googleapis.com/v1beta/models/gemini-nano-banana-3:generateContent';
 
 const ALLOWED_COATS = new Set([
   'Orange Tabby',
@@ -89,7 +89,8 @@ async function callGemini(apiKey, parts) {
     body: JSON.stringify({
       contents: [{ parts }],
       generationConfig: {
-        imageConfig: { aspectRatio: '1:1' },
+        responseModalities: ['IMAGE'],
+        imageConfig: { aspectRatio: '1:1', imageSize: '1K' },
       },
     }),
   });
