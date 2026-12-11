@@ -1263,8 +1263,10 @@ function musicTick(){const a=Snd.ac;if(!a||a.state!=='running')return;
     // after a boss, the stage song picks up again at the section it had reached
     const prev=Snd.tune;if(Snd.want==='boss'&&M.song)MUS.back={name:Snd.tune,pos:M.pos,order:M.order,loop:M.loop};
     Snd.tune=Snd.want;M.song=songC(Snd.tune);M.pos=0;M.step=0;if(M.song){const w=musOrder(M.song,MUS.tier);M.order=w.order;M.loop=w.loop;}
-    if(prev==='boss'&&MUS.back&&MUS.back.name===Snd.tune&&M.song){M.pos=MUS.back.pos;M.order=MUS.back.order;M.loop=MUS.back.loop;}
-    if(Snd.tune!=='boss')MUS.back=null; // only a direct return from the boss picks up the old place
+    // a boss win goes boss -> silence (the fall and the fanfare) -> stage song, and that return picks up the old place too
+    const fromBoss=prev==='boss'||(prev===null&&MUS.hush);MUS.hush=Snd.tune===null&&fromBoss;
+    if(fromBoss&&MUS.back&&MUS.back.name===Snd.tune&&M.song){M.pos=MUS.back.pos;M.order=MUS.back.order;M.loop=MUS.back.loop;}
+    if(Snd.tune!=='boss'&&!MUS.hush)MUS.back=null; // only a return from the boss (straight, or through that silence) picks up the old place
     M.out=a.createGain();M.out.connect(Snd.mg);if(M.song)M.echo.delayTime.setValueAtTime(M.song.sd*3,a.currentTime);
     M.next=a.currentTime+.08;}
   if(!M.song||Snd.mute)return;

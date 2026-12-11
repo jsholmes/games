@@ -12,6 +12,10 @@ module.exports=async(page,{errors})=>{
   await g(`__game.music('boss')`);await wait(800);const b=await g('__game.audio()');if(b.tune!=='boss')errors.push('boss song did not start');
   await g(`__game.music('swamp')`);await wait(400);const c=await g('__game.audio()');console.log('after boss',JSON.stringify(c));
   if(c.pos!==a1.pos)errors.push('swamp song did not pick up where it was ('+a1.pos+' then '+c.pos+')');
+  // a boss win: boss song, then silence for the fall and the fanfare, then the stage song where it was
+  let w0=await g('__game.audio()');for(let i=0;i<30&&w0.pos===0;i++){await wait(500);w0=await g('__game.audio()');}
+  await g(`__game.music('boss')`);await wait(500);await g(`__game.music(null)`);await wait(400);await g(`__game.music('swamp')`);await wait(300);
+  const v=await g('__game.audio()');if(!w0.pos||v.pos!==w0.pos)errors.push('after a boss win the swamp song did not pick up where it was ('+w0.pos+' then '+v.pos+')');
   // leaving a boss fight for the map, then starting a stage with the same song, starts that song afresh
   await g(`__game.music('boss')`);await wait(400);await g(`__game.music('title')`);await wait(400);
   await g(`__game.newGame();__game.start(6)`);await wait(400);const f=await g('__game.audio()');
