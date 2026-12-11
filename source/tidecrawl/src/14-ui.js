@@ -436,7 +436,7 @@ function drawGuide(dt){uiBegin(dt);const L=guideList(),sv=G.save;ctx.fillStyle='
   GD.page=min(GD.page,pages-1);
   T2.slice(GD.page*per,GD.page*per+per).forEach((l,i)=>txt(l[0],dx+4,y+i*9,l[1]));
   if(pages>1)txt((GD.page+1)+'/'+pages+'  '+(Input.mode==='touch'?'tap for more':'Z: more'),dx+dw-4,H-12,'#9fc8f0',2);
-  if(sv.beaten[e.id])txt('defeated',dx+dw-4,ly+4,'#ffd860',2);else if(sv.kills[e.id])txt('eaten x'+sv.kills[e.id],dx+dw-4,ly+4,'#90e8a0',2);}
+  if(sv.beaten[e.id]){const tx=dx+dw-4-txtW('TROPHY',1);txt('TROPHY',dx+dw-4,ly+4,'#ffd860',2,'#302000');miniCup(tx-9,ly+3);}else if(sv.kills[e.id])txt('eaten x'+sv.kills[e.id],dx+dw-4,ly+4,'#90e8a0',2);}
 // ---------------- pause / dead / clear ----------------
 const PA={sel:0,msg:'',msgT:0};
 function openPause(){G.state='pause';PA.sel=0;sfx('sel');drawPadButtons();}

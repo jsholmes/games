@@ -1,7 +1,8 @@
-// usage: node test/shot.js <size> <script.js>   size: phone|land|desk
+// usage: node test/shot.js <size> <script.js>   size: phone|land|desk|ipad|mini|max
 const {chromium}=require('playwright');
 const path=require('path');
-const SIZES={phone:{w:390,h:844,dpr:3,touch:true},land:{w:844,h:390,dpr:3,touch:true},desk:{w:1280,h:720,dpr:1,touch:false}};
+const SIZES={phone:{w:390,h:844,dpr:3,touch:true},land:{w:844,h:390,dpr:3,touch:true},desk:{w:1280,h:720,dpr:1,touch:false},
+  ipad:{w:820,h:1180,dpr:2,touch:true},mini:{w:375,h:667,dpr:2,touch:true},max:{w:430,h:932,dpr:3,touch:true}};
 (async()=>{
   const size=SIZES[process.argv[2]||'desk'],script=require(path.resolve(process.argv[3]));
   const browser=await chromium.launch({executablePath: process.env.CHROME_PATH || undefined,args:['--no-sandbox','--autoplay-policy=no-user-gesture-required']});

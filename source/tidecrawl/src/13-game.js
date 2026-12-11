@@ -37,7 +37,7 @@ function zoneTop(q){if(!q.rise)return q.r0;const p0=q.p0!==undefined?q.p0:q.c0,p
 function zoneBot(q){if(!q.sink)return q.r1;const p0=q.p0!==undefined?q.p0:q.c0,p1=q.p1!==undefined?q.p1:q.c1,t=clamp(((G.far||0)-p0)/(p1-p0),0,1);return round(lerp(q.r0,q.rmax,t)*4)/4;}
 G.inDead=(x,y)=>{const zs=G.st.def.zones;if(!zs)return false;const c=x/T,r=y/T;for(const q of zs)if(q.t==='dead'&&c>=q.c0&&c<=q.c1&&r>=zoneTop(q)&&r<=q.r1)return true;return false;};
 function startStage(i,keep){const def=STAGES[i];G.stageIdx=i;G.hatch=null;G.earT=0;MUS.tier=0;const st=G.st=stageCache[def.id]||(stageCache[def.id]=buildStage(def));
-  G.far=0;G.coldT=0;G.ents=[];G.meats=[];G.parts=[];G.pops=[];G.respawns=[];G.scraps=[];G.boss=null;G.bossSeen=false;G.bossDown=false;G.cp=-1;G.stageT=0;G.fire=null;st.tide=0;G.hintCur=null;G.gateT=0;G.watch={};G.tut=null;
+  G.far=0;G.coldT=0;G.ents=[];G.meats=[];G.parts=[];G.pops=[];G.respawns=[];G.scraps=[];G.boss=null;G.bossSeen=false;G.bossDown=false;G.fall=null;G.vic=null;G.slow=0;G.flashT=0;G.cp=-1;G.stageT=0;G.fire=null;st.tide=0;G.hintCur=null;G.gateT=0;G.watch={};G.tut=null;
   for(const s of def.spawns){const sp=SPECIES[s[0]];for(let k=0;k<s[3];k++){const p=spawnPoint(st,sp,s[1],s[2]);if(p)spawnEnemy(s[0],p.x,p.y,{id:s[0],c0:s[1],c1:s[2]});}}
   if(def.boss){const b=def.boss,sp=SPECIES[b.sp];let y=b.r*T;if(sp.boss.gnd)y=groundBelow(st,b.c*T,0)-sp.h/2;G.boss=spawnEnemy(b.sp,b.c*T,y,null);G.bossDef=b;}
   for(let k=0;k<(def.scraps||0);k++)G.scraps.push(newScrap(st,true));
@@ -88,6 +88,7 @@ function updateWorld(){const P=G.P,st=G.st,dt=DT,def=st.def;G.stageT+=dt;G.far=m
   for(let i=G.parts.length-1;i>=0;i--){const p=G.parts[i];p.t-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=p.g*dt;p.vx*=.96;if(p.t<=0)G.parts.splice(i,1);}
   for(let i=G.pops.length-1;i>=0;i--){const p=G.pops[i];p.t-=dt;p.y-=14*dt;if(p.t<=0)G.pops.splice(i,1);}
   if(G.fire)updateFire();
+  if(G.fall)updateFall(dt);if(G.flashT>0)G.flashT-=dt;
   if(G.tut)tutUpdate(dt);
   // nudges (held back while the hands-on tutorial is running)
   if(G.stageIdx===0){if(G.stageT>7&&!G.S.sight)hint('blind');if(!G.save.hints.bite&&G.stageT>10)for(const e of G.ents)if(!e.dead&&!e.hidden&&abs(e.x-P.x)<46&&abs(e.y-P.y)<36){hint('bite');break;}
@@ -178,6 +179,7 @@ function drawWorld(){const st=G.st,cam=G.cam,P=G.P,def=st.def;
     for(const e of G.ents){if(e.dead||e.hidden||!e.sp.dmg||e.sp.mood==='shy'||e.sp.ai==='drift')continue;const sx=e.x-cam.x,sy=e.y-cam.y;
       if(sx>=-8&&sx<=W+8)continue;if(abs(e.x-P.x)>W*1.1||abs(sy-H/2)>H)continue;const big=!!e.sp.boss;
       txt(sx<0?IC.l:IC.r,sx<0?2:W-7,clamp(sy,24,H-30),big?'#ff5040':'#ffb040',0,'#200808');}}
+  drawFall();drawFlash();   // the falling boss glows through the dark of an eyeless body
   cam.x=ox;cam.y=oy;}
 // What an animal is to you right now. Drives the small mark over its head and the smell marks.
 //   food: your bite works and it will not fight.  tough: armour your jaws cannot crack.

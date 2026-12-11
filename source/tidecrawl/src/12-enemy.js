@@ -37,12 +37,13 @@ function hitEnemy(e,dmg,thorn){const P=G.P,S=G.S,sp=e.sp;if(e.dead)return;if(!th
   if(sp.curl&&e.st!=='curl'&&e.hp>0){e.st='curl';e.t=2.2;e.pose=1;}
   if(e.st==='lurk'){e.st='rest';e.t=.5;e.hidden=false;}
   if(e.hp<=0){killEnemy(e);if(!thorn)tutEvent('bite');}}
-function killEnemy(e,quiet){const sp=e.sp;e.dead=true;burst(e.x,e.y,'#ffffff',10);burst(e.x,e.y,'#ffd0b0',6);
+function killEnemy(e,quiet){const sp=e.sp;e.dead=true;
+  if(e===G.boss){const sv=G.save;if(!quiet)sv.kills[e.id]=(sv.kills[e.id]||0)+1;G.bossDown=true;const first=!sv.beaten[e.id];sv.beaten[e.id]=1;saveGame();bossFall(e,first);return;}
+  burst(e.x,e.y,'#ffffff',10);burst(e.x,e.y,'#ffd0b0',6);
   const n=sp.ep<8?1:sp.ep<30?2:sp.ep<100?3:6;let left=sp.ep;
   for(let i=0;i<n;i++){const v=i===n-1?left:max(1,round(sp.ep/n));left-=v;dropMeat(e.x+rnd.r(-e.w*.3,e.w*.3),e.y+rnd.r(-3,3),v,n>2?2:sp.ep>=10?1:0,e.roast);}
   if(!quiet){const sv=G.save;sv.kills[e.id]=(sv.kills[e.id]||0)+1;}
-  if(e===G.boss){G.bossDown=true;G.save.beaten[e.id]=1;sfx('clear');G.cam.shake=8;banner(sp.n+' defeated','A feast drifts free',3);music(G.st.def.music);}
-  else if(e.grp)G.respawns.push({grp:e.grp,t:rnd.r(28,44)});}
+  if(e.grp)G.respawns.push({grp:e.grp,t:rnd.r(28,44)});}
 function dropMeat(x,y,ep,size,roast){G.meats.push({x,y,vx:rnd.r(-22,22),vy:rnd.r(-30,-6),ep,size:size||0,t:26,roast:!!roast,bob:rnd()*6});}
 function enemyBite(e,range){// shared wind-up -> lunge -> back-off attack for ordinary hunters
   const P=G.P,sp=e.sp,dt=DT;
