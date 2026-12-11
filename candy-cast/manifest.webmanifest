@@ -1,0 +1,29 @@
+{
+  "name": "Candy Cast",
+  "short_name": "Candy Cast",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "background_color": "#8cccd2",
+  "theme_color": "#8cccd2",
+  "icons": [
+    {
+      "src": "../img/app/candy-cast-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "../img/app/candy-cast-512.webp",
+      "sizes": "512x512",
+      "type": "image/webp",
+      "purpose": "any"
+    },
+    {
+      "src": "../img/app/candy-cast-512.webp",
+      "sizes": "512x512",
+      "type": "image/webp",
+      "purpose": "maskable"
+    }
+  ]
+}
