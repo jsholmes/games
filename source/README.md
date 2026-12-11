@@ -44,6 +44,7 @@ Tidecrawl tests take a screen size and a script: `node test/shot.js <desk|phone|
 | `slots.js` | save slots: the move from the single save, two players, rename, erase, blocked storage |
 | `tap.js` | the tap control scheme |
 | `learn.js` | field guide study, bonus questions, saving, food and danger marks |
+| `guide.js` | field guide NEW marks since the last look, era headings, smooth drag, flick and wheel scrolling |
 | `bot.js` | an autopilot plays to the ending (`SEED=n` changes the run) |
 | `mash.js` | pressing OK quickly after buying does not give the part back |
 | `sea.js` | the map fork after the Devonian Reef, the Dying Seas survival chapter and its bottleneck |

@@ -11,10 +11,10 @@ function lsGet(k){try{return window.localStorage.getItem(k);}catch(e){return nul
 // Writes, then reads back: some browsers and embedded viewers refuse storage without throwing.
 function lsSet(k,v){try{window.localStorage.setItem(k,v);return window.localStorage.getItem(k)===v;}catch(e){return false;}}
 function lsDel(k){try{window.localStorage.removeItem(k);}catch(e){}}
-function freshSave(){return{v:1,name:'',build:newBuild(),ep:0,total:0,cleared:[],seen:{g0:1},kills:{},beaten:{},deaths:0,playT:0,done:0,mute:false,hints:{},stage:0,ctl:'pad',study:{},quiz:{},quizAt:{},tut:0,seed:(Date.now()&0xffff)|1};}
+function freshSave(){return{v:1,name:'',build:newBuild(),ep:0,total:0,cleared:[],seen:{g0:1},kills:{},beaten:{},deaths:0,playT:0,done:0,mute:false,hints:{},stage:0,ctl:'pad',study:{},gseen:{},quiz:{},quizAt:{},tut:0,seed:(Date.now()&0xffff)|1};}
 function parseSave(s){try{if(!s)return null;const o=JSON.parse(s);
     if(!o||o.v!==1||!o.build||!(o.build.g>=0&&o.build.g<GRADES.length))return null;
-    for(const k in o.build.t)if(!TR[k])delete o.build.t[k];return Object.assign(freshSave(),o);}catch(e){return null;}}
+    for(const k in o.build.t)if(!TR[k])delete o.build.t[k];const sv=Object.assign(freshSave(),o);if(!o.gseen){sv.gseen=null;guideInit(sv);}return sv;}catch(e){return null;}}
 // Names are drawn with the pixel font, which has plain ASCII only.
 function cleanName(s,i){s=String(s||'').replace(/[^\x20-\x7e]/g,'').replace(/\s+/g,' ').trim().slice(0,10);return s||('Player '+(i+1));}
 function saveMeta(){return lsSet(META_KEY,JSON.stringify({v:1,cur:Store.cur,moved:Store.pend?0:1,mute:Store.mute}));}
@@ -140,5 +140,5 @@ window.__game={G,setCtl,zoneBot,reachable,lateWhy,spentOn,DIEOUT,card:()=>CARD&&
 seed(v){rnd.seed(v);},scale(v){G.timeScale=v;},perf(){const p=G.perf,o={frames:p.n,avgMs:p.sum/max(1,p.n),maxMs:p.max,cpuAvg:p.cpu/max(1,p.n),cpuMax:p.cpuMax};G.perf={n:0,sum:0,max:0,cpu:0,cpuMax:0};return o;},
   run(n){let k=0;for(;k<n;k++){if(G.state==='play'){step();}else{if(G.state==='title'&&G.save.done)break;G.tick++;botAdvance();}}
     const sv=G.save;return{steps:k,log:G.botLog,state:G.state,stage:G.stageIdx,grade:sv.build.g,ep:sv.ep,total:sv.total,deaths:sv.deaths,mins:+(sv.playT/60).toFixed(1),done:sv.done,x:G.P?round(G.P.x/T):0,hp:G.P?round(G.P.hp):0,traits:Object.keys(sv.build.t).join(',')};},
-  bot(v){G.bot=v;if(v)G.botS={t:0,stuck:0,lx:0,mode:''};},openEvolve(){openEvolve(G.state==='play'?'play':'map');},setMode,Input,Lay,EV,GD,QUIZ,TIPS,kindOf,saveGame,
+  bot(v){G.bot=v;if(v)G.botS={t:0,stuck:0,lx:0,mode:''};},openEvolve(){openEvolve(G.state==='play'?'play':'map');},setMode,Input,Lay,EV,GD,guideNewCount,guideList,guideRows,parseSave,QUIZ,TIPS,kindOf,saveGame,
   rects(){const o={};for(const id of['c','stk','bA','bB','bE','bP','bG']){const el=$(id),r=el.getBoundingClientRect(),cs=getComputedStyle(el);o[id]={x:round(r.left),y:round(r.top),w:round(r.width),h:round(r.height),shown:cs.display!=='none'&&r.width>0};}return o;}};
