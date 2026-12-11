@@ -1,7 +1,7 @@
 // Screens: title, map, evolution menu, field guide, pause, death, stage clear, story cards.
 // Immediate-mode: each screen draws itself and handles keyboard, stick and pointer in one pass.
-const UI={click:null,nav:'',ok:false,back:false,t:0,scroll:0,tap:null};
-function uiBegin(dt){UI.click=Input.click;Input.click=null;UI.nav=navDir(dt);UI.ok=take('ok');UI.back=take('back');UI.t+=dt;UI.scroll=Input.scroll;Input.scroll=0;UI.tap=Input.tapUp;Input.tapUp=null;
+const UI={click:null,nav:'',ok:false,back:false,t:0,scroll:0,scrollX:0,fling:null,wheel:0,tap:null};
+function uiBegin(dt){UI.click=Input.click;Input.click=null;UI.nav=navDir(dt);UI.ok=take('ok');UI.back=take('back');UI.t+=dt;UI.scroll=Input.scroll;Input.scroll=0;UI.scrollX=Input.scrollX;UI.fling=Input.fling;Input.fling=null;UI.wheel=Input.wheel;Input.wheel=0;UI.tap=Input.tapUp;Input.tapUp=null;
   Input.press.bite=0;Input.press.dash=0;}
 function hit(x,y,w,h){const c=UI.click;return!!c&&c.x>=x&&c.x<x+w&&c.y>=y&&c.y<y+h;}
 function panel(x,y,w,h,bg,bd){ctx.fillStyle=bd||'#0a0e1c';ctx.fillRect(x,y,w,h);ctx.fillStyle=bg||'#182040';ctx.fillRect(x+1,y+1,w-2,h-2);
@@ -392,50 +392,107 @@ const GUIDE_LINE=[
  ['g8','First amniote','about 312 million years ago','','Amniotes wrap the embryo in membranes inside a shelled egg: a private pond that can be laid on dry land. With waterproof scaly skin as well, they could live far from water. Reptiles, birds and mammals all descend from them.'],
  ['g9','Armoured fish','from about 430 million years ago','about 40 cm','Placoderms were jawed fishes with plates of bone over the head and chest, joined by a hinge so the head could tip back as the mouth opened. Coccosteus was a common one. A placoderm fossil called Materpiscis holds an unborn baby: the oldest known live birth. They all died out at the end of the Devonian, about 359 million years ago.'],
  ['g10','Giant armoured fish','about 372 million years ago','about 3 to 4 m','Dunkleosteus was one of the first giant hunters with a backbone. It had no real teeth: bony blades in its jaws sharpened each other as they closed, and its bite could crack armour. It died out with the rest of the placoderms.']];
-let GUIDE_LIST=null;const GD={sel:0,top:0,ret:'map',page:0,pk:''};
+let GUIDE_LIST=null;const GD={sel:0,ret:'map',pk:'',l:0,lt:0,lv:0,d:0,dt:0,dv:0,fresh:{},dirty:false};
+// The list is grouped: your body plans first, then the animals by the period of the first stage they live in,
+// oldest first, each group under a heading. GUIDE_ROWS holds the drawn rows (headings and entries) with their y.
+let GUIDE_ROWS=null;const GROW={rh:10,hh:13};
 function guideList(){if(GUIDE_LIST)return GUIDE_LIST;const L=[];GUIDE_LINE.forEach((g,i)=>L.push({id:g[0],n:g[1],when:g[2],size:g[3],g:g[4],line:i}));
-  const seen={};for(const st of STAGES){for(const s of st.spawns)if(!seen[s[0]]){seen[s[0]]=1;L.push(Object.assign({id:s[0]},SPECIES[s[0]]));}
-    if(st.boss&&!seen[st.boss.sp]){seen[st.boss.sp]=1;L.push(Object.assign({id:st.boss.sp},SPECIES[st.boss.sp]));}}
-  return GUIDE_LIST=L;}
-function openGuide(ret){GD.ret=ret;G.state='guide';sfx('open');G.newSeen=0;
-  // open on whatever was learned most recently
-  if(G.lastStudy){const i=guideList().findIndex(e=>e.id===G.lastStudy);if(i>=0)GD.sel=i;G.lastStudy=null;}drawPadButtons();}
+  const seen={},groups={},order=[];
+  const grp=st=>{const k=st.per;if(!groups[k]){groups[k]={per:k,age:0,list:[],i:order.length};order.push(groups[k]);}const g=groups[k];g.age=Math.max(g.age,parseFloat(String(st.ma).replace(/^[^0-9]*/,''))||0);return g;};
+  for(const st of STAGES){const g=grp(st);for(const s of st.spawns)if(!seen[s[0]]){seen[s[0]]=1;g.list.push(Object.assign({id:s[0]},SPECIES[s[0]]));}
+    if(st.boss&&!seen[st.boss.sp]){seen[st.boss.sp]=1;g.list.push(Object.assign({id:st.boss.sp},SPECIES[st.boss.sp]));}}
+  order.sort((a,b)=>b.age-a.age||a.i-b.i);
+  const R=[];let y=0;const head=(t,sub,k)=>{R.push({y,h:GROW.hh,t,sub,k});y+=GROW.hh;},row=(e,k)=>{e.ry=y;e.era=k;R.push({y,h:GROW.rh,e});y+=GROW.rh;L.push(e);};
+  const lines=L.splice(0);head('YOUR BODY PLANS','',0);lines.forEach(e=>row(e,0));
+  order.forEach((g,k)=>{if(!g.list.length)return;head(g.per.toUpperCase(),g.age?'~'+g.age+' mya':'',k+1);g.list.forEach(e=>row(e,k+1));});
+  GUIDE_ROWS=R;GROW.total=y;return GUIDE_LIST=L;}
+function guideRows(){guideList();return GUIDE_ROWS;}
+// What the guide knows about an entry, as bits: 4 met, 1 habits watched, 2 tip tasted.
+// G.save.gseen keeps the bits the player has already looked at, so anything learned since shows as NEW
+// until they open that entry. Saves from before this existed start, as they load, with everything already looked at.
+function guideBits(e,sv){sv=sv||G.save;if(e.line!==undefined)return sv.seen[e.id]||hasForm(sv.build,e.line)?4:0;return(sv.seen[e.id]?4:0)|(sv.study?(sv.study[e.id]|0):0);}
+function guideNew(e){const s=G.save.gseen;return s?guideBits(e)&~(s[e.id]|0):0;}
+function guideNewCount(){let n=0;for(const e of guideList())if(guideNew(e))n++;return n;}
+function guideInit(sv){sv=sv||G.save;if(sv.gseen)return;sv.gseen={};for(const e of guideList()){const b=guideBits(e,sv);if(b)sv.gseen[e.id]=b;}}
+function guideLook(e){const n=guideNew(e);if(!n)return;GD.fresh[e.id]=(GD.fresh[e.id]|0)|n;G.save.gseen[e.id]=guideBits(e);GD.dirty=true;}
+function openGuide(ret){GD.ret=ret;G.state='guide';sfx('open');G.newSeen=0;guideInit();GD.fresh={};GD.dirty=false;Input.press.next=0;
+  // open on whatever was learned most recently, or else on the first thing not looked at yet
+  const L=guideList();let i=G.lastStudy?L.findIndex(e=>e.id===G.lastStudy):-1;G.lastStudy=null;
+  if(i<0||!guideNew(L[i]))i=L.findIndex(e=>guideNew(e)>0);if(i>=0)GD.sel=i;GD.lt=-1;GD.pk='';drawPadButtons();}
+function guideClose(){if(GD.dirty)saveGame(true);GD.dirty=false;G.state=GD.ret;sfx('sel');drawPadButtons();}
 function guideSprite(e){if(e.line!==undefined){if(!e.spr){const t={};if(e.line>=1)t.tailfold=1;e.spr=drawVert(lookOf({g:e.line,t}),0,false);}return e.spr;}const s=sprOf(e.id);return s[min(1,s.length-1)][0].w>s[0][0].w&&e.ai==='ambush'?s[1][0]:s[0][floor(G.time*3)%s[0].length];}
-function drawGuide(dt){uiBegin(dt);const L=guideList(),sv=G.save;ctx.fillStyle='#10182c';ctx.fillRect(0,0,W,H);
+// One smooth scroller for both halves of the guide. The finger moves it directly; a flick coasts and slows;
+// the mouse wheel, keys and taps set a target that the view glides to.
+function glide(o,k,dt,mx,mine){const v=k+'v',t=k+'t';if(mine&&UI.scroll){if(UI.wheel)o[t]+=UI.scroll;else{o[t]=o[k]+UI.scroll;o[k]=o[t];}o[v]=0;}
+  if(mine&&UI.fling)o[v]=UI.fling.v;
+  // a finger on the screen stops a coasting list at once; that touch only stops it and does not pick a row
+  const dg=Input.drag;if(dg){if(o[v]||abs(o[t]-o[k])>1)dg.stop=true;o[v]=0;if(!dg.moved)o[t]=o[k];}
+  if(o[v]){o[t]+=o[v]*dt;o[v]*=Math.exp(-dt*4);if(abs(o[v])<8)o[v]=0;}
+  o[t]=clamp(o[t],0,mx);if(o[t]<=0||o[t]>=mx)o[v]=0;o[k]+=(o[t]-o[k])*min(1,dt*16);if(abs(o[t]-o[k])<.3)o[k]=o[t];o[k]=clamp(o[k],0,mx);}
+function scrollBar(x,y,h,pos,mx,total){if(mx<=0)return;const th=max(8,round(h*h/total)),ty=y+round((h-th)*pos/mx);ctx.fillStyle='#0a0e1c';ctx.fillRect(x,y,2,h);ctx.fillStyle='#8aa0d8';ctx.fillRect(x,ty,2,th);}
+function newTag(x,y,al){const w=txtW('NEW')+4;x=round(al===2?x-w:x);ctx.fillStyle='#ffd040';ctx.fillRect(x,y-1,w,9);txt('NEW',x+2,y,'#3a2000');return w;}
+function drawGuide(dt){uiBegin(dt);const L=guideList(),sv=G.save;ctx.fillStyle='#10182c';ctx.fillRect(0,0,W,H);guideInit();
   const known=e=>!!sv.seen[e.id]||(e.line!==undefined&&hasForm(sv.build,e.line));let cnt=0;for(const e of L)if(known(e))cnt++;
   let stud=0,tot=0;for(const e of L)if(e.line===undefined){tot++;if(studyOf(e.id)===3)stud++;}
-  txt('FIELD GUIDE',5,4,'#fff2c0',0,'#402010');txt(cnt+'/'+L.length+' found  '+stud+'/'+tot+' studied',W-36,4,'#9fc8f0',2);
-  if(button(W-32,1,31,13,'BACK',false,'#8a3838')||UI.back||take('guide')||take('pause')){G.state=GD.ret;sfx('sel');drawPadButtons();return;}
-  const LW=min(120,floor(W*.38)),ly=16,rh=10,rows=floor((H-ly-16)/rh);
-  if(UI.nav==='up'&&GD.sel>0){GD.sel--;sfx('sel');}if(UI.nav==='down'&&GD.sel<L.length-1){GD.sel++;sfx('sel');}
-  if(UI.nav==='left'){GD.sel=max(0,GD.sel-rows);sfx('sel');}if(UI.nav==='right'){GD.sel=min(L.length-1,GD.sel+rows);sfx('sel');}
-  if(GD.sel<GD.top)GD.top=GD.sel;if(GD.sel>=GD.top+rows)GD.top=GD.sel-rows+1;
-  panel(2,ly,LW,rows*rh+4,'#121a34');
-  for(let i=0;i<rows;i++){const k=GD.top+i,e=L[k];if(!e)break;const y=ly+2+i*rh,on=k===GD.sel,kn=known(e);if(on){ctx.fillStyle='#2c4c8c';ctx.fillRect(3,y,LW-2,rh);}
-    const sp2=kn&&e.line===undefined,st2=sp2?studyOf(e.id):0;
-    txt(kn?fitTxt(e.n,LW-8-(sp2?13:0)):'? ? ?',5,y+1,kn?(e.line!==undefined?'#ffd8a0':on?'#ffffff':'#c8d4f0'):'#56607e');
-    if(sp2)txt((st2&1?IC.pip:IC.pip0)+(st2&2?IC.pip:IC.pip0),LW,y+1,st2===3?'#ffd860':'#6c84b0',2);
-    if(hit(2,y,LW,rh)){GD.sel=k;sfx('sel');}}
-  const by=H-13;if(button(2,by,LW/2-1,12,IC.u,false)){GD.sel=max(0,GD.sel-rows);GD.top=max(0,GD.top-rows);}if(button(2+LW/2,by,LW/2,12,IC.d,false)){GD.sel=min(L.length-1,GD.sel+rows);}
+  // header: title, the NEW count, then the totals; on a narrow screen the totals shorten, then go, to keep the NEW count
+  const nn=guideNewCount(),nx=5+txtW('FIELD GUIDE')+6,nlab=nn+' NEW'+(W>=300?' '+IC.r:''),room=W-36-4-(nn?nx+txtW(nlab)+6:0);
+  const tots=[cnt+'/'+L.length+' found  '+stud+'/'+tot+' studied',cnt+'/'+L.length+' found',''].find(t=>!t||!nn||txtW(t)<=room);
+  txt('FIELD GUIDE',5,4,'#fff2c0',0,'#402010');if(tots)txt(tots,W-36,4,'#9fc8f0',2);
+  if(button(W-32,1,31,13,'BACK',false,'#8a3838')||UI.back||take('guide')||take('pause')){guideClose();return;}
+  const LW=min(120,floor(W*.38)),ly=16,rh=GROW.rh,vy=ly+2,vh=H-ly-6,rows=max(1,floor(vh/rh)),RW=guideRows(),total=GROW.total,maxL=max(0,total-vh);
+  // the count of new things doubles as a button that jumps to the next one (N on a keyboard)
+  {const bw=txtW(nlab)+6;let go=take('next');if(nn){ctx.fillStyle=(G.tick>>4)&1?'#ffd040':'#e8b020';ctx.fillRect(nx,2,bw,11);txt(nlab,nx+3,4,'#3a2000');go=hit(nx,1,bw,13)||go;}
+    if(go&&nn){const j=L.findIndex((e,k)=>k>GD.sel&&guideNew(e)),k=j>=0?j:L.findIndex(e=>guideNew(e));if(k>=0){GD.sel=k;GD.lt=-1;sfx('sel');}}}
+  let moved=false;
+  if(UI.nav==='up'&&GD.sel>0){GD.sel--;sfx('sel');moved=true;}if(UI.nav==='down'&&GD.sel<L.length-1){GD.sel++;sfx('sel');moved=true;}
+  if(UI.nav==='left'){GD.sel=max(0,GD.sel-rows);sfx('sel');moved=true;}if(UI.nav==='right'){GD.sel=min(L.length-1,GD.sel+rows);sfx('sel');moved=true;}
+  // keep the chosen row on screen when it was picked by keys, or when the guide has just opened
+  if(moved||GD.lt<0){const se=L[GD.sel],top=se.ry,first=!L[GD.sel-1]||L[GD.sel-1].era!==se.era,top2=first?top-GROW.hh:top;
+    if(GD.lt<0){GD.lt=clamp(top-floor(vh/2)+rh,0,maxL);GD.l=GD.lt;}else if(top2<GD.lt)GD.lt=top2;else if(top+rh>GD.lt+vh)GD.lt=top+rh-vh;GD.lv=0;}
+  const inList=UI.scrollX<LW+4;glide(GD,'l',dt,maxL,inList);
+  panel(2,ly,LW,H-ly-2,'#121a34');ctx.save();ctx.beginPath();ctx.rect(3,vy,LW-2,vh);ctx.clip();
+  const off=round(GD.l),tp=UI.tap;
+  for(const r of RW){const y=vy+r.y-off;if(y+r.h<=vy)continue;if(y>=vy+vh)break;
+    // a heading band between eras: name on the left, age on the right
+    if(!r.e){ctx.fillStyle='#24305a';ctx.fillRect(3,y+1,LW-2,r.h-2);ctx.fillStyle='#6c84c8';ctx.fillRect(3,y+r.h-2,LW-2,1);
+      const sb=r.sub&&txtW(r.t)+txtW(r.sub)+6<=LW-8?r.sub:'';txt(fitTxt(r.t,LW-8-(sb?txtW(sb)+6:0)),5,y+3,'#fff2c0');if(sb)txt(sb,LW-3,y+3,'#9fb0d8',2);continue;}
+    const e=r.e,k=L.indexOf(e),on=k===GD.sel,kn=known(e);if(e.era&1){ctx.fillStyle='#16203e';ctx.fillRect(3,y,LW-2,rh);}if(on){ctx.fillStyle='#2c4c8c';ctx.fillRect(3,y,LW-2,rh);}
+    const sp2=kn&&e.line===undefined,st2=sp2?studyOf(e.id):0,nw=kn&&(guideNew(e)||GD.fresh[e.id]);
+    if(nw){ctx.fillStyle='#ffd040';ctx.fillRect(3,y+1,2,rh-2);}
+    const tw=nw?txtW('NEW')+6:0;
+    txt(kn?fitTxt(e.n,LW-12-(sp2?13:0)-tw):'? ? ?',6,y+1,kn?(e.line!==undefined?'#ffd8a0':on?'#ffffff':'#c8d4f0'):'#56607e');
+    if(nw)newTag(LW-(sp2?15:2),y+1,2);
+    if(sp2)txt((st2&1?IC.pip:IC.pip0)+(st2&2?IC.pip:IC.pip0),LW-3,y+1,st2===3?'#ffd860':'#6c84b0',2);
+    if(tp&&!tp.stop&&tp.x>=2&&tp.x<2+LW&&tp.y>=max(vy,y)&&tp.y<min(vy+vh,y+rh)){GD.sel=k;sfx('sel');}}
+  ctx.restore();scrollBar(LW-1,vy,vh,GD.l,maxL,total);
   const e=L[GD.sel],dx=LW+4,dw=W-dx-2;panel(dx,ly,dw,H-ly-2,'#121a34');
   if(!known(e)){txt('Not yet met.',dx+dw/2,ly+30,'#56607e',1);txt('Explore to fill the guide.',dx+dw/2,ly+42,'#56607e',1);return;}
+  guideLook(e);const fr=GD.fresh[e.id]|0;
   const bh=H<200?30:min(46,floor(H*.24));ctx.fillStyle='#1c2c50';ctx.fillRect(dx+2,ly+2,dw-4,bh);const s=guideSprite(e),sc=min(1,(dw-10)/s.w,(bh-4)/s.h);
   if(sc>=1)blit(s,dx+dw/2,ly+2+bh/2);else{const w=round(s.w*sc),h=round(s.h*sc);ctx.drawImage(s.c,round(dx+dw/2-w/2),round(ly+2+bh/2-h/2),w,h);}
+  if(fr&4)newTag(dx+4,ly+5);
   let y=ly+bh+5;txt(fitTxt(e.n,dw-8),dx+4,y,'#ffffff');y+=10;
   y+=txtBlock(e.when+(e.size?'. '+e.size.charAt(0).toUpperCase()+e.size.slice(1)+'.':''),dx+4,y,dw-8,'#9fc8f0');y+=2;
-  const mx=floor((H-4-y)/9),T2=[];const add=(t,c)=>wrapTxt(t,dw-8).forEach(l=>T2.push([l,c]));
-  if(e.line!==undefined)add(e.g,'#d8e0f0');
-  else{const st=studyOf(e.id),f=factsOf(e);add(f[0],'#d8e0f0');
+  // the text below scrolls; lines learned since the last look carry a yellow bar
+  const T2=[];const add=(t,c,nw)=>wrapTxt(t,dw-12).forEach(l=>T2.push([l,c,nw]));
+  if(e.line!==undefined)add(e.g,'#d8e0f0',fr&4);
+  else{const st=studyOf(e.id),f=factsOf(e);add(f[0],'#d8e0f0',fr&4);
     // what you have learned comes first, the tip above all; prompts for what is still unknown come last
-    if(st&2)add('TIP: '+(TIPS[e.id]||'No tricks: just bite.'),'#b8f070');
-    if(st&1)add((f[1]?f[1]+' ':'')+habitOf(e),'#b8d8f0');else add('? Stay near it for a few seconds to learn its habits.','#6c7ca0');
+    if(st&2)add('TIP: '+(TIPS[e.id]||'No tricks: just bite.'),'#b8f070',fr&2);
+    if(st&1)add((f[1]?f[1]+' ':'')+habitOf(e),'#b8d8f0',fr&1);else add('? Stay near it for a few seconds to learn its habits.','#6c7ca0');
     if(!(st&2))add('? Bite it, or get bitten, to learn how to handle it.','#6c7ca0');}
-  // long entries turn over in pages, so nothing learned is ever cut off on a small screen
-  const per=T2.length>mx?max(1,mx-1):mx,pages=max(1,ceil(T2.length/per));if(GD.pk!==e.id){GD.pk=e.id;GD.page=0;}
-  if(pages>1&&(UI.ok||hit(dx,ly,dw,H-ly-2))){GD.page=(GD.page+1)%pages;sfx('sel');}
-  GD.page=min(GD.page,pages-1);
-  T2.slice(GD.page*per,GD.page*per+per).forEach((l,i)=>txt(l[0],dx+4,y+i*9,l[1]));
-  if(pages>1)txt((GD.page+1)+'/'+pages+'  '+(Input.mode==='touch'?'tap for more':'Z: more'),dx+dw-4,H-12,'#9fc8f0',2);
+  const ty=y,th=H-4-ty,ttot=T2.length*9,maxD=GD.dm=max(0,ttot-th);
+  if(GD.pk!==e.id){GD.pk=e.id;GD.d=GD.dt=GD.dv=0;}
+  // Z, a tap or ] moves on by most of a screen, and back to the top after the end
+  const tpD=tp&&!tp.stop&&tp.x>=dx&&tp.y>=ly&&tp.y<H;
+  if(maxD>0&&(UI.ok||tpD)){GD.dt=GD.dt>=maxD-1?0:GD.dt+max(9,th-18);GD.dv=0;sfx('sel');}
+  if(Input.held.pgdn||Input.held.pgup){GD.dt+=((Input.held.pgdn?1:0)-(Input.held.pgup?1:0))*dt*90;GD.dv=0;}
+  glide(GD,'d',dt,maxD,!inList);
+  ctx.save();ctx.beginPath();ctx.rect(dx+1,ty-1,dw-2,th+1);ctx.clip();const doff=round(GD.d);
+  T2.forEach((l,i)=>{const yy=ty+i*9-doff;if(yy<ty-9||yy>ty+th)return;if(l[2]){ctx.fillStyle='#ffd040';ctx.fillRect(dx+3,yy-1,2,9);}txt(l[0],dx+7,yy,l[1]);});
+  ctx.restore();
+  if(maxD>0){scrollBar(dx+dw-4,ty,th,GD.d,maxD,ttot);if(GD.d<maxD-1){ctx.fillStyle='rgba(18,26,52,.9)';ctx.fillRect(dx+1,ty+th-9,dw-6,9);
+    txt('more '+IC.d+(Input.mode==='key'?'  Z':''),dx+dw/2,ty+th-8,'#9fc8f0',1);}}
   if(sv.beaten[e.id]){const tx=dx+dw-4-txtW('TROPHY',1);txt('TROPHY',dx+dw-4,ly+4,'#ffd860',2,'#302000');miniCup(tx-9,ly+3);}else if(sv.kills[e.id])txt('eaten x'+sv.kills[e.id],dx+dw-4,ly+4,'#90e8a0',2);}
 // ---------------- pause / dead / clear ----------------
 const PA={sel:0,msg:'',msgT:0};

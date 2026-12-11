@@ -1,8 +1,8 @@
 // Input: keyboard and touch are both first-class. Whichever is used last decides the hints shown.
-const Input={mode:'',held:{},press:{},click:null,scroll:0,tapUp:null,drag:null,stick:{x:0,y:0,id:null,ox:0,oy:0},ptr:{},any:false};
+const Input={mode:'',held:{},press:{},click:null,scroll:0,scrollX:0,fling:null,wheel:0,tapUp:null,drag:null,stick:{x:0,y:0,id:null,ox:0,oy:0},ptr:{},any:false};
 const KEYMAP={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',
   Space:'bite',KeyZ:'bite',KeyX:'dash',ShiftLeft:'dash',ShiftRight:'dash',KeyE:'evo',Enter:'evo',KeyP:'pause',Escape:'pause',
-  KeyM:'mute',KeyG:'guide',Backspace:'back',PageDown:'pgdn',BracketRight:'pgdn',PageUp:'pgup',BracketLeft:'pgup'};
+  KeyM:'mute',KeyG:'guide',KeyN:'next',Backspace:'back',PageDown:'pgdn',BracketRight:'pgdn',PageUp:'pgup',BracketLeft:'pgup'};
 function setMode(m){if(Input.mode===m)return;Input.mode=m;Lay.touch=(m==='touch');document.body.classList.toggle('touch',Lay.touch);layout();}
 function take(n){if(Input.press[n]){Input.press[n]=0;return true;}return false;}
 function axis(){const h=Input.held,s=Input.stick;return{x:clamp((h.right?1:0)-(h.left?1:0)+s.x,-1,1),y:clamp((h.down?1:0)-(h.up?1:0)+s.y,-1,1)};}
@@ -57,10 +57,15 @@ function ptDown(e){audioUnlock();const touch=e.pointerType==='touch'||e.pointerT
   if(x>=Lay.cx&&x<Lay.cx+Lay.cw&&y>=Lay.cy&&y<Lay.cy+Lay.ch)Input.click={x:(x-Lay.cx)/Lay.cw*W,y:(y-Lay.cy)/Lay.ch*H};
   if(Input.click)Input.drag={id:e.pointerId,x0:x,y0:y,y:y,moved:false};
   if(e.cancelable&&touch)e.preventDefault();}
-function ptMove(e){const dg=Input.drag;if(dg&&dg.id===e.pointerId){if(abs(e.clientY-dg.y0)>8||abs(e.clientX-dg.x0)>8)dg.moved=true;if(dg.moved)Input.scroll-=(e.clientY-dg.y)/Lay.ch*H;dg.y=e.clientY;}
+// Dragging scrolls the menu under the finger. Input.scrollX says which side of the screen it was on (canvas units),
+// and a quick flick leaves Input.fling (canvas px per second) so a list can coast on after the finger lifts.
+function ptMove(e){const dg=Input.drag;if(dg&&dg.id===e.pointerId){if(abs(e.clientY-dg.y0)>8||abs(e.clientX-dg.x0)>8)dg.moved=true;
+    if(dg.moved){const d=(e.clientY-dg.y)/Lay.ch*H,now=performance.now(),ms=max(1,now-(dg.t||now-16));Input.scroll-=d;Input.scrollX=(dg.x0-Lay.cx)/Lay.cw*W;
+      dg.v=(dg.v||0)*.6+(-d/ms*1000)*.4;dg.t=now;}dg.y=e.clientY;}
   if(Input.stick.id===e.pointerId){stickSet(e.clientX,e.clientY);if(e.cancelable)e.preventDefault();}
   if(Input.tap.id===e.pointerId){Input.tap.sx=e.clientX;Input.tap.sy=e.clientY;if(e.cancelable)e.preventDefault();}}
-function ptUp(e){const dg=Input.drag;if(dg&&dg.id===e.pointerId){if(!dg.moved)Input.tapUp={x:(dg.x0-Lay.cx)/Lay.cw*W,y:(dg.y0-Lay.cy)/Lay.ch*H};Input.drag=null;}
+function ptUp(e){const dg=Input.drag;if(dg&&dg.id===e.pointerId){if(!dg.moved)Input.tapUp={x:(dg.x0-Lay.cx)/Lay.cw*W,y:(dg.y0-Lay.cy)/Lay.ch*H,stop:!!dg.stop};
+    else if(dg.t&&performance.now()-dg.t<90&&abs(dg.v)>40)Input.fling={v:dg.v,x:(dg.x0-Lay.cx)/Lay.cw*W};Input.drag=null;}
   const a=Input.ptr[e.pointerId];
   if(a){delete Input.ptr[e.pointerId];Input.held[a]=0;for(const id in PBTN)if(PBTN[id]===a)$(id).style.transform='';}
   if(Input.tap.id===e.pointerId){const tp=Input.tap;tp.id=null;tp.down=false;tp.lock=null;tp.overE=null;tp.overT=0;}
@@ -68,7 +73,7 @@ function ptUp(e){const dg=Input.drag;if(dg&&dg.id===e.pointerId){if(!dg.moved)In
     if(!Lay.low){const el=$('stk'),r=el._r;el.style.left=round(r.x)+'px';el.style.top=round(r.y)+'px';}moveKnob(0,0);}}
 const appEl=$('app');
 appEl.addEventListener('pointerdown',ptDown,{passive:false});
-window.addEventListener('wheel',e=>{Input.scroll+=e.deltaY/Lay.ch*H;},{passive:true});
+window.addEventListener('wheel',e=>{Input.scroll+=(e.deltaMode===1?e.deltaY*16:e.deltaMode===2?e.deltaY*Lay.ch:e.deltaY)/Lay.ch*H;Input.scrollX=(e.clientX-Lay.cx)/Lay.cw*W;Input.wheel=1;},{passive:true});
 window.addEventListener('pointermove',ptMove,{passive:false});
 window.addEventListener('pointerup',ptUp);window.addEventListener('pointercancel',ptUp);
 appEl.addEventListener('touchstart',e=>{if(e.cancelable)e.preventDefault();},{passive:false});
