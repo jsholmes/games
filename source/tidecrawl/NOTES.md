@@ -234,3 +234,10 @@ The planning threads for waves 3 to 6 asked for these; build them into the same 
 - FAMILY / SIGN IN button next to BACK opens the family picker. Picking "Just play" there goes back to the device slot.
 - On boot, if the last player was a kid, their online save loads behind the title ("Loading Kit...").
 - Test: `node test/shot.js desk test/family.js` (pretend cloud, two devices).
+
+## Boss victories (11 Dec)
+
+John found beating the first boss flat: "the defeated thing went away fast". `src/12b-victory.js` now gives each boss win a proper moment.
+- **The fall** (every time): time slows for a moment, the screen flashes, a shock ring spreads, and the boss flickers white, rolls belly-up and sinks (ground bosses slump instead) in a gold glow for about 1.75 s, then bursts into its feast. It is drawn above the dark of an eyeless body so it always shows. The player cannot be hurt while it plays.
+- **The victory screen** (first win against each boss only; replays get the fall and a "defeated" banner): gold rays, confetti, the boss drawn big, a trophy cup, a line per boss in `VICTORY`, its size and a fanfare (`sfx('fanfare')`). Its button wakes after 1.2 s, so mashing bite through the fight cannot skip it. The field guide shows a gold cup and TROPHY on beaten bosses.
+- The autopilot never sees the screen. `test/victory.js` covers the fall, the screen, the no-skip wait, the feast and the replay (`STAGES=0,6` by default).

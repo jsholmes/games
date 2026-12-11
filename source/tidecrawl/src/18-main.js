@@ -96,11 +96,11 @@ function render(dt){
   switch(G.state){
   case'play':drawWorld();drawHUD();break;
   case'title':drawTitle(dt);break;case'slots':drawSlots(dt);break;case'name':drawName(dt);break;case'ctl':drawCtl(dt);break;case'map':drawMap(dt);break;case'evolve':drawEvolve(dt);break;case'guide':drawGuide(dt);break;
-  case'pause':drawPause(dt);break;case'dead':drawDead(dt);break;case'clear':drawClear(dt);break;case'card':drawCard(dt);break;}}
+  case'pause':drawPause(dt);break;case'dead':drawDead(dt);break;case'clear':drawClear(dt);break;case'card':drawCard(dt);break;case'victory':drawVictory(dt);break;}}
 let lastT=0,acc=0;
 function frame(t){requestAnimationFrame(frame);let dt=(t-lastT)/1000;lastT=t;if(!(dt>0))dt=0;if(dt>.1)dt=.1;if(document.hidden)return;
   const t0=performance.now(),was=G.state;
-  acc+=dt*G.timeScale;let n=0;while(acc>=DT&&n<8){step();acc-=DT;n++;}if(n>=8)acc=0;
+  if(G.slow>0&&G.state==='play'){G.slow-=dt;dt*=.35;}acc+=dt*G.timeScale;let n=0;while(acc>=DT&&n<8){step();acc-=DT;n++;}if(n>=8)acc=0;
   // a key that opened a menu from play (Escape is both PAUSE and BACK, Enter both EVOLVE and OK) must not also act in that menu
   if(was==='play'&&G.state!=='play'){Input.press.ok=0;Input.press.back=0;}
   if(take('mute'))toggleMute();
@@ -135,7 +135,7 @@ window.__game={G,setCtl,zoneBot,reachable,lateWhy,spentOn,DIEOUT,card:()=>CARD&&
   unlock(n){for(let i=0;i<n;i++)G.save.cleared[i]=1;},
   fast(n){for(let i=0;i<n;i++)step();},
   tp(col){const P=G.P;P.x=col*T;const st=G.st;P.y=min(st.floor[col]*T-P.h/2-1,max(st.wt[col]+20,st.floor[col]*T-40));G.cam.x=clamp(P.x-W/2,0,st.pw-W);},
-  god(v){G.god=v;},kill(){G.god=false;G.P.inv=0;hurtPlayer(9999,G.P.x-5,null);},clear(){stageClear();},end(){ending();},
+  god(v){G.god=v;},bossKill(){const b=G.boss;if(b&&!b.dead){b.hp=0;killEnemy(b);}},vic:()=>G.vic,fall:()=>G.fall,kill(){G.god=false;G.P.inv=0;hurtPlayer(9999,G.P.x-5,null);},clear(){stageClear();},end(){ending();},
   map(sel){G.state='map';MAP.sel=sel||0;},guide(sel){openGuide('map');GD.sel=sel||0;},evo(tab,sel){openEvolve(G.state==='play'?'play':'map');EV.tab=tab;EV.sel=sel;},seeAll(){for(const k in SPECIES)G.save.seen[k]=1;},
 seed(v){rnd.seed(v);},scale(v){G.timeScale=v;},perf(){const p=G.perf,o={frames:p.n,avgMs:p.sum/max(1,p.n),maxMs:p.max,cpuAvg:p.cpu/max(1,p.n),cpuMax:p.cpuMax};G.perf={n:0,sum:0,max:0,cpu:0,cpuMax:0};return o;},
   run(n){let k=0;for(;k<n;k++){if(G.state==='play'){step();}else{if(G.state==='title'&&G.save.done)break;G.tick++;botAdvance();}}

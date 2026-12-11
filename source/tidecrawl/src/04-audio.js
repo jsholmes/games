@@ -36,6 +36,9 @@ const SFX={
   warn(){tone('square',110,110,.18,.16);tone('square',110,110,.18,.16,.26);},
   boss(){[196,185,175,165].forEach((f,i)=>tone('sawtooth',f,f,.22,.13,i*.2));},
   clear(){[523,523,523,659,784,659,784,1047].forEach((f,i)=>tone('square',f,f,.13,.13,i*.12));},
+  bossdown(){noise(.7,.4,0,500);tone('sawtooth',220,40,.9,.2);tone('square',150,50,.7,.14,.1);},
+  fanfare(){[[392,0],[392,.12],[392,.24],[523,.36],[659,.72],[784,.96],[659,1.2],[784,1.32],[1047,1.44]].forEach(([f,d],i)=>tone('square',f,f,i===8?.9:.2,.13,d));
+    [[131,0],[196,.36],[262,.72],[196,1.08],[262,1.44]].forEach(([f,d],i)=>tone('triangle',f,f,i===4?.9:.32,.18,d));noise(.08,.15,1.44,4000);},
   fire(){noise(.3,.12,0,700);},
   guide(){tone('triangle',880,1320,.08,.1);tone('triangle',1320,1760,.1,.08,.08);}
 };
@@ -175,8 +178,10 @@ function musicTick(){const a=Snd.ac;if(!a||a.state!=='running')return;
     // after a boss, the stage song picks up again at the section it had reached
     const prev=Snd.tune;if(Snd.want==='boss'&&M.song)MUS.back={name:Snd.tune,pos:M.pos,order:M.order,loop:M.loop};
     Snd.tune=Snd.want;M.song=songC(Snd.tune);M.pos=0;M.step=0;if(M.song){const w=musOrder(M.song,MUS.tier);M.order=w.order;M.loop=w.loop;}
-    if(prev==='boss'&&MUS.back&&MUS.back.name===Snd.tune&&M.song){M.pos=MUS.back.pos;M.order=MUS.back.order;M.loop=MUS.back.loop;}
-    if(Snd.tune!=='boss')MUS.back=null; // only a direct return from the boss picks up the old place
+    // a boss win goes boss -> silence (the fall and the fanfare) -> stage song, and that return picks up the old place too
+    const fromBoss=prev==='boss'||(prev===null&&MUS.hush);MUS.hush=Snd.tune===null&&fromBoss;
+    if(fromBoss&&MUS.back&&MUS.back.name===Snd.tune&&M.song){M.pos=MUS.back.pos;M.order=MUS.back.order;M.loop=MUS.back.loop;}
+    if(Snd.tune!=='boss'&&!MUS.hush)MUS.back=null; // only a return from the boss (straight, or through that silence) picks up the old place
     M.out=a.createGain();M.out.connect(Snd.mg);if(M.song)M.echo.delayTime.setValueAtTime(M.song.sd*3,a.currentTime);
     M.next=a.currentTime+.08;}
   if(!M.song||Snd.mute)return;
