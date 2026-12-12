@@ -380,8 +380,11 @@ function step(dt){
  // gems
  for(const g of GEMS){if(g.back>0){g.back-=dt;if(g.back<=0){const s=randSpot();g.x=s.x;g.y=s.y}continue}if(dist(P.x,P.y,g.x,g.y)<45&&P.alt<45){g.back=30;addGems(1);sfx.gem();floatTxt(g.x,g.y-40,'+1 💎');burst(g.x,g.y-10,[g.c,'#fff'],10)}}
  // fire
- if((P.firing||P.fireT>0)&&!P.sleeping){if(P.fireT>0)P.fireT-=dt;N.fun=Math.min(100,N.fun+.5*dt);let fx=P.dx,fy=P.dy;if(!P.moving&&P.fireT<=0){fx=P.f;fy=0;const g=nearGloom(300);if(g){P.f=g.x>=P.x?1:-1;fx=g.x-(P.x+P.f*50);fy=(g.y-g.alt-24*g.s)-(P.y-P.alt-56)}}if(Math.sign(fx)!==P.f&&Math.abs(fx)>.2)P.f=Math.sign(fx);if(Math.abs(fx)<.3)fx=P.f*.3;const fm=Math.hypot(fx,fy);fx/=fm;fy/=fm;
-  const mx=P.x+P.f*50,my=P.y-P.alt-56;for(let i=0;i<3;i++){const a=(Math.random()-.5)*.5,c=Math.cos(a),s=Math.sin(a),vx=(fx*c-fy*s)*(260+Math.random()*80),vy=(fx*s+fy*c)*(260+Math.random()*80);PARTS.push({x:mx,y:my,gy:P.y,vx,vy,life:.55,t:0,fire:1,r:6+Math.random()*5,c:fireCol()})}}
+ if((P.firing||P.fireT>0)&&!P.sleeping){if(P.fireT>0)P.fireT-=dt;N.fun=Math.min(100,N.fun+.5*dt);let fx=P.dx,fy=P.dy;if(!P.moving&&P.fireT<=0){fx=P.f;fy=0;const g=nearGloom(300);if(g){P.f=g.x>=P.x?1:-1;fx=g.x-P.x;fy=(g.y-g.alt-24*g.s)-(P.y-P.alt-56)}}if(Math.sign(fx)!==P.f&&Math.abs(fx)>.2)P.f=Math.sign(fx);if(Math.abs(fx)<.3)fx=P.f*.3;const fm=Math.hypot(fx,fy);fx/=fm;fy/=fm;
+  const mx=P.x+P.f*50,my=P.y-P.alt-56;P.emit=(P.emit||0)+dt*180;const ne=Math.min(8,Math.floor(P.emit));P.emit-=ne;
+  // A Gloomy right next to the mouth gets the flame straight away.
+  for(const g of GLOOMS){if(g.dead||ne<1)continue;if(dist(mx,my,g.x,g.y-g.alt-24*g.s)<26*g.s+45&&dist(P.x,P.y,g.x,g.y)<80*g.s+20){g.hp-=ne;g.hit=.12;if(g.hp<=0)zapGloom(g)}}
+  for(let i=0;i<ne;i++){const a=(Math.random()-.5)*.5,c=Math.cos(a),s=Math.sin(a),vx=(fx*c-fy*s)*(260+Math.random()*80),vy=(fx*s+fy*c)*(260+Math.random()*80);PARTS.push({x:mx,y:my,gy:P.y,vx,vy,life:.55,t:0,fire:1,r:6+Math.random()*5,c:fireCol()})}}
  // babies
  W.babies.forEach((b,k)=>{const tx=P.x-P.f*(60+k*38),ty=P.y+18+(k%2)*16;const d=dist(b.x,b.y,tx,ty);const sp=Math.min(1,dt*(d>200?4:2.2));b.x+=(tx-b.x)*sp;b.y+=(ty-b.y)*sp;b.mv=d>8;if(Math.abs(tx-b.x)>4)b.f=tx>b.x?1:-1;b.alt+=((P.alt>25?P.alt*.8:0)-b.alt)*Math.min(1,dt*3);if(b.flip>0)b.flip-=dt*1.5});
  saveT+=dt;if(saveT>5){saveT=0;saveNow()}
@@ -413,7 +416,7 @@ function gloomSpot(){for(let i=0;i<60;i++){const s=randSpot();if(dist(s.x,s.y,P.
 function spawnGloom(king){const s=gloomSpot();if(!s)return;const hp=king?700:28;GLOOMS.push({x:s.x,y:s.y,alt:8,s:king?2.1:1,hp,max:hp,king:!!king,hit:0,t:Math.random()*10,tx:s.x,ty:s.y,wait:0,dead:false});if(king)toast('👑 The Gloom King is in the forest! Find him and use your fire! 🔥')}
 function zapGloom(g){g.dead=true;const n=g.king?15:2;addGems(n);if(W){W.needs.fun=Math.min(100,W.needs.fun+(g.king?40:10));W.zapped=(W.zapped||0)+1;if(g.king)W.kingDay=W.day}
  burst(g.x,g.y-g.alt-24*g.s,['#fff27a','#ff8fd0','#9fe8ff','#c9a2ff','#fff'],g.king?60:20,g.king?200:110);floatTxt(g.x,g.y-g.alt-60*g.s,g.king?'👑 You beat the Gloom King! +15 💎':'Poof! ✨ +2 💎');sfx.happy();
- if(g.king)setTimeout(()=>toast('The forest is sunny and safe again! 🌈'),1200);else if(W&&W.zapped%10===0)setTimeout(()=>toast('You zapped '+W.zapped+' Gloomies! 🔥🐉'),900)}
+ if(g.king){const me=W;setTimeout(()=>{if(W===me)toast('The forest is sunny and safe again! 🌈')},1200)}else if(W&&W.zapped%10===0){const me=W,n=W.zapped;setTimeout(()=>{if(W===me)toast('You zapped '+n+' Gloomies! 🔥🐉')},900)}}
 function updGlooms(dt){
  for(let i=GLOOMS.length-1;i>=0;i--)if(GLOOMS[i].dead)GLOOMS.splice(i,1);
  if(!W){GLOOMS.length=0;return}
@@ -422,6 +425,7 @@ function updGlooms(dt){
  if(!king&&W.kingDay!==W.day&&W.t>40&&W.t<DAYL&&Math.random()<dt*.02)spawnGloom(true);
  if(bonkCD>0)bonkCD-=dt;
  for(const g of GLOOMS){g.t+=dt;if(g.hit>0)g.hit-=dt;g.alt=8+Math.sin(g.t*2.5)*5;
+  if(!g.king&&n>want&&dist(g.x,g.y,P.x,P.y)>550){g.dead=true;n--;continue}
   const d=dist(g.x,g.y,P.x,P.y),home=dist(P.x,P.y,CAVE.x,CAVE.y+100)<320;
   let tx,ty,sp;
   if(d<380&&!P.sleeping&&!home){tx=P.x;ty=P.y;sp=g.king?55:65}
