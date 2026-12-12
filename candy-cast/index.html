@@ -513,7 +513,7 @@ function fishThumb(sp, sil, w = 160, h = 96, cook) {
   if (thumbs[key]) return thumbs[key];
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   const g = c.getContext('2d');
-  drawFish(g, sp, w * .52, h * .5, sp.shape === 'ray' ? w * .62 : sp.shape === 'shark' || sp.shape === 'eel' ? w * .78 : w * .72, 1, 0, { still: true, sil, cook });
+  drawFish(g, sp, w * .52, h * (sp.x === 'sail' ? .64 : .5), sp.x === 'sail' ? w * .6 : sp.shape === 'ray' ? w * .62 : sp.shape === 'shark' || sp.shape === 'eel' ? w * .78 : w * .72, 1, 0, { still: true, sil, cook });
   return (thumbs[key] = c.toDataURL());
 }
 function candyStyle(f) { return FL[f].c === 'rainbow' ? '' : `background:${FL[f].c}`; }
@@ -1408,10 +1408,10 @@ try {
   const fishKit = {};
   function kit(sp) {
     if (fishKit[sp.id]) return fishKit[sp.id];
-    const c = document.createElement('canvas'); c.width = 512; c.height = 320;
-    drawFish(c.getContext('2d'), sp, 256, 160, 400, 1, 0, { still: true });
+    const c = document.createElement('canvas'); c.width = 512; c.height = 400;
+    drawFish(c.getContext('2d'), sp, 256, 200, 400, 1, 0, { still: true });
     const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
-    const plane = new THREE.PlaneGeometry(1.28, .8);
+    const plane = new THREE.PlaneGeometry(1.28, 1);
     const finMat = new THREE.MeshStandardMaterial({ map: tex, alphaTest: .45, side: THREE.DoubleSide, roughness: .55 });
     let body = null;
     if (!['eel', 'ray'].includes(sp.shape)) {
@@ -1422,7 +1422,7 @@ try {
       const g = new THREE.SphereGeometry(1, 32, 18), p = g.attributes.position, uv = g.attributes.uv;
       for (let i = 0; i < p.count; i++) {
         const x = p.getX(i) * rx + cx, y = p.getY(i) * ry, z = p.getZ(i) * rz;
-        p.setXYZ(i, x, y, z); uv.setXY(i, .5 + x / 1.28, .5 + y / .8);
+        p.setXYZ(i, x, y, z); uv.setXY(i, .5 + x / 1.28, .5 + y / 1);
       }
       g.computeVertexNormals();
       body = { g, m: new THREE.MeshStandardMaterial({ map: tex, roughness: .32, metalness: .12 }) };
@@ -1518,6 +1518,14 @@ try {
     return grp;
   }
   const up = new THREE.Vector3(0, 1, 0);
+  // Give back the graphics memory of a person or a spot that is being replaced (fish pictures are shared, so they stay).
+  const keepTex = new Set();
+  function free(root) {
+    root.traverse((o) => {
+      if (o.geometry) o.geometry.dispose();
+      for (const m of [].concat(o.material || [])) { if (m.map && !keepTex.has(m.map)) m.map.dispose(); m.dispose(); }
+    });
+  }
   function stick(m, a, b) { const d = new THREE.Vector3().subVectors(b, a), len = d.length(); m.position.copy(a).addScaledVector(d, .5); m.scale.set(1, Math.max(.01, len), 1); m.quaternion.setFromUnitVectors(up, d.normalize()); }
   function poseRod(ang, bend, t) {
     const u = person.userData, b = Math.sin(t * 2) * .8, hx = 13, hy = 50 - b, z = 9, L = 86, a1 = ang + bend;
@@ -1565,9 +1573,10 @@ try {
     return new THREE.CanvasTexture(c);
   }
   const rayTex = rays();
+  keepTex.add(rayTex);
   function rnd(n) { return hash(n); }
   function buildEnv(spot) {
-    if (env) { scene.remove(env.root); env.root.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
+    if (env) { scene.remove(env.root); env.root.remove(env.fish); if (person) { env.root.remove(person); free(person); person = null; } free(env.root); }
     live.clear();
     const root = new THREE.Group(), fishG = new THREE.Group(); root.add(fishG);
     const water0 = col(spot.water[0]), water1 = col(spot.water[1]), mid = water0.clone().lerp(water1, .5);
@@ -1639,7 +1648,7 @@ try {
     env = { root, fish: fishG, surf, sway, beams, bub, stand, bobber, candy, fline, spot: spot.id };
     person = null; personKey = '';
   }
-  const rainbowTex = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 8; const g = c.getContext('2d'); RAINBOW.forEach((cc, i) => { g.fillStyle = cc; g.fillRect(i * 64 / 6, 0, 64 / 6 + 1, 8); }); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  const rainbowTex = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 8; const g = c.getContext('2d'); RAINBOW.forEach((cc, i) => { g.fillStyle = cc; g.fillRect(i * 64 / 6, 0, 64 / 6 + 1, 8); }); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; keepTex.add(t); return t; })();
   function paintSky(spot) {
     skyCanvas.width = Math.round(W); skyCanvas.height = Math.round(H);
     V.set(0, 0, -150).project(camera);
@@ -1653,7 +1662,7 @@ try {
     const spot = SP[S.spot], key = [S.spot, W, H].join();
     if (key !== built) { frameCamera(); buildEnv(spot); built = key; skyAt = -1; }
     const pk = JSON.stringify(S.look) + S.rod;
-    if (pk !== personKey) { if (person) env.root.remove(person); person = buildPerson(S.look); env.root.add(person); personKey = pk; }
+    if (pk !== personKey) { if (person) { env.root.remove(person); free(person); } person = buildPerson(S.look); env.root.add(person); personKey = pk; }
     const s = (W < 500 ? .9 : 1.05) / U;
     person.scale.setScalar(s); person.position.copy(toWorld(PX, fy, 0)); person.rotation.y = -.3;
     env.stand.scale.setScalar(1 / U); env.stand.position.copy(toWorld(PX, fy, 0));
@@ -1694,7 +1703,7 @@ try {
     env.candy.visible = showCandy;
     if (showCandy) {
       env.candy.position.copy(toWorld(o.cx, o.cy, .3)); env.candy.scale.setScalar(7 / U);
-      const c = FL[S.bait].c; env.candy.material.map = c === 'rainbow' ? rainbowTex : null; env.candy.material.color.set(c === 'rainbow' ? '#ffffff' : c); env.candy.material.emissive.set(c === 'rainbow' ? '#333333' : c); env.candy.material.needsUpdate = true;
+      if (env.candy.userData.bait !== S.bait) { const c = FL[S.bait].c; env.candy.userData.bait = S.bait; env.candy.material.map = c === 'rainbow' ? rainbowTex : null; env.candy.material.color.set(c === 'rainbow' ? '#ffffff' : c); env.candy.material.emissive.set(c === 'rainbow' ? '#333333' : c); env.candy.material.needsUpdate = true; }
     }
     env.fline.visible = o.line;
     if (o.line) {
@@ -1707,6 +1716,9 @@ try {
     }
     renderer.render(scene, camera);
   };
+  // If the browser takes the 3D drawing away (it can on phones), go back to 2D until it returns.
+  gl.addEventListener('webglcontextlost', (e) => { e.preventDefault(); R3.ok = false; });
+  gl.addEventListener('webglcontextrestored', () => { for (const k in fishKit) delete fishKit[k]; built = ''; personKey = ''; R3.ok = true; });
   // check that it can actually draw, then switch on
   frameCamera();
   R3.ok = !!renderer.getContext();
