@@ -4,8 +4,8 @@
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
-  "background_color": "#8cccd2",
-  "theme_color": "#8cccd2",
+  "background_color": "#99c6c2",
+  "theme_color": "#99c6c2",
   "icons": [
     {
       "src": "../img/app/candy-cast-192.png",
