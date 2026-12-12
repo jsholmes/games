@@ -1772,7 +1772,13 @@ function updateHud() {
 // ================= saves =================
 const SAVE_KEY = "cat-astrophe-saves", LAST_KEY = "cat-astrophe-last";
 let slot = 0, save = null, pendingErase = -1, draft = { coat: "orange", name: "" };
-function loadSaves() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (Array.isArray(s)) return [0, 1, 2].map(i => s[i] && s[i].name ? s[i] : null); } catch (e) {} return [null, null, null]; }
+function cleanSave(v) { // keep only known fields with safe values, since saves end up in the menus
+  if (!v || typeof v !== "object" || !v.name) return null;
+  const num = (n, max) => clamp(Math.round(+n || 0), 0, max), best = {};
+  ROOMS.forEach(r => { const b = v.best && v.best[r.id]; if (b) best[r.id] = { pct: num(b.pct, 100), pts: num(b.pts, 9999), stars: num(b.stars, 3) }; });
+  return { name: String(v.name).slice(0, 14), coat: COATS[v.coat] ? v.coat : "orange", unlocked: clamp(num(v.unlocked, ROOMS.length), 1, ROOMS.length), best, total: num(v.total, 99999), saved: num(v.saved, 1e14) };
+}
+function loadSaves() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (Array.isArray(s)) return [0, 1, 2].map(i => cleanSave(s[i])); } catch (e) {} return [null, null, null]; }
 function writeSaves(s) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); localStorage.setItem(LAST_KEY, String(slot)); } catch (e) {} }
 function lastSlot() { try { const v = localStorage.getItem(LAST_KEY); if (v !== null && +v >= 0 && +v < 3) return +v; } catch (e) {} return 0; }
 function commitSave() { if (!save) return; save.total = Object.values(save.best).reduce((s, b) => s + (b.pts || 0), 0); save.saved = Date.now(); const s = loadSaves(); s[slot] = save; writeSaves(s); updateHud(); }
