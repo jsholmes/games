@@ -635,7 +635,7 @@ function paintFloor(c, R, room) {
   } else if (f === "checker" || f === "tile") {
     const a = f === "checker" ? "#efe6d6" : "#e6eef0", b = f === "checker" ? "#4f6a78" : "#b7cbd2";
     const rows = [FY]; let rh = 8; while (rows[rows.length - 1] < H) { rows.push(rows[rows.length - 1] + rh); rh *= 1.28; }
-    for (let r = 0; r < rows.length - 1; r++) for (let k = -30; k < 30; k++) {
+    for (let r = 0; r < rows.length - 1; r++) for (let k = -10; k < Math.ceil(RW * 1.3 / 70) + 10; k++) {
       const x0 = k * 70, y0 = rows[r], y1 = rows[r + 1];
       const px = (x, y) => vx + (x - vx) * ((y - vy) / (FY + 60 - vy));
       c.fillStyle = (r + k) % 2 ? a : b; if (f === "tile") c.fillStyle = (r + k) % 2 ? a : "#d7e3e7";
