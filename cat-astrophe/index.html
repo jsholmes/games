@@ -1517,7 +1517,7 @@ function caught(p) {
   const list = items.filter(i => i.earned > 0 && !(i.attach && items.find(t => t.id === i.attach && t.earned > 0)) && !(i.attach && i.state === "ok")).sort((a, b) => b.lastHit - a.lastHit).slice(0, 2).map(i => i.id);
   p.state = "clean"; p.cleanList = list; p.cleanT = 0;
   if (!list.length) { p.state = "idle"; p.graceT = 3; }
-  people.forEach(o => { if (o !== p) { o.state = "idle"; o.mood = "calm"; o.graceT = 99; o.seeMeter = 0; } });
+  people.forEach(o => { if (o !== p) { o.state = "idle"; o.mood = "calm"; o.graceT = 99; o.charmT = 0; o.seeMeter = 0; } });
   crate = { x: room.def.crateX, prog: 0, shake: 0, last: 0 };
   Object.assign(cat, { inCrate: true, x: crate.x, y: FY, vx: 0, vy: 0, action: null, onGround: true, guilty: 0 });
   playSong("sneak");
