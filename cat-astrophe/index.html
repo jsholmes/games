@@ -1726,7 +1726,7 @@ function draw() {
   if (cat.hidden && mode === "play") { ctx.fillStyle = "rgba(0,0,0,.55)"; rr(ctx, cat.x - 36, cat.y - 74, 72, 22, 10); ctx.fill(); ctx.fillStyle = "#c6ffd9"; ctx.font = "800 12px Nunito, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("Hiding", cat.x, cat.y - 63); }
   drawMenu(ctx);
   ctx.restore();
-  if (toast && mode === "play") {
+  if (toast && mode !== "title") {
     ctx.font = "800 18px Nunito, sans-serif"; const w = ctx.measureText(toast.text).width + 36;
     ctx.globalAlpha = clamp(toast.t * 2, 0, 1); ctx.fillStyle = "rgba(30,18,10,.82)"; rr(ctx, W / 2 - w / 2, 34, w, 40, 20); ctx.fill();
     ctx.fillStyle = "#fff6ea"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(toast.text, W / 2, 55); ctx.globalAlpha = 1;
@@ -1740,10 +1740,10 @@ function update(dt) {
   if (crate) crate.shake = Math.max(0, crate.shake - dt);
   shakeT = Math.max(0, shakeT - dt);
   heartT -= dt; if (heartT <= 0) { heartT = 0.6; people.forEach(p => { if (p.state === "charmed") hearts(p.x, FY - FAMILY[p.who].h - 6, 1); }); }
-  if (toast) { toast.t -= dt; if (toast.t <= 0) toast = null; }
   updateStatus();
 }
 function stepFx(dt) {
+  if (toast) { toast.t -= dt; if (toast.t <= 0) toast = null; }
   for (const p of parts) { p.t += dt; if (p.t < 0) continue; p.x += p.vx * dt; p.y += p.vy * dt; if (p.kind === "shard" || p.kind === "bit") { p.vy += 900 * dt; if (p.y > FY + 8) { p.y = FY + 8; p.vy *= -0.3; p.vx *= 0.6; } } p.rot += dt * 5; }
   parts = parts.filter(p => p.t < p.life);
   for (const f of fx) f.t += dt; fx = fx.filter(f => f.t < f.life);
@@ -1779,9 +1779,9 @@ function cleanSave(v) { // keep only known fields with safe values, since saves 
   return { name: String(v.name).slice(0, 14), coat: COATS[v.coat] ? v.coat : "orange", unlocked: clamp(num(v.unlocked, ROOMS.length), 1, ROOMS.length), best, total: num(v.total, 99999), saved: num(v.saved, 1e14) };
 }
 function loadSaves() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (Array.isArray(s)) return [0, 1, 2].map(i => cleanSave(s[i])); } catch (e) {} return [null, null, null]; }
-function writeSaves(s) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); localStorage.setItem(LAST_KEY, String(slot)); } catch (e) {} }
+function writeSaves(s) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); localStorage.setItem(LAST_KEY, String(slot)); return true; } catch (e) { return false; } }
 function lastSlot() { try { const v = localStorage.getItem(LAST_KEY); if (v !== null && +v >= 0 && +v < 3) return +v; } catch (e) {} return 0; }
-function commitSave() { if (!save) return; save.total = Object.values(save.best).reduce((s, b) => s + (b.pts || 0), 0); save.saved = Date.now(); const s = loadSaves(); s[slot] = save; writeSaves(s); updateHud(); }
+function commitSave() { if (!save) return; save.total = Object.values(save.best).reduce((s, b) => s + (b.pts || 0), 0); save.saved = Date.now(); const s = loadSaves(); s[slot] = save; if (!writeSaves(s)) showToast("Oops! This browser would not let the game save.", 3); updateHud(); }
 function fmtTime(t) { try { const d = new Date(t); return d.toLocaleDateString(undefined, { month: "short", day: "numeric" }) + ", " + d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }); } catch (e) { return ""; } }
 const starStr = n => "★".repeat(n) + "☆".repeat(3 - n);
 function recordBest() {
@@ -1826,7 +1826,7 @@ function titleScreen() {
       <li><b>Be cute</b>Right click (or C) when someone gets suspicious. Read their thought bubble to guess what they like!</li>
       <li><b>Caught?</b>Hide under tables or run. Chasers give up after 10 seconds.</li>
     </ul>
-    <p class="small">Saves stay in this browser. Press 1, 2 or 3 to pick a slot.</p>`);
+    <p class="small">${matchMedia("(pointer: coarse)").matches && !matchMedia("(any-pointer: fine)").matches ? "This game needs a keyboard and mouse for now. Touch controls are coming later! " : ""}Saves stay in this browser. Press 1, 2 or 3 to pick a slot.</p>`);
   updateHud();
 }
 function createScreen() {
@@ -1878,7 +1878,7 @@ card.addEventListener("click", e => {
     const inp = document.getElementById("catname"); const name = (inp && inp.value.trim()) || "Whiskers";
     save = { name: name.slice(0, 14), coat: draft.coat, unlocked: 1, best: {}, total: 0, saved: Date.now() }; cat.coat = save.coat; commitSave(); mapScreen();
   }
-  else if (act === "slots") { save = null; if (room) { cat.coat = "orange"; } titleScreen(); }
+  else if (act === "slots") { if (mode === "paused" && save && room) recordBest(); save = null; if (room) { cat.coat = "orange"; } titleScreen(); }
   else if (act === "room") { cat.coat = save.coat; cat.name = save.name; startRoom(+b.dataset.room); }
   else if (act === "map") mapScreen();
   else if (act === "resume") togglePause();
