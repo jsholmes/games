@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Sunny Acres Farm</title>
-<meta name="claude:search" content="A cozy farm game for kids, made for touch screens. You make a farmer, feed, pet and brush farm animals, grow veggies, sell eggs, milk and crops at a country store, and unlock fancier animals, barns and decorations as your farm levels up. You can go inside your cozy farmhouse to cook, sit on the couch and sleep. Bright cartoon farm with chickens, cows, sheep, alpacas and a unicorn.">
+<meta name="claude:search" content="A cozy farm game for kids, made for touch screens. You make a farmer, feed, pet and brush farm animals, grow veggies, sell eggs, milk and crops at a country store, and unlock fancier animals, barns and decorations as your farm levels up. You can go inside your cozy farmhouse to cook, sit on the couch and sleep. The weather changes too, with rain, snow and rainbows. Bright cartoon farm with chickens, cows, sheep, alpacas and a unicorn.">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 html,body{margin:0;height:100%;overflow:hidden;background:#8fd16a;font-family:"Trebuchet MS","Chalkboard SE","Comic Sans MS",sans-serif;color:#3b2a1d;touch-action:none}
@@ -482,6 +482,7 @@ function drawGround(c,tm,night){
  ell(c,HAY.x,HAY.y,56,14,'rgba(0,0,0,.12)');ell(c,HAY.x,HAY.y-18,54,26,'#f0cf6c');for(let i=0;i<9;i++)line(c,HAY.x-40+i*10,HAY.y-30+(i%3)*6,HAY.x-34+i*10,HAY.y-12,'#d9b04a',2);
  // trough
  fr(c,TROUGH.x-46,TROUGH.y-26,92,28,8,'#9a6b3f');fr(c,TROUGH.x-40,TROUGH.y-22,80,12,5,W.trough?'#6fd0ff':'#7cc4f2');if(W.trough&&Math.sin(tm*3)>.5)emo(c,'✨',TROUGH.x+36,TROUGH.y-30,16);
+ if(snowAmt>0){c.fillStyle='rgba(250,252,255,'+(snowAmt*.7)+')';c.fillRect(-50,-50,WW+100,WH+100);}
  // pond
  ell(c,POND.x,POND.y,POND.rx+14,POND.ry+10,'#d9c38f');ell(c,POND.x,POND.y,POND.rx,POND.ry,'#5fb8e8');
  for(let i=0;i<5;i++){const a=tm*.3+i*1.3;ell(c,POND.x+Math.cos(a)*150,POND.y+Math.sin(a*1.4)*50,30,5,'rgba(255,255,255,.25)');}
@@ -548,6 +549,7 @@ function update(dt){
  }
  // plots
  for(let i=0;i<W.plots;i++){const p=W.P[i];if(p.c&&!p.r&&(p.w||W.sprinkler)){p.g+=dt;if(p.g>=CROPS[p.c].grow){p.r=true;const r=plotRect(i);if(!inside)burst(r.x+r.w/2,r.y+r.h/2,'✨',3);}}}
+ wxTick(dt);
  for(const d of W.decor)if(d.wig>0)d.wig=Math.max(0,d.wig-dt);
  // particles
  for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=20*dt;p.life-=dt;}parts=parts.filter(p=>p.life>0);
@@ -558,6 +560,35 @@ function update(dt){
  saveT-=dt;if(saveT<=0){saveT=4;save();hud();}
 }
 let saveT=4;
+/* ---------- weather ---------- */
+let drops=[],snowAmt=0,rainbowT=0,lastDraw=0;
+const WXNAME={sunny:'☀️ The sun came out!',cloudy:'☁️ It got cloudy.',rain:'🌧️ It\'s raining! Your veggies get watered.',snow:'❄️ It\'s snowing!'};
+function wxTick(dt){
+ if(!W.wx)W.wx={type:'sunny',t:90};
+ W.wx.t-=dt*(sleeping?28:1);
+ if(W.wx.t<=0){const old=W.wx.type,r=Math.random();
+  let n=r<.42?'sunny':r<.57?'cloudy':r<.8?'rain':'snow';if(n===old)n=old==='sunny'?'cloudy':'sunny';
+  W.wx={type:n,t:n==='sunny'?rnd(80,150):rnd(50,90)};
+  if(old==='rain'&&n!=='snow')rainbowT=25;
+  if(!sleeping)toast(n==='sunny'&&rainbowT>0?'🌈 Look, a rainbow!':WXNAME[n]);hud();}
+ const w=W.wx.type;
+ if(w==='rain')for(let i=0;i<W.plots;i++){if(W.P[i].c)W.P[i].w=true;}
+ snowAmt=w==='snow'?Math.min(1,snowAmt+dt/35):Math.max(0,snowAmt-dt/25);
+ if(rainbowT>0)rainbowT-=dt;
+}
+function drawWeather(tm){
+ const w=W.wx?W.wx.type:'sunny',dt=Math.min(.05,tm-lastDraw);lastDraw=tm;
+ if(w==='cloudy'||w==='rain'||w==='snow'){cx.fillStyle=w==='rain'?'rgba(60,80,110,.22)':w==='snow'?'rgba(200,215,235,.18)':'rgba(90,100,120,.12)';cx.fillRect(0,0,VW,VH);
+  for(let i=0;i<3;i++){const x=((tm*12+i*420)%(VW+500))-250;ell(cx,x,40+i*30,160,26,'rgba(255,255,255,.35)');ell(cx,x+70,30+i*30,90,30,'rgba(255,255,255,.35)');}}
+ const want=w==='rain'?160:w==='snow'?120:0;
+ while(drops.length<want)drops.push({x:Math.random()*VW,y:Math.random()*VH,s:rnd(.6,1.2),p:Math.random()*6});
+ if(drops.length>want)drops.length=want;
+ for(const d of drops){
+  if(w==='rain'){d.y+=700*d.s*dt;d.x-=80*dt;line(cx,d.x,d.y,d.x-4,d.y+16*d.s,'rgba(180,210,255,.7)',2);}
+  else{d.y+=60*d.s*dt;d.x+=Math.sin(tm*1.5+d.p)*20*dt;circ(cx,d.x,d.y,2.5*d.s+1,'rgba(255,255,255,.95)');}
+  if(d.y>VH){d.y=-20;d.x=Math.random()*(VW+100);}if(d.x<-20)d.x=VW+10;}
+ if(rainbowT>0&&w==='sunny'){cx.globalAlpha=Math.min(1,rainbowT/4)*.45;['#ff6b6b','#ffb347','#ffe066','#7ed957','#6fc3ff','#b38bff'].forEach((c,i)=>{cx.strokeStyle=c;cx.lineWidth=14;cx.beginPath();cx.arc(VW*.5,VH*.75,VW*.55-i*14,Math.PI*1.08,Math.PI*1.92);cx.stroke();});cx.globalAlpha=1;}
+}
 
 function draw(){
  cx.setTransform(DPR,0,0,DPR,0,0);
@@ -583,7 +614,7 @@ function draw(){
  for(const t of TREES)L.push({y:t[1],f:()=>drawTree(cx,t[0],t[1])});
  for(const d of W.decor)L.push({y:d.y,f:()=>drawDecor(cx,d,tm)});
  for(const a of W.animals)L.push({y:a.y,f:()=>{drawAnimal(cx,a.t,a.x,a.y,a.dir,a.ph+tm*(a.mv?1:0),a.mv,a.sleep,ANIM[a.t].k,a);drawAnimalBubble(cx,a,tm);}});
- L.push({y:P.y,f:()=>{if(W.onTractor)drawTractor(cx,P.x,P.y,P.dir,tm,P.mv);else drawFarmer(cx,P.x,P.y,W.f,tm,P.mv,1);}});
+ L.push({y:P.y,f:()=>{if(W.onTractor)drawTractor(cx,P.x,P.y,P.dir,tm,P.mv);else drawFarmer(cx,P.x,P.y,W.f,tm,P.mv,1);if(W.wx&&W.wx.type==='rain')drawUmbrella(cx,P.x+(W.onTractor?-6:16),P.y-(W.onTractor?150:110));}});
  drawPenFence(cx);
  L.sort((a,b)=>a.y-b.y).forEach(o=>o.f());
  // wild ducks in the pond
@@ -595,7 +626,9 @@ function drawParts(){
  for(const p of parts){if(!!p.in!==inside)continue;cx.globalAlpha=Math.min(1,p.life/p.max*2);if(/^\+/.test(p.txt)){cx.font='bold '+p.s+'px "Trebuchet MS",sans-serif';cx.textAlign='center';cx.lineWidth=5;cx.strokeStyle='#fff';cx.strokeText(p.txt,p.x,p.y);cx.fillStyle='#c0761a';cx.fillText(p.txt,p.x,p.y);}else emo(cx,p.txt,p.x,p.y,p.s);}
  cx.globalAlpha=1;
 }
+function drawUmbrella(c,x,y){line(c,x,y,x,y+56,'#6b4423',3);c.beginPath();c.arc(x,y,48,Math.PI,0);c.fillStyle='#ff6b9a';c.fill();for(let i=0;i<4;i++){c.beginPath();c.arc(x-36+i*24,y,12,Math.PI,0);c.fillStyle=i%2?'#ff6b9a':'#ffd34d';c.fill();}}
 function drawRest(night){const tm=T;
+ cx.setTransform(DPR,0,0,DPR,0,0);drawWeather(tm);
  // sky tint
  cx.setTransform(DPR,0,0,DPR,0,0);
  let tint=null;
@@ -671,11 +704,12 @@ function drawInside(c,tm){
  c.fillStyle='#c98c55';c.fillRect(0,262,RW,RH-262);
  for(let y=262;y<RH;y+=38){c.fillStyle='rgba(0,0,0,.07)';c.fillRect(0,y,RW,3);for(let x=((y/38)%2)*90;x<RW;x+=180)c.fillRect(x,y,3,38);}
  // window
- const sky=night?'#1d2a5a':ev?'#ffb27a':'#a8dcf7';
+ const wt=W.wx?W.wx.type:'sunny',gray=wt==='rain'||wt==='snow';const sky=night?'#1d2a5a':gray?'#b8c4d0':ev?'#ffb27a':'#a8dcf7';
  fr(c,380,52,150,148,10,'#fff');fr(c,390,62,130,128,6,sky);
  if(night){for(let i=0;i<7;i++)circ(c,400+(i*37)%115,72+(i*53)%100,2,'#fff');circ(c,490,90,14,'#fff6c2');circ(c,496,85,12,sky);}
- else if(ev)circ(c,455,175,22,'#ff7b3a');else{circ(c,485,92,16,'#ffe066');ell(c,425,140,26,10,'#fff');ell(c,445,132,18,10,'#fff');}
- if(!night){ell(c,455,182,70,10,'#6cc556');}
+ else if(gray){ell(c,425,90,34,14,'#e6ebf0');ell(c,480,100,30,12,'#e6ebf0');}else if(ev)circ(c,455,175,22,'#ff7b3a');else{circ(c,485,92,16,'#ffe066');ell(c,425,140,26,10,'#fff');ell(c,445,132,18,10,'#fff');}
+ if(!night){ell(c,455,182,70,10,snowAmt>.3?'#f4f8ff':'#6cc556');}
+ {const w=W.wx?W.wx.type:'sunny';if(w==='rain')for(let i=0;i<14;i++){const yy=62+((tm*300+i*37)%128);line(c,394+(i*29)%122,yy,391+(i*29)%122,yy+10,'rgba(255,255,255,.8)',2);}if(w==='snow')for(let i=0;i<14;i++){const yy=62+((tm*30+i*37)%126);circ(c,394+(i*29)%122+Math.sin(tm+i)*4,yy,3,'#fff');}if(snowAmt>.3)fr(c,390,178,130,12,4,'#fff');}
  line(c,455,62,455,190,'#fff',5);line(c,390,126,520,126,'#fff',5);
  fr(c,370,46,24,170,8,'#f7a8c8');fr(c,516,46,24,170,8,'#f7a8c8');fr(c,366,40,178,10,5,'#b07440');
  // fireplace with level stars
@@ -875,7 +909,7 @@ let lastCoins=-1;
 function hud(bump){if(!W)return;$('coinP').textContent='🪙 '+W.coins;if(bump&&W.coins!==lastCoins){const e=$('coinP');e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop');}lastCoins=W.coins;
  const l=W.lvl,lo=LV[l-1],hi=LV[l]||null;$('lvlT').textContent=`⭐ ${l} ${LVNAME[l-1]}`;$('lvlB').style.width=(hi?Math.min(100,(W.earned-lo)/(hi-lo)*100):100)+'%';
  $('basketP').textContent='🧺 '+basketCount();
- const ic=isNight()?'🌙':isEvening()?'🌅':'☀️';$('timeP').textContent=ic+' Day '+W.day;
+ const ic=isNight()?'🌙':isEvening()?'🌅':'☀️',wi={rain:' 🌧️',snow:' ❄️',cloudy:' ☁️'}[W.wx&&W.wx.type]||'';$('timeP').textContent=ic+wi+' Day '+W.day;
  $('tractB').style.display=W.tractor&&!inside?'':'none';$('homeB').textContent=inside?'🚪 Outside':'🏡 Home';$('tractB').classList.toggle('on',!!W.onTractor);}
 
 /* ---------- start & setup ---------- */
