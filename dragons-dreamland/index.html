@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- moved --><script>/* The games moved to https://pandafox.games. On the old address, bring the saved games along. */(function(){var L=location;if(L.hostname!=='jsholmes.github.io')return;var p=L.pathname,b='/games';if(p.indexOf(b)!==0||/[?&]stay(=|&|$)/.test(L.search))return;var to=(p.slice(b.length)||'/')+L.search+L.hash,d={},n=0;try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k==='family.session')continue;d[k]=localStorage.getItem(k);n++;}}catch(e){}var u='https://pandafox.games'+(n?'/move/#'+encodeURIComponent(JSON.stringify({to:to,data:d})):to);if(u.length<1500000)L.replace(u);})();</script><!-- /moved -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <title>Dragon's Dreamland</title>
 <meta name="claude:search" content="A cozy dragon game for kids, made for touch screens. You make your own dragon and live in a magic forest. Keep your dragon happy by eating apples, berries, pumpkins and fish, drinking from the pond, napping in your cave on a pile of gold, splashing under the waterfall and rolling in mud. Fly over the forest, breathe fire to light campfires and roast marshmallows, collect sparkly gems, play with friendly forest dragons, shop at Hoot the owl's shop and hatch baby dragon eggs. Day, sunset and night with glowing mushrooms and fireflies.">
 <style>
@@ -72,14 +72,6 @@ input[type=text]{font-size:22px;padding:8px 12px;border-radius:14px;border:3px s
 .buy.own{background:#c9f2c1;box-shadow:0 4px 0 #6fae64}
 .buy.no{background:#eee;box-shadow:0 4px 0 #bbb;color:#999}
 </style>
-<!-- app: lets this be installed and played offline. Made by tools/make-apps.py -->
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="../img/app/dragons-dreamland-180.png">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Dragon's Dreamland">
-<script>if("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("../sw.js", { scope: "../", updateViaCache: "none" }).then(() => navigator.serviceWorker.ready).then((r) => r.active && r.active.postMessage({ type: "save-everything" })).catch(() => {});</script>
-<!-- /app -->
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -391,8 +383,10 @@ function step(dt){
  // babies
  W.babies.forEach((b,k)=>{const tx=P.x-P.f*(60+k*38),ty=P.y+18+(k%2)*16;const d=dist(b.x,b.y,tx,ty);const sp=Math.min(1,dt*(d>200?4:2.2));b.x+=(tx-b.x)*sp;b.y+=(ty-b.y)*sp;b.mv=d>8;if(Math.abs(tx-b.x)>4)b.f=tx>b.x?1:-1;b.alt+=((P.alt>25?P.alt*.8:0)-b.alt)*Math.min(1,dt*3);if(b.flip>0)b.flip-=dt*1.5});
  saveT+=dt;if(saveT>5){saveT=0;saveNow()}
- hudT+=dt;if(hudT>.2){hudT=0;updHud();curAct=findAction();const a=$('actB');if(curAct){a.innerHTML=curAct.i+'<small>'+curAct.l+'</small>';a.classList.remove('off')}else{a.innerHTML='✋<small>'+(P.flying?'Fly over the pond to fish':'Walk up to things')+'</small>';a.classList.add('off')}$('flyB').innerHTML=P.flying?'⬇️<small>Land</small>':'🪽<small>Fly</small>';$('flyB').classList.toggle('on',P.flying)}
+ hudT+=dt;if(hudT>.2){hudT=0;updHud();curAct=findAction();const a=$('actB');setBtn(a,curAct?curAct.i:'✋',curAct?curAct.l:P.flying?'Fly over the pond to fish':'Walk up to things');a.classList.toggle('off',!curAct);$('flyB').innerHTML=P.flying?'⬇️<small>Land</small>':'🪽<small>Fly</small>';$('flyB').classList.toggle('on',P.flying)}
 }
+// Names come from saves, so labels are set as text, never as HTML.
+function setBtn(b,icon,label){if(b._l===icon+label)return;b._l=icon+label;b.textContent=icon;const sm=document.createElement('small');sm.textContent=label;b.append(sm)}
 function fireCol(){if(W&&W.fire==='bluefire')return['#e6fbff','#7fd8ff','#3d8bff'][Math.floor(Math.random()*3)];if(W&&W.fire==='rainbowfire')return'hsl('+Math.floor(Math.random()*360)+',100%,62%)';return['#fff2a0','#ffc23d','#ff8a2a','#ff5a1f'][Math.floor(Math.random()*4)]}
 function updateWorldBits(dt){
  for(const a of APPLE){if(a.shake>0)a.shake-=dt*2;if(a.apples<4){a.regrow-=dt;if(a.regrow<=0){a.apples=4}}}
