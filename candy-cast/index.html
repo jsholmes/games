@@ -374,7 +374,7 @@ function drawFish(g, sp, x, y, L, dir, t, o = {}) {
   g.fillStyle = fin; g.globalAlpha = a0 * (sil ? 1 : .85);
   g.beginPath();
   if (sh === 'shark') { g.moveTo(L * .06, -ry * .9); g.quadraticCurveTo(-L * .02, -ry * 2.2, -L * .08, -ry * 2.4); g.quadraticCurveTo(-L * .07, -ry * 1.5, -L * .12, -ry * .85); }
-  else if (sh === 'spiky') { for (let i = 0; i <= 9; i++) { const fx = L * (.16 - i * .045); g.lineTo(fx, -ry * (.8 + (i % 2 ? .3 : 1.5) * (1 - i * .05))); } g.lineTo(-L * .26, -pd); }
+  else if (sh === 'spiky') { for (let i = 0; i <= 9; i++) { const fx = L * (.16 - i * .045); g.lineTo(fx, -ry * (.8 + (i % 2 ? .25 : 1.0) * (1 - i * .05))); } g.lineTo(-L * .26, -pd); }
   else { g.moveTo(L * .14, -ry * .92); g.quadraticCurveTo(L * .02, -ry * (1.55 + fl * .05), -L * .2, -ry * 1.05 - L * .03); g.quadraticCurveTo(-L * .25, -pd * 1.4, -L * .27, -pd * 1.1); }
   g.closePath(); g.fill();
   g.beginPath();
@@ -965,7 +965,7 @@ function decorate(g, spot, fl) {
   } else if (id === 'kelp') {
     rock(g, W * .3, fl + 6, 40, 26, '#5a5448'); rock(g, W * .8, fl + 6, 30, 20, '#4a463c');
     for (let i = 0; i < 8; i++) {
-      const x = W * (i + .4) / 8 + hash(i) * 20, h = (H - waterY) * (.6 + hash(i + 8) * .3);
+      const x = W * (i + .4) / 8 + hash(i) * 20, h = Math.max(30, fl - waterY - 40) * (.6 + hash(i + 8) * .3);
       g.strokeStyle = '#6a5a1a'; g.lineWidth = 3; g.beginPath(); g.moveTo(x, fl + 6);
       const pts = []; for (let k = 1; k <= 10; k++) { const px = x + Math.sin(T * .9 + k * .5 + i) * k * 1.8, py = fl + 6 - h * k / 10; pts.push([px, py]); g.lineTo(px, py); } g.stroke();
       pts.forEach(([px, py], k) => { if (k % 1 === 0) { const sd = k % 2 ? 1 : -1; g.save(); g.translate(px, py); g.rotate(sd * (.9 + Math.sin(T + k) * .15)); blade(g, 0, 0, 26 + hash(i * 9 + k) * 12, 4, 4, '#7a6a1a', '#b89a3a'); g.restore(); g.fillStyle = '#9a7a2a'; g.beginPath(); g.arc(px + sd * 3, py, 2.5, 0, 7); g.fill(); } });
