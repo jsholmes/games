@@ -127,6 +127,7 @@ canvas { display: block; border-radius: 10px; box-shadow: 0 10px 40px rgba(0,0,0
 "use strict";
 // ================= basics =================
 const W = 1280, H = 720, FY = 640, G = 2000;
+let RW = W, camX = 0; // room width (rooms are wider than the screen) and camera position
 const canvas = document.getElementById("game"), ctx = canvas.getContext("2d");
 let scale = 1, dpr = 1;
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -535,45 +536,45 @@ function woodRect(c, x, y, w, h, tone = "mid", r = 3, grain = true) {
 }
 function paintWall(c, R, room) {
   const wl = room.wall;
-  c.fillStyle = vgrad(c, 0, FY, [wl.top, wl.bottom]); c.fillRect(0, 0, W, FY);
+  c.fillStyle = vgrad(c, 0, FY, [wl.top, wl.bottom]); c.fillRect(0, 0, RW, FY);
   c.save(); c.globalAlpha = wl.patA || 0.12; c.fillStyle = wl.pat; c.strokeStyle = wl.pat;
-  if (wl.kind === "stripes") { for (let x = 0; x < W; x += 48) c.fillRect(x, 0, 22, FY); }
+  if (wl.kind === "stripes") { for (let x = 0; x < RW; x += 48) c.fillRect(x, 0, 22, FY); }
   if (wl.kind === "damask") {
-    for (let y = 40, row = 0; y < FY; y += 70, row++) for (let x = (row % 2) * 45; x < W; x += 90) {
+    for (let y = 40, row = 0; y < FY; y += 70, row++) for (let x = (row % 2) * 45; x < RW; x += 90) {
       c.beginPath(); c.ellipse(x, y, 6, 12, 0, 0, 7); c.fill();
       c.beginPath(); c.ellipse(x - 10, y + 6, 8, 4, 0.6, 0, 7); c.fill(); c.beginPath(); c.ellipse(x + 10, y + 6, 8, 4, -0.6, 0, 7); c.fill();
       c.beginPath(); c.arc(x, y - 17, 3, 0, 7); c.fill();
     }
   }
-  if (wl.kind === "stars") { for (let i = 0; i < 90; i++) { const x = R() * W, y = R() * FY, s = 3 + R() * 5; c.beginPath(); for (let k = 0; k < 10; k++) { const r2 = k % 2 ? s * 0.45 : s, an = k * Math.PI / 5 - Math.PI / 2; c.lineTo(x + Math.cos(an) * r2, y + Math.sin(an) * r2); } c.fill(); } }
-  if (wl.kind === "diamonds") { c.lineWidth = 1.5; for (let x = -FY; x < W; x += 60) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x + FY, FY); c.stroke(); c.beginPath(); c.moveTo(x + FY, 0); c.lineTo(x, FY); c.stroke(); } }
+  if (wl.kind === "stars") { for (let i = 0; i < 90; i++) { const x = R() * RW, y = R() * FY, s = 3 + R() * 5; c.beginPath(); for (let k = 0; k < 10; k++) { const r2 = k % 2 ? s * 0.45 : s, an = k * Math.PI / 5 - Math.PI / 2; c.lineTo(x + Math.cos(an) * r2, y + Math.sin(an) * r2); } c.fill(); } }
+  if (wl.kind === "diamonds") { c.lineWidth = 1.5; for (let x = -FY; x < RW; x += 60) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x + FY, FY); c.stroke(); c.beginPath(); c.moveTo(x + FY, 0); c.lineTo(x, FY); c.stroke(); } }
   c.restore();
   // subtle plaster texture
-  for (let i = 0; i < 2500; i++) { c.fillStyle = R() < 0.5 ? "rgba(255,255,255,.035)" : "rgba(0,0,0,.035)"; c.fillRect(R() * W, R() * FY, 2, 2); }
+  for (let i = 0; i < 2500; i++) { c.fillStyle = R() < 0.5 ? "rgba(255,255,255,.035)" : "rgba(0,0,0,.035)"; c.fillRect(R() * RW, R() * FY, 2, 2); }
   if (wl.tiles) { // bathroom tile wainscot
     const ty = wl.tiles;
-    c.fillStyle = "#e9f2f4"; c.fillRect(0, ty, W, FY - ty);
-    for (let y = ty; y < FY; y += 32) for (let x = ((y - ty) / 32 % 2) * 22; x < W; x += 44) { c.fillStyle = vgrad(c, y, y + 30, ["#f4fafb", "#d5e4e8"]); rr(c, x + 1, y + 1, 42, 30, 3); c.fill(); }
-    c.fillStyle = "#b9ced4"; c.fillRect(0, ty - 8, W, 8);
+    c.fillStyle = "#e9f2f4"; c.fillRect(0, ty, RW, FY - ty);
+    for (let y = ty; y < FY; y += 32) for (let x = ((y - ty) / 32 % 2) * 22; x < RW; x += 44) { c.fillStyle = vgrad(c, y, y + 30, ["#f4fafb", "#d5e4e8"]); rr(c, x + 1, y + 1, 42, 30, 3); c.fill(); }
+    c.fillStyle = "#b9ced4"; c.fillRect(0, ty - 8, RW, 8);
   }
   if (wl.wainscot) {
-    const ty = wl.wainscot; c.fillStyle = vgrad(c, ty, FY, ["#f3ece0", "#e2d7c5"]); c.fillRect(0, ty, W, FY - ty);
-    for (let x = 10; x < W; x += 120) { c.strokeStyle = "rgba(120,95,70,.25)"; c.lineWidth = 2; rr(c, x, ty + 22, 100, FY - ty - 50, 4); c.stroke(); }
-    woodRect(c, 0, ty - 10, W, 12, "white", 0, false);
+    const ty = wl.wainscot; c.fillStyle = vgrad(c, ty, FY, ["#f3ece0", "#e2d7c5"]); c.fillRect(0, ty, RW, FY - ty);
+    for (let x = 10; x < RW; x += 120) { c.strokeStyle = "rgba(120,95,70,.25)"; c.lineWidth = 2; rr(c, x, ty + 22, 100, FY - ty - 50, 4); c.stroke(); }
+    woodRect(c, 0, ty - 10, RW, 12, "white", 0, false);
   }
   // crown molding + baseboard
-  c.fillStyle = vgrad(c, 0, 22, ["#fbf7ef", "#d9cfbe"]); c.fillRect(0, 0, W, 22); c.fillStyle = "rgba(0,0,0,.12)"; c.fillRect(0, 22, W, 3);
-  c.fillStyle = vgrad(c, FY - 18, FY, ["#fbf7ef", "#d6cbb8"]); c.fillRect(0, FY - 18, W, 18);
+  c.fillStyle = vgrad(c, 0, 22, ["#fbf7ef", "#d9cfbe"]); c.fillRect(0, 0, RW, 22); c.fillStyle = "rgba(0,0,0,.12)"; c.fillRect(0, 22, RW, 3);
+  c.fillStyle = vgrad(c, FY - 18, FY, ["#fbf7ef", "#d6cbb8"]); c.fillRect(0, FY - 18, RW, 18);
 }
 function paintFloor(c, R, room) {
-  const f = room.floor, vx = W / 2, vy = FY - 520;
+  const f = room.floor, vx = RW / 2, vy = FY - 520;
   if (f === "wood" || f === "darkwood") {
     const cols = f === "wood" ? ["#b98552", "#a06c3e", "#c89462", "#ab7646"] : ["#7a4e2e", "#6a4024", "#86573a", "#5e391f"];
     let y = FY, rowH = 9;
     while (y < H) {
       let x = -R() * 200;
-      while (x < W) { const w = 150 + R() * 200; c.fillStyle = cols[Math.floor(R() * cols.length)]; c.fillRect(x, y, w, rowH); c.fillStyle = "rgba(0,0,0,.25)"; c.fillRect(x, y, 1.5, rowH); x += w; }
-      c.fillStyle = "rgba(0,0,0,.18)"; c.fillRect(0, y, W, 1); y += rowH; rowH *= 1.16;
+      while (x < RW) { const w = 150 + R() * 200; c.fillStyle = cols[Math.floor(R() * cols.length)]; c.fillRect(x, y, w, rowH); c.fillStyle = "rgba(0,0,0,.25)"; c.fillRect(x, y, 1.5, rowH); x += w; }
+      c.fillStyle = "rgba(0,0,0,.18)"; c.fillRect(0, y, RW, 1); y += rowH; rowH *= 1.16;
     }
   } else if (f === "checker" || f === "tile") {
     const a = f === "checker" ? "#efe6d6" : "#e6eef0", b = f === "checker" ? "#4f6a78" : "#b7cbd2";
@@ -586,10 +587,10 @@ function paintFloor(c, R, room) {
       if (f === "tile") { c.strokeStyle = "rgba(120,150,160,.5)"; c.stroke(); }
     }
   } else if (f === "carpet") {
-    c.fillStyle = vgrad(c, FY, H, room.carpet || ["#8d7bb0", "#6e5d92"]); c.fillRect(0, FY, W, H - FY);
-    for (let i = 0; i < 5000; i++) { c.fillStyle = R() < 0.5 ? "rgba(255,255,255,.06)" : "rgba(0,0,0,.08)"; c.fillRect(R() * W, FY + R() * (H - FY), 1.5, 1.5); }
+    c.fillStyle = vgrad(c, FY, H, room.carpet || ["#8d7bb0", "#6e5d92"]); c.fillRect(0, FY, RW, H - FY);
+    for (let i = 0; i < 5000; i++) { c.fillStyle = R() < 0.5 ? "rgba(255,255,255,.06)" : "rgba(0,0,0,.08)"; c.fillRect(R() * RW, FY + R() * (H - FY), 1.5, 1.5); }
   }
-  c.fillStyle = vgrad(c, FY, H, ["rgba(0,0,0,.18)", "rgba(0,0,0,0)", "rgba(0,0,0,.25)"]); c.fillRect(0, FY, W, H - FY);
+  c.fillStyle = vgrad(c, FY, H, ["rgba(0,0,0,.18)", "rgba(0,0,0,0)", "rgba(0,0,0,.25)"]); c.fillRect(0, FY, RW, H - FY);
 }
 function paintWindow(c, f, night) {
   const { x, w, y0, y1 } = f;
@@ -801,9 +802,9 @@ const PAINT = {
   },
   garland(c) {
     c.strokeStyle = "#2f6a3a"; c.lineWidth = 12; c.lineCap = "round";
-    for (let x = 0; x < W; x += 160) { c.beginPath(); c.moveTo(x, 30); c.quadraticCurveTo(x + 80, 80, x + 160, 30); c.stroke(); }
-    c.strokeStyle = "#3f8a4a"; c.lineWidth = 4; c.setLineDash([2, 5]); for (let x = 0; x < W; x += 160) { c.beginPath(); c.moveTo(x, 30); c.quadraticCurveTo(x + 80, 80, x + 160, 30); c.stroke(); } c.setLineDash([]);
-    for (let x = 0; x <= W; x += 160) { c.fillStyle = "#c62f35"; c.beginPath(); c.arc(x, 32, 9, 0, 7); c.fill(); c.fillStyle = "#c62f35"; c.beginPath(); c.moveTo(x, 32); c.lineTo(x - 12, 52); c.lineTo(x - 4, 50); c.fill(); c.beginPath(); c.moveTo(x, 32); c.lineTo(x + 12, 52); c.lineTo(x + 4, 50); c.fill(); }
+    for (let x = 0; x < RW; x += 160) { c.beginPath(); c.moveTo(x, 30); c.quadraticCurveTo(x + 80, 80, x + 160, 30); c.stroke(); }
+    c.strokeStyle = "#3f8a4a"; c.lineWidth = 4; c.setLineDash([2, 5]); for (let x = 0; x < RW; x += 160) { c.beginPath(); c.moveTo(x, 30); c.quadraticCurveTo(x + 80, 80, x + 160, 30); c.stroke(); } c.setLineDash([]);
+    for (let x = 0; x <= RW; x += 160) { c.fillStyle = "#c62f35"; c.beginPath(); c.arc(x, 32, 9, 0, 7); c.fill(); c.fillStyle = "#c62f35"; c.beginPath(); c.moveTo(x, 32); c.lineTo(x - 12, 52); c.lineTo(x - 4, 50); c.fill(); c.beginPath(); c.moveTo(x, 32); c.lineTo(x + 12, 52); c.lineTo(x + 4, 50); c.fill(); }
   },
 };
 // furniture that the cat can walk under gets its front painted after the cat
@@ -1051,7 +1052,7 @@ const ROOMS = [
       { look: "trash", x: 600, y: FY },
       { look: "tableclaw", x: 870, y: FY, w: 260, h: 128 }, { look: "chairclaw", x: 709, y: FY, w: 58, h: 180 },
     ],
-    people: [{ who: "mom", min: 180, max: 640, x: 320 }, { who: "dad", min: 560, max: 1100, x: 900 }],
+    people: [{ who: "mom", x: 320 }], gaps: [[590, 300], [1060, 250]],
     baby: { x: 1120, y: FY - 118 }, crateX: 640,
   },
   {
@@ -1081,7 +1082,7 @@ const ROOMS = [
       { look: "curtain", x: 962, y: 620, h: 500, col: "#b8433a" }, { look: "curtain", x: 1138, y: 620, h: 500, col: "#b8433a" },
       { look: "plant", x: 1050, y: 398 },
     ],
-    people: [{ who: "dad", min: 220, max: 950, x: 520 }, { who: "sister", min: 600, max: 1150, x: 900 }],
+    people: [{ who: "dad", x: 520 }], gaps: [[220, 150], [640, 150], [700, 150], [960, 200]],
     baby: { x: 1105, y: FY - 4 }, crateX: 960,
   },
   {
@@ -1109,7 +1110,7 @@ const ROOMS = [
       { look: "towel", x: 990, y: 492, col: "#4fb0a8" },
       { look: "hamper", x: 1105, y: FY },
     ],
-    people: [{ who: "mom", min: 600, max: 1000, x: 760 }, { who: "brother", min: 300, max: 1100, x: 500 }],
+    people: [{ who: "brother", x: 500 }], gaps: [[360, 200], [600, 200], [885, 200], [1080, 150]],
     baby: null, crateX: 1040,
   },
   {
@@ -1135,7 +1136,7 @@ const ROOMS = [
       { look: "plant", x: 955, y: 388 },
       { look: "alarm", x: 1080, y: 460 }, { look: "jewelbox", x: 1140, y: 460 },
     ],
-    people: [{ who: "brother", min: 350, max: 1150, x: 700 }, { who: "sister", min: 80, max: 850, x: 300 }],
+    people: [{ who: "sister", x: 300 }], gaps: [[380, 200], [670, 150], [850, 200], [1040, 150]],
     baby: { x: 990, y: FY + 2 }, crateX: 380,
   },
   {
@@ -1166,17 +1167,29 @@ const ROOMS = [
       { look: "pillow", x: 760, y: FY - 98, col: "#c62f35" }, { look: "pillow", x: 930, y: FY - 98, col: "#f4efe2" },
       { look: "poinsettia", x: 1085, y: 388 },
     ],
-    people: [{ who: "mom", min: 350, max: 1000, x: 820 }, { who: "dad", min: 100, max: 700, x: 250 }, { who: "brother", min: 600, max: 1150, x: 1000 }, { who: "sister", min: 200, max: 1100, x: 600 }],
+    people: [{ who: "mom", x: 820 }], gaps: [[340, 150], [650, 250], [1000, 200]],
     baby: { x: 360, y: FY + 2 }, crateX: 660,
   },
 ];
+// Spread each room out: every gap pushes everything to its right further along.
+ROOMS.forEach(r => {
+  const map = x => x + r.gaps.reduce((s, [at, add]) => s + (x >= at ? add : 0), 0);
+  r.width = W + r.gaps.reduce((s, g) => s + g[1], 0);
+  r.furniture.forEach(f => { ["x", "stove", "sink"].forEach(k => { if (f[k] !== undefined) f[k] = map(f[k]); }); });
+  r.items.forEach(it => { it.x = map(it.x); });
+  r.people.forEach(p => { p.x = map(p.x); p.min = 120; p.max = r.width - 220; });
+  if (r.baby) r.baby.x = map(r.baby.x);
+  if (r.tree) r.tree.x = map(r.tree.x);
+  r.crateX = map(r.crateX);
+});
 const TREE_PLATS = (x) => [[x - 70, x + 70, FY - 130], [x - 50, x + 50, FY - 210], [x - 30, x + 30, FY - 282]];
 
 // Pre-paint the walls, floor and furniture of a room (and the parts drawn in front of the cat).
 const RS = 2;
 function paintRoom(room) {
+  RW = room.width;
   const bg = document.createElement("canvas"), fg = document.createElement("canvas");
-  bg.width = fg.width = W * RS; bg.height = fg.height = H * RS;
+  bg.width = fg.width = RW * RS; bg.height = fg.height = H * RS;
   const b = bg.getContext("2d"), f = fg.getContext("2d"); b.scale(RS, RS); f.scale(RS, RS);
   const R = seeded(room.id.length * 99 + 7);
   paintWall(b, R, room); paintFloor(b, R, room);
@@ -1225,7 +1238,7 @@ function makeItem(d, k) {
 }
 function startRoom(idx) {
   roomIdx = idx;
-  const def = ROOMS[idx];
+  const def = ROOMS[idx]; RW = def.width; camX = 0;
   room = { def, id: def.id, name: def.name, xmas: !!def.xmas, plats: [], hides: [], score: 0, total: 0, open: false, lockMsgT: 0, startT: time };
   def.furniture.forEach(f => { room.plats.push(...platsFor(f)); room.hides.push(...hidesFor(f)); });
   def.hides = room.hides;
@@ -1240,7 +1253,8 @@ function startRoom(idx) {
     likes: CUTE[Math.floor(Math.random() * 4)].id, clue: 0, susT: 0, lookX: 0, seeMeter: 0, chaseT: 0, grabT: 0, rollT: 1, charmT: 0, tiredT: 0, graceT: 2.5, distT: 0, lastSeen: 0, say: null, cleanList: [], cleanT: 0,
   }));
   baby = def.baby ? { x: def.baby.x, y: def.baby.y, cheer: 0, say: null, distractAt: 0 } : null;
-  Object.assign(cat, { x: 1205, y: FY, vx: 0, vy: 0, face: -1, onGround: true, dropT: 0, swatT: 0, swatCD: 0, guilty: 0, hidden: false, idleT: 0, action: null, inCrate: false, bonkT: 0 });
+  Object.assign(cat, { x: RW - 75, y: FY, vx: 0, vy: 0, face: -1, onGround: true, dropT: 0, swatT: 0, swatCD: 0, guilty: 0, hidden: false, idleT: 0, action: null, inCrate: false, bonkT: 0 });
+  camX = clamp(cat.x - W / 2, 0, RW - W);
   bells = room.xmas;
   mode = "play"; hideOverlay(); playSong("sneak");
   showToast(`${def.emoji} ${def.name}: wreck 75% to open the door!`, 3.2);
@@ -1287,10 +1301,10 @@ function updateCat(dt) {
   if (want) cat.face = want;
   if (cat.jumpHeld && !(keys.arrowup || keys.w) && cat.vy < -420) { cat.vy = -420; cat.jumpHeld = false; }
   // horizontal
-  const rightLimit = room.open && !anyRed() ? 1262 : 1236;
+  const rightLimit = room.open && !anyRed() ? RW - 18 : RW - 44;
   cat.x = clamp(cat.x + cat.vx * dt, 26, rightLimit);
-  if (cat.x >= 1236 && want > 0 && cat.onGround && cat.y >= FY - 1) {
-    if (room.open && !anyRed()) { if (cat.x >= 1250) finishRoom(); }
+  if (cat.x >= RW - 44 && want > 0 && cat.onGround && cat.y >= FY - 1) {
+    if (room.open && !anyRed()) { if (cat.x >= RW - 30) finishRoom(); }
     else if (room.lockMsgT <= 0) { room.lockMsgT = 2.5; showToast(anyRed() ? "You can't leave while someone is chasing you!" : `The door is stuck! Wreck ${Math.ceil(75 - pct() * 100)}% more first.`, 2.2); }
   }
   room.lockMsgT -= dt;
@@ -1380,7 +1394,7 @@ function dropAttached(tree) {
   }
   setTree(false);
 }
-function addDebris(it, x) { it.debris.split("|").filter(Boolean).forEach((type, k) => debris.push({ x: clamp(x + k * 6, 30, 1250), type, seed: it.seed + k * 13, dy: k * 3, item: it.id })); }
+function addDebris(it, x) { it.debris.split("|").filter(Boolean).forEach((type, k) => debris.push({ x: clamp(x + k * 6, 30, RW - 30), type, seed: it.seed + k * 13, dy: k * 3, item: it.id })); }
 function land(it) {
   it.y = FY; it.state = "broken"; it.vx = it.vy = 0;
   if (it.soft) { it.rot = Math.abs(it.rot % Math.PI) > 0.8 && it.h > it.w ? Math.sign(it.rot || 1) * Math.PI / 2 : 0; sfx("thud"); noise(it.x, 320); burst(it.x, FY - 4, 5, "#d8c8b0", "bit", 80); }
@@ -1392,7 +1406,7 @@ function updateItems(dt) {
     it.shake = Math.max(0, it.shake - dt);
     if (it.state === "fall") {
       it.vy += G * dt; it.x += it.vx * dt; it.y += it.vy * dt; it.rot += it.spin * dt;
-      if (it.x < 30 || it.x > 1250) { it.vx = -it.vx * 0.4; it.x = clamp(it.x, 30, 1250); }
+      if (it.x < 30 || it.x > RW - 30) { it.vx = -it.vx * 0.4; it.x = clamp(it.x, 30, RW - 30); }
       if (it.y >= FY) land(it);
     } else if (it.state === "topple") {
       it.angV += 5 * dt; it.rot += it.dir * it.angV * dt;
@@ -1421,7 +1435,7 @@ function noise(x, radius) {
   }
 }
 function cheer() { if (baby && Math.random() < 0.75) { baby.cheer = 1.4; baby.say = { text: BABY_CHEERS[Math.floor(Math.random() * BABY_CHEERS.length)], t: 1.6 }; sfx("giggle"); } }
-function toYellow(p, x) { p.state = "yellow"; p.susT = 9; p.clue = 0; p.lookX = x; p.face = x > p.x ? 1 : -1; p.mood = "sus"; p.seeMeter = 0; p.qT = 0.7; sfx("huh"); }
+function toYellow(p, x) { p.state = "yellow"; p.susT = 10; p.clue = 0; p.lookX = x; p.face = x > p.x ? 1 : -1; p.mood = "sus"; p.seeMeter = 0; p.qT = 0.7; sfx("huh"); }
 function toRed(p, line) {
   p.state = "red"; p.chaseT = 10; p.mood = "mad"; p.grabT = 0; p.rollT = 1; p.lastSeen = cat.x; say(p, line || CHASE_LINES[Math.floor(Math.random() * CHASE_LINES.length)]);
   sfx("alarm"); playSong("chase"); closeMenu();
@@ -1473,7 +1487,7 @@ function updatePeople(dt) {
         if (p.grabT <= 0) { const safe = cat.hidden || FY - cat.y >= D.reach; if (Math.abs(cat.x - p.x) < 85 && safe && !cat.inCrate) { caught(p); continue; } else say(p, "Aww, missed!", 1.2); }
       } else {
         const near = Math.abs(cat.x - p.x) < 85;
-        walkTo(p, clamp(p.lastSeen - (p.lastSeen > p.x ? 26 : -26), 30, 1240), D.speed, dt);
+        walkTo(p, clamp(p.lastSeen - (p.lastSeen > p.x ? 26 : -26), 30, RW - 40), D.speed, dt);
         const reachable = !cat.hidden && FY - cat.y < D.reach;
         if (reachable && Math.abs(cat.x - p.x) < 46) { caught(p); continue; }
         if (near && !reachable) { p.rollT -= dt; if (p.rollT <= 0) { p.rollT = 1; if (Math.random() < 0.07) { p.grabT = 0.9; say(p, "I'll get you…", 1); } } }
@@ -1491,9 +1505,9 @@ function updatePeople(dt) {
       if (!it) { p.cleanList.shift(); if (!p.cleanList.length) { p.state = "idle"; p.graceT = 2; p.wait = 1; } continue; }
       const tx = clamp(it.state === "ok" ? it.x0 : it.x, p.min - 200, p.max + 200);
       if (p.cleanT > 0) { p.cleanT -= dt; p.pose = "clean"; if (p.cleanT <= 0) { restoreItem(it); p.cleanList.shift(); if (!p.cleanList.length) { p.state = "idle"; p.graceT = 2; p.wait = 1.5; say(p, "There. All clean!"); } } }
-      else if (walkTo(p, clamp(tx - 50, 40, 1220), 120, dt)) { p.cleanT = 1.7; p.face = 1; sfx("sweep"); }
+      else if (walkTo(p, clamp(tx - 50, 40, RW - 60), 120, dt)) { p.cleanT = 1.7; p.face = 1; sfx("sweep"); }
     }
-    if (p.state !== "red" && p.state !== "distracted" && p.state !== "clean") p.x = clamp(p.x, 40, 1230);
+    if (p.state !== "red" && p.state !== "distracted" && p.state !== "clean") p.x = clamp(p.x, 40, RW - 50);
   }
   if (!people.some(p => p.state === "red" || p.state === "distracted") && song === "chase") playSong("sneak");
   // baby helper
@@ -1548,7 +1562,7 @@ function restoreItem(it) {
 // ================= being cute =================
 function openMenu() { if (mode !== "play" || cat.inCrate || cat.action) return; menu = { t: 0, hover: -1 }; }
 function closeMenu() { menu = null; }
-function menuPos(i) { const cx = clamp(cat.x, 150, W - 150), cy = clamp(cat.y - 60, 170, H - 40); const a = Math.PI + (i + 0.5) * Math.PI / 4; return [cx + Math.cos(a) * 120, cy + Math.sin(a) * 105]; }
+function menuPos(i) { const cx = clamp(cat.x, camX + 150, camX + W - 150), cy = clamp(cat.y - 60, 170, H - 40); const a = Math.PI + (i + 0.5) * Math.PI / 4; return [cx + Math.cos(a) * 120, cy + Math.sin(a) * 105]; }
 function chooseCute(i) {
   const c = CUTE[i]; closeMenu(); if (!c || cat.inCrate) return;
   let target = null, side = -1;
@@ -1623,7 +1637,7 @@ function drawCone(c, p) {
 }
 function bubble(c, x, y, text, thought, col = "#fff", ink = "#3a2a20") {
   c.font = "800 15px Nunito, sans-serif"; const w = c.measureText(text).width + 22, h = 30;
-  x = clamp(x, w / 2 + 6, W - w / 2 - 6);
+  x = clamp(x, camX + w / 2 + 6, camX + W - w / 2 - 6);
   c.fillStyle = "rgba(0,0,0,.18)"; rr(c, x - w / 2 + 2, y - h + 3, w, h, 14); c.fill();
   c.fillStyle = col; rr(c, x - w / 2, y - h, w, h, 14); c.fill();
   if (thought) { c.beginPath(); c.arc(x - 6, y + 6, 5, 0, 7); c.arc(x - 12, y + 15, 3, 0, 7); c.fill(); }
@@ -1637,7 +1651,7 @@ function drawPersonUi(c, p) {
     const text = p.qT > 0 ? "?" : CLUES[p.likes][Math.min(p.clue, 1)];
     y = bubble(c, p.x, y, text, true, "#fff6c8") - 10;
     c.fillStyle = "#ffd84d"; c.beginPath(); c.arc(p.x, y - 10, 13, 0, 7); c.fill();
-    c.strokeStyle = "#8a6a00"; c.lineWidth = 3; c.beginPath(); c.arc(p.x, y - 10, 13, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * clamp(p.susT / 9, 0, 1)); c.stroke();
+    c.strokeStyle = "#8a6a00"; c.lineWidth = 3; c.beginPath(); c.arc(p.x, y - 10, 13, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * clamp(p.susT / 10, 0, 1)); c.stroke();
     c.fillStyle = "#3a2a00"; c.font = "900 16px Nunito, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("?", p.x, y - 9);
     y -= 30;
   } else if (p.state === "red" || p.state === "distracted") {
@@ -1664,8 +1678,8 @@ function drawCrate(c) {
 }
 function drawMenu(c) {
   if (!menu) return;
-  c.fillStyle = "rgba(20,10,5,.25)"; c.fillRect(0, 0, W, H);
-  const cx = clamp(cat.x, 150, W - 150), cy = clamp(cat.y - 60, 170, H - 40);
+  c.fillStyle = "rgba(20,10,5,.25)"; c.fillRect(camX, 0, W, H);
+  const cx = clamp(cat.x, camX + 150, camX + W - 150), cy = clamp(cat.y - 60, 170, H - 40);
   c.fillStyle = "#fff"; c.font = "800 15px Nunito, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
   c.fillText("Be cute! Pick what they like", cx, cy - 150);
   CUTE.forEach((o, i) => {
@@ -1678,10 +1692,10 @@ function drawMenu(c) {
   });
 }
 function drawDoorFx(c) {
-  if (!room.open) { c.fillStyle = "rgba(0,0,0,.45)"; rr(c, 1186, 300, 76, 26, 8); c.fill(); c.fillStyle = "#fff"; c.font = "800 13px Nunito, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("🔒 75%", 1224, 314); return; }
+  if (!room.open) { c.fillStyle = "rgba(0,0,0,.45)"; rr(c, RW - 94, 300, 76, 26, 8); c.fill(); c.fillStyle = "#fff"; c.font = "800 13px Nunito, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("🔒 75%", RW - 56, 314); return; }
   c.save(); c.globalCompositeOperation = "lighter"; const a = 0.25 + Math.sin(time * 4) * 0.1;
-  const g = c.createRadialGradient(1224, 450, 10, 1224, 450, 160); g.addColorStop(0, `rgba(255,220,120,${a})`); g.addColorStop(1, "rgba(255,220,120,0)"); c.fillStyle = g; c.fillRect(1060, 240, 220, 420); c.restore();
-  c.fillStyle = "#ffcf6b"; rr(c, 1170, 296 + Math.sin(time * 4) * 4, 104, 28, 10); c.fill(); c.fillStyle = "#3a2400"; c.font = "800 14px Nunito, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("Next room →", 1222, 311 + Math.sin(time * 4) * 4);
+  const g = c.createRadialGradient(RW - 56, 450, 10, RW - 56, 450, 160); g.addColorStop(0, `rgba(255,220,120,${a})`); g.addColorStop(1, "rgba(255,220,120,0)"); c.fillStyle = g; c.fillRect(RW - 220, 240, 220, 420); c.restore();
+  c.fillStyle = "#ffcf6b"; rr(c, RW - 110, 296 + Math.sin(time * 4) * 4, 104, 28, 10); c.fill(); c.fillStyle = "#3a2400"; c.font = "800 14px Nunito, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("Next room →", RW - 58, 311 + Math.sin(time * 4) * 4);
 }
 function drawParts(c, dt) {
   for (const p of parts) {
@@ -1703,7 +1717,9 @@ function draw() {
   if (!room) { ctx.fillStyle = "#2b1d16"; ctx.fillRect(0, 0, W, H); return; }
   ctx.save();
   if (shakeT > 0) ctx.translate(Math.sin(time * 90) * 6 * shakeT, Math.cos(time * 70) * 4 * shakeT);
-  ctx.drawImage(room.art.bg, 0, 0, W, H);
+  ctx.translate(-camX, 0);
+  const sx = Math.max(0, Math.min(camX, RW - W)) * RS;
+  ctx.drawImage(room.art.bg, sx, 0, W * RS, H * RS, sx / RS, 0, W, H);
   if (room.xmas) drawFire(ctx);
   if (mode === "play" || mode === "paused") drawDoorFx(ctx);
   debris.forEach(d => drawDebris(ctx, d));
@@ -1714,18 +1730,26 @@ function draw() {
   people.forEach(p => drawPerson(ctx, p, time, room.xmas));
   if (cat.inCrate) drawCrate(ctx);
   else if (mode === "play" || mode === "paused" || mode === "results") drawCat(ctx, cat.x, cat.y, cat.face, cat.coat, catPose(), cat.action || Math.abs(cat.vx) < 20 ? time * 3 : cat.walkPh, { vy: cat.vy, swat: cat.swatT / 0.22, s: 1.15 });
-  ctx.drawImage(room.art.fg, 0, 0, W, H);
+  ctx.drawImage(room.art.fg, sx, 0, W * RS, H * RS, sx / RS, 0, W, H);
   items.forEach(it => drawClaw(ctx, it));
   drawParts(ctx);
   people.forEach(p => drawPersonUi(ctx, p));
   if (baby && baby.say) bubble(ctx, baby.x, baby.y - 110, baby.say.text, false, "#fff0f6");
+  drawMenu(ctx);
+  ctx.restore();
   // warm room light + vignette
   const v = ctx.createRadialGradient(W / 2, H * 0.45, H * 0.35, W / 2, H * 0.5, W * 0.75);
   v.addColorStop(0, "rgba(255,200,140,0)"); v.addColorStop(1, room.xmas ? "rgba(30,10,5,.5)" : "rgba(40,20,5,.32)");
   ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
-  if (cat.hidden && mode === "play") { ctx.fillStyle = "rgba(0,0,0,.55)"; rr(ctx, cat.x - 36, cat.y - 74, 72, 22, 10); ctx.fill(); ctx.fillStyle = "#c6ffd9"; ctx.font = "800 12px Nunito, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("Hiding", cat.x, cat.y - 63); }
-  drawMenu(ctx);
-  ctx.restore();
+  if (cat.hidden && mode === "play") { ctx.fillStyle = "rgba(0,0,0,.55)"; rr(ctx, cat.x - camX - 36, cat.y - 74, 72, 22, 10); ctx.fill(); ctx.fillStyle = "#c6ffd9"; ctx.font = "800 12px Nunito, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("Hiding", cat.x - camX, cat.y - 63); }
+  // arrows for family members who are off the screen
+  if (mode === "play") people.forEach(p => {
+    const sx2 = p.x - camX; if (sx2 > -20 && sx2 < W + 20) return;
+    const left = sx2 < 0, x = left ? 26 : W - 26, y = 420, col = p.state === "red" || p.state === "distracted" ? "#ff4d4d" : p.state === "yellow" ? "#ffd84d" : "rgba(255,246,234,.85)";
+    ctx.fillStyle = "rgba(30,18,10,.7)"; ctx.beginPath(); ctx.arc(x, y, 20, 0, 7); ctx.fill();
+    ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x + (left ? -10 : 10), y); ctx.lineTo(x + (left ? 6 : -6), y - 10); ctx.lineTo(x + (left ? 6 : -6), y + 10); ctx.closePath(); ctx.fill();
+    ctx.font = "800 11px Nunito, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#fff6ea"; ctx.fillText(FAMILY[p.who].name, x + (left ? 18 : -18), y + 32);
+  });
   if (toast && mode !== "title") {
     ctx.font = "800 18px Nunito, sans-serif"; const w = ctx.measureText(toast.text).width + 36;
     ctx.globalAlpha = clamp(toast.t * 2, 0, 1); ctx.fillStyle = "rgba(30,18,10,.82)"; rr(ctx, W / 2 - w / 2, 34, w, 40, 20); ctx.fill();
@@ -1907,7 +1931,7 @@ addEventListener("keydown", e => {
 });
 addEventListener("keyup", e => { keys[e.key.toLowerCase()] = false; });
 addEventListener("blur", () => { for (const k in keys) keys[k] = false; if (mode === "play") togglePause(); });
-function toCanvas(e) { const r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; }
+function toCanvas(e) { const r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W + camX, (e.clientY - r.top) / r.height * H]; }
 canvas.addEventListener("contextmenu", e => e.preventDefault());
 canvas.addEventListener("pointermove", e => {
   const [x, y] = toCanvas(e); mouse.x = x; mouse.y = y; mouse.seen = true;
@@ -1940,6 +1964,7 @@ function frame(now) {
   const dt = mode === "play" && menu ? raw * 0.3 : raw;
   time += dt;
   try {
+    if (room) { const tgt = mode === "title" ? 0 : clamp(cat.x - W / 2, 0, RW - W); camX = lerp(camX, tgt, Math.min(1, raw * 6)); }
     if (mode === "play") update(dt);
     else if (room && (mode === "title" || mode === "map" || mode === "create")) updatePeople(dt);
     stepFx(dt);
@@ -1948,7 +1973,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 resize();
-startRoom(0); mode = "title"; stopSong(); cat.x = 1300;
+startRoom(0); mode = "title"; stopSong(); cat.x = RW + 100;
 titleScreen();
 requestAnimationFrame(frame);
 window.__cat = { get mode() { return mode; }, get room() { return room; }, get people() { return people; }, get items() { return items; }, cat, startRoom, hitItem, swat, toRed, toYellow, caught, wiggle, chooseCute, openMenu, finishRoom, pickSlot, get save() { return save; }, update, draw };
