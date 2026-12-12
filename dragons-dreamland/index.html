@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Dragon's Dreamland</title>
-<meta name="claude:search" content="A cozy dragon game for kids, made for touch screens. You make your own dragon and live in a magic forest. Keep your dragon happy by eating apples, berries, pumpkins and fish, drinking from the pond, napping in your cave on a pile of gold, splashing under the waterfall and rolling in mud. Fly over the forest, breathe fire to light campfires and roast marshmallows, collect sparkly gems, play with friendly forest dragons, shop at Hoot the owl's shop and hatch baby dragon eggs. Day, sunset and night with glowing mushrooms and fireflies.">
+<meta name="claude:search" content="A cozy dragon game for kids, made for touch screens. You make your own dragon and live in a magic forest. Grumpy shadow Gloomies and the Gloom King sneak around, and your fire breath poofs them into sparkles and gems. Keep your dragon happy by eating apples, berries, pumpkins and fish, drinking from the pond, napping in your cave on a pile of gold, splashing under the waterfall and rolling in mud. Fly over the forest, breathe fire to light campfires and roast marshmallows, collect sparkly gems, play with friendly forest dragons, shop at Hoot the owl's shop and hatch baby dragon eggs.">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 html,body{margin:0;height:100%;overflow:hidden;background:#3f7a4a;font-family:"Trebuchet MS","Chalkboard SE","Comic Sans MS",sans-serif;color:#3a2550;touch-action:none}
@@ -237,13 +237,13 @@ function buildCtrls(){const c=$('ctrls');c.innerHTML='';
 $('newB').onclick=()=>{if(!saveReady||D.list.every(Boolean))return;openMaker(true)};
 $('goB').onclick=()=>{const nm=(mk.name||'').trim()||'Sparky';if(mkNew){let i=D.list.indexOf(null);if(i<0)i=NW-1;D.list[i]=newWorld(nm,mk.L);D.t[i]=Date.now();persist();showOv('maker',false);loadWorld(i,true)}else{W.name=nm;W.L=mk.L;saveNow();showOv('maker',false);paused=false;toast('Looking good, '+nm+'! ✨')}};
 
-function loadWorld(i,fresh){if(!D.list[i])return;slot=i;W=D.list[i];W.own=W.own||{};W.wear=W.wear||{};W.babies=W.babies||[];W.palGift=W.palGift||{};
+function loadWorld(i,fresh){if(!D.list[i])return;GLOOMS.length=0;slot=i;W=D.list[i];W.own=W.own||{};W.wear=W.wear||{};W.babies=W.babies||[];W.palGift=W.palGift||{};
  P.x=W.x;P.y=W.y;P.flying=!!W.flying;P.alt=P.flying?70:0;P.sleeping=false;P.busy=0;P.firing=false;
  if(!P.flying&&blocked(P.x,P.y)){P.x=BED.x;P.y=BED.y+70}
  W.babies.forEach((b,k)=>{b.x=P.x-40-k*30;b.y=P.y+20;b.alt=P.alt;b.f=1});
  showOv('start',false);playing=true;paused=false;['hud','joy','btns'].forEach(id=>$(id).classList.remove('hide'));buildNeeds();
  toast(fresh?'Hi '+W.name+'! Welcome to the magic forest! 🌲✨':'Welcome back, '+W.name+'! 🐉');sfx.happy()}
-function exitWorld(){saveNow();playing=false;W=null;slot=-1;showOv('pause',false);['hud','joy','btns'].forEach(id=>$(id).classList.add('hide'));renderSlots();showOv('start',true);P.flying=true;P.alt=60;P.sleeping=false}
+function exitWorld(){saveNow();GLOOMS.length=0;playing=false;W=null;slot=-1;showOv('pause',false);['hud','joy','btns'].forEach(id=>$(id).classList.add('hide'));renderSlots();showOv('start',true);P.flying=true;P.alt=60;P.sleeping=false}
 $('pauseB').onclick=()=>{paused=true;showOv('pause',true)};
 $('resumeB').onclick=()=>{paused=false;showOv('pause',false)};
 $('lookB').onclick=()=>{showOv('pause',false);openMaker(false)};
@@ -351,7 +351,7 @@ let T=0,saveT=0;
 function step(dt){
  T+=dt;
  if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').classList.remove('on')}
- updateWorldBits(dt);
+ updateWorldBits(dt);updGlooms(dt);
  if(!W){demo(dt);return}
  // time
  const fast=P.sleeping&&isNight();
@@ -380,7 +380,7 @@ function step(dt){
  // gems
  for(const g of GEMS){if(g.back>0){g.back-=dt;if(g.back<=0){const s=randSpot();g.x=s.x;g.y=s.y}continue}if(dist(P.x,P.y,g.x,g.y)<45&&P.alt<45){g.back=30;addGems(1);sfx.gem();floatTxt(g.x,g.y-40,'+1 💎');burst(g.x,g.y-10,[g.c,'#fff'],10)}}
  // fire
- if((P.firing||P.fireT>0)&&!P.sleeping){if(P.fireT>0)P.fireT-=dt;N.fun=Math.min(100,N.fun+.5*dt);let fx=P.dx,fy=P.dy;if(!P.moving&&P.fireT<=0){fx=P.f;fy=0}if(Math.sign(fx)!==P.f&&Math.abs(fx)>.2)P.f=Math.sign(fx);if(Math.abs(fx)<.3)fx=P.f*.3;const fm=Math.hypot(fx,fy);fx/=fm;fy/=fm;
+ if((P.firing||P.fireT>0)&&!P.sleeping){if(P.fireT>0)P.fireT-=dt;N.fun=Math.min(100,N.fun+.5*dt);let fx=P.dx,fy=P.dy;if(!P.moving&&P.fireT<=0){fx=P.f;fy=0;const g=nearGloom(300);if(g){P.f=g.x>=P.x?1:-1;fx=g.x-(P.x+P.f*50);fy=(g.y-g.alt-24*g.s)-(P.y-P.alt-56)}}if(Math.sign(fx)!==P.f&&Math.abs(fx)>.2)P.f=Math.sign(fx);if(Math.abs(fx)<.3)fx=P.f*.3;const fm=Math.hypot(fx,fy);fx/=fm;fy/=fm;
   const mx=P.x+P.f*50,my=P.y-P.alt-56;for(let i=0;i<3;i++){const a=(Math.random()-.5)*.5,c=Math.cos(a),s=Math.sin(a),vx=(fx*c-fy*s)*(260+Math.random()*80),vy=(fx*s+fy*c)*(260+Math.random()*80);PARTS.push({x:mx,y:my,gy:P.y,vx,vy,life:.55,t:0,fire:1,r:6+Math.random()*5,c:fireCol()})}}
  // babies
  W.babies.forEach((b,k)=>{const tx=P.x-P.f*(60+k*38),ty=P.y+18+(k%2)*16;const d=dist(b.x,b.y,tx,ty);const sp=Math.min(1,dt*(d>200?4:2.2));b.x+=(tx-b.x)*sp;b.y+=(ty-b.y)*sp;b.mv=d>8;if(Math.abs(tx-b.x)>4)b.f=tx>b.x?1:-1;b.alt+=((P.alt>25?P.alt*.8:0)-b.alt)*Math.min(1,dt*3);if(b.flip>0)b.flip-=dt*1.5});
@@ -397,7 +397,7 @@ function updateWorldBits(dt){
  for(const f of FIRES){if(f.lit>0)f.lit-=dt;if(f.roast>0)f.roast-=dt}
  for(const a of APPLES)if(a.drop>0)a.drop=Math.max(0,a.drop-dt*3);
  for(const d of DUCKS)d.a+=d.sp*dt;
- for(let i=PARTS.length-1;i>=0;i--){const p=PARTS[i];p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.g)p.vy+=p.g*dt;if(p.fire){p.vx*=.97;p.vy*=.97;p.vy-=30*dt;if(p.gy!==undefined){for(const f of FIRES)if(f.lit<=0&&Math.abs(p.x-f.x)<60&&Math.abs(p.y-(f.y-30))<70&&P.alt<30)lightFire(f)}}if(p.t>p.life)PARTS.splice(i,1)}
+ for(let i=PARTS.length-1;i>=0;i--){const p=PARTS[i];p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.g)p.vy+=p.g*dt;if(p.fire){p.vx*=.97;p.vy*=.97;p.vy-=30*dt;if(p.gy!==undefined){for(const g of GLOOMS){if(g.dead||p.t>=p.life)continue;const r=26*g.s;if((p.x-g.x)**2+(p.y-(g.y-g.alt-24*g.s))**2<r*r){p.t=p.life;g.hp--;g.hit=.12;if(g.hp<=0)zapGloom(g)}}for(const f of FIRES)if(f.lit<=0&&Math.abs(p.x-f.x)<60&&Math.abs(p.y-(f.y-30))<70&&P.alt<30)lightFire(f)}}if(p.t>p.life)PARTS.splice(i,1)}
  for(let i=FLOATS.length-1;i>=0;i--){FLOATS[i].t+=dt;if(FLOATS[i].t>1.6)FLOATS.splice(i,1)}
  // pals wander
  for(const p of PALS){if(p.talk>0)p.talk-=dt;if(p.flip>0)p.flip-=dt*1.5;if(p.play>0){p.play-=dt;if(W){p.f=P.x>p.x?1:-1}continue}
@@ -406,6 +406,38 @@ function updateWorldBits(dt){
   const ta=(p.fly&&d>6)||inLake(p.x,p.y,1.02)||(p.alt>10&&blocked(p.x,p.y))?65:0;p.alt+=(ta-p.alt)*Math.min(1,dt*2.5)}
 }
 function lightFire(f){f.lit=120;f.roast=0;give2();floatTxt(f.x,f.y-70,'🔥 Campfire lit!');sfx.happy()}
+// ---------- Gloomies: grumpy shadow blobs. Fire turns them into sparkles! ----------
+const GLOOMS=[];let bonkCD=0;
+function nearGloom(r){let b=null,bd=r;for(const g of GLOOMS){if(g.dead)continue;const d=dist(P.x,P.y,g.x,g.y);if(d<bd){bd=d;b=g}}return b}
+function gloomSpot(){for(let i=0;i<60;i++){const s=randSpot();if(dist(s.x,s.y,P.x,P.y)>450&&dist(s.x,s.y,CAVE.x,CAVE.y+100)>380)return s}return null}
+function spawnGloom(king){const s=gloomSpot();if(!s)return;const hp=king?700:28;GLOOMS.push({x:s.x,y:s.y,alt:8,s:king?2.1:1,hp,max:hp,king:!!king,hit:0,t:Math.random()*10,tx:s.x,ty:s.y,wait:0,dead:false});if(king)toast('👑 The Gloom King is in the forest! Find him and use your fire! 🔥')}
+function zapGloom(g){g.dead=true;const n=g.king?15:2;addGems(n);if(W){W.needs.fun=Math.min(100,W.needs.fun+(g.king?40:10));W.zapped=(W.zapped||0)+1;if(g.king)W.kingDay=W.day}
+ burst(g.x,g.y-g.alt-24*g.s,['#fff27a','#ff8fd0','#9fe8ff','#c9a2ff','#fff'],g.king?60:20,g.king?200:110);floatTxt(g.x,g.y-g.alt-60*g.s,g.king?'👑 You beat the Gloom King! +15 💎':'Poof! ✨ +2 💎');sfx.happy();
+ if(g.king)setTimeout(()=>toast('The forest is sunny and safe again! 🌈'),1200);else if(W&&W.zapped%10===0)setTimeout(()=>toast('You zapped '+W.zapped+' Gloomies! 🔥🐉'),900)}
+function updGlooms(dt){
+ for(let i=GLOOMS.length-1;i>=0;i--)if(GLOOMS[i].dead)GLOOMS.splice(i,1);
+ if(!W){GLOOMS.length=0;return}
+ const want=isNight()?8:5;let n=0,king=false;for(const g of GLOOMS){if(g.king)king=true;else n++}
+ if(n<want&&Math.random()<dt*.25)spawnGloom(false);
+ if(!king&&W.kingDay!==W.day&&W.t>40&&W.t<DAYL&&Math.random()<dt*.02)spawnGloom(true);
+ if(bonkCD>0)bonkCD-=dt;
+ for(const g of GLOOMS){g.t+=dt;if(g.hit>0)g.hit-=dt;g.alt=8+Math.sin(g.t*2.5)*5;
+  const d=dist(g.x,g.y,P.x,P.y),home=dist(P.x,P.y,CAVE.x,CAVE.y+100)<320;
+  let tx,ty,sp;
+  if(d<380&&!P.sleeping&&!home){tx=P.x;ty=P.y;sp=g.king?55:65}
+  else{g.wait-=dt;if(g.wait<=0){g.tx=clamp(g.x+(Math.random()-.5)*400,80,WW-80);g.ty=clamp(g.y+(Math.random()-.5)*400,100,WH-60);g.wait=3+Math.random()*4}tx=g.tx;ty=g.ty;sp=35}
+  const dd=dist(g.x,g.y,tx,ty);if(dd>4){let nx=g.x+(tx-g.x)/dd*sp*dt,ny=g.y+(ty-g.y)/dd*sp*dt;if(dist(nx,ny,CAVE.x,CAVE.y+100)<300||inLake(nx,ny,1.05)){g.wait=0}else{g.x=nx;g.y=ny}}
+  if(d<38*g.s&&P.alt<40&&!P.sleeping&&bonkCD<=0){bonkCD=2;W.needs.fun=Math.max(0,W.needs.fun-(g.king?12:6));snd(150,.2,'square',.05,90);floatTxt(P.x,P.y-120,'Bonk! 😣');if(Math.random()<.4)toast('A Gloomy bonked you! Breathe fire at it! 🔥');const a=Math.atan2(P.y-g.y,P.x-g.x),nx=P.x+Math.cos(a)*40,ny=P.y+Math.sin(a)*40;if(!blocked(nx,ny)){P.x=nx;P.y=ny}}}}
+function drawGloom(g,x,y){g.save();g.translate(x.x,x.y);g.fillStyle='rgba(20,10,40,.25)';el(g,0,0,22*x.s,7*x.s);g.translate(0,-x.alt);g.scale(x.s,x.s);
+ const w=Math.sin(x.t*6)*2,flash=x.hit>0;g.fillStyle=flash?'#ffffff':x.king?'#3b1f5c':'#5a3a8a';
+ g.beginPath();g.moveTo(-22,-6);g.quadraticCurveTo(-24,-50,0,-50);g.quadraticCurveTo(24,-50,22,-6);for(let i=0;i<4;i++){const xx=22-i*11;g.quadraticCurveTo(xx-3,2+(i%2?w:-w),xx-11,-6)}g.closePath();g.fill();
+ g.fillStyle=flash?'#eee':'rgba(255,255,255,.12)';el(g,-8,-38,7,5);
+ g.fillStyle='#fff';el(g,-8,-28,6,7);el(g,8,-28,6,7);g.fillStyle=x.king?'#ff5a5a':'#ffd84d';el(g,-7,-27,3,3.5);el(g,9,-27,3,3.5);
+ g.strokeStyle='#1d1230';g.lineWidth=2.5;g.lineCap='round';g.beginPath();g.moveTo(-14,-38);g.lineTo(-3,-34);g.moveTo(14,-38);g.lineTo(3,-34);g.stroke();
+ g.lineWidth=2;g.beginPath();g.arc(0,-12,5,1.15*Math.PI,1.85*Math.PI);g.stroke();
+ if(x.king){g.fillStyle='#9a7ff0';g.beginPath();g.moveTo(-14,-46);g.lineTo(-12,-62);g.lineTo(-6,-52);g.lineTo(0,-66);g.lineTo(6,-52);g.lineTo(12,-62);g.lineTo(14,-46);g.closePath();g.fill()}
+ g.restore();
+ if(x.hp<x.max){const bw=40*x.s,by=x.y-x.alt-(x.king?150:62);g.fillStyle='rgba(0,0,0,.35)';g.fillRect(x.x-bw/2,by,bw,6);g.fillStyle='#ff8a2a';g.fillRect(x.x-bw/2,by,bw*x.hp/x.max,6)}}
 function give2(){if(W){addGems(1);W.needs.fun=Math.min(100,W.needs.fun+15)}}
 let demoA=0;
 function demo(dt){demoA+=dt*.25;P.flying=true;P.alt=70;P.moving=true;const nx=LAKE.x+Math.cos(demoA)*420,ny=LAKE.y+Math.sin(demoA)*260;P.f=Math.cos(demoA+Math.PI/2)>0?1:-1;P.x=nx;P.y=ny}
@@ -567,6 +599,7 @@ function render(){
  for(const f of FIRES)if(inV(f.x,f.y))list.push([f.y,()=>drawFire(ctx,f)]);
  for(const p of PUMPS)if(inV(p.x,p.y))list.push([p.y,()=>drawPump(ctx,p)]);
  for(const g of GEMS)if(inV(g.x,g.y))list.push([g.y,()=>drawGem(ctx,g)]);
+ for(const g of GLOOMS)if(!g.dead&&inV(g.x,g.y))list.push([g.y,()=>drawGloom(ctx,g)]);
  for(const a of APPLES)list.push([a.y,()=>{ctx.fillStyle='rgba(20,10,40,.15)';el(ctx,a.x,a.y,7,3);ctx.fillStyle='#e8343a';el(ctx,a.x,a.y-6-a.drop*60,7,7);ctx.fillStyle='#4f9a3b';el(ctx,a.x+3,a.y-14-a.drop*60,3,1.6)}]);
  for(const p of PALS)if(inV(p.x,p.y))list.push([p.y+(p.alt>20?80:0),()=>{ctx.save();ctx.translate(p.x,p.y);drawDragon(ctx,p.L,{f:p.f,s:.9,time:T+p.hx,alt:p.alt,moving:p.mv,flip:p.flip,blink:(T+p.hx)%4<.12});ctx.restore();ctx.fillStyle='rgba(255,255,255,.9)';ctx.font='bold 14px sans-serif';ctx.textAlign='center';ctx.fillText(p.name,p.x,p.y-p.alt-95);
   if(p.talk>0)bubble(ctx,p.x,p.y-p.alt-128,p.msg)}]);
