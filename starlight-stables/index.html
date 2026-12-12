@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- moved --><script>/* The games moved to https://pandafox.games. On the old address, bring the saved games along. */(function(){var L=location;if(L.hostname!=='jsholmes.github.io')return;var p=L.pathname,b='/games';if(p.indexOf(b)!==0||/[?&]stay(=|&|$)/.test(L.search))return;var to=(p.slice(b.length)||'/')+L.search+L.hash,d={},n=0;try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k==='family.session')continue;d[k]=localStorage.getItem(k);n++;}}catch(e){}var u='https://pandafox.games'+(n?'/move/#'+encodeURIComponent(JSON.stringify({to:to,data:d})):to);if(u.length<1500000)L.replace(u);})();</script><!-- /moved -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <title>Starlight Stables</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
@@ -56,6 +56,7 @@ input[type=text]{font-size:22px;padding:8px 12px;border-radius:14px;border:3px s
 #gallop,#jump{pointer-events:auto;width:100px;height:100px;border-radius:50%;font-size:17px;font-weight:bold;background:rgba(255,248,236,.92);box-shadow:0 5px 0 #d6b98d;margin-left:10px}
 #gallop b,#jump b{display:block;font-size:36px}
 #gallop.on{background:#ffb347}
+#friendBtn{pointer-events:auto;position:fixed;left:50%;transform:translateX(-50%);bottom:max(130px,calc(env(safe-area-inset-bottom) + 120px));font-size:20px;font-weight:bold;padding:12px 20px;border-radius:20px;background:#8fd16a;box-shadow:0 5px 0 #4f9a2b;color:#2b4a14}
 #mountBtn{pointer-events:auto;width:100px;height:100px;border-radius:50%;font-size:17px;font-weight:bold;background:rgba(255,248,236,.92);box-shadow:0 5px 0 #d6b98d;margin-left:10px}#mountBtn b{display:block;font-size:36px}
 #home{pointer-events:auto;position:fixed;left:12px;bottom:max(12px,env(safe-area-inset-bottom));display:none}
 #tip{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);background:rgba(255,248,236,.95);padding:10px 18px;border-radius:18px;font-size:20px;font-weight:bold;display:none;z-index:6;box-shadow:0 4px 12px rgba(0,0,0,.25);text-align:center;max-width:90vw}
@@ -72,14 +73,6 @@ input[type=text]{font-size:22px;padding:8px 12px;border-radius:14px;border:3px s
 .item.on{box-shadow:0 0 0 3px #ff7b00 inset}
 #modeBtn{display:none}
 </style>
-<!-- app: lets this be installed and played offline. Made by tools/make-apps.py -->
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="../img/app/starlight-stables-180.png">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Starlight Stables">
-<script>if("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("../sw.js", { scope: "../", updateViaCache: "none" }).then(() => navigator.serviceWorker.ready).then((r) => r.active && r.active.postMessage({ type: "save-everything" })).catch(() => {});</script>
-<!-- /app -->
 </head>
 <body>
 <div id="loading">🐴 Getting the stables ready…</div>
@@ -90,7 +83,7 @@ input[type=text]{font-size:22px;padding:8px 12px;border-radius:14px;border:3px s
     <div id="needs"></div>
   </div>
   <div id="horses" style="margin-left:10px"></div>
-  <div id="hudR"><button class="rb" id="soundBtn">🔊</button><button class="rb" id="pauseBtn">⏸️</button></div>
+  <div id="hudR"><button class="rb" id="mapBtn">🗺️</button><button class="rb" id="soundBtn">🔊</button><button class="rb" id="pauseBtn">⏸️</button></div>
 </div>
 
 <div id="care">
@@ -140,10 +133,14 @@ input[type=text]{font-size:22px;padding:8px 12px;border-radius:14px;border:3px s
   <button class="big green" id="doneBtn">✓ Done</button>
 </div>
 
+<div class="ov" id="mapOv"><div class="card" style="width:min(640px,96vw);padding:14px"><h2 style="margin:4px">🗺️ Map</h2><canvas id="mapCv" width="600" height="600" style="width:min(600px,88vw,60vh);height:auto;border-radius:16px;border:4px solid #e9c99a;touch-action:none"></canvas>
+<div style="font-size:15px;margin:4px">Tap a place to get a guide arrow, then ride there! 🏇</div><div id="mapList" style="display:flex;flex-wrap:wrap;justify-content:center;gap:4px"></div><button class="big gray" id="mapX">Close</button></div></div>
+<div id="navPill" class="pill" style="position:fixed;top:max(74px,calc(env(safe-area-inset-top) + 64px));left:50%;transform:translateX(-50%);display:none;z-index:6;white-space:nowrap"><span id="navArrow" style="display:inline-block;transition:none">⬆️</span> <span id="navTxt"></span> ✖️</div>
 <div id="ridebar">
   <button id="mountBtn" class="mb"><b>🧍</b>Get off</button>
   <button id="gallop"><b>💨</b>Gallop</button>
   <button id="jump"><b>⤴️</b>Jump</button>
+  <button id="friendBtn" style="display:none"><b>🤝</b>Make friends</button>
 </div>
 <button class="big" id="home">🏠 Back to stable</button>
 
@@ -155,7 +152,6 @@ input[type=text]{font-size:22px;padding:8px 12px;border-radius:14px;border:3px s
 <div class="ov" id="startOv"><div class="card">
   <h1>🐴 Starlight Stables</h1>
   <div style="font-size:18px;margin-bottom:10px">Take care of your horse and ride across the meadows!</div>
-  <div id="famWho" style="display:none;font-size:16px;margin:-4px 0 10px">Playing as <b id="famName"></b> · <a href="#" id="famSwitch" style="color:inherit">switch</a></div>
   <div id="slots"></div>
 </div></div>
 
@@ -184,8 +180,7 @@ input[type=text]{font-size:22px;padding:8px 12px;border-radius:14px;border:3px s
   <button class="big gray" id="pExit">🌍 Exit world</button>
 </div></div>
 
-<script src="../family/family.js?v=3"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" integrity="sha512-dLxUelApnYxpLt6K2iomGngnHO83iUvZytA3YjDUCjT0HDOHKXnVYdf3hU4JjM8uEhxf9nD1/ey98U3t2vZ0qQ==" crossorigin="anonymous"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 'use strict';
 if(!window.THREE){document.getElementById('loading').textContent='The game needs the internet to load its 3D world. Check the Wi‑Fi and reload!';throw new Error('no three')}
@@ -199,90 +194,11 @@ let seed=7;function rnd(){seed=(seed*16807)%2147483647;return (seed-1)/214748364
 
 /* ================= SAVE ================= */
 const KEY='starlight-stables-worlds';
-const NW=6;
-// This device's id, for the version marks below.
-const DEV=(()=>{try{let d=localStorage.getItem('starlight-stables-device');if(!d){d=Math.random().toString(36).slice(2,10);localStorage.setItem('starlight-stables-device',d)}return d}catch(e){return 'here'}})();
-// Saves now come from other devices too, so no text in a world may hold markup: <>"`& are dropped from every
-// string in it (nothing in a save can become HTML or break out of an attribute).
-// Anything nested deeper than any real world is dropped, so no string escapes the cleaning.
-function cleanW(o,d){for(const k of Object.keys(o)){const x=o[k];
- if(typeof x==='string'){if(/[<>"`&]/.test(x))o[k]=x.replace(/[<>"`&]/g,'')}else if(x&&typeof x==='object'){if(d>=12)delete o[k];else cleanW(x,d+1)}}}
-// A world only if it has a rider and real horses.
-const fixW=w=>{if(!(w&&typeof w==='object'&&w.rider&&typeof w.rider==='object'&&Array.isArray(w.horses)&&w.horses.length&&w.horses.every(h=>h&&typeof h==='object')))return null;cleanW(w,0);return w};
-// A version mark: for every device that saved this slot's history, the time of its latest save in it (up to 48
-// devices, far more than a family has; a device missing from a mark counts as not seen).
-function fixV(v){if(!v||typeof v!=='object'||Array.isArray(v))return null;const all=[];
- for(const k of Object.keys(v).slice(0,64))if(/^[\w-]{1,16}$/.test(k)&&+v[k]>0)all.push([k,+v[k]]);
- all.sort((p,q)=>q[1]-p[1]);const out={};all.slice(0,48).forEach(([k,n])=>{out[k]=n});return out}
-// x has seen everything y has.
-const seen=(x,y)=>Object.keys(y).every(k=>(x[k]||0)>=y[k]);
-// Each slot keeps every version of its world that no other version has seen past (vs: usually one; more when it
-// was played on two devices at once). The one shown is the furthest (a world over a deleted one, then more
-// ribbons, more coins earned, the newer). Keeping them all means any order of joining copies ends the same way.
-// t[i] is when the shown version was saved; v[i] holds every kept version's marks (what this copy has seen).
-function fixStore(d){if(!d||typeof d!=='object')d={};
- const ws=Array.isArray(d.worlds)?d.worlds:[],ts=Array.isArray(d.t)?d.t:[],vv=Array.isArray(d.v)?d.v:null,vs=Array.isArray(d.vs)?d.vs:[];
- const out={worlds:[],t:[],v:[],vs:[]};
- for(let i=0;i<NW;i++){let list=Array.isArray(vs[i])?vs[i].slice(0,48).filter(x=>x&&typeof x==='object').map(x=>({g:fixW(x.g),t:+x.t||0,v:fixV(x.v)})):[];
-  if(!list.length)list=[{g:fixW(ws[i]),t:+ts[i]||0,v:vv?fixV(vv[i]):null}];
-  setSlot(out,i,settle(list))}
- return out}
-function better(x,y){if(!x.g!==!y.g)return !!x.g;
- if(x.g){for(const k of ['ribbons','earned','coins']){const a=+x.g[k]||0,b=+y.g[k]||0;if(a!==b)return a>b}}
- if(x.t!==y.t)return x.t>y.t;return JSON.stringify(x)>JSON.stringify(y)}
-function settle(list){
- // A slot never used on some device (empty, no time, no mark) adds nothing: it never hides what others saved.
- {const used=list.filter(x=>x.g||x.v||x.t);if(used.length)list=used}
- // Older saves with no version mark: the newer wins (a tie: a world over an empty slot; a deleted world has a time).
- if(list.some(x=>!x.v)){let w=list[0];for(const x of list)if(x.t>w.t||(x.t===w.t&&x.g&&!w.g))w=x;return [w]}
- // Drop every version another one has seen past (later saves and deletes win over what they came from); the rest
- // were played at once, and all are kept (at most one per device).
- // The same version twice (the same marks): the first copy given is kept, which is this page's own, live one.
- const one=[];for(const x of list)if(!one.some(y=>seen(y.v,x.v)&&seen(x.v,y.v)))one.push(x);
- return one.filter(x=>!one.some(y=>seen(y.v,x.v)&&!seen(x.v,y.v))).sort((x,y)=>better(x,y)?-1:better(y,x)?1:0)}
-function setSlot(out,i,list){out.vs[i]=list;out.worlds[i]=list[0].g;out.t[i]=list[0].t;let v=null;
- for(const x of list)if(x.v){v=v||{};for(const k in x.v)v[k]=Math.max(v[k]||0,x.v[k])}out.v[i]=v}
-// x holds a version of slot i that y has not seen.
-function unseen(x,y,i){return x.v[i]&&y.v[i]?!seen(y.v[i],x.v[i]):x.t[i]>y.t[i]}
-// The worlds on this device (before family.js, or when it can't load).
-function deviceStore(){let d=null;try{d=JSON.parse(localStorage.getItem(KEY))}catch(e){}return fixStore(d)}
-// Two copies join slot by slot.
-function joinStores(a,b){a=fixStore(a);b=fixStore(b);const d={worlds:[],t:[],v:[],vs:[]};
- for(let i=0;i<NW;i++)setSlot(d,i,settle(a.vs[i].concat(b.vs[i])));return d}
-// With family.js each kid has their own worlds that follow them to other devices.
-// Until that kid's worlds have loaded, the world buttons wait (so nobody starts in an empty list).
-const Fam=window.Family||null;
-// FK: the kid whose worlds were loaded here. Saves always go to them, even while switching to another kid.
-let saveReady=!Fam,replaced=false,FK=null;
-let store=fixStore(Fam?null:deviceStore());
+let store;try{store=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!store||!store.worlds)store={worlds:[null,null,null,null,null,null]};
+while(store.worlds.length<6)store.worlds.push(null);
 let W=null,wi=-1;
-// setupFrom: what slot wi held when this new world was started there. Saves made while the new world is half-made may join
-// in another tab's world for that slot, so the check at the end compares against this, not the joined copy.
-let setupFrom=null;
-// delFrom: what a slot held when its "Sure?" was shown.
-let delFrom=null;
-// The copy another tab of this kid saved last (it may be newer than this tab's).
-function storedStore(){try{const d=FK&&Fam.peek('starlight-stables',FK);return d?fixStore(d):null}catch(e){return null}}
-// Slot i gets a new version (world w, or null when deleted) that has seen every kept one. Its mark is always past
-// every mark the slot already has, even if this device's clock went back.
-function stamp(i,w){const old=store.v[i]||{},now=Math.max(Date.now(),store.t[i]+1,...Object.values(old).map(n=>n+1));
- const vs=store.vs.slice();vs[i]=[{g:w,t:now,v:Object.assign({},old,{[DEV]:now})}];store=fixStore({vs})}
-function persist(){if(replaced)return;
- if(Fam){if(!saveReady)return;
-  // Another tab may have saved a newer copy of another world: join it in first, so this tab never sends an older one back.
-  const st=storedStore();if(st)store=joinStores(store,st);Fam.save('starlight-stables',store,{player:FK});return}
- try{localStorage.setItem(KEY,JSON.stringify({worlds:store.worlds,t:store.t}))}catch(e){}}
-// Only the world being played is saved (not on the worlds screen, and not a new world until its horse is made: make).
-function save(make){if(replaced)return;
- const open=W&&wi>=0&&(make===true||mode!=='start'&&(mode!=='setup'||store.worlds[wi]===W));
- // Another tab played this world further (or deleted it, or made a world in this slot) since this tab read it:
- // back to the worlds (a reload) instead of saving over it.
- const st=open&&Fam&&saveReady?storedStore():null;
- if(st&&unseen(st,store,wi)||make===true&&setupFrom&&(changedSince(store,wi,setupFrom)||st&&changedSince(st,wi,setupFrom))){
-  replaced=true;location.reload();return}
- if(make===true)setupFrom=null;if(open)stamp(wi,W);persist()}
-// Slot i of x has a version that the slot did not have when the new world was started there.
-function changedSince(x,i,m){return x.v[i]&&m.v?!seen(m.v,x.v[i]):x.t[i]>m.t}
+function save(){if(W&&wi>=0){store.worlds[wi]=W}try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}}
 const H=()=>W.horses[W.cur];
 
 /* ================= DATA ================= */
@@ -333,9 +249,9 @@ function sunFollow(p){sun.position.set(p.x+sunDir.x*80,p.y+sunDir.y*80,p.z+sunDi
 
 // sky dome
 const skyU={top:{value:new THREE.Color(0x5aa8e6)},hor:{value:new THREE.Color(0xd8eef7)}};
-scene.add(new THREE.Mesh(new THREE.SphereGeometry(800,32,16),new THREE.ShaderMaterial({uniforms:skyU,side:THREE.BackSide,depthWrite:false,
+const skyMesh=new THREE.Mesh(new THREE.SphereGeometry(800,32,16),new THREE.ShaderMaterial({uniforms:skyU,side:THREE.BackSide,depthWrite:false,
  vertexShader:'varying float vy;void main(){vy=normalize(position).y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
- fragmentShader:'uniform vec3 top;uniform vec3 hor;varying float vy;void main(){gl_FragColor=vec4(mix(hor,top,clamp(vy*1.6,0.,1.)),1.);}'})));
+ fragmentShader:'uniform vec3 top;uniform vec3 hor;varying float vy;void main(){gl_FragColor=vec4(mix(hor,top,clamp(vy*1.6,0.,1.)),1.);}'}));scene.add(skyMesh);
 const stars=(()=>{const g=new THREE.BufferGeometry();const v=[];for(let i=0;i<700;i++){const a=Math.random()*TAU,e=Math.random()*1.3+.12;v.push(Math.cos(a)*Math.cos(e)*700,Math.sin(e)*700,Math.sin(a)*Math.cos(e)*700)}g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));
  const m=new THREE.Points(g,new THREE.PointsMaterial({color:0xffffff,size:2,sizeAttenuation:false,transparent:true,opacity:0,fog:false,depthWrite:false}));scene.add(m);return m})();
 const M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.85,metalness:0},o||{}));
@@ -346,17 +262,30 @@ const STABLE={x:0,z:-12};
 const ROADZ=-5,HOUSE={x:-235,z:-25},TOWN={x:-128,z:-36},LAKE={x:-172,z:30},FENCE={cx:0,cz:25,rx:95,rz:85};
 const CARPARK={x:-17,z:-5,h:Math.PI/2},HOUSEPARK={x:-225,z:-13,h:Math.PI};
 function offLimits(x,z,m){m=m||0;if(x<-6+m&&x>HOUSE.x-33&&Math.abs(z-ROADZ)<7+m)return true;if(Math.hypot(x-HOUSE.x,z-HOUSE.z)<22+m)return true;if(Math.hypot(x-TOWN.x,z-TOWN.z)<26+m)return true;if(Math.hypot(x-LAKE.x,z-LAKE.z)<24+m)return true;if(Math.abs(x-TOWN.x)<4+m&&z<ROADZ&&z>TOWN.z)return true;if(Math.abs(x-LAKE.x)<4+m&&z>ROADZ&&z<LAKE.z)return true;return false}
+const FAR={mountain:{x:620,z:-560,r:40,n:'Snowy Mountain',e:'🏔️'},waterfall:{x:-640,z:-540,r:40,n:'Rainbow Falls',e:'🌈'},castle:{x:-660,z:580,r:50,n:'Old Castle',e:'🏰'},wild:{x:720,z:440,r:55,n:'Wild Horse Valley',e:'🐎'},beach:{x:80,z:860,r:60,n:'Sunny Beach',e:'🏖️'}};
+const OCEANZ=900;
+function farH(x,z,base){let y=base;
+ const m=FAR.mountain,dm=Math.hypot(x-m.x,z-m.z);y+=64*Math.exp(-((dm/165)**2));
+ const w=FAR.waterfall,dw=Math.hypot(x-w.x,z-w.z);y*=sstep(28,55,dw);
+ const c=FAR.castle,dc=Math.hypot(x-c.x,z-c.z);y*=sstep(45,80,dc);
+ const v=FAR.wild,dv=Math.hypot(x-v.x,z-v.z);y*=.35+.65*sstep(40,90,dv);
+ const k=sstep(OCEANZ-90,OCEANZ-30,z);y=lerp(y,.4,k);if(z>OCEANZ-30)y=lerp(.4,-4,sstep(OCEANZ-30,OCEANZ+20,z));
+ return y}
 function hills(x,z){return 2.2*Math.sin(x*.021+1)*Math.cos(z*.018)+1.1*Math.sin(x*.052+z*.037)+0.5*Math.sin(z*.09-x*.03)}
-function hgt(x,z){const d=Math.hypot(x-0,z-22);let f=sstep(72,130,d);if(x<-8&&x>HOUSE.x-38)f*=sstep(5,16,Math.abs(z-ROADZ));f*=sstep(18,32,Math.hypot(x-HOUSE.x,z-HOUSE.z));f*=sstep(26,40,Math.hypot(x-TOWN.x,z-TOWN.z));f*=sstep(22,36,Math.hypot(x-LAKE.x,z-LAKE.z));return (hills(x,z)+2.2)*f}
+function hgt(x,z){const d=Math.hypot(x-0,z-22);let f=sstep(72,130,d);if(x<-8&&x>HOUSE.x-38)f*=sstep(5,16,Math.abs(z-ROADZ));f*=sstep(18,32,Math.hypot(x-HOUSE.x,z-HOUSE.z));f*=sstep(26,40,Math.hypot(x-TOWN.x,z-TOWN.z));f*=sstep(22,36,Math.hypot(x-LAKE.x,z-LAKE.z));const b=(hills(x,z)+2.2)*f;return f>0?farH(x,z,b):b}
 {
  const S=640,N=160;const g=new THREE.PlaneGeometry(S,S,N,N);g.rotateX(-Math.PI/2);
- const p=g.attributes.position;const col=[];const c=new THREE.Color();
- const g1=new THREE.Color(0x6aa83e),g2=new THREE.Color(0x8cc152),g3=new THREE.Color(0x5b9636);
- for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i);p.setY(i,hgt(x,z));
-  const n=Math.sin(x*.31)*Math.cos(z*.27)+Math.sin(x*.11+z*.17);c.copy(g1).lerp(g2,clamp(.5+n*.3,0,1));if(n<-1.1)c.lerp(g3,.6);
-  col.push(c.r,c.g,c.b)}
- g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.computeVertexNormals();
+ const p=g.attributes.position;g.setAttribute('color',new THREE.Float32BufferAttribute(new Float32Array(p.count*3),3));
  const ground=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}));ground.receiveShadow=true;scene.add(ground);
+ const g1=new THREE.Color(0x6aa83e),g2=new THREE.Color(0x8cc152),g3=new THREE.Color(0x5b9636),sand=new THREE.Color(0xe8d6a0),snow=new THREE.Color(0xf6f8fb),rock=new THREE.Color(0x8a8478),c=new THREE.Color();
+ window.groundAt=(cx,cz)=>{ground.position.set(cx,0,cz);const col=g.attributes.color;
+  for(let i=0;i<p.count;i++){const x=p.getX(i)+cx,z=p.getZ(i)+cz;const y=hgt(x,z);p.setY(i,y);
+   const n=Math.sin(x*.31)*Math.cos(z*.27)+Math.sin(x*.11+z*.17);c.copy(g1).lerp(g2,clamp(.5+n*.3,0,1));if(n<-1.1)c.lerp(g3,.6);
+   if(y>28){c.lerp(rock,clamp((y-28)/14,0,1));if(y>44)c.lerp(snow,clamp((y-44)/8,0,1))}
+   if(z>OCEANZ-110)c.lerp(sand,sstep(OCEANZ-110,OCEANZ-70,z));
+   col.setXYZ(i,c.r,c.g,c.b)}
+  p.needsUpdate=true;col.needsUpdate=true;g.computeVertexNormals();g.computeBoundingSphere()};
+ groundAt(0,0);window.groundC={x:0,z:0};
 }
 // arena sand
 {const tc=document.createElement('canvas');tc.width=tc.height=256;const x=tc.getContext('2d');x.fillStyle='#d9bf8c';x.fillRect(0,0,256,256);
@@ -462,7 +391,6 @@ for(let i=0;i<3;i++){const d=new THREE.Group();const b=new THREE.Mesh(new THREE.
  const pts=[];seed=42;
  function okSpot(x,z,m){if(x>15&&x<41&&z>-26&&z<-2)return false;if(Math.hypot(x-STABLE.x,z+20)<22)return false;if(((x-ARENA.x)/(ARENA.rx+12))**2+((z-ARENA.z)/(ARENA.rz+12))**2<1)return false;if(Math.hypot(x-POND.x,z-POND.z)<POND.r+4)return false;if(Math.abs(x)<5&&z>-5&&z<40)return false;if(x>34&&x<54&&z>48&&z<76)return false;if(offLimits(x,z,3))return false;if(Math.abs(((x-FENCE.cx)/FENCE.rx)**2+((z-FENCE.cz)/FENCE.rz)**2-1)<.08)return false;for(const p of pts)if(Math.hypot(p[0]-x,p[1]-z)<m)return false;return true}
  for(let i=0;i<900&&pts.length<150;i++){const a=rnd()*TAU,d=30+rnd()*200;const x=Math.cos(a)*d,z=22+Math.sin(a)*d;if(okSpot(x,z,7))pts.push([x,z,.8+rnd()*.7])}
- for(let i=0;i<120;i++){const a=i/120*TAU+rnd()*.03,d=255+rnd()*25;pts.push([Math.cos(a)*d,22+Math.sin(a)*d,1+rnd()*.6])}
  const trunkG=new THREE.CylinderGeometry(.22,.35,4,8);trunkG.translate(0,2,0);
  const leafG=new THREE.IcosahedronGeometry(1,1);
  {const p=leafG.attributes.position;for(let i=0;i<p.count;i++){const k=1+(Math.sin(p.getX(i)*9)+Math.cos(p.getY(i)*7+p.getZ(i)*5))*.06;p.setXYZ(i,p.getX(i)*k,p.getY(i)*k,p.getZ(i)*k)}leafG.computeVertexNormals()}
@@ -537,7 +465,7 @@ let gate=null,gateOpen=0;
   else{for(const y of[.55,1.15]){d.position.set((ax+bx)/2,(ay+by)/2+y,(az+bz)/2);d.lookAt(bx,by+y,bz);d.scale.set(1,1,Math.hypot(bx-ax,bz-az,by-ay)+.1);d.updateMatrix();rails.setMatrixAt(ri++,d.matrix)}
    segs.push({ax,az,bx,bz,jump:-1})}}
  rails.count=ri;posts.frustumCulled=rails.frustumCulled=false;posts.castShadow=rails.castShadow=true;scene.add(posts);scene.add(rails)}
-function worldClamp(o){const d=Math.hypot(o.x+20,o.z-10);if(d>232){o.x=-20+(o.x+20)/d*232;o.z=10+(o.z-10)/d*232}}
+function worldClamp(o){if(o.z>OCEANZ-2)o.z=OCEANZ-2}
 function fenceClamp(o){const ex=(o.x-FENCE.cx)/(FENCE.rx-1.2),ez=(o.z-FENCE.cz)/(FENCE.rz-1.2),e=Math.hypot(ex,ez);if(e>1){o.x=FENCE.cx+ex/e*(FENCE.rx-1.2);o.z=FENCE.cz+ez/e*(FENCE.rz-1.2)}}
 
 /* ================= ROAD ================= */
@@ -731,6 +659,110 @@ function updPlace(dt){const P=PLACE[placeNow];
   if(k>=1){const t=placeAct.type;placeAct=null;rider.arms.forEach(r=>r.sh.rotation.x=0);
    if(t==='fish'){if(Math.random()<.6){const f=['🐟 a little sunfish','🐠 a shiny rainbow fish','🐡 a puffy pufferfish','🐟 a big bass'][Math.random()*4|0];coin(1);toast('You caught '+f+'! You let it swim away. +1 🪙',2600);sfx.splash()}else toast('No bite this time. Try again! 🎣',1800)}
    if(t==='boat'){boat.position.set(5,.15,3);boat.rotation.y=0;const sx=PLACE.lake.stand[0]+2.5,sz=PLACE.lake.stand[1];rider.g.position.set(sx,hgt(sx,sz)+.78,sz);rider.g.rotation.y=Math.atan2(LAKE.x-sx,LAKE.z-sz);toast('What a nice boat ride! 🛶',1800)}}}}
+/* ================= THE BIG WORLD ================= */
+function farBuild(){const st=M(0xb9b2a4,{roughness:.95}),dk=M(0x8f897c),wood=M(0x8a5a36);
+ const add=(par,geo,m,x,y,z)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;par.add(o);return o};
+ const flag=(par,x,y,z,col,h)=>{add(par,new THREE.CylinderGeometry(.08,.08,h||3,6),M(0x555555),x,y+(h||3)/2,z);const f=add(par,new THREE.PlaneGeometry(1.4,.9),M(col,{side:THREE.DoubleSide}),x+.7,y+(h||3)-.45,z);f.userData.flag=1;return f};
+ // mountain flag
+ {const m=FAR.mountain,g=new THREE.Group();const y=hgt(m.x,m.z);g.position.set(m.x,y,m.z);scene.add(g);flag(g,0,0,0,0xe0303a,5);for(let i=0;i<6;i++){const r=add(g,new THREE.DodecahedronGeometry(.6+Math.random()*.6),dk,Math.cos(i)*2.5,.2,Math.sin(i)*2.5)}}
+ // waterfall
+ {const w=FAR.waterfall,g=new THREE.Group();g.position.set(w.x,0,w.z);scene.add(g);
+  const rockM=M(0x7d776c,{flatShading:true});const cl=add(g,new THREE.BoxGeometry(46,30,16),rockM,0,15,-26);for(let i=0;i<26;i++)add(g,new THREE.DodecahedronGeometry(2+Math.random()*3),rockM,(Math.random()-.5)*48,Math.random()*30,-18+Math.random()*2);
+  boxes.push({x0:w.x-23,z0:w.z-34,x1:w.x+23,z1:w.z-18});
+  const wc=document.createElement('canvas');wc.width=64;wc.height=256;const wx=wc.getContext('2d');wx.fillStyle='#9fdcff';wx.fillRect(0,0,64,256);for(let i=0;i<120;i++){wx.fillStyle=`rgba(255,255,255,${.3+Math.random()*.5})`;wx.fillRect(Math.random()*64,Math.random()*256,2,10+Math.random()*30)}
+  const wt=new THREE.CanvasTexture(wc);wt.wrapS=wt.wrapT=THREE.RepeatWrapping;wt.repeat.set(2,2);window.fallTex=wt;
+  add(g,new THREE.PlaneGeometry(8,30),new THREE.MeshStandardMaterial({map:wt,transparent:true,opacity:.92,emissive:0x5fa8d0,emissiveIntensity:.35}),0,15,-17.6);
+  const pool=add(g,new THREE.CircleGeometry(13,40),new THREE.MeshStandardMaterial({color:0x4fb0e6,roughness:.05,metalness:.2}),0,.15,-6);pool.rotation.x=-Math.PI/2;pool.castShadow=false;
+  const foam=add(g,new THREE.RingGeometry(0,4,20),M(0xffffff,{transparent:true,opacity:.7}),0,.2,-15);foam.rotation.x=-Math.PI/2;
+  ['#e8414a','#f28a2e','#f5d33c','#4cc36a','#3d8fe0','#5e4bd1','#b05fd6'].forEach((c,i)=>{const r=add(g,new THREE.TorusGeometry(16-i*.55,.28,6,48,Math.PI),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.55,fog:false}),0,0,-4);r.castShadow=false})}
+ // castle
+ {const c=FAR.castle,g=new THREE.Group();g.position.set(c.x,hgt(c.x,c.z),c.z);scene.add(g);const W2=18;
+  const wall=(x,z,w,d)=>{add(g,new THREE.BoxGeometry(w,7,d),st,x,3.5,z);for(let i=-w/2+.5;i<w/2;i+=2)if(w>d)add(g,new THREE.BoxGeometry(1,1,d+.1),st,x+i,7.5,z);for(let i=-d/2+.5;i<d/2;i+=2)if(d>w)add(g,new THREE.BoxGeometry(w+.1,1,1),st,x,7.5,z+i);boxes.push({x0:c.x+x-w/2,z0:c.z+z-d/2,x1:c.x+x+w/2,z1:c.z+z+d/2})};
+  wall(0,-W2,36,2);wall(-W2,0,2,36);wall(W2,0,2,36);wall(-11,W2,14,2);wall(11,W2,14,2);
+  add(g,new THREE.BoxGeometry(8,2,2),st,0,6,W2);const gate=add(g,new THREE.BoxGeometry(7.6,5,.3),wood,0,2.5,W2-1.2);gate.visible=false;
+  for(const [x,z] of[[-W2,-W2],[W2,-W2],[-W2,W2],[W2,W2]]){add(g,new THREE.CylinderGeometry(3.2,3.4,12,16),st,x,6,z);add(g,new THREE.ConeGeometry(4,5,16),M(0x3f5f9a),x,14.5,z);flag(g,x,17,z,0xf2c33c,2.5);circles.push({x:c.x+x,z:c.z+z,r:3.4})}
+  add(g,new THREE.BoxGeometry(12,14,10),st,0,7,-8);add(g,new THREE.ConeGeometry(8,6,4),M(0x3f5f9a),0,17,-8).rotation.y=Math.PI/4;flag(g,0,20,-8,0xe0303a,3);boxes.push({x0:c.x-6,z0:c.z-13,x1:c.x+6,z1:c.z-3});
+  for(const x of[-3,3])add(g,new THREE.BoxGeometry(1.2,2,.2),M(0x2a2a3a),x,9,-2.95);add(g,new THREE.BoxGeometry(3,4.5,.2),wood,0,2.25,-2.95);
+  const well=add(g,new THREE.CylinderGeometry(1.4,1.4,1,14),dk,8,.5,6);circles.push({x:c.x+8,z:c.z+6,r:1.5});add(g,new THREE.ConeGeometry(2,1.2,4),M(0xb23a32),8,3.2,6);for(const s2 of[-1,1])add(g,new THREE.BoxGeometry(.2,2.6,.2),wood,8+s2*1.2,1.8,6)}
+ // beach
+ {const b=FAR.beach,g=new THREE.Group();g.position.set(b.x,0,b.z);scene.add(g);
+  const ocean=new THREE.Mesh(new THREE.PlaneGeometry(4000,1400),new THREE.MeshStandardMaterial({color:0x2f8fd0,roughness:.15,metalness:.25,transparent:true,opacity:.95}));ocean.rotation.x=-Math.PI/2;ocean.position.set(0,-.25,OCEANZ+680);scene.add(ocean);window.oceanM=ocean;
+  const foam=new THREE.Mesh(new THREE.PlaneGeometry(4000,3),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.6}));foam.rotation.x=-Math.PI/2;foam.position.set(0,-.18,OCEANZ-14);scene.add(foam);window.foamM=foam;
+  const by=x=>hgt(b.x+x,b.z);
+  add(g,new THREE.BoxGeometry(.3,4,.3),wood,-1.5,by(0)+2,-1.5);add(g,new THREE.BoxGeometry(.3,4,.3),wood,1.5,by(0)+2,-1.5);add(g,new THREE.BoxGeometry(.3,4,.3),wood,-1.5,by(0)+2,1.5);add(g,new THREE.BoxGeometry(.3,4,.3),wood,1.5,by(0)+2,1.5);
+  add(g,new THREE.BoxGeometry(3.6,2.4,3.6),M(0xffffff),0,by(0)+5.2,0);add(g,new THREE.BoxGeometry(4.2,.3,4.2),M(0xe0303a),0,by(0)+6.5,0);flag(g,0,by(0)+6.6,0,0xe0303a,2.5);
+  const cols=[0xe0558f,0x2f6fd1,0xf2c33c,0x3fb58a];for(let i=0;i<4;i++){const x=-24+i*14,z=6+(i%2)*6;add(g,new THREE.CylinderGeometry(.06,.06,3,6),M(0xffffff),x,by(x)+1.5,z);add(g,new THREE.ConeGeometry(2.2,.9,12),M(cols[i]),x,by(x)+3,z);const tw=add(g,new THREE.PlaneGeometry(1.2,2.2),M(cols[(i+1)%4]),x+1.4,by(x)+.06,z+.6);tw.rotation.x=-Math.PI/2}
+  for(let i=0;i<7;i++){const x=-60+i*20+(i%2)*6,z=-12-(i%3)*5;const pg=new THREE.Group();pg.position.set(x,by(x),z);g.add(pg);let px=0,py=0;for(let k=0;k<7;k++){const seg=add(pg,new THREE.CylinderGeometry(.22,.28,1.2,7),M(0x9a7148),px,py+.6,0);seg.rotation.z=-.08*k;px+=.09*k;py+=1.15}
+   for(let k=0;k<7;k++){const lf=add(pg,new THREE.ConeGeometry(.5,3.2,4),M(0x3f9a3a),px+Math.cos(k/7*TAU)*1.3,py+.1,Math.sin(k/7*TAU)*1.3);lf.rotation.set(Math.sin(k/7*TAU)*1.2,0,-Math.cos(k/7*TAU)*1.2)}circles.push({x:b.x+x,z:b.z+z,r:.5})}
+  for(let i=0;i<3;i++){const sc=add(g,new THREE.ConeGeometry(.8-i*.2,1-i*.2,4),M(0xe2c98a),20,by(20)+.4+i*.7,16);}flag(g,20,by(20)+2,16,0xf2c33c,1)}
+ // wild valley sign
+ {const v=FAR.wild,g=new THREE.Group();g.position.set(v.x-40,hgt(v.x-40,v.z),v.z);scene.add(g);add(g,new THREE.BoxGeometry(.2,2,.2),wood,0,1,0);add(g,new THREE.BoxGeometry(3,1,.15),wood,0,2,0)}}
+let wildHorses=null;const WILDN=['Storm','Willow','Comet','Dusty','Maple','Blaze'];
+function wildBuild(){wildHorses=[];if(!W)return;const tamed=W.tamed||[];const coats=Object.keys(COATS);
+ WILDN.forEach((n,i)=>{if(tamed.includes(n))return;const h=Object.assign(newHorse(n),{coat:coats[(i*3+1)%coats.length],mane:['natural','black','cream','golden','white','brown'][i],face:['star','none','blaze','star','none','blaze'][i],socks:i%2==0,tack:false});
+  const A=buildHorse(h);A.h=h;A.x=FAR.wild.x+(Math.random()-.5)*40;A.z=FAR.wild.z+(Math.random()-.5)*40;A.hd=Math.random()*TAU;A.wait=Math.random()*3;A.tx=A.x;A.tz=A.z;A.ph=0;A.spd=0;scene.add(A.g);wildHorses.push(A)})}
+function updWild(dt,px,pz){if(!wildHorses)wildBuild();let near=null;
+ for(const A of wildHorses){const dp=px==null?999:Math.hypot(px-A.x,pz-A.z);
+  if(A.wait>0){A.wait-=dt;A.spd=lerp(A.spd,0,dt*3);if(A.wait<=0){const run=Math.random()<.3;A.tx=FAR.wild.x+(Math.random()-.5)*70;A.tz=FAR.wild.z+(Math.random()-.5)*70;A.run=run}}
+  else{const dx=A.tx-A.x,dz=A.tz-A.z,d=Math.hypot(dx,dz);if(d<1){A.wait=2+Math.random()*5}else{A.hd+=angDiff(A.hd,Math.atan2(dx,dz))*clamp(dt*2,0,1);A.spd=lerp(A.spd,A.run?9:2,dt*1.5)}}
+  A.x+=Math.sin(A.hd)*A.spd*dt;A.z+=Math.cos(A.hd)*A.spd*dt;A.ph+=dt*(1+A.spd*.9);
+  A.g.position.set(A.x,hgt(A.x,A.z),A.z);A.g.rotation.y=A.hd;const sw=Math.min(.6,A.spd*.08);A.legs.forEach((l,i)=>{l.hip.rotation.x=Math.sin(A.ph*2+(i%2?Math.PI:0)+(i>1?1.2:0))*sw;l.knee.rotation.x=Math.max(0,Math.sin(A.ph*2+(i%2?Math.PI:0)))*sw});
+  A.neck.rotation.x=lerp(A.neck.rotation.x,A.spd<.5?1.1:.62,dt*2);A.tail.rotation.z=Math.sin(T*1.5+A.x)*.2;
+  if(dp<7&&(!near||dp<near.d))near={A,d:dp}}
+ const fb=$('friendBtn');if(mode==='ride'&&near){fb.style.display='';fb.innerHTML='<b>🤝</b>Make friends with '+near.A.h.name;fb.onclick=()=>befriend(near.A)}else fb.style.display='none'}
+function befriend(A){if(W.horses.length>=maxHorses()){toast(W.bigBarn?'Your barn is full! 🐴':'Your stable is full! Build the big barn in the 🛍️ Shop to bring '+A.h.name+' home',3000);return}
+ (W.tamed=W.tamed||[]).push(A.h.name);const h=Object.assign({},A.h,{tack:true,happy:80});W.horses.push(h);scene.remove(A.g);wildHorses.splice(wildHorses.indexOf(A),1);
+ sfx.neigh();coin(5);toast('🤝 '+h.name+' is your new friend! They will be waiting in your barn 🐴💖',3500);for(let i=0;i<16;i++)puff(emojiTex(['💖','⭐','✨'][i%3]),A.g.position.clone().setY(A.g.position.y+2.5),{size:.5,vx:(Math.random()-.5)*4,vy:2+Math.random()*2,vz:(Math.random()-.5)*4,g:3,life:2});$('friendBtn').style.display='none';save()}
+// wild trees around you, everywhere
+const WT=260,wildTrunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(.22,.35,4,8).translate(0,2,0),M(0x6b4a30),WT),wildLeaves=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.9,flatShading:true}),WT*3);
+wildLeaves.setColorAt(0,new THREE.Color(0x3d8b3d));wildTrunks.frustumCulled=wildLeaves.frustumCulled=false;wildTrunks.castShadow=wildLeaves.castShadow=true;scene.add(wildTrunks);scene.add(wildLeaves);let wildCell=null;
+function hash2(i,j,k){const v=Math.sin(i*127.1+j*311.7+(k||0)*74.7)*43758.5453;return v-Math.floor(v)}
+function treeOk(x,z){if(Math.hypot(x,z-22)<245)return false;if(offLimits(x,z,4))return false;if(z>OCEANZ-120)return false;
+ for(const k in FAR){const f=FAR[k];const d=Math.hypot(x-f.x,z-f.z);if(d<(k==='mountain'?95:k==='castle'?75:k==='wild'?60:k==='waterfall'?55:f.r+20))return false}return true}
+function layoutWildTrees(cx,cz){const C=22,R=7;const m=new THREE.Matrix4(),q=new THREE.Quaternion(),sv=new THREE.Vector3(),v=new THREE.Vector3(),col=new THREE.Color();let n=0,li=0;
+ for(let i=circles.length-1;i>=0;i--)if(circles[i].wild)circles.splice(i,1);
+ for(let a=-R;a<=R&&n<WT;a++)for(let b=-R;b<=R&&n<WT;b++){const i=cx+a,j=cz+b;if(hash2(i,j)>.42)continue;const x=(i+hash2(i,j,1))*C,z=(j+hash2(i,j,2))*C;if(!treeOk(x,z))continue;
+  const sc=.8+hash2(i,j,3)*.8,y=hgt(x,z);sv.set(sc,sc,sc);v.set(x,y,z);m.compose(v,q,sv);wildTrunks.setMatrixAt(n,m);
+  const pine=y>20||hash2(i,j,4)<.25;
+  for(let k=0;k<3;k++){const bb=pine?[[0,3.4,0,1.7,1.6],[0,4.8,0,1.3,1.4],[0,6,0,.9,1.2]][k]:[[0,4.6,0,2.1,.9],[.9,3.9,.5,1.5,.9],[-.8,4,-.4,1.6,.9]][k];
+   sv.set(bb[3]*sc,bb[3]*sc*bb[4],bb[3]*sc);v.set(x+bb[0]*sc,y+bb[1]*sc,z+bb[2]*sc);m.compose(v,q,sv);wildLeaves.setMatrixAt(li,m);
+   if(y>40)col.setHSL(.55,.1,.85);else if(pine)col.setHSL(.36,.45,.2+hash2(i,j,5)*.06);else col.setHSL(.26+hash2(i,j,6)*.06,.45,.24+hash2(i,j,7)*.1);wildLeaves.setColorAt(li,col);li++}
+  circles.push({x,z,r:.7*sc,tree:sc,wild:1});n++}
+ m.makeScale(0,0,0);for(let k=n;k<WT;k++)wildTrunks.setMatrixAt(k,m);for(let k=li;k<WT*3;k++)wildLeaves.setMatrixAt(k,m);
+ wildTrunks.instanceMatrix.needsUpdate=wildLeaves.instanceMatrix.needsUpdate=true;if(wildLeaves.instanceColor)wildLeaves.instanceColor.needsUpdate=true}
+function playerXZ(){if(mode==='ride')return onFoot?{x:fp.x,z:fp.z}:{x:hp.x,z:hp.z};if(mode==='drive')return{x:car.position.x,z:car.position.z};if(mode==='house'||mode==='inside')return{x:HOUSE.x,z:HOUSE.z};if(mode==='place'&&placeNow)return{x:PLACE[placeNow].c.x,z:PLACE[placeNow].c.z};return{x:STABLE.x,z:STABLE.z}}
+let farBuilt=false;
+function updWorld(dt){if(!W)return;if(!farBuilt){farBuilt=true;farBuild()}
+ const P=playerXZ();const gc=window.groundC;if(Math.abs(P.x-gc.x)>60||Math.abs(P.z-gc.z)>60){gc.x=Math.round(P.x/4)*4;gc.z=Math.round(P.z/4)*4;groundAt(gc.x,gc.z)}
+ const cell=Math.floor(P.x/22)+','+Math.floor(P.z/22);if(cell!==wildCell){wildCell=cell;layoutWildTrees(Math.floor(P.x/22),Math.floor(P.z/22))}
+ if(window.fallTex)window.fallTex.offset.y+=dt*1.2;if(window.oceanM){window.oceanM.position.x=camera.position.x;window.foamM.position.x=camera.position.x;window.foamM.position.z=OCEANZ-14+Math.sin(T*.8)*2.5;window.foamM.material.opacity=.35+Math.sin(T*.8)*.25}
+ const riding=mode==='ride';updWild(dt,riding?P.x:null,riding?P.z:null);
+ if(riding){W.found=W.found||{};for(const k in FAR){const f=FAR[k];if(W.found[k])continue;const d=k==='beach'?(P.z>OCEANZ-120?0:999):Math.hypot(P.x-f.x,P.z-f.z);if(d<f.r){W.found[k]=1;coin(15);sfx.win();toast(f.e+' You found '+f.n+'! +15 🪙',3500);
+   const pos=(onFoot?rider.g.position:horse.g.position).clone();pos.y+=2.5;for(let i=0;i<20;i++)puff(emojiTex(['⭐','🎉','✨'][i%3]),pos,{size:.5,vx:(Math.random()-.5)*5,vy:2+Math.random()*3,vz:(Math.random()-.5)*5,g:3,life:2});if(W.nav===k)setNav(null);save()}}}
+ updNav()}
+// ---- map + guide arrow
+function mapXY(x,z){const k=600/1950;return[300+x*k,300+(z-30)*k]}
+function drawMap(){const cv=$('mapCv'),x=cv.getContext('2d');x.fillStyle='#8cc152';x.fillRect(0,0,600,600);
+ for(let i=0;i<220;i++){x.fillStyle=`rgba(60,120,40,${.25})`;const a=hash2(i,3)*600,b=hash2(i,7)*600;x.beginPath();x.arc(a,b,3+hash2(i,9)*4,0,TAU);x.fill()}
+ const [ox,oy]=mapXY(0,OCEANZ);x.fillStyle='#e8d6a0';x.fillRect(0,oy-14,600,14);x.fillStyle='#4a9fd8';x.fillRect(0,oy,600,600-oy);
+ const [mx,my]=mapXY(FAR.mountain.x,FAR.mountain.z);x.fillStyle='#8a8478';x.beginPath();x.moveTo(mx-40,my+26);x.lineTo(mx,my-30);x.lineTo(mx+40,my+26);x.fill();x.fillStyle='#fff';x.beginPath();x.moveTo(mx-13,my-10);x.lineTo(mx,my-30);x.lineTo(mx+13,my-10);x.fill();
+ const [fx,fy]=mapXY(FENCE.cx,FENCE.cz);x.strokeStyle='#fff';x.lineWidth=2;x.beginPath();x.ellipse(fx,fy,FENCE.rx*600/1950,FENCE.rz*600/1950,0,0,TAU);x.stroke();
+ x.strokeStyle='#666';x.lineWidth=4;x.beginPath();x.moveTo(...mapXY(-9,ROADZ));x.lineTo(...mapXY(HOUSE.x,ROADZ));x.stroke();
+ const [lx,ly]=mapXY(LAKE.x,LAKE.z);x.fillStyle='#4a9fd8';x.beginPath();x.arc(lx,ly,4,0,TAU);x.fill();
+ x.font='20px serif';x.textAlign='center';x.textBaseline='middle';const lab=(e,wx,wz,t)=>{const [a,b]=mapXY(wx,wz);x.fillText(e,a,b);if(t){x.font='bold 13px Trebuchet MS';x.fillStyle='#3b2a1d';x.fillText(t,a,b+16);x.font='20px serif'}};
+ x.fillStyle='#3b2a1d';lab('🐴',STABLE.x,STABLE.z);lab('🏠',HOUSE.x,HOUSE.z);lab('🏘️',TOWN.x,TOWN.z-14);
+ W.found=W.found||{};for(const k in FAR){const f=FAR[k];const got=W.found[k];x.globalAlpha=1;if(W.nav===k){const [a,b]=mapXY(f.x,f.z);x.strokeStyle='#f2c33c';x.lineWidth=4;x.beginPath();x.arc(a,b,20,0,TAU);x.stroke()}x.font='26px serif';x.fillStyle='#3b2a1d';lab(got?f.e:'❓',f.x,f.z,got?f.n:'Mystery place')}
+ const P=playerXZ();const [px,py]=mapXY(P.x,P.z);x.fillStyle='#e0303a';x.strokeStyle='#fff';x.lineWidth=3;x.beginPath();x.arc(px,py,8,0,TAU);x.fill();x.stroke();x.font='bold 13px Trebuchet MS';x.fillStyle='#e0303a';x.fillText('You',px,py-16);
+ $('mapList').innerHTML=Object.keys(FAR).map(k=>`<button class="big ${W.nav===k?'green':'blue'}" style="font-size:16px;padding:8px 12px;margin:2px" data-nav="${k}">${W.found[k]?FAR[k].e+' '+FAR[k].n:'❓ Mystery place'}</button>`).join('');
+ document.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>{setNav(b.dataset.nav);setOv('mapOv',false)})}
+function setNav(k){W.nav=k;$('navPill').style.display=k?'block':'none';if(k)toast('Follow the arrow at the top! 🧭',2000);save()}
+function updNav(){const pill=$('navPill');if(!W||!W.nav||!['ride','stable','drive','house','place'].includes(mode)){pill.style.display='none';return}pill.style.display='block';
+ const f=FAR[W.nav],P=playerXZ();const dx=f.x-P.x,dz=(W.nav==='beach'?OCEANZ-60:f.z)-P.z;const dist=Math.hypot(dx,dz);
+ const dir=new THREE.Vector3();camera.getWorldDirection(dir);const c=Math.atan2(dir.x,dir.z),a=Math.atan2(dx,dz);const rot=(c-a)*180/Math.PI;
+ $('navArrow').style.transform='rotate('+rot+'deg)';$('navTxt').textContent=(W.found[W.nav]?f.e+' '+f.n:'❓ Mystery place')+' · '+Math.round(dist)+' m'}
+$('navPill').onclick=()=>setNav(null);
+$('mapBtn').onclick=()=>{audioInit();drawMap();setOv('mapOv',true)};$('mapX').onclick=()=>setOv('mapOv',false);
+$('mapCv').addEventListener('pointerup',e=>{const r=e.target.getBoundingClientRect();const x=(e.clientX-r.left)*600/r.width,y=(e.clientY-r.top)*600/r.height;let best=null,bd=40;for(const k in FAR){const [a,b]=mapXY(FAR[k].x,FAR[k].z);const d=Math.hypot(a-x,b-y);if(d<bd){bd=d;best=k}}if(best){setNav(best);setOv('mapOv',false)}});
 /* ================= CAR ================= */
 const car=new THREE.Group();scene.add(car);const wheels=[];
 {const body=M(0xe94f64,{roughness:.35,metalness:.2}),glass=M(0x2a3b4c,{roughness:.1,metalness:.3}),tire=M(0x1b1b1b,{roughness:.8}),chrome=M(0xdddddd,{metalness:.8,roughness:.2});
@@ -1027,16 +1059,12 @@ function setMode(m){mode=m;
 /* ---------- start screen ---------- */
 function drawSlots(){const box=$('slots');box.innerHTML='';
  store.worlds.forEach((w,i)=>{const d=document.createElement('div');d.className='slot';
-  if(w){const b=document.createElement('button');b.className='big green';b.innerHTML=`🌍 <b>${esc(w.rider.name)}</b> &amp; ${esc(w.horses.map(h=>h.name).join(', '))}<br><small>🪙 ${Math.floor(+w.coins||0)} · 🎀 ${Math.floor(+w.ribbons||0)}</small>`;b.onclick=()=>{if(saveReady)openWorld(i)};d.appendChild(b);
-   const x=document.createElement('button');x.className='del';x.textContent='🗑️';x.onclick=()=>{if(!saveReady)return;if(x.dataset.sure){const st=Fam?storedStore():null;if(st)store=joinStores(store,st);
-     // Another tab changed this slot since "Sure?" was shown: the world there may be a different one, so nothing is deleted.
-     const m=delFrom;delFrom=null;if(!m||m.i!==i||changedSince(store,i,m)){drawSlots();return}
-     stamp(i,null);if(wi===i){W=null;wi=-1}persist();drawSlots()}else{delFrom={i,v:store.v[i]&&Object.assign({},store.v[i]),t:store.t[i]};x.dataset.sure=1;x.textContent='Sure?';setTimeout(()=>{x.dataset.sure='';x.textContent='🗑️'},2500)}};d.appendChild(x)}
-  else{const b=document.createElement('button');b.className='big gray';b.textContent='➕ New world';b.onclick=()=>{if(!saveReady)return;wi=i;W=newWorld();setupFrom={v:store.v[i]&&Object.assign({},store.v[i]),t:store.t[i]};setupEdit=false;horseEdit=false;startSetup('rider')};d.appendChild(b)}
+  if(w){const b=document.createElement('button');b.className='big green';b.innerHTML=`🌍 <b>${esc(w.rider.name)}</b> &amp; ${esc(w.horses.map(h=>h.name).join(', '))}<br><small>🪙 ${w.coins} · 🎀 ${w.ribbons}</small>`;b.onclick=()=>openWorld(i);d.appendChild(b);
+   const x=document.createElement('button');x.className='del';x.textContent='🗑️';x.onclick=()=>{if(x.dataset.sure){store.worlds[i]=null;save();drawSlots()}else{x.dataset.sure=1;x.textContent='Sure?';setTimeout(()=>{x.dataset.sure='';x.textContent='🗑️'},2500)}};d.appendChild(x)}
+  else{const b=document.createElement('button');b.className='big gray';b.textContent='➕ New world';b.onclick=()=>{wi=i;W=newWorld();setupEdit=false;horseEdit=false;startSetup('rider')};d.appendChild(b)}
   box.appendChild(d)})}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
-function openWorld(i){const st=Fam?storedStore():null;if(st)store=joinStores(store,st);if(!store.worlds[i]){drawSlots();return}
- wi=i;W=store.worlds[i];W.cur=clamp(W.cur|0,0,W.horses.length-1);if(W.day==null){W.day=1;W.tod=0}if(W.bigBarn==null)W.bigBarn=W.horses.length>2;setOv('startOv',false);lastPhase=-1;applyTime();if(W.at==='house'){enterStable(true);enterHouse()}else if(W.at==='town'||W.at==='lake'){const pl=W.at;enterStable(true);enterPlace(pl)}else enterStable(true)}
+function openWorld(i){wi=i;W=store.worlds[i];if(wildHorses){wildHorses.forEach(A=>scene.remove(A.g));wildHorses=null}W.cur=clamp(W.cur|0,0,W.horses.length-1);if(W.day==null){W.day=1;W.tod=0}if(W.bigBarn==null)W.bigBarn=W.horses.length>2;setOv('startOv',false);lastPhase=-1;applyTime();if(W.at==='house'){enterStable(true);enterHouse()}else if(W.at==='town'||W.at==='lake'){const pl=W.at;enterStable(true);enterPlace(pl)}else enterStable(true)}
 function enterStable(fresh){onFoot=false;clearInside();if(W){W.at='stable';applyBarn()}parkCar(CARPARK);carCircle.x=CARPARK.x;carCircle.z=CARPARK.z;rider.g.visible=true;hp.x=STABLE.x;hp.z=STABLE.z;hp.h=Math.PI/2;hp.spd=0;hp.jy=0;hp.vy=0;hp.air=false;
  if(fresh||!horse)rebuildHorse();else placeHorse();
  if(fresh||!rider)rebuildRider();
@@ -1080,7 +1108,7 @@ function drawSetup(){const c=$('setupCard');
   $('hName').oninput=e=>{h.name=e.target.value};
   $('sGo').onclick=()=>{h.name=$('hName').value.trim();if(!h.name){$('hName').focus();toast('Give your horse a name!');return}
    if(horseEdit){horseEdit=false;setOv('setup',false);save();rebuildHorse();enterStable(false);enterBarn();toast(h.name+' looks great! ✨',2000);sfx.nicker();return}
-   setOv('setup',false);if(store.worlds[wi]===W)save();else{save(true);if(replaced)return}enterStable(true);sfx.neigh();toast('Welcome, '+h.name+'! 🐴',2200)};
+   setOv('setup',false);if(store.worlds[wi]!==W)store.worlds[wi]=W;save();enterStable(true);sfx.neigh();toast('Welcome, '+h.name+'! 🐴',2200)};
  }}
 
 /* ---------- care actions ---------- */
@@ -1555,7 +1583,9 @@ function loop(now){requestAnimationFrame(loop);let dt=Math.min(.05,(now-last)/10
  for(const s of shoes){if(!s.m.visible){s.t+=dt;if(s.t>45)placeShoe(s);continue}s.m.rotation.y+=dt*2;s.m.position.y=hgt(s.x,s.z)+1.2+Math.sin(T*2+s.x)*.12}
  for(const d of ducks){d.a+=d.s*dt;d.g.position.x=POND.x+Math.cos(d.a)*d.r;d.g.position.z=POND.z+Math.sin(d.a)*d.r;d.g.rotation.y=-d.a;d.g.position.y=.1+Math.sin(T*3+d.r)*.02}
  if(!comp&&cheerT>0){cheerT-=dt;for(const c of crowd)c.p.position.y=c.y+Math.abs(Math.sin(T*9+c.ph))*.25}
- for(const c of clouds){c.position.x+=dt*1.2;if(c.position.x>420)c.position.x=-420}
+ for(const c of clouds){c.position.x+=dt*1.2;const cx=camera.position.x,cz=camera.position.z;if(c.position.x>cx+420)c.position.x-=840;if(c.position.x<cx-420)c.position.x+=840;if(c.position.z>cz+420)c.position.z-=840;if(c.position.z<cz-420)c.position.z+=840}
+ if(camera.position.y>-30){skyMesh.position.set(camera.position.x,0,camera.position.z);stars.position.copy(skyMesh.position)}
+ updWorld(dt);
  updParts(dt);if(W)updFarm(dt);
  if(gate){gateOpen=lerp(gateOpen,(mode==='drive'&&drive&&Math.hypot(car.position.x-gate.seg.ax,car.position.z-gate.seg.az)<16)?1:0,clamp(dt*3,0,1));gate.g.rotation.y=gate.base+gateOpen*1.6}
  if(W&&['stable','ride','house','drive','barn','inside','place'].includes(mode)){W.tod+=dt;applyTime()}
@@ -1692,22 +1722,6 @@ function bootStart(){applyBarn();applyTime();mode='start';drawSlots();setOv('sta
 function startCam(dt){const c=horse.g.position;camA+=dt*.08;const cy=1.25;camera.position.set(c.x+Math.sin(camA)*6.5,cy+1.7,c.z+Math.cos(camA)*6.5);camera.lookAt(c.x,cy,c.z);sunFollow(c)}
 requestAnimationFrame(function first(now){last=now;requestAnimationFrame(loop)});
 bootStart();
-if(Fam){
- Fam.hideBadge();$('slots').style.opacity='.5';
- Fam.merge('starlight-stables',joinStores);
- Fam.load('starlight-stables',{legacy:()=>{const d=deviceStore();return d.worlds.some(Boolean)?d:null}}).then(d=>{
-  FK=Fam.player().key;store=fixStore(d);saveReady=true;$('slots').style.opacity='';
-  $('famName').textContent=Fam.player().name;$('famWho').style.display='';if(mode==='start')drawSlots()});
- $('famSwitch').onclick=e=>{e.preventDefault();Fam.showPicker()};
- // Played on another device at the same time: join the two, world by world.
- Fam.onSaveReplaced(e=>{if(!e||e.gameId!=='starlight-stables'||!FK||e.key!==FK||replaced||!saveReady)return;
-  const open=mode!=='start'&&W&&wi>=0&&store.worlds[wi]===W?wi:-1,making=mode==='setup'&&W&&wi>=0&&store.worlds[wi]!==W,was=making?store.worlds[wi]:null;
-  store=joinStores(store,e.data);
-  // The world open here was changed (or deleted) on the other device more recently, or a world appeared in the slot
-  // being made: back to the worlds (a reload, so nothing still running here, like a ride, saves the old copy back).
-  if(open>=0&&store.worlds[open]!==W||making&&store.worlds[wi]!==was){replaced=true;location.reload();return}
-  if(mode==='start')drawSlots()});
-}
 </script>
 </body>
 </html>
