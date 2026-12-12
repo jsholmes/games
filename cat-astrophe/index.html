@@ -92,6 +92,20 @@ canvas { display: block; border-radius: 10px; box-shadow: 0 10px 40px rgba(0,0,0
 #card .room b { font-family: var(--display); font-size: 17px; }
 #card .room small { color: var(--muted); font-weight: 700; }
 #card .room .stars { color: var(--gold); letter-spacing: 2px; min-height: 18px; }
+.modes { display: inline-flex; gap: 4px; background: #2b1d16; border-radius: 999px; padding: 4px; margin: 0 auto 10px; }
+#card .mode { font-size: 15px; padding: 6px 16px 4px; background: transparent; color: var(--ink); box-shadow: none; }
+#card .mode.on { background: var(--gold); color: #3a2400; }
+#card .room.hard:not(:disabled) { border-color: #c8502a; background: #4a2a1c; }
+.shop { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; margin: 0 auto 14px; }
+.acc { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 4px 8px; background: #3e2b20; border: 2px solid #5e4434; border-radius: 12px; font-size: 13px; }
+.acc.on { border-color: var(--gold); background: #57402c; }
+.acc canvas { width: 110px; height: 77px; }
+.acc b { line-height: 1.15; }
+.tag { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; border-radius: 999px; padding: 1px 8px; color: #241509; }
+.tag.cute { background: #ff9fc4; } .tag.funny { background: #f0c040; } .tag.silly { background: #c8a0f0; } .tag.normal { background: #b8c4cc; }
+#card .mini { font-size: 14px; padding: 4px 14px 3px; margin-top: 2px; }
+#card .bucks { color: var(--gold); }
+.shopmsg { color: var(--pink) !important; font-weight: 800; }
 .big { font-family: var(--display); font-size: 40px; font-weight: 800; color: var(--gold); line-height: 1.1; margin-bottom: 6px; }
 @media (max-width: 700px) { #status { margin-left: 0; } .coats { grid-template-columns: repeat(2, 1fr); } }
 </style>
@@ -113,13 +127,14 @@ canvas { display: block; border-radius: 10px; box-shadow: 0 10px 40px rgba(0,0,0
     <div class="stat"><span class="label">Room</span><b id="hroom">-</b></div>
     <div class="stat"><span class="label">Damage</span><div id="dmgbar"><div id="dmgfill"></div><div id="dmgmark"></div></div><b id="hpct">0%</b></div>
     <div class="stat"><span class="label">Total</span><b id="htotal">0</b></div>
+    <div class="stat"><span class="label">Cat bucks</span><b id="hbucks">0</b></div>
     <div id="status">Sneaky</div>
   </div>
   <div id="stage">
     <canvas id="game" tabindex="0" aria-label="Cat-astrophe game"></canvas>
     <div id="overlay"><div id="card"></div></div>
   </div>
-  <div id="hint"><kbd>←</kbd><kbd>→</kbd> walk · <kbd>↑</kbd> jump (hold for a big jump) · <kbd>↓</kbd> hop down · <b>Left click</b> or <kbd>Space</kbd> swat · <b>Right click</b> or <kbd>C</kbd> be cute · <kbd>P</kbd> pause · <kbd>M</kbd> sound</div>
+  <div id="hint"><kbd>←</kbd><kbd>→</kbd> walk · <kbd>↑</kbd> jump (hold for a big jump) · <kbd>↓</kbd> hop down · <b>Left click</b> or <kbd>Space</kbd> swat · <kbd>1</kbd>-<kbd>4</kbd> or <b>right click</b> be cute · <kbd>P</kbd> pause · <kbd>M</kbd> sound</div>
 </div>
 
 <script>
@@ -393,9 +408,50 @@ function drawCat(c, x, y, face, coatKey, pose, t, o = {}) {
   if (g.tongue) { c.fillStyle = "#ef7c8e"; ell(c, 12, 7, 2.4, 3.2); c.fill(); }
   c.strokeStyle = coatKey === "black" || coatKey === "tuxedo" ? "rgba(255,255,255,.7)" : "rgba(40,30,25,.5)"; c.lineWidth = 0.7;
   for (let i = -1; i <= 1; i++) { c.beginPath(); c.moveTo(11, 4); c.quadraticCurveTo(20, 3 + i * 3, 27, 2 + i * 5); c.stroke(); }
+  if (o.acc) drawAcc(c, o.acc, t);
   c.restore();
   c.restore();
 }
+
+// ================= accessories (bought with cat bucks) =================
+const ACC = {
+  bow:       { slot: "head", label: "Pink bow",        tag: "cute",   price: 60 },
+  flowers:   { slot: "head", label: "Flower crown",    tag: "cute",   price: 120 },
+  beanie:    { slot: "head", label: "Cozy beanie",     tag: "normal", price: 70 },
+  party:     { slot: "head", label: "Party hat",       tag: "funny",  price: 80 },
+  tophat:    { slot: "head", label: "Tiny top hat",    tag: "funny",  price: 150 },
+  propeller: { slot: "head", label: "Propeller cap",   tag: "silly",  price: 140 },
+  unicorn:   { slot: "head", label: "Unicorn horn",    tag: "silly",  price: 200 },
+  glasses:   { slot: "face", label: "Round glasses",   tag: "normal", price: 50 },
+  shades:    { slot: "face", label: "Cool shades",     tag: "funny",  price: 100 },
+  mustache:  { slot: "face", label: "Fancy mustache",  tag: "silly",  price: 90 },
+  bell:      { slot: "neck", label: "Collar and bell", tag: "normal", price: 40 },
+  hearts:    { slot: "neck", label: "Heart collar",    tag: "cute",   price: 60 },
+  scarf:     { slot: "neck", label: "Stripy scarf",    tag: "normal", price: 90 },
+  bowtie:    { slot: "neck", label: "Bow tie",         tag: "funny",  price: 70 },
+  ruff:      { slot: "neck", label: "Clown ruffle",    tag: "silly",  price: 110 },
+};
+const ACC_KEYS = Object.keys(ACC);
+// Drawn in the head's own space: head centre at (0,0), facing right, ears up at y -22, eye at (6,-2), nose at (14,1).
+const ACC_DRAW = {
+  bell(c) { c.strokeStyle = "#c62f35"; c.lineWidth = 4; c.beginPath(); c.ellipse(-3, 9, 12, 5, 0.35, 0.2, Math.PI - 0.3); c.stroke(); c.fillStyle = "#f0c040"; c.beginPath(); c.arc(2, 15.5, 3.4, 0, 7); c.fill(); c.fillStyle = "#8a6a10"; c.fillRect(1.4, 16, 1.2, 2.4); },
+  hearts(c) { c.strokeStyle = "#ff8fb8"; c.lineWidth = 4; c.beginPath(); c.ellipse(-3, 9, 12, 5, 0.35, 0.2, Math.PI - 0.3); c.stroke(); heartShape(c, 2, 14, 4.2, "#e8407a"); },
+  scarf(c) { c.lineWidth = 6; c.lineCap = "round"; ["#3a7ad6", "#f4efe2", "#c62f35", "#f4efe2", "#3a7ad6"].forEach((col, i) => { c.strokeStyle = col; c.beginPath(); c.ellipse(-3, 9, 12, 5.5, 0.35, 0.2 + i * 0.55, 0.2 + (i + 1) * 0.55); c.stroke(); }); c.strokeStyle = "#3a7ad6"; c.lineWidth = 5; c.beginPath(); c.moveTo(-10, 10); c.quadraticCurveTo(-14, 20, -11, 28); c.stroke(); c.strokeStyle = "#c62f35"; c.lineWidth = 5; c.beginPath(); c.moveTo(-11.5, 18); c.lineTo(-12, 22); c.stroke(); },
+  bowtie(c) { c.fillStyle = "#c62f35"; c.beginPath(); c.moveTo(1, 13); c.lineTo(-7, 8); c.lineTo(-7, 18); c.closePath(); c.moveTo(1, 13); c.lineTo(9, 8); c.lineTo(9, 18); c.closePath(); c.fill(); c.fillStyle = "#8a1e22"; c.beginPath(); c.arc(1, 13, 2.6, 0, 7); c.fill(); c.fillStyle = "#fff"; [[-4, 11], [-4, 15], [6, 11], [6, 15]].forEach(([x, y]) => { c.beginPath(); c.arc(x, y, 0.9, 0, 7); c.fill(); }); },
+  ruff(c) { c.fillStyle = "#fffaf0"; c.strokeStyle = "#e8407a"; c.lineWidth = 1.2; c.beginPath(); for (let i = 0; i <= 12; i++) { const a = 0.1 + i / 12 * (Math.PI - 0.2), r = i % 2 ? 15 : 10; const x = -3 + Math.cos(a) * r * 1.15, y = 9 + Math.sin(a) * r * 0.65; i ? c.lineTo(x, y) : c.moveTo(x, y); } c.closePath(); c.fill(); c.stroke(); ["#e8407a", "#3a7ad6", "#f0c040"].forEach((col, i) => { c.fillStyle = col; c.beginPath(); c.arc(-9 + i * 6, 15 - Math.abs(i - 1) * 2, 1.8, 0, 7); c.fill(); }); },
+  glasses(c) { c.strokeStyle = "#3a2a20"; c.lineWidth = 1.6; c.beginPath(); c.arc(6.5, -2, 5, 0, 7); c.stroke(); c.fillStyle = "rgba(200,230,255,.25)"; c.fill(); c.beginPath(); c.moveTo(11.4, -3); c.lineTo(14, -4); c.moveTo(1.6, -3); c.lineTo(-9, -5); c.stroke(); },
+  shades(c) { c.fillStyle = "#111"; rr(c, 0, -6.5, 13, 8, 3); c.fill(); c.fillStyle = "rgba(255,255,255,.4)"; c.fillRect(2.5, -5, 4, 1.3); c.strokeStyle = "#111"; c.lineWidth = 1.6; c.beginPath(); c.moveTo(0, -4); c.lineTo(-9, -5); c.stroke(); },
+  mustache(c) { c.fillStyle = "#3a2418"; c.beginPath(); c.moveTo(13.5, 3.5); c.quadraticCurveTo(9, 1, 5, 5); c.quadraticCurveTo(2, 8, 3, 4); c.quadraticCurveTo(6, 7, 9, 5); c.quadraticCurveTo(12, 4, 13.5, 5); c.quadraticCurveTo(16, 4, 19, 5); c.quadraticCurveTo(22, 7, 25, 4); c.quadraticCurveTo(26, 8, 23, 5); c.quadraticCurveTo(19, 1, 13.5, 3.5); c.fill(); },
+  bow(c) { c.fillStyle = "#ff7aa8"; c.beginPath(); c.moveTo(-2, -14); c.quadraticCurveTo(-14, -26, -14, -12); c.quadraticCurveTo(-10, -8, -2, -14); c.moveTo(-2, -14); c.quadraticCurveTo(8, -26, 10, -14); c.quadraticCurveTo(6, -8, -2, -14); c.fill(); c.fillStyle = "#e8407a"; c.beginPath(); c.arc(-2, -14, 3, 0, 7); c.fill(); },
+  flowers(c) { c.strokeStyle = "#4a8f3a"; c.lineWidth = 2; c.beginPath(); c.ellipse(0, -2, 14, 12, 0, Math.PI * 1.08, Math.PI * 1.92); c.stroke(); ["#ff7aa8", "#f0c040", "#fff", "#b07ae8", "#ff7aa8"].forEach((col, i) => { const a = Math.PI * (1.12 + i * 0.19), x = Math.cos(a) * 14, y = -2 + Math.sin(a) * 12; c.fillStyle = col; for (let k = 0; k < 5; k++) { c.beginPath(); c.arc(x + Math.cos(k * 1.26) * 2.6, y + Math.sin(k * 1.26) * 2.6, 2.1, 0, 7); c.fill(); } c.fillStyle = "#f0a020"; c.beginPath(); c.arc(x, y, 1.6, 0, 7); c.fill(); }); },
+  beanie(c) { c.fillStyle = "#2f8f8a"; c.beginPath(); c.ellipse(-1, -9, 14, 11, 0, Math.PI, Math.PI * 2); c.fill(); c.fillStyle = "#24706c"; rr(c, -16, -11, 30, 6, 3); c.fill(); c.strokeStyle = "rgba(255,255,255,.25)"; c.lineWidth = 1; for (let x = -10; x <= 8; x += 4) { c.beginPath(); c.moveTo(x, -11); c.lineTo(x, -18 + Math.abs(x) * 0.25); c.stroke(); } c.fillStyle = "#f4efe2"; c.beginPath(); c.arc(-1, -21, 4.5, 0, 7); c.fill(); },
+  party(c) { c.save(); c.beginPath(); c.moveTo(-10, -12); c.lineTo(-4, -38); c.lineTo(6, -13); c.closePath(); c.clip(); c.fillStyle = "#3a7ad6"; c.fillRect(-12, -40, 20, 30); c.fillStyle = "#f0c040"; for (let i = 0; i < 4; i++) { c.beginPath(); c.moveTo(-12, -14 - i * 8); c.lineTo(8, -20 - i * 8); c.lineTo(8, -16 - i * 8); c.lineTo(-12, -10 - i * 8); c.fill(); } c.restore(); c.fillStyle = "#ff7aa8"; c.beginPath(); c.arc(-4, -39, 3.6, 0, 7); c.fill(); },
+  tophat(c) { c.save(); c.rotate(-0.12); c.fillStyle = "#1c1a20"; rr(c, -17, -15, 32, 5, 2.5); c.fill(); rr(c, -10, -36, 18, 23, 2); c.fill(); c.fillStyle = "#c62f35"; c.fillRect(-10, -19, 18, 4); c.fillStyle = "rgba(255,255,255,.18)"; c.fillRect(-8, -34, 3, 14); c.restore(); },
+  propeller(c, t) { const q = [["#c62f35", "#f0c040"], ["#3a7ad6", "#4a8f3a"]]; for (let i = 0; i < 4; i++) { c.fillStyle = q[i >> 1][i & 1]; c.beginPath(); c.moveTo(-1, -9); c.ellipse(-1, -9, 14, 11, 0, Math.PI + i * Math.PI / 4, Math.PI + (i + 1) * Math.PI / 4); c.closePath(); c.fill(); } c.fillStyle = "#c62f35"; rr(c, -16, -11, 22, 4, 2); c.fill(); c.strokeStyle = "#444"; c.lineWidth = 1.5; c.beginPath(); c.moveTo(-1, -20); c.lineTo(-1, -26); c.stroke(); const w = Math.cos(t * 14) * 12; c.fillStyle = "#f0c040"; ell(c, -1 + w / 2, -26, Math.abs(w / 2) + 0.8, 1.8); c.fill(); c.fillStyle = "#3a7ad6"; ell(c, -1 - w / 2, -26, Math.abs(w / 2) + 0.8, 1.8); c.fill(); },
+  unicorn(c) { c.save(); c.translate(0, -16); c.rotate(0.3); const g = c.createLinearGradient(-5, 0, 5, -24); g.addColorStop(0, "#ffd6ef"); g.addColorStop(0.5, "#fff3b0"); g.addColorStop(1, "#c8e8ff"); c.fillStyle = g; c.beginPath(); c.moveTo(-5, 0); c.lineTo(0, -24); c.lineTo(5, 0); c.closePath(); c.fill(); c.strokeStyle = "#e8a0d0"; c.lineWidth = 1.2; for (let i = 1; i < 5; i++) { c.beginPath(); c.moveTo(-5 + i * 1.1, -i * 4.6 + 1); c.lineTo(5 - i * 1.1, -i * 4.6 - 2); c.stroke(); } c.restore(); },
+};
+function heartShape(c, x, y, s, col) { c.fillStyle = col; c.beginPath(); c.moveTo(x, y + s); c.bezierCurveTo(x - s * 1.6, y - s * 0.2, x - s * 0.6, y - s * 1.4, x, y - s * 0.4); c.bezierCurveTo(x + s * 0.6, y - s * 1.4, x + s * 1.6, y - s * 0.2, x, y + s); c.fill(); }
+function drawAcc(c, acc, t) { ["neck", "face", "head"].forEach(sl => { const id = acc[sl]; if (id && ACC_DRAW[id]) { c.save(); ACC_DRAW[id](c, t); c.restore(); } }); }
 
 // ================= the family =================
 const FAMILY = {
@@ -1052,7 +1108,7 @@ const ROOMS = [
       { look: "trash", x: 600, y: FY },
       { look: "tableclaw", x: 870, y: FY, w: 260, h: 128 }, { look: "chairclaw", x: 709, y: FY, w: 58, h: 180 },
     ],
-    people: [{ who: "mom", x: 320 }], gaps: [[590, 300], [1060, 250]],
+    people: [{ who: "mom", x: 320 }], hard: { who: "dad", x: 760 }, gaps: [[590, 300], [1060, 250]],
     baby: { x: 1120, y: FY - 118 }, crateX: 640,
   },
   {
@@ -1082,7 +1138,7 @@ const ROOMS = [
       { look: "curtain", x: 962, y: 620, h: 500, col: "#b8433a" }, { look: "curtain", x: 1138, y: 620, h: 500, col: "#b8433a" },
       { look: "plant", x: 1050, y: 398 },
     ],
-    people: [{ who: "dad", x: 520 }], gaps: [[220, 150], [640, 150], [700, 150], [960, 200]],
+    people: [{ who: "dad", x: 520 }], hard: { who: "mom", x: 160 }, gaps: [[220, 150], [640, 150], [700, 150], [960, 200]],
     baby: { x: 1105, y: FY - 4 }, crateX: 960,
   },
   {
@@ -1110,7 +1166,7 @@ const ROOMS = [
       { look: "towel", x: 990, y: 492, col: "#4fb0a8" },
       { look: "hamper", x: 1105, y: FY },
     ],
-    people: [{ who: "brother", x: 500 }], gaps: [[360, 200], [600, 200], [885, 200], [1080, 150]],
+    people: [{ who: "brother", x: 500 }], hard: { who: "sister", x: 180 }, gaps: [[360, 200], [600, 200], [885, 200], [1080, 150]],
     baby: null, crateX: 1040,
   },
   {
@@ -1136,7 +1192,7 @@ const ROOMS = [
       { look: "plant", x: 955, y: 388 },
       { look: "alarm", x: 1080, y: 460 }, { look: "jewelbox", x: 1140, y: 460 },
     ],
-    people: [{ who: "sister", x: 300 }], gaps: [[380, 200], [670, 150], [850, 200], [1040, 150]],
+    people: [{ who: "sister", x: 300 }], hard: { who: "brother", x: 760 }, gaps: [[380, 200], [670, 150], [850, 200], [1040, 150]],
     baby: { x: 990, y: FY + 2 }, crateX: 380,
   },
   {
@@ -1167,7 +1223,7 @@ const ROOMS = [
       { look: "pillow", x: 760, y: FY - 98, col: "#c62f35" }, { look: "pillow", x: 930, y: FY - 98, col: "#f4efe2" },
       { look: "poinsettia", x: 1085, y: 388 },
     ],
-    people: [{ who: "mom", x: 820 }], gaps: [[340, 150], [650, 250], [1000, 200]],
+    people: [{ who: "mom", x: 820 }], hard: { who: "dad", x: 200 }, gaps: [[340, 150], [650, 250], [1000, 200]],
     baby: { x: 360, y: FY + 2 }, crateX: 660,
   },
 ];
@@ -1177,7 +1233,7 @@ ROOMS.forEach(r => {
   r.width = W + r.gaps.reduce((s, g) => s + g[1], 0);
   r.furniture.forEach(f => { ["x", "stove", "sink"].forEach(k => { if (f[k] !== undefined) f[k] = map(f[k]); }); });
   r.items.forEach(it => { it.x = map(it.x); });
-  r.people.forEach(p => { p.x = map(p.x); p.min = 120; p.max = r.width - 220; });
+  [...r.people, r.hard].forEach(p => { p.x = map(p.x); p.min = 120; p.max = r.width - 220; });
   if (r.baby) r.baby.x = map(r.baby.x);
   if (r.tree) r.tree.x = map(r.tree.x);
   r.crateX = map(r.crateX);
@@ -1202,7 +1258,7 @@ function paintRoom(room) {
 // ================= game state =================
 let mode = "title", roomIdx = 0, room = null, time = 0, toast = null, menu = null, crate = null;
 let items = [], debris = [], fx = [], parts = [], people = [], baby = null;
-const cat = { x: 900, y: FY, vx: 0, vy: 0, face: -1, onGround: true, dropT: 0, swatT: 0, swatCD: 0, guilty: 0, hidden: false, idleT: 0, walkPh: 0, action: null, inCrate: false, coat: "orange", name: "Kitty", bonkT: 0 };
+const cat = { x: 900, y: FY, vx: 0, vy: 0, face: -1, onGround: true, dropT: 0, swatT: 0, swatCD: 0, guilty: 0, hidden: false, idleT: 0, walkPh: 0, action: null, inCrate: false, coat: "orange", name: "Kitty", bonkT: 0, acc: null };
 const keys = {};
 const mouse = { x: W / 2, y: H / 2, seen: false };
 const painted = {};
@@ -1236,10 +1292,10 @@ function makeItem(d, k) {
     hits: 0, earned: 0, state: "ok", rot: 0, angV: 0, vx: 0, vy: 0, spin: 0, seed: k * 31 + 7, shake: 0, lastHit: 0, done: false, dir: 1,
   };
 }
-function startRoom(idx) {
+function startRoom(idx, hard = false) {
   roomIdx = idx;
   const def = ROOMS[idx]; RW = def.width; camX = 0;
-  room = { def, id: def.id, name: def.name, xmas: !!def.xmas, plats: [], hides: [], score: 0, total: 0, open: false, lockMsgT: 0, startT: time };
+  room = { def, id: def.id, hard: !!hard, paid: false, name: def.name, xmas: !!def.xmas, plats: [], hides: [], score: 0, total: 0, open: false, lockMsgT: 0, startT: time };
   def.furniture.forEach(f => { room.plats.push(...platsFor(f)); room.hides.push(...hidesFor(f)); });
   def.hides = room.hides;
   if (!painted[def.id]) painted[def.id] = paintRoom(def);
@@ -1248,16 +1304,16 @@ function startRoom(idx) {
   room.total = items.reduce((s, it) => s + it.pts, 0);
   setTree(true);
   debris = []; fx = []; parts = []; menu = null; crate = null;
-  people = def.people.map((d, i) => ({
+  people = (hard ? [...def.people, def.hard] : def.people).map((d, i) => ({
     who: d.who, x: d.x, face: i % 2 ? -1 : 1, min: d.min, max: d.max, state: "idle", target: d.x, wait: rand(0.5, 2.5), walkPh: 0, pose: "stand", mood: "calm",
     likes: CUTE[Math.floor(Math.random() * 4)].id, clue: 0, susT: 0, lookX: 0, seeMeter: 0, chaseT: 0, grabT: 0, rollT: 1, charmT: 0, tiredT: 0, graceT: 2.5, distT: 0, lastSeen: 0, say: null, cleanList: [], cleanT: 0,
   }));
   baby = def.baby ? { x: def.baby.x, y: def.baby.y, cheer: 0, say: null, distractAt: 0 } : null;
   Object.assign(cat, { x: RW - 75, y: FY, vx: 0, vy: 0, face: -1, onGround: true, dropT: 0, swatT: 0, swatCD: 0, guilty: 0, hidden: false, idleT: 0, action: null, inCrate: false, bonkT: 0 });
-  camX = clamp(cat.x - W / 2, 0, RW - W);
+  camX = clamp(cat.x - W / 2, -CAM_M, RW - W + CAM_M);
   bells = room.xmas;
   mode = "play"; hideOverlay(); playSong("sneak");
-  showToast(`${def.emoji} ${def.name}: wreck 75% to open the door!`, 3.2);
+  showToast(hard ? `🔥 Hard mode! ${FAMILY[def.people[0].who].name} and ${FAMILY[def.hard.who].name} are both home.` : `${def.emoji} ${def.name}: wreck 75% to open the door!`, 3.2);
   updateHud(true); canvas.focus();
 }
 function setTree(up) {
@@ -1292,7 +1348,7 @@ function updateCat(dt) {
     if (a.type === "rub" && a.target) { const tx = a.target.x + a.side * 34; const d = tx - cat.x; cat.x += clamp(d, -300 * dt, 300 * dt); cat.face = a.target.x > cat.x ? 1 : -1; }
     if (!a.judged && a.t > 0.55) { a.judged = true; judgeCute(a); }
     if (a.t >= a.dur) cat.action = null;
-  } else {
+  } else if (!menu) {
     if (keys.arrowleft || keys.a) want -= 1;
     if (keys.arrowright || keys.d) want += 1;
   }
@@ -1435,7 +1491,7 @@ function noise(x, radius) {
   }
 }
 function cheer() { if (baby && Math.random() < 0.75) { baby.cheer = 1.4; baby.say = { text: BABY_CHEERS[Math.floor(Math.random() * BABY_CHEERS.length)], t: 1.6 }; sfx("giggle"); } }
-function toYellow(p, x) { p.state = "yellow"; p.susT = 10; p.clue = 0; p.lookX = x; p.face = x > p.x ? 1 : -1; p.mood = "sus"; p.seeMeter = 0; p.qT = 0.7; sfx("huh"); }
+function toYellow(p, x) { p.state = "yellow"; p.susT = 10; p.clue = 0; p.lookX = x; p.face = x > p.x ? 1 : -1; p.mood = "sus"; p.seeMeter = 0; p.qT = 0.7; sfx("huh"); if (!menu) { openMenu(); if (menu) menu.hover = 0; } }
 function toRed(p, line) {
   p.state = "red"; p.chaseT = 10; p.mood = "mad"; p.grabT = 0; p.rollT = 1; p.lastSeen = cat.x; say(p, line || CHASE_LINES[Math.floor(Math.random() * CHASE_LINES.length)]);
   sfx("alarm"); playSong("chase"); closeMenu();
@@ -1487,7 +1543,7 @@ function updatePeople(dt) {
         if (p.grabT <= 0) { const safe = cat.hidden || FY - cat.y >= D.reach; if (Math.abs(cat.x - p.x) < 85 && safe && !cat.inCrate) { caught(p); continue; } else say(p, "Aww, missed!", 1.2); }
       } else {
         const near = Math.abs(cat.x - p.x) < 85;
-        walkTo(p, clamp(p.lastSeen - (p.lastSeen > p.x ? 26 : -26), 30, RW - 40), D.speed, dt);
+        walkTo(p, clamp(p.lastSeen - (p.lastSeen > p.x ? 26 : -26), 30, RW - 40), D.speed * 0.5, dt); p.pose = "run";
         const reachable = !cat.hidden && FY - cat.y < D.reach;
         if (reachable && Math.abs(cat.x - p.x) < 46) { caught(p); continue; }
         if (near && !reachable) { p.rollT -= dt; if (p.rollT <= 0) { p.rollT = 1; if (Math.random() < 0.07) { p.grabT = 0.9; say(p, "I'll get you…", 1); } } }
@@ -1564,7 +1620,7 @@ function openMenu() { if (mode !== "play" || cat.inCrate || cat.action) return; 
 function closeMenu() { menu = null; }
 function menuPos(i) { const cx = clamp(cat.x, camX + 150, camX + W - 150), cy = clamp(cat.y - 60, 170, H - 40); const a = Math.PI + (i + 0.5) * Math.PI / 4; return [cx + Math.cos(a) * 120, cy + Math.sin(a) * 105]; }
 function chooseCute(i) {
-  const c = CUTE[i]; closeMenu(); if (!c || cat.inCrate) return;
+  const c = CUTE[i]; closeMenu(); if (!c || cat.inCrate || cat.action) return;
   let target = null, side = -1;
   if (c.id === "rub") {
     const cands = people.filter(p => p.state !== "clean" && p.state !== "tired" && Math.abs(p.x - cat.x) < 220);
@@ -1662,13 +1718,47 @@ function drawPersonUi(c, p) {
   } else if (p.state === "tired") { c.font = "22px serif"; c.textAlign = "center"; c.fillText("💦", p.x + 20, y); }
   if (p.say) bubble(c, p.x, y, p.say.text, false);
 }
+// The room is a box: when the camera reaches an end of the room, its side wall and floor come towards you in perspective.
+const VP = { x: W / 2, y: 380, k: 1.4 }, CAM_M = 120;
+const proj = (x, y) => [VP.x + (x - VP.x) * VP.k, VP.y + (y - VP.y) * VP.k];
+function drawSideWalls(c) {
+  const wl = room.def.wall, floorCol = { wood: "#a87444", darkwood: "#6c4428", checker: "#9fa8a6", tile: "#dbe6ea", carpet: null }[room.def.floor] || (room.def.carpet ? room.def.carpet[0] : "#8d7bb0");
+  [[-camX, 1], [RW - camX, -1]].forEach(([sx, inward]) => {
+    if (inward > 0 ? sx <= 1 : sx >= W - 1) return;
+    const quad = (y0, y1) => { const [ax, ay] = proj(sx, y0), [bx, by] = proj(sx, y1); c.beginPath(); c.moveTo(sx, y0); c.lineTo(sx, y1); c.lineTo(bx, by); c.lineTo(ax, ay); c.closePath(); };
+    const outer = inward > 0 ? -400 : W + 400;
+    // floor running under the side wall (the edge of the floor stretched out in perspective)
+    const [fx, fy] = proj(sx, FY), bx = sx + (fx - sx) * (H + 40 - FY) / (fy - FY);
+    c.save(); c.beginPath(); c.moveTo(sx, FY); c.lineTo(bx, H + 40); c.lineTo(sx, H + 40); c.closePath(); c.clip();
+    const srcX = inward > 0 ? 0 : RW - 60, dw = Math.abs(sx - bx) + 20;
+    c.drawImage(room.art.bg, srcX * RS, FY * RS, 60 * RS, (H - FY) * RS, inward > 0 ? sx - dw : sx, FY, dw, H - FY);
+    c.fillStyle = "rgba(0,0,0,.12)"; c.fillRect(-500, FY, W + 1000, H);
+    c.restore();
+    // the wall itself, with its wainscot or tiles
+    quad(-40, FY); c.save(); c.clip();
+    const g = c.createLinearGradient(sx, 0, sx - inward * 420, 0); g.addColorStop(0, wl.bottom); g.addColorStop(1, wl.top); c.fillStyle = g; c.fillRect(-500, -200, W + 1000, H + 400);
+    if (wl.kind === "stripes" || wl.kind === "diamonds") { c.strokeStyle = wl.pat; c.globalAlpha = (wl.patA || 0.12) * 1.4; c.lineWidth = 10; for (let i = 1; i < 12; i++) { const t = 1 - Math.pow(0.82, i * 0.9), x0 = sx + (proj(sx, 0)[0] - sx) * t; c.beginPath(); c.moveTo(x0, VP.y + (0 - VP.y) * (1 + (VP.k - 1) * t)); c.lineTo(x0, VP.y + (FY - VP.y) * (1 + (VP.k - 1) * t)); c.stroke(); } c.globalAlpha = 1; }
+    const band = wl.tiles ? ["#e3eef1", wl.tiles] : wl.wainscot ? ["#ebe2d2", wl.wainscot] : null;
+    if (band) { quad(band[1], FY); c.fillStyle = band[0]; c.fill(); quad(band[1] - 8, band[1]); c.fillStyle = wl.tiles ? "#b9ced4" : "#cdbfa8"; c.fill(); }
+    // light falls off towards the front, and the corner is a little darker
+    const sh = c.createLinearGradient(sx, 0, sx - inward * 300, 0); sh.addColorStop(0, "rgba(0,0,0,.32)"); sh.addColorStop(0.12, "rgba(0,0,0,.12)"); sh.addColorStop(1, "rgba(0,0,0,.38)");
+    c.fillStyle = sh; c.fillRect(-500, -200, W + 1000, H + 400);
+    c.restore();
+    // baseboard along the bottom of the side wall
+    quad(FY - 14, FY); c.fillStyle = "#e9e1d3"; c.fill(); c.fillStyle = "rgba(0,0,0,.18)"; c.fill();
+    // corner line
+    c.strokeStyle = "rgba(0,0,0,.28)"; c.lineWidth = 2; c.beginPath(); c.moveTo(sx, 0); c.lineTo(sx, FY); c.stroke();
+  });
+  // ceiling shadow along the top, so the room reads as a box
+  const t = c.createLinearGradient(0, 0, 0, 46); t.addColorStop(0, "rgba(20,10,5,.45)"); t.addColorStop(1, "rgba(20,10,5,0)"); c.fillStyle = t; c.fillRect(0, 0, W, 46);
+}
 function drawCrate(c) {
   if (!crate) return;
   const x = crate.x + (crate.shake > 0 ? Math.sin(time * 80) * 4 : 0), y = FY;
   shadow(c, x, y, 60, 0.35);
   c.fillStyle = vgrad(c, y - 86, y, ["#9fb4c8", "#6f8296"]); rr(c, x - 58, y - 86, 116, 84, 14); c.fill();
   c.fillStyle = "#2a2a30"; rr(c, x - 44, y - 74, 88, 64, 8); c.fill();
-  drawCat(c, x - 6, y - 10, 1, cat.coat, "sit", time, { s: 0.8, noShadow: true, wide: true });
+  drawCat(c, x - 6, y - 10, 1, cat.coat, "sit", time, { s: 0.8, noShadow: true, wide: true, acc: cat.acc });
   c.strokeStyle = "#d8dde2"; c.lineWidth = 3; for (let i = -40; i <= 40; i += 11) { c.beginPath(); c.moveTo(x + i, y - 74); c.lineTo(x + i, y - 10); c.stroke(); }
   c.beginPath(); c.moveTo(x - 44, y - 42); c.lineTo(x + 44, y - 42); c.stroke();
   c.fillStyle = "#58697a"; rr(c, x - 20, y - 100, 40, 14, 6); c.fill();
@@ -1681,7 +1771,8 @@ function drawMenu(c) {
   c.fillStyle = "rgba(20,10,5,.25)"; c.fillRect(camX, 0, W, H);
   const cx = clamp(cat.x, camX + 150, camX + W - 150), cy = clamp(cat.y - 60, 170, H - 40);
   c.fillStyle = "#fff"; c.font = "800 15px Nunito, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
-  c.fillText("Be cute! Pick what they like", cx, cy - 150);
+  c.fillText("Be cute! Pick what they like", cx, cy - 182);
+  c.font = "700 12px Nunito, sans-serif"; c.fillStyle = "#ffe6c0"; c.fillText("Press 1-4, or ← → then Enter", cx, cy - 164);
   CUTE.forEach((o, i) => {
     const [x, y] = menuPos(i), on = menu.hover === i;
     c.fillStyle = "rgba(0,0,0,.3)"; c.beginPath(); c.arc(x + 2, y + 4, 36, 0, 7); c.fill();
@@ -1718,8 +1809,8 @@ function draw() {
   ctx.save();
   if (shakeT > 0) ctx.translate(Math.sin(time * 90) * 6 * shakeT, Math.cos(time * 70) * 4 * shakeT);
   ctx.translate(-camX, 0);
-  const sx = Math.max(0, Math.min(camX, RW - W)) * RS;
-  ctx.drawImage(room.art.bg, sx, 0, W * RS, H * RS, sx / RS, 0, W, H);
+  const vx0 = Math.max(0, camX), vw = Math.min(RW, camX + W) - vx0;
+  ctx.drawImage(room.art.bg, vx0 * RS, 0, vw * RS, H * RS, vx0, 0, vw, H);
   if (room.xmas) drawFire(ctx);
   if (mode === "play" || mode === "paused") drawDoorFx(ctx);
   debris.forEach(d => drawDebris(ctx, d));
@@ -1729,14 +1820,15 @@ function draw() {
   if (baby) drawBaby(ctx, baby, time, room.xmas);
   people.forEach(p => drawPerson(ctx, p, time, room.xmas));
   if (cat.inCrate) drawCrate(ctx);
-  else if (mode === "play" || mode === "paused" || mode === "results") drawCat(ctx, cat.x, cat.y, cat.face, cat.coat, catPose(), cat.action || Math.abs(cat.vx) < 20 ? time * 3 : cat.walkPh, { vy: cat.vy, swat: cat.swatT / 0.22, s: 1.15 });
-  ctx.drawImage(room.art.fg, sx, 0, W * RS, H * RS, sx / RS, 0, W, H);
+  else if (mode === "play" || mode === "paused" || mode === "results") drawCat(ctx, cat.x, cat.y, cat.face, cat.coat, catPose(), cat.action || Math.abs(cat.vx) < 20 ? time * 3 : cat.walkPh, { vy: cat.vy, swat: cat.swatT / 0.22, s: 1.15, acc: cat.acc });
+  ctx.drawImage(room.art.fg, vx0 * RS, 0, vw * RS, H * RS, vx0, 0, vw, H);
   items.forEach(it => drawClaw(ctx, it));
   drawParts(ctx);
   people.forEach(p => drawPersonUi(ctx, p));
   if (baby && baby.say) bubble(ctx, baby.x, baby.y - 110, baby.say.text, false, "#fff0f6");
   drawMenu(ctx);
   ctx.restore();
+  drawSideWalls(ctx);
   // warm room light + vignette
   const v = ctx.createRadialGradient(W / 2, H * 0.45, H * 0.35, W / 2, H * 0.5, W * 0.75);
   v.addColorStop(0, "rgba(255,200,140,0)"); v.addColorStop(1, room.xmas ? "rgba(30,10,5,.5)" : "rgba(40,20,5,.32)");
@@ -1791,6 +1883,7 @@ function updateHud() {
   document.getElementById("dmgfill").style.width = p + "%";
   document.getElementById("dmgbar").classList.toggle("done", p >= 75);
   document.getElementById("htotal").textContent = save ? save.total : 0;
+  document.getElementById("hbucks").textContent = save ? save.bucks : 0;
 }
 
 // ================= saves =================
@@ -1799,22 +1892,28 @@ let slot = 0, save = null, pendingErase = -1, draft = { coat: "orange", name: ""
 function cleanSave(v) { // keep only known fields with safe values, since saves end up in the menus
   if (!v || typeof v !== "object" || !v.name) return null;
   const num = (n, max) => clamp(Math.round(+n || 0), 0, max), best = {};
-  ROOMS.forEach(r => { const b = v.best && v.best[r.id]; if (b) best[r.id] = { pct: num(b.pct, 100), pts: num(b.pts, 9999), stars: num(b.stars, 3) }; });
-  return { name: String(v.name).slice(0, 14), coat: COATS[v.coat] ? v.coat : "orange", unlocked: clamp(num(v.unlocked, ROOMS.length), 1, ROOMS.length), best, total: num(v.total, 99999), saved: num(v.saved, 1e14) };
+  const book = src => { const out = {}; ROOMS.forEach(r => { const b = src && src[r.id]; if (b) out[r.id] = { pct: num(b.pct, 100), pts: num(b.pts, 9999), stars: num(b.stars, 3) }; }); return out; };
+  const owned = ACC_KEYS.filter(k => Array.isArray(v.owned) && v.owned.includes(k)), wear = {};
+  ["head", "face", "neck"].forEach(sl => { const id = v.wear && v.wear[sl]; wear[sl] = owned.includes(id) && ACC[id].slot === sl ? id : null; });
+  return { name: String(v.name).slice(0, 14), coat: COATS[v.coat] ? v.coat : "orange", unlocked: clamp(num(v.unlocked, ROOMS.length), 1, ROOMS.length), best: book(v.best), hard: book(v.hard), bucks: num(v.bucks, 999999), owned, wear, total: num(v.total, 999999), saved: num(v.saved, 1e14) };
 }
-function loadSaves() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (Array.isArray(s)) return [0, 1, 2].map(i => cleanSave(s[i])); } catch (e) {} return [null, null, null]; }
+function loadSaves() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (Array.isArray(s)) return [0, 1, 2, 3, 4].map(i => cleanSave(s[i])); } catch (e) {} return [null, null, null, null, null]; }
 function writeSaves(s) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); localStorage.setItem(LAST_KEY, String(slot)); return true; } catch (e) { return false; } }
-function lastSlot() { try { const v = localStorage.getItem(LAST_KEY); if (v !== null && +v >= 0 && +v < 3) return +v; } catch (e) {} return 0; }
-function commitSave() { if (!save) return; save.total = Object.values(save.best).reduce((s, b) => s + (b.pts || 0), 0); save.saved = Date.now(); const s = loadSaves(); s[slot] = save; if (!writeSaves(s)) showToast("Oops! This browser would not let the game save.", 3); updateHud(); }
+function lastSlot() { try { const v = localStorage.getItem(LAST_KEY); if (v !== null && +v >= 0 && +v < 5) return +v; } catch (e) {} return 0; }
+function commitSave() { if (!save) return; save.total = [...Object.values(save.best), ...Object.values(save.hard)].reduce((s, b) => s + (b.pts || 0), 0); save.saved = Date.now(); const s = loadSaves(); s[slot] = save; if (!writeSaves(s)) { showToast("Oops! This browser would not let the game save.", 3); toast.keep = true; } updateHud(); }
 function fmtTime(t) { try { const d = new Date(t); return d.toLocaleDateString(undefined, { month: "short", day: "numeric" }) + ", " + d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }); } catch (e) { return ""; } }
+const bucksFor = (pts, hard) => Math.round(pts) * (hard ? 2 : 1);
+const hardOpen = (sv, i) => !!(sv.best[ROOMS[i].id] && sv.best[ROOMS[i].id].pct >= 75);
+let hardMode = false;
 const starStr = n => "★".repeat(n) + "☆".repeat(3 - n);
 function recordBest() {
-  const p = pct(), stars = p >= 1 ? 3 : p >= 0.9 ? 2 : p >= 0.75 ? 1 : 0, b = save.best[room.id] || { pct: 0, pts: 0, stars: 0 };
-  save.best[room.id] = { pct: Math.max(b.pct, Math.round(p * 100)), pts: Math.max(b.pts, room.score), stars: Math.max(b.stars, stars) };
-  let unlockedNew = null;
-  if (p >= 0.75 && save.unlocked < roomIdx + 2 && roomIdx + 1 < ROOMS.length) { save.unlocked = roomIdx + 2; unlockedNew = ROOMS[roomIdx + 1]; }
+  const p = pct(), stars = p >= 1 ? 3 : p >= 0.9 ? 2 : p >= 0.75 ? 1 : 0, book = room.hard ? save.hard : save.best, b = book[room.id] || { pct: 0, pts: 0, stars: 0 };
+  book[room.id] = { pct: Math.max(b.pct, Math.round(p * 100)), pts: Math.max(b.pts, room.score), stars: Math.max(b.stars, stars) };
+  let unlockedNew = null, bucks = 0;
+  if (!room.hard && p >= 0.75 && save.unlocked < roomIdx + 2 && roomIdx + 1 < ROOMS.length) { save.unlocked = roomIdx + 2; unlockedNew = ROOMS[roomIdx + 1]; }
+  if (!room.paid) { room.paid = true; bucks = bucksFor(room.score, room.hard); save.bucks += bucks; }
   commitSave();
-  return { p, stars, unlockedNew };
+  return { p, stars, unlockedNew, bucks };
 }
 
 // ================= menus =================
@@ -1823,7 +1922,9 @@ function showOverlay(html) {
   card.innerHTML = html; overlay.hidden = false;
   card.querySelectorAll("canvas[data-coat]").forEach(cv => {
     const c = cv.getContext("2d"), w = +cv.width, h = +cv.height; c.clearRect(0, 0, w, h);
-    c.save(); c.scale(w / 100, h / 70); drawCat(c, 50, 64, 1, cv.dataset.coat, cv.dataset.pose || "sit", 0.6, { s: 0.85, noShadow: true }); c.restore();
+    const acc = {}; (cv.dataset.acc || "").split(",").forEach(id => { if (ACC[id]) acc[ACC[id].slot] = id; });
+    const big = cv.dataset.acc !== undefined;
+    c.save(); c.scale(w / 100, h / 70); drawCat(c, 50, big ? 69 : 64, 1, cv.dataset.coat, cv.dataset.pose || "sit", 0.6, { s: big ? 0.66 : 0.85, noShadow: true, acc }); c.restore();
   });
   const b = card.querySelector("[data-focus]") || card.querySelector(".slot.last .slotbtn") || card.querySelector("button:not(:disabled)");
   if (b) setTimeout(() => b.focus(), 30);
@@ -1835,11 +1936,11 @@ function titleScreen() {
   const rows = saves.map((sv, i) => {
     const done = sv ? Object.values(sv.best).filter(b => b.pct >= 75).length : 0;
     const info = sv ? `${esc(sv.name)} the ${COATS[sv.coat] ? COATS[sv.coat].label.toLowerCase() : "cat"}` : "Empty slot";
-    const meta = sv ? `${done} of ${ROOMS.length} rooms wrecked · ${sv.total} damage · ${fmtTime(sv.saved)}` : "Make a new cat here";
+    const meta = sv ? `${done} of ${ROOMS.length} rooms wrecked · 🪙 ${sv.bucks} · ${fmtTime(sv.saved)}` : "Make a new cat here";
     const erase = !sv ? "" : pendingErase === i
       ? `<span class="confirm">Erase? <button class="link" data-act="erase-yes" data-slot="${i}">Yes</button><button class="link" data-act="erase-no">No</button></span>`
       : `<button class="link" data-act="erase" data-slot="${i}" aria-label="Erase slot ${i + 1}">Erase</button>`;
-    return `<div class="slot${i === last ? " last" : ""}${sv ? "" : " empty"}"><button class="slotbtn" data-act="slot" data-slot="${i}"><span class="num">${i + 1}</span>${sv ? `<canvas width="112" height="80" data-coat="${sv.coat}"></canvas>` : ""}<span class="txt"><b>${info}</b><small>${meta}</small></span><span class="go">${sv ? "Play" : "New cat"}</span></button>${erase}</div>`;
+    return `<div class="slot${i === last ? " last" : ""}${sv ? "" : " empty"}"><button class="slotbtn" data-act="slot" data-slot="${i}"><span class="num">${i + 1}</span>${sv ? `<canvas width="112" height="80" data-coat="${sv.coat}" data-acc="${wearList(sv)}"></canvas>` : ""}<span class="txt"><b>${info}</b><small>${meta}</small></span><span class="go">${sv ? "Play" : "New cat"}</span></button>${erase}</div>`;
   }).join("");
   showOverlay(`<h1>Cat-<span>astrophe!</span></h1>
     <p>You're a sneaky house cat. Wreck each room, but don't let the family catch you!</p>
@@ -1847,10 +1948,10 @@ function titleScreen() {
     <ul>
       <li><b>Move</b>← → walk, ↑ jump (hold for a big jump), ↓ hop down</li>
       <li><b>Wreck</b>Left click (or Space) to swat, scratch and knock stuff over</li>
-      <li><b>Be cute</b>Right click (or C) when someone gets suspicious. Read their thought bubble to guess what they like!</li>
+      <li><b>Be cute</b>When someone gets suspicious, the game slows down. Read their thought bubble and press 1-4 (or click) to do what they like!</li>
       <li><b>Caught?</b>Hide under tables or run. Chasers give up after 10 seconds.</li>
     </ul>
-    <p class="small">${matchMedia("(pointer: coarse)").matches && !matchMedia("(any-pointer: fine)").matches ? "This game needs a keyboard and mouse for now. Touch controls are coming later! " : ""}Saves stay in this browser. Press 1, 2 or 3 to pick a slot.</p>`);
+    <p class="small">${matchMedia("(pointer: coarse)").matches && !matchMedia("(any-pointer: fine)").matches ? "This game needs a keyboard and mouse for now. Touch controls are coming later! " : ""}Saves stay in this browser. Press 1 to 5 to pick a slot.</p>`);
   updateHud();
 }
 function createScreen() {
@@ -1862,31 +1963,56 @@ function createScreen() {
     <div class="btnrow"><button data-act="create" data-focus>Let's cause trouble!</button><button class="secondary" data-act="slots">Back</button></div>`);
 }
 function mapScreen() {
-  mode = "map"; stopSong(); closeMenu();
+  mode = "map"; stopSong(); closeMenu(); if (toast && !toast.keep) toast = null;
+  const anyHard = ROOMS.some((r, i) => hardOpen(save, i));
+  if (!anyHard) hardMode = false;
   const cards = ROOMS.map((r, i) => {
-    const b = save.best[r.id], locked = i >= save.unlocked;
-    return `<button class="room" data-act="room" data-room="${i}" ${locked ? "disabled" : ""}><span class="em">${locked ? "🔒" : r.emoji}</span><b>${r.name}</b><span class="stars">${b ? starStr(b.stars) : ""}</span><small>${locked ? `Wreck the ${ROOMS[i - 1].name} first` : b ? `Best: ${b.pct}% · ${b.pts} pts` : "Not wrecked yet"}</small></button>`;
+    const b = (hardMode ? save.hard : save.best)[r.id], locked = hardMode ? !hardOpen(save, i) : i >= save.unlocked;
+    const why = hardMode ? "Get 75% in normal mode first" : `Wreck the ${ROOMS[i - 1] ? ROOMS[i - 1].name : ""} first`;
+    return `<button class="room${hardMode ? " hard" : ""}" data-act="room" data-room="${i}" data-hard="${hardMode ? 1 : 0}" ${locked ? "disabled" : ""}><span class="em">${locked ? "🔒" : r.emoji}</span><b>${r.name}</b><span class="stars">${b ? starStr(b.stars) : ""}</span><small>${locked ? why : hardMode ? `${FAMILY[r.people[0].who].name} + ${FAMILY[r.hard.who].name}` + (b ? ` · best ${b.pct}%` : "") : b ? `Best: ${b.pct}% · ${b.pts} pts` : "Not wrecked yet"}</small></button>`;
   }).join("");
-  showOverlay(`<h2>${esc(save.name)}'s house</h2><p>Pick a room to wreck. Get 75% damage to unlock the next one.</p><div class="rooms">${cards}</div>
-    <div class="btnrow"><button class="secondary" data-act="slots">Save slots</button></div>`);
+  showOverlay(`<h2>${esc(save.name)}'s house</h2>
+    <div class="modes"><button class="mode${hardMode ? "" : " on"}" data-act="mode" data-hard="0" aria-pressed="${!hardMode}">Normal</button><button class="mode${hardMode ? " on" : ""}" data-act="mode" data-hard="1" aria-pressed="${hardMode}" ${anyHard ? "" : "disabled"}>🔥 Hard: two family members</button></div>
+    <p>${hardMode ? "Two family members in every room, and double cat bucks!" : anyHard ? "Pick a room to wreck. Get 75% damage to unlock the next one." : "Pick a room to wreck. Get 75% damage to unlock the next one (and hard mode for that room)."}</p><div class="rooms">${cards}</div>
+    <div class="btnrow"><button data-act="shop">🛍️ Cat shop · 🪙 ${save.bucks}</button><button class="secondary" data-act="slots">Save slots</button></div>`);
+  updateHud();
+}
+const wearList = sv => Object.values(sv.wear || {}).filter(Boolean).join(",");
+function shopScreen(msg = "") {
+  mode = "shop"; if (toast && !toast.keep) toast = null;
+  const w = save.wear;
+  const cards = ACC_KEYS.map(k => {
+    const a = ACC[k], own = save.owned.includes(k), on = w[a.slot] === k;
+    const preview = [k, ...Object.values(w).filter(id => id && ACC[id].slot !== a.slot)].join(",");
+    const btn = on ? `<button class="mini secondary" data-act="unwear" data-acc="${k}">Take off</button>`
+      : own ? `<button class="mini" data-act="wear" data-acc="${k}">Wear it</button>`
+      : `<button class="mini" data-act="buy" data-acc="${k}" ${save.bucks < a.price ? "disabled" : ""}>🪙 ${a.price}</button>`;
+    return `<div class="acc${on ? " on" : ""}"><canvas width="200" height="140" data-coat="${save.coat}" data-acc="${preview}"></canvas><b>${a.label}</b><span class="tag ${a.tag}">${a.tag}</span>${btn}</div>`;
+  }).join("");
+  showOverlay(`<h2>🛍️ Cat shop</h2>
+    <p>${esc(save.name)} has <b class="bucks">🪙 ${save.bucks} cat bucks</b>. Wreck rooms to earn more: 1 buck for every point of damage, double in hard mode. Wear one hat, one face thing and one neck thing at a time.</p>
+    ${msg ? `<p class="shopmsg">${msg}</p>` : ""}
+    <div class="shop">${cards}</div>
+    <div class="btnrow"><button data-act="map" data-focus>Back to the house</button></div>`);
   updateHud();
 }
 function finishRoom() {
-  const { p, stars, unlockedNew } = recordBest();
+  const { p, stars, unlockedNew, bucks } = recordBest();
   mode = "results"; stopSong(); closeMenu();
   const allDone = ROOMS.every(r => save.best[r.id] && save.best[r.id].pct >= 75);
-  const next = roomIdx + 1 < ROOMS.length && roomIdx + 1 < save.unlocked;
-  showOverlay(`<h2>${room.def.emoji} ${room.name} wrecked!</h2><div class="big">${Math.round(p * 100)}% · ${room.score} pts</div><p style="font-size:26px;color:var(--gold);margin-bottom:8px">${starStr(stars)}</p>
+  const next = roomIdx + 1 < ROOMS.length && (room.hard ? hardOpen(save, roomIdx + 1) : roomIdx + 1 < save.unlocked), hd = room.hard ? 1 : 0;
+  showOverlay(`<h2>${room.def.emoji} ${room.name} wrecked!${room.hard ? " 🔥" : ""}</h2><div class="big">${Math.round(p * 100)}% · ${room.score} pts</div><p style="font-size:26px;color:var(--gold);margin-bottom:8px">${starStr(stars)}</p>
     <p>${allDone && roomIdx === ROOMS.length - 1 ? `🏆 ${esc(save.name)} wrecked the whole house! The family will be cleaning for a week.` : unlockedNew ? `New room unlocked: <b>${unlockedNew.name}</b> ${unlockedNew.emoji}` : stars < 3 ? "Get 100% for three stars!" : "Three stars! Total chaos!"}</p>
-    <div class="btnrow">${next ? `<button data-act="room" data-room="${roomIdx + 1}" data-focus>Next room →</button>` : ""}<button class="secondary" data-act="room" data-room="${roomIdx}">Play again</button><button class="secondary" data-act="map">Room map</button></div>`);
+    <p class="bucks">+${bucks} cat bucks 🪙${room.hard ? " (doubled for hard mode!)" : ""} · You have ${save.bucks}</p>
+    <div class="btnrow">${next ? `<button data-act="room" data-room="${roomIdx + 1}" data-hard="${hd}" data-focus>Next room →</button>` : ""}<button class="secondary" data-act="room" data-room="${roomIdx}" data-hard="${hd}">Play again</button><button class="secondary" data-act="shop">🛍️ Shop</button><button class="secondary" data-act="map">Room map</button></div>`);
 }
 function togglePause() {
-  if (mode === "play") { mode = "paused"; closeMenu(); showOverlay(`<h1>Paused</h1><p>The family froze mid-step. Lucky kitty.</p><div class="btnrow"><button data-act="resume" data-focus>Keep wrecking</button><button class="secondary" data-act="leave">Leave room</button><button class="secondary" data-act="slots">Save slots</button></div><p class="small">Leaving keeps your best score for this room.</p>`); }
+  if (mode === "play") { mode = "paused"; closeMenu(); showOverlay(`<h1>Paused</h1><p>The family froze mid-step. Lucky kitty.</p><div class="btnrow"><button data-act="resume" data-focus>Keep wrecking</button><button class="secondary" data-act="leave">Leave room</button><button class="secondary" data-act="slots">Save slots</button></div><p class="small">Leaving keeps your best score and cat bucks for this room.</p>`); }
   else if (mode === "paused") { mode = "play"; hideOverlay(); canvas.focus(); }
 }
 function pickSlot(i) {
   slot = i; pendingErase = -1; const sv = loadSaves()[i];
-  if (sv) { save = sv; save.best = save.best || {}; save.unlocked = Math.max(1, save.unlocked || 1); writeSaves(loadSaves()); mapScreen(); }
+  if (sv) { save = sv; save.best = save.best || {}; save.unlocked = Math.max(1, save.unlocked || 1); hardMode = false; writeSaves(loadSaves()); mapScreen(); }
   else { save = null; draft = { coat: COAT_KEYS[Math.floor(Math.random() * COAT_KEYS.length)], name: "" }; createScreen(); }
 }
 card.addEventListener("click", e => {
@@ -1900,10 +2026,15 @@ card.addEventListener("click", e => {
   else if (act === "coat") { const inp = document.getElementById("catname"); draft.name = inp ? inp.value : draft.name; draft.coat = b.dataset.coat; createScreen(); }
   else if (act === "create") {
     const inp = document.getElementById("catname"); const name = (inp && inp.value.trim()) || "Whiskers";
-    save = { name: name.slice(0, 14), coat: draft.coat, unlocked: 1, best: {}, total: 0, saved: Date.now() }; cat.coat = save.coat; commitSave(); mapScreen();
+    save = { name: name.slice(0, 14), coat: draft.coat, unlocked: 1, best: {}, hard: {}, bucks: 0, owned: [], wear: { head: null, face: null, neck: null }, total: 0, saved: Date.now() }; cat.coat = save.coat; commitSave(); mapScreen();
   }
-  else if (act === "slots") { if (mode === "paused" && save && room) recordBest(); save = null; if (room) { cat.coat = "orange"; } titleScreen(); }
-  else if (act === "room") { cat.coat = save.coat; cat.name = save.name; startRoom(+b.dataset.room); }
+  else if (act === "slots") { if (mode === "paused" && save && room) recordBest(); save = null; if (room) { cat.coat = "orange"; cat.acc = null; } titleScreen(); }
+  else if (act === "room") { cat.coat = save.coat; cat.name = save.name; cat.acc = { ...save.wear }; startRoom(+b.dataset.room, b.dataset.hard === "1"); }
+  else if (act === "mode") { hardMode = b.dataset.hard === "1"; mapScreen(); }
+  else if (act === "shop") shopScreen();
+  else if (act === "buy") { const k = b.dataset.acc, a = ACC[k]; if (a && !save.owned.includes(k) && save.bucks >= a.price) { save.bucks -= a.price; save.owned.push(k); save.wear[a.slot] = k; commitSave(); sfx("free"); shopScreen(`${esc(save.name)} got the ${a.label.toLowerCase()}! So stylish.`); } }
+  else if (act === "wear") { const k = b.dataset.acc; if (save.owned.includes(k)) { save.wear[ACC[k].slot] = k; commitSave(); shopScreen(); } }
+  else if (act === "unwear") { const k = b.dataset.acc; if (ACC[k]) { save.wear[ACC[k].slot] = null; commitSave(); shopScreen(); } }
   else if (act === "map") mapScreen();
   else if (act === "resume") togglePause();
   else if (act === "leave") { recordBest(); mapScreen(); }
@@ -1918,8 +2049,14 @@ addEventListener("keydown", e => {
   if (mode === "play" && cat.inCrate && !e.repeat) { if (k === "arrowleft" || k === "a") wiggle(-1); else if (k === "arrowright" || k === "d") wiggle(1); }
   keys[k] = true;
   if (e.repeat) return;
-  if (mode === "title" && ["1", "2", "3"].includes(k)) { pickSlot(+k - 1); return; }
-  if (mode === "play" && menu && ["1", "2", "3", "4"].includes(k)) { chooseCute(+k - 1); return; }
+  if (mode === "title" && ["1", "2", "3", "4", "5"].includes(k)) { pickSlot(+k - 1); return; }
+  if (mode === "play" && ["1", "2", "3", "4"].includes(k)) { chooseCute(+k - 1); return; }
+  if (mode === "play" && menu) {
+    if (k === "arrowleft" || k === "a") { menu.hover = menu.hover < 0 ? 0 : (menu.hover + 3) % 4; return; }
+    if (k === "arrowright" || k === "d") { menu.hover = menu.hover < 0 ? 0 : (menu.hover + 1) % 4; return; }
+    if ((k === "enter" || k === " ") && menu.hover >= 0) { chooseCute(menu.hover); return; }
+    if (k === "arrowup" || k === "w" || k === "arrowdown" || k === "s") return;
+  }
   if (k === "escape" && menu) { closeMenu(); return; }
   if (k === "p" || k === "escape") { togglePause(); return; }
   if (k === "m") { setMuted(!muted); showToast(muted ? "Sound off" : "Sound on", 1.2); return; }
@@ -1961,12 +2098,12 @@ addEventListener("resize", resize);
 let lastT = performance.now();
 function frame(now) {
   const raw = Math.min(0.033, (now - lastT) / 1000); lastT = now;
-  const dt = mode === "play" && menu ? raw * 0.3 : raw;
+  const dt = mode === "play" && menu ? raw * 0.15 : raw;
   time += dt;
   try {
-    if (room) { const tgt = mode === "title" ? 0 : clamp(cat.x - W / 2, 0, RW - W); camX = lerp(camX, tgt, Math.min(1, raw * 6)); }
+    if (room) { const tgt = mode === "title" ? 0 : clamp(cat.x - W / 2, -CAM_M, RW - W + CAM_M); camX = lerp(camX, tgt, Math.min(1, raw * 6)); }
     if (mode === "play") update(dt);
-    else if (room && (mode === "title" || mode === "map" || mode === "create")) updatePeople(dt);
+    else if (room && (mode === "title" || mode === "map" || mode === "create" || mode === "shop")) updatePeople(dt);
     stepFx(dt);
     draw();
   } catch (err) { console.error(err.stack); }
