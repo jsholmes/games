@@ -13,7 +13,8 @@
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html,body { margin:0; height:100%; overflow:hidden; background:#8fd3ff; font-family:'Nunito',system-ui,sans-serif; color:var(--ink);
     -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; touch-action:none; }
-  canvas#cv { position:fixed; inset:0; width:100%; height:100%; display:block; touch-action:none; }
+  canvas#cv, canvas#gl { position:fixed; inset:0; width:100%; height:100%; display:block; touch-action:none; }
+  canvas#gl { pointer-events:none; }
   button { font-family:inherit; color:inherit; }
   .overlay { position:fixed; inset:0; display:none; align-items:center; justify-content:center; padding:12px 10px calc(84px + env(safe-area-inset-bottom)); z-index:20; background:rgba(30,20,60,.35); }
   .overlay.show { display:flex; }
@@ -107,6 +108,7 @@
 <!-- /app -->
 </head>
 <body>
+<canvas id="gl"></canvas>
 <canvas id="cv"></canvas>
 <div id="hud">
   <button class="chip" id="coinsChip" aria-label="Coins">🪙 <b id="coins">0</b></button>
@@ -171,6 +173,7 @@ const SPOTS = [
   { id: 'frosty', name: 'Frosty Bay',   price: 800,  mult: 3.4, sky: ['#b9d4f0', '#f2f8ff'], water: ['#5fa8d8', '#173f73'], floor: '#dfeaf5', stand: 'ice',   blurb: 'Brrr! Icy water and chilly fish.' },
   { id: 'trench', name: 'Deep Trench',  price: 1600, mult: 5,   sky: ['#151a45', '#3d3f7a'], water: ['#123a6b', '#02081a'], floor: '#141a33', stand: 'boat',  night: true, blurb: 'Way out at night. Glowing deep sea fish!' },
   { id: 'lagoon', name: 'Candy Lagoon', price: 3000, mult: 7,   sky: ['#ffa6dc', '#fff0fa'], water: ['#ff8fd0', '#8a4fd6'], floor: '#ffe08a', stand: 'candy', blurb: 'A magic lagoon where even the fish are sweet!' },
+  { id: 'ocean',  name: 'Open Ocean',   price: 5000, mult: 10,  sky: ['#3f8fe0', '#d4ecfb'], water: ['#1f6fc0', '#03163a'], floor: '#2a3a5a', stand: 'boat',  blurb: 'Far out at sea. Home of the giant fish!' },
 ];
 const SP = Object.fromEntries(SPOTS.map((s) => [s.id, s]));
 
@@ -183,6 +186,8 @@ const FISH = [
   ['puffer', 'Puffy Puffer', 'dock', '#f5e08a', '#8a6a3a', 'spots', 'round', 4, 9, 2, 'orange'],
   ['koi', 'Golden Koi', 'dock', '#ffb020', '#ffffff', 'spots', 'fish', 12, 22, 3, 'grape'],
   ['bass', 'Dock Legend Bass', 'dock', '#5c9a4a', '#2a4f22', 'stripes', 'fish', 18, 30, 4, 'rainbow'],
+  ['catfish', 'Channel Catfish', 'dock', '#7a7a6a', '#3a3a30', 'spots', 'fish', 12, 24, 2, 'grape', { x: 'whiskers' }],
+  ['trout', 'Rainbow Trout', 'dock', '#8aa07a', '#ff7a9a', 'spots', 'long', 10, 20, 3, 'cherry'],
   ['clown', 'Clownfish', 'reef', '#ff7a1a', '#ffffff', 'stripes', 'fish', 3, 5, 1, 'orange'],
   ['tang', 'Blue Tang', 'reef', '#2f6bff', '#ffd23f', 'plain', 'tall', 6, 11, 1, 'berry'],
   ['parrot', 'Parrotfish', 'reef', '#3fd6a0', '#ff6bb5', 'spots', 'fish', 10, 20, 2, 'lime'],
@@ -190,31 +195,51 @@ const FISH = [
   ['idol', 'Moorish Idol', 'reef', '#fff4c2', '#222222', 'stripes', 'tall', 6, 9, 3, 'lemon'],
   ['ray', 'Spotted Ray', 'reef', '#3a4a7a', '#ffffff', 'spots', 'ray', 20, 40, 3, 'grape'],
   ['snapper', 'Sunset Snapper', 'reef', '#ff4f6a', '#ffcf3a', 'stripes', 'fish', 16, 28, 4, 'rainbow'],
+  ['angel', 'Queen Angelfish', 'reef', '#3a8ae0', '#ffd23f', 'plain', 'tall', 8, 16, 2, 'lemon'],
+  ['barracuda', 'Barracuda', 'reef', '#a8b8c0', '#3a4a5a', 'spots', 'long', 24, 48, 3, 'berry'],
+  ['grouper', 'Goliath Grouper', 'reef', '#8a7a5a', '#5a4a30', 'spots', 'fish', 40, 80, 4, 'grape', { lvl: 6, rod: 'glass', hard: 1.3 }],
   ['garibaldi', 'Garibaldi', 'kelp', '#ff8a1a', '#ffb35a', 'plain', 'tall', 6, 12, 1, 'orange'],
   ['rockfish', 'Rockfish', 'kelp', '#c8503a', '#f0c0a0', 'spots', 'fish', 8, 16, 1, 'cherry'],
   ['sheephead', 'Sheephead', 'kelp', '#e04a4a', '#2b2b2b', 'stripes', 'fish', 12, 24, 2, 'grape'],
   ['kbass', 'Kelp Bass', 'kelp', '#7a8a4a', '#d8d090', 'spots', 'fish', 10, 20, 2, 'lime'],
   ['halibut', 'Halibut', 'kelp', '#9a8a6a', '#6a5a40', 'spots', 'flat', 20, 40, 3, 'lemon'],
   ['leopard', 'Leopard Shark', 'kelp', '#b8a888', '#5a4a3a', 'spots', 'shark', 30, 55, 4, 'rainbow'],
+  ['opaleye', 'Opaleye', 'kelp', '#4a6a5a', '#8ab0a0', 'plain', 'tall', 8, 14, 1, 'lime'],
+  ['lingcod', 'Lingcod', 'kelp', '#6a7a5a', '#a89a6a', 'spots', 'long', 20, 40, 3, 'orange'],
   ['cod', 'Arctic Cod', 'frosty', '#a8b8a0', '#6a7a60', 'spots', 'fish', 8, 16, 1, 'berry'],
   ['icefish', 'Ice Fish', 'frosty', '#e8f4ff', '#a8d0f0', 'plain', 'long', 6, 12, 1, 'lemon'],
   ['salmon', 'Salmon', 'frosty', '#e07a6a', '#7a8aa8', 'plain', 'fish', 16, 30, 2, 'cherry'],
   ['char', 'Arctic Char', 'frosty', '#5a6a8a', '#ff8a6a', 'spots', 'fish', 12, 24, 2, 'orange'],
   ['snowpuff', 'Snow Puffer', 'frosty', '#ffffff', '#9ac8ff', 'spots', 'round', 6, 12, 3, 'grape'],
   ['aurora', 'Aurora Fish', 'frosty', '#6af0c8', '#b07aff', 'stripes', 'fish', 18, 30, 4, 'rainbow'],
+  ['lumpfish', 'Lumpsucker', 'frosty', '#7ab05a', '#4a7a3a', 'spots', 'round', 3, 6, 2, 'lime'],
+  ['gshark', 'Greenland Shark', 'frosty', '#5a6070', '#3a4050', 'spots', 'shark', 80, 160, 4, 'berry', { lvl: 14, rod: 'gold', hard: 1.6 }],
   ['lantern', 'Lanternfish', 'trench', '#3a4a7a', '#7af0ff', 'spots', 'fish', 3, 6, 1, 'berry'],
   ['hatchet', 'Hatchetfish', 'trench', '#b8c8d8', '#5a6a8a', 'plain', 'tall', 3, 6, 1, 'lemon'],
   ['gulper', 'Gulper Eel', 'trench', '#3a3a5a', '#ff6aa0', 'plain', 'eel', 20, 40, 2, 'grape'],
   ['angler', 'Anglerfish', 'trench', '#5a4a6a', '#ffe86a', 'plain', 'angler', 8, 16, 3, 'cherry'],
   ['viper', 'Viperfish', 'trench', '#2a5a6a', '#7affd0', 'spots', 'long', 10, 20, 3, 'lime'],
   ['glowshark', 'Glow Shark', 'trench', '#2c3870', '#7af0ff', 'spots', 'shark', 40, 70, 4, 'rainbow'],
+  ['dragon', 'Dragonfish', 'trench', '#1a1a2a', '#ff6af0', 'spots', 'long', 6, 12, 2, 'grape'],
+  ['oarfish', 'Giant Oarfish', 'trench', '#c8d0e0', '#ff5a5a', 'plain', 'eel', 60, 120, 4, 'lemon', { lvl: 16, rod: 'gold', hard: 1.5 }],
   ['gummy', 'Gummy Fish', 'lagoon', '#ff5a8a', '#ffd0e0', 'plain', 'fish', 4, 8, 1, 'cherry'],
   ['jbean', 'Jelly Bean Bass', 'lagoon', '#7a5aff', '#ffd23f', 'spots', 'fish', 8, 16, 1, 'grape'],
   ['taffy', 'Taffy Trout', 'lagoon', '#ffb0d0', '#7ad8ff', 'stripes', 'long', 10, 20, 2, 'lemon'],
   ['mint', 'Mint Ray', 'lagoon', '#8af0c0', '#ffffff', 'spots', 'ray', 20, 36, 2, 'lime'],
   ['cotton', 'Cotton Candy Puffer', 'lagoon', '#c8a0ff', '#ffb0e0', 'spots', 'round', 8, 14, 3, 'berry'],
   ['rking', 'Rainbow King', 'lagoon', '#ff6a8a', 'rainbow', 'stripes', 'fish', 24, 40, 4, 'rainbow'],
-].map(([id, name, spot, c1, c2, pat, shape, min, max, r, fav]) => ({ id, name, spot, c1, c2, pat, shape, min, max, r, fav }));
+  ['gummyshark', 'Sour Gummy Shark', 'lagoon', '#7aff8a', '#ffff7a', 'plain', 'shark', 30, 50, 3, 'lime'],
+  ['mahi', 'Mahi-Mahi', 'ocean', '#3ac85a', '#ffe03a', 'spots', 'tall', 20, 40, 1, 'orange'],
+  ['yellowfin', 'Yellowfin Tuna', 'ocean', '#2a3a7a', '#ffd23f', 'plain', 'tuna', 30, 60, 2, 'lemon'],
+  ['wahoo', 'Wahoo', 'ocean', '#3a5a8a', '#a8c8e0', 'stripes', 'long', 30, 60, 2, 'berry'],
+  ['bluefin', 'Bluefin Tuna', 'ocean', '#1a2a5a', '#c0c8d8', 'plain', 'tuna', 60, 120, 3, 'grape', { lvl: 10, rod: 'carbon', hard: 1.7 }],
+  ['sailfish', 'Sailfish', 'ocean', '#2a4a8a', '#5ac8ff', 'spots', 'bill', 60, 110, 3, 'cherry', { lvl: 12, rod: 'gold', hard: 1.9, x: 'sail' }],
+  ['swordfish', 'Swordfish', 'ocean', '#4a4a6a', '#a0a0b0', 'plain', 'bill', 60, 140, 4, 'rainbow', { lvl: 15, rod: 'gold', hard: 2.1 }],
+  ['marlin', 'Blue Marlin', 'ocean', '#1a3a8a', '#7ac8ff', 'stripes', 'bill', 80, 160, 4, 'rainbow', { lvl: 18, rod: 'star', hard: 2.4, x: 'sail' }],
+].map(([id, name, spot, c1, c2, pat, shape, min, max, r, fav, more]) => Object.assign({ id, name, spot, c1, c2, pat, shape, min, max, r, fav, lvl: 1, rod: 'twig', hard: 1, x: '' }, more));
+// Big fish need a strong enough rod and a high enough level before they will bite.
+const canCatch = (f) => S.lvl >= f.lvl && RD[S.rod].power >= RD[f.rod].power;
+const lockText = (f) => `🔒 Level ${f.lvl} + ${RD[f.rod].name}`;
 const FI = Object.fromEntries(FISH.map((f) => [f.id, f]));
 const RARITY_W = [0, 60, 28, 10, 3];
 const RARITY_NAME = ['', 'Common', 'Uncommon', 'Rare', 'Legendary'];
@@ -326,7 +351,7 @@ const RAINBOW = ['#ff4d5e', '#ff9a2e', '#ffd93b', '#5ad84b', '#3b8cff', '#a052e0
 function rr(g, x, y, w, h, r) { g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); g.fill(); }
 // Fish are drawn facing right, centred on (x, y), L pixels long. Shading is darker on the back and
 // pale on the belly, like real fish, with fins you can see through, scales, a gill cover and a shiny eye.
-const FISH_BODY = { fish: [.17, .48], tall: [.27, .44], long: [.1, .5], round: [.28, .36], spiky: [.19, .44], flat: [.2, .46], angler: [.26, .38], shark: [.12, .5] };
+const FISH_BODY = { tuna: [.19, .48], bill: [.12, .46], fish: [.17, .48], tall: [.27, .44], long: [.1, .5], round: [.28, .36], spiky: [.19, .44], flat: [.2, .46], angler: [.26, .38], shark: [.12, .5] };
 function bodyPath(g, L, ry, hx, pd, sh) {
   g.beginPath();
   if (sh === 'shark') {
@@ -359,12 +384,15 @@ function drawFish(g, sp, x, y, L, dir, t, o = {}) {
   const sh = sp.shape;
   if (sh === 'eel') { drawEel(g, sp, L, t, c1, c2, back, belly, sil, o); g.restore(); return; }
   if (sh === 'ray') { drawRay(g, sp, L, w, c1, c2, back, belly, sil); g.restore(); return; }
+  const L0 = L;
+  if (sh === 'bill') { g.translate(-L * .12, 0); L *= .78; }
   const [k, hk] = FISH_BODY[sh] || FISH_BODY.fish;
   const ry = L * k, hx = L * hk, pd = ry * (sh === 'round' ? .35 : .26);
   // tail
   g.save(); g.translate(-L * .31, 0); g.rotate(w);
   g.fillStyle = fin; g.globalAlpha = a0 * (sil ? 1 : .92); g.beginPath();
   if (sh === 'shark') { g.moveTo(L * .02, -pd); g.quadraticCurveTo(-L * .1, -ry * 1.2, -L * .2, -ry * 2.1); g.quadraticCurveTo(-L * .14, -ry * .4, -L * .1, 0); g.lineTo(-L * .12, ry * .9); g.quadraticCurveTo(-L * .05, ry * .4, L * .02, pd); }
+  else if (sh === 'tuna' || sh === 'bill') { const tw = ry * 1.2 + L * .04; g.moveTo(L * .02, -pd); g.quadraticCurveTo(-L * .06, -tw * .4, -L * .18, -tw); g.quadraticCurveTo(-L * .08, -tw * .3, -L * .07, 0); g.quadraticCurveTo(-L * .08, tw * .3, -L * .18, tw); g.quadraticCurveTo(-L * .06, tw * .4, L * .02, pd); }
   else if (sh === 'flat' || sh === 'round' || sh === 'angler') { g.moveTo(L * .02, -pd); g.quadraticCurveTo(-L * .16, -pd * 3.2, -L * .17, 0); g.quadraticCurveTo(-L * .16, pd * 3.2, L * .02, pd); }
   else { const tw = ry * .95 + L * .05; g.moveTo(L * .02, -pd); g.quadraticCurveTo(-L * .08, -tw * .5, -L * .2, -tw); g.quadraticCurveTo(-L * .13, -tw * .2, -L * .12, 0); g.quadraticCurveTo(-L * .13, tw * .2, -L * .2, tw); g.quadraticCurveTo(-L * .08, tw * .5, L * .02, pd); }
   g.fill();
@@ -374,6 +402,7 @@ function drawFish(g, sp, x, y, L, dir, t, o = {}) {
   g.fillStyle = fin; g.globalAlpha = a0 * (sil ? 1 : .85);
   g.beginPath();
   if (sh === 'shark') { g.moveTo(L * .06, -ry * .9); g.quadraticCurveTo(-L * .02, -ry * 2.2, -L * .08, -ry * 2.4); g.quadraticCurveTo(-L * .07, -ry * 1.5, -L * .12, -ry * .85); }
+  else if (sp.x === 'sail') { g.moveTo(L * .3, -ry * .85); g.quadraticCurveTo(L * .2, -ry * 5.5, -L * .05, -ry * (4.2 + fl * .1)); g.quadraticCurveTo(-L * .18, -ry * 2, -L * .24, -pd * 1.3); }
   else if (sh === 'spiky') { for (let i = 0; i <= 9; i++) { const fx = L * (.16 - i * .045); g.lineTo(fx, -ry * (.8 + (i % 2 ? .25 : 1.0) * (1 - i * .05))); } g.lineTo(-L * .26, -pd); }
   else { g.moveTo(L * .14, -ry * .92); g.quadraticCurveTo(L * .02, -ry * (1.55 + fl * .05), -L * .2, -ry * 1.05 - L * .03); g.quadraticCurveTo(-L * .25, -pd * 1.4, -L * .27, -pd * 1.1); }
   g.closePath(); g.fill();
@@ -418,6 +447,9 @@ function drawFish(g, sp, x, y, L, dir, t, o = {}) {
   if (sh === 'flat') realEye(g, ex - L * .06, ey - ry * .15, er, false);
   g.strokeStyle = 'rgba(0,0,0,.4)'; g.lineWidth = Math.max(.8, L * .008);
   g.beginPath(); g.moveTo(hx, ry * .08); g.lineTo(hx - L * .04, ry * .18); g.stroke();
+  if (sh === 'bill') { const bg = g.createLinearGradient(0, -2, 0, 2); g.fillStyle = back; g.beginPath(); g.moveTo(hx - L * .02, -ry * .25); g.lineTo(hx + L * .42, -ry * .02); g.lineTo(hx - L * .02, ry * .12); g.fill(); }
+  if (sh === 'tuna' || sh === 'bill') { g.fillStyle = sh === 'tuna' ? c2 : fin; for (let i = 0; i < 6; i++) { const fx = -L * (.12 + i * .03); g.beginPath(); g.moveTo(fx, -ry * (.55 - i * .06)); g.lineTo(fx - L * .02, -ry * (.75 - i * .06)); g.lineTo(fx - L * .025, -ry * (.5 - i * .06)); g.fill(); g.beginPath(); g.moveTo(fx, ry * (.55 - i * .06)); g.lineTo(fx - L * .02, ry * (.75 - i * .06)); g.lineTo(fx - L * .025, ry * (.5 - i * .06)); g.fill(); } }
+  if (sp.x === 'whiskers') { g.strokeStyle = back; g.lineWidth = Math.max(.8, L * .008); for (const [a1, b1] of [[-.1, .3], [.15, .35], [.05, .5]]) { g.beginPath(); g.moveTo(hx - L * .02, ry * a1); g.quadraticCurveTo(hx + L * .08, ry * (a1 + .2), hx + L * .06, ry * (a1 + b1 + .3)); g.stroke(); } }
   if (sh === 'angler') {
     g.fillStyle = '#f4f0e0'; for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(hx - L * .02 - i * L * .025, ry * .12); g.lineTo(hx - L * .03 - i * L * .025, ry * .28); g.lineTo(hx - L * .04 - i * L * .025, ry * .12); g.fill(); }
     g.strokeStyle = back; g.lineWidth = Math.max(1.2, L * .012);
@@ -619,7 +651,7 @@ let T = 0;
 function rodPower() { return RD[S.rod].power; }
 function rollFish(farBoost) {
   const lv = baitLv(S.bait) + (S.bait === 'rainbow' ? 1 : 0);
-  const list = spotFish();
+  const list = spotFish().filter(canCatch);
   const w = list.map((f) => {
     let x = RARITY_W[f.r] * (1 + (lv - 1) * .35 * (f.r - 1)) * (1 + farBoost * .4 * (f.r - 1));
     if (f.fav === S.bait || (S.bait === 'rainbow' && f.r >= 3)) x *= 3;
@@ -699,13 +731,13 @@ function step(dt) {
       break;
     case 'reel': {
       const sp = G.hooked.sp, frac = (G.hooked.size - sp.min) / Math.max(1, sp.max - sp.min);
-      const st = .5 + sp.r * .35 + SPOTS.indexOf(SP[sp.spot]) * .15 + frac * .3, P = rodPower();
+      const st = (.5 + sp.r * .35 + Math.min(5, SPOTS.indexOf(SP[sp.spot])) * .15 + frac * .3) * sp.hard, P = rodPower();
       G.nextPull -= dt;
       if (G.pull > 0) G.pull -= dt;
       else if (G.nextPull <= 0) { G.pull = .9; G.nextPull = rand(1.6, 3.4) / Math.min(1.6, .6 + st * .3); beep(200, .2, 'sawtooth', .04); }
       if (G.bot) G.holding = G.pull <= 0 && G.tension < .6;
       if (G.holding) {
-        G.prog += dt * .28 * clamp(P / st, .35, 1.6) * (G.pull > 0 ? .3 : 1);
+        G.prog += dt * .28 * clamp(P / st, .35, 1.6) * (G.pull > 0 ? .3 : 1) / (1 + (sp.hard - 1) * .8);
         G.tension += dt * .45 * Math.min(2.2, st / P) * (G.pull > 0 ? 3.2 : 1);
       } else {
         G.tension -= dt * .75; G.prog -= dt * .03 * (G.pull > 0 ? 3 : 1);
@@ -726,7 +758,7 @@ function step(dt) {
 function caught() {
   const f = G.hooked, sp = f.sp;
   G.state = 'caught';
-  const value = fishValue(sp, f.size), xp = Math.round(BASE_XP[sp.r] * (1 + SPOTS.indexOf(SP[sp.spot]) * .5));
+  const value = fishValue(sp, f.size), xp = Math.round(BASE_XP[sp.r] * sp.hard * (1 + SPOTS.indexOf(SP[sp.spot]) * .5));
   const d = S.dex[sp.id] || { n: 0, best: 0 }, isNew = !d.n;
   d.n++; const big = f.size > d.best && d.n > 1; d.best = Math.max(d.best, f.size); S.dex[sp.id] = d;
   S.bucket.push({ id: sp.id, size: f.size });
@@ -747,7 +779,7 @@ function caught() {
 // About how heavy a real fish of this shape and length is (length cubed times a shape number).
 const WEIGHT_K = { fish: .0005, tall: .0007, long: .00025, round: .0006, spiky: .0005, flat: .0004, shark: .00035, ray: .0005, eel: .00008, angler: .0008 };
 function weightText(sp, size) { const lb = (WEIGHT_K[sp.shape] || .0005) * size * size * size; return lb < 1 ? Math.max(1, Math.round(lb * 16)) + ' oz' : (lb < 10 ? lb.toFixed(1) : Math.round(lb)) + ' lb'; }
-function fishValue(sp, size) { return Math.max(1, Math.round(BASE_VALUE[sp.r] * SP[sp.spot].mult * (.7 + .6 * (size - sp.min) / Math.max(1, sp.max - sp.min)))); }
+function fishValue(sp, size) { return Math.max(1, Math.round(BASE_VALUE[sp.r] * sp.hard * SP[sp.spot].mult * (.7 + .6 * (size - sp.min) / Math.max(1, sp.max - sp.min)))); }
 function addXp(n) {
   S.xp += n; let msg = '';
   while (S.xp >= needXp(S.lvl)) {
@@ -761,18 +793,23 @@ function addXp(n) {
   return msg;
 }
 
+const use3D = () => !!(window.R3 && R3.ok) && !/[?&]flat/.test(location.search);
 function draw() {
   const g = ctx; g.setTransform(DPR, 0, 0, DPR, 0, 0);
   const spot = SP[S.spot];
-  const sunX = drawSky(g, spot);
-  drawWater(g, spot, sunX);
-  const fl = H - 96;
-  drawFloor(g, spot, fl);
-  decorate(g, spot, fl);
-  for (const b of bubbles) { g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 1.5; g.beginPath(); g.arc(b.x, b.y, b.r, 0, 7); g.stroke(); }
-  for (const f of ambient) { g.globalAlpha = 1 - clamp((f.y - waterY) / (H - waterY), 0, 1) * .5; drawFish(g, f.sp, f.x, f.y, f.L, f.vx > 0 ? 1 : -1, T, { ph: f.ph }); }
-  g.globalAlpha = 1;
-  if (G.flee) drawFish(g, G.flee.sp, G.flee.x, G.flee.y, G.flee.L, G.flee.dir, T * 2);
+  const three = use3D();
+  if (three) g.clearRect(0, 0, W, H);
+  else {
+    const sunX = drawSky(g, spot);
+    drawWater(g, spot, sunX);
+    const fl = H - 96;
+    drawFloor(g, spot, fl);
+    decorate(g, spot, fl);
+    for (const b of bubbles) { g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 1.5; g.beginPath(); g.arc(b.x, b.y, b.r, 0, 7); g.stroke(); }
+    for (const f of ambient) { g.globalAlpha = 1 - clamp((f.y - waterY) / (H - waterY), 0, 1) * .5; drawFish(g, f.sp, f.x, f.y, f.L, f.vx > 0 ? 1 : -1, T, { ph: f.ph }); }
+    g.globalAlpha = 1;
+    if (G.flee) drawFish(g, G.flee.sp, G.flee.x, G.flee.y, G.flee.L, G.flee.dir, T * 2);
+  }
 
   // where the candy is
   const boat = spot.stand === 'boat' ? Math.sin(T * 1.5) * 2 : 0;
@@ -782,9 +819,10 @@ function draw() {
   else if (G.state === 'fly') ang = lerp(-2.3, -.55, Math.min(1, G.fly * 2.5));
   else if (G.state === 'wait' || G.state === 'bite') ang = -.55 + (G.state === 'bite' ? Math.sin(T * 30) * .06 + .1 : 0);
   else if (G.state === 'reel') ang = -.85 + (G.holding ? .15 : 0) + G.tension * .25 + Math.sin(T * 25) * .03 * (G.pull > 0 ? 3 : 1);
-  drawStand(g, spot, fy);
   const bend = G.state === 'reel' ? .3 + G.tension * .6 + (G.pull > 0 ? .15 : 0) : G.state === 'bite' ? .35 + Math.sin(T * 30) * .08 : G.state === 'wait' ? .06 : G.state === 'caught' ? .25 : 0;
-  const tip = drawPerson(g, PX, fy, W < 500 ? .9 : 1.05, S.look, S.rod, ang, T, false, bend);
+  let tip;
+  if (three) tip = R3.tip(ang, bend, fy);
+  else { drawStand(g, spot, fy); tip = drawPerson(g, PX, fy, W < 500 ? .9 : 1.05, S.look, S.rod, ang, T, false, bend); }
 
   let cx = tip.x, cy = tip.y + 30, bob = null;
   if (G.state === 'fly') {
@@ -799,32 +837,37 @@ function draw() {
   } else if (G.state === 'back') {
     const from = G.castX || tip.x; cx = lerp(from, tip.x, G.fly); cy = lerp(waterY + 40, tip.y + 30, G.fly);
   }
-  // line
-  g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 1.3;
-  if (G.snap <= 0 || G.state !== 'back') {
-    g.beginPath(); g.moveTo(tip.x, tip.y);
-    const ex = bob ? bob.x : cx, ey = bob ? bob.y : cy;
-    const sag = G.state === 'reel' ? 6 + (1 - G.tension) * 30 : 30;
-    g.quadraticCurveTo((tip.x + ex) / 2, Math.max(tip.y, ey) + sag - (G.state === 'reel' ? 20 : 0), ex, ey); g.stroke();
-    if (bob) { g.beginPath(); g.moveTo(bob.x, bob.y); g.lineTo(cx, cy); g.stroke(); }
-  }
-  // target fish
   const tg = G.state === 'reel' || G.state === 'caught' ? G.hooked : G.target;
-  if (tg && (tg.on || G.state === 'reel' || G.state === 'caught') && G.state !== 'back') {
-    if (G.state === 'reel') { tg.x = cx + tg.L * .42; tg.y = cy; tg.dir = -1; }
-    if (G.state === 'caught') drawFish(g, tg.sp, cx, cy + tg.L * .3, tg.L, 1, T, { rot: Math.PI / 2 + Math.sin(T * 8) * .2 });
-    else drawFish(g, tg.sp, tg.x, tg.y, tg.L, tg.dir, T * (G.state === 'reel' ? 2.5 : 1), { rot: G.state === 'reel' ? Math.sin(T * 12) * (G.pull > 0 ? .35 : .12) : 0 });
-  }
-  // candy and bobber
-  if (G.state !== 'caught' && G.state !== 'reel' && !(G.state === 'back' && G.snap > 0)) { if (S.candy[S.bait] > 0 || G.state !== 'ready') drawCandy(g, S.bait, cx, cy, 7); }
-  if (bob) {
-    g.fillStyle = '#fff'; g.beginPath(); g.arc(bob.x, bob.y, 8, 0, Math.PI); g.fill();
-    g.fillStyle = '#ff3b5c'; g.beginPath(); g.arc(bob.x, bob.y, 8, Math.PI, 0); g.fill();
-    g.fillStyle = '#222'; g.fillRect(bob.x - 1, bob.y - 13, 2, 6);
+  const showTg = tg && (tg.on || G.state === 'reel' || G.state === 'caught') && G.state !== 'back';
+  if (showTg && G.state === 'reel') { tg.x = cx + tg.L * .42; tg.y = cy; tg.dir = -1; }
+  const showCandy = G.state !== 'caught' && G.state !== 'reel' && !(G.state === 'back' && G.snap > 0) && (S.candy[S.bait] > 0 || G.state !== 'ready');
+  if (three) R3.render({ tip, cx, cy, bob, tg: showTg ? tg : null, showCandy, line: G.snap <= 0 || G.state !== 'back' });
+  else {
+    // line
+    g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 1.3;
+    if (G.snap <= 0 || G.state !== 'back') {
+      g.beginPath(); g.moveTo(tip.x, tip.y);
+      const ex = bob ? bob.x : cx, ey = bob ? bob.y : cy;
+      const sag = G.state === 'reel' ? 6 + (1 - G.tension) * 30 : 30;
+      g.quadraticCurveTo((tip.x + ex) / 2, Math.max(tip.y, ey) + sag - (G.state === 'reel' ? 20 : 0), ex, ey); g.stroke();
+      if (bob) { g.beginPath(); g.moveTo(bob.x, bob.y); g.lineTo(cx, cy); g.stroke(); }
+    }
+    // target fish
+    if (showTg) {
+      if (G.state === 'caught') drawFish(g, tg.sp, cx, cy + tg.L * .3, tg.L, 1, T, { rot: Math.PI / 2 + Math.sin(T * 8) * .2 });
+      else drawFish(g, tg.sp, tg.x, tg.y, tg.L, tg.dir, T * (G.state === 'reel' ? 2.5 : 1), { rot: G.state === 'reel' ? Math.sin(T * 12) * (G.pull > 0 ? .35 : .12) : 0 });
+    }
+    // candy and bobber
+    if (showCandy) drawCandy(g, S.bait, cx, cy, 7);
+    if (bob) {
+      g.fillStyle = '#fff'; g.beginPath(); g.arc(bob.x, bob.y, 8, 0, Math.PI); g.fill();
+      g.fillStyle = '#ff3b5c'; g.beginPath(); g.arc(bob.x, bob.y, 8, Math.PI, 0); g.fill();
+      g.fillStyle = '#222'; g.fillRect(bob.x - 1, bob.y - 13, 2, 6);
+    }
   }
   // power meter
   if (G.state === 'charge') {
-    const mx = PX + 46, my = fy - 150, mh = 90;
+    const pm = three ? R3.screen(PX + 46, fy - 150) : { x: PX + 46, y: fy - 150 }, mx = pm.x, my = pm.y, mh = 90;
     g.fillStyle = 'rgba(255,255,255,.9)'; rr(g, mx - 3, my - 3, 20, mh + 6, 8);
     const pg = g.createLinearGradient(0, my + mh, 0, my); pg.addColorStop(0, '#4cbf5a'); pg.addColorStop(.6, '#ffd23f'); pg.addColorStop(1, '#ff5a5a');
     g.fillStyle = pg; rr(g, mx, my + mh * (1 - G.power), 14, mh * G.power, 6);
@@ -833,7 +876,8 @@ function draw() {
   // bite!
   if (G.state === 'bite') {
     const s = 1 + Math.sin(T * 20) * .1;
-    g.save(); g.translate(G.castX, waterY - 52); g.scale(s, s);
+    const bp = three ? R3.screen(G.castX, waterY - 52) : { x: G.castX, y: waterY - 52 };
+    g.save(); g.translate(bp.x, bp.y); g.scale(s, s);
     g.fillStyle = '#ff3b5c'; g.beginPath(); g.arc(0, 0, 28, 0, 7); g.fill();
     g.fillStyle = '#fff'; g.font = '800 40px Sniglet, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('!', 0, 2);
     g.restore();
@@ -1177,7 +1221,7 @@ function renderSpots() {
       return `<div class="spot ${S.spot === s.id ? 'here' : ''}"><div class="top" style="background:linear-gradient(90deg,${s.water[1]},${s.water[0]})">
         <div><b>${s.name}</b><div style="font-weight:800;font-size:14px">${s.blurb}</div></div>
         ${S.spot === s.id ? '<span class="pill">📍 You are here</span>' : own ? `<button class="btn green" data-go="${s.id}">Go fish here</button>` : `<button class="btn gold" data-buy="${s.id}" ${S.coins < s.price ? 'disabled' : ''}>Buy ${s.price}🪙</button>`}
-      </div><div class="fishes">${list.map((f) => `<div class="fishy"><img src="${fishThumb(f, !S.dex[f.id])}" alt="">${S.dex[f.id] ? `${f.name}<br><span class="stars">${'★'.repeat(f.r)}</span> ${S.dex[f.id].best}in<br>${weightText(f, S.dex[f.id].best)}` : '???<br><span class="stars">' + '★'.repeat(f.r) + '</span>'}</div>`).join('')}
+      </div><div class="fishes">${list.map((f) => `<div class="fishy"><img src="${fishThumb(f, !S.dex[f.id])}" alt="">${S.dex[f.id] ? `${f.name}<br><span class="stars">${'★'.repeat(f.r)}</span> ${S.dex[f.id].best}in<br>${weightText(f, S.dex[f.id].best)}` : (canCatch(f) ? '???' : `${f.name}<br><span style="color:#c73b7f">${lockText(f)}</span>`) + '<br><span class="stars">' + '★'.repeat(f.r) + '</span>'}</div>`).join('')}
         <div class="fishy" style="align-self:center;font-size:14px">Caught<br>${got}/${list.length}</div></div></div>`;
     }).join('');
   document.querySelectorAll('[data-go]').forEach((b) => b.onclick = () => goSpot(b.dataset.go));
@@ -1322,6 +1366,352 @@ if (window.Family) {
 requestAnimationFrame(frame);
 // for testing and the home page clip
 window.__game = { get S() { return S; }, G, step, press, release, startGame, open, closePanel, bot(on) { G.bot = on; }, FISH, SPOTS, loadInto };
+</script>
+<script type="module">
+// The 3D ocean. The game itself still thinks in screen pixels (the 2D layout); this draws that
+// layout as a 3D scene: a cut-away of the sea, like looking into a giant fish tank.
+// If 3D can't start on this device, the game keeps drawing in 2D.
+import * as THREE from './lib/three.module.min.js';
+const R3 = { ok: false };
+window.R3 = R3;
+try {
+  const gl = document.getElementById('gl');
+  const renderer = new THREE.WebGLRenderer({ canvas: gl, antialias: true });
+  renderer.setPixelRatio(Math.min(1.75, window.devicePixelRatio || 1));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(40, 1, .1, 400);
+  const hemi = new THREE.HemisphereLight(0xffffff, 0x335566, 1.3);
+  const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(6, 12, 10);
+  const lantern = new THREE.PointLight(0xffd890, 0, 14);
+  scene.add(hemi, sun, lantern);
+  const skyCanvas = document.createElement('canvas'), skyTex = new THREE.CanvasTexture(skyCanvas);
+  skyTex.colorSpace = THREE.SRGBColorSpace; scene.background = skyTex;
+  let U = 60, built = '', env = null, skyAt = -1;
+  const V = new THREE.Vector3();
+  const toWorld = (px, py, z = 0) => new THREE.Vector3((px - W / 2) / U, (waterY - py) / U, z);
+  const toLayout = (v) => ({ x: v.x * U + W / 2, y: waterY - v.y * U });
+  const mat = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: .7 }, o));
+  const col = (c) => new THREE.Color(c);
+
+  // ---------- camera ----------
+  function frameCamera() {
+    renderer.setSize(W, H, false);
+    U = H / 12;
+    camera.aspect = W / H;
+    const D = 6 / Math.tan(THREE.MathUtils.degToRad(20)), cy = (waterY - H / 2) / U, tilt = Math.tan(THREE.MathUtils.degToRad(11));
+    camera.position.set(0, cy + D * tilt, D); camera.lookAt(0, cy, 0); camera.updateProjectionMatrix();
+  }
+  R3.screen = (px, py) => { V.copy(toWorld(px, py)).project(camera); return { x: (V.x + 1) / 2 * W, y: (1 - V.y) / 2 * H }; };
+
+  // ---------- fish ----------
+  const fishKit = {};
+  function kit(sp) {
+    if (fishKit[sp.id]) return fishKit[sp.id];
+    const c = document.createElement('canvas'); c.width = 512; c.height = 320;
+    drawFish(c.getContext('2d'), sp, 256, 160, 400, 1, 0, { still: true });
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+    const plane = new THREE.PlaneGeometry(1.28, .8);
+    const finMat = new THREE.MeshStandardMaterial({ map: tex, alphaTest: .45, side: THREE.DoubleSide, roughness: .55 });
+    let body = null;
+    if (!['eel', 'ray'].includes(sp.shape)) {
+      let [k, hk] = FISH_BODY[sp.shape] || FISH_BODY.fish, sc = 1, sh = 0;
+      if (sp.shape === 'bill') { sc = .78; sh = -.12; }
+      const rx = (hk + .3) / 2 * sc, cx = (hk - .3) / 2 * sc + sh, ry = k * .97 * sc;
+      const rz = ry * ({ round: .9, tall: .42, flat: .35, angler: .8, shark: .9, tuna: .75 }[sp.shape] || .55);
+      const g = new THREE.SphereGeometry(1, 32, 18), p = g.attributes.position, uv = g.attributes.uv;
+      for (let i = 0; i < p.count; i++) {
+        const x = p.getX(i) * rx + cx, y = p.getY(i) * ry, z = p.getZ(i) * rz;
+        p.setXYZ(i, x, y, z); uv.setXY(i, .5 + x / 1.28, .5 + y / .8);
+      }
+      g.computeVertexNormals();
+      body = { g, m: new THREE.MeshStandardMaterial({ map: tex, roughness: .32, metalness: .12 }) };
+    }
+    return (fishKit[sp.id] = { plane, finMat, body });
+  }
+  function makeFish(sp) {
+    const k = kit(sp), grp = new THREE.Group();
+    grp.add(new THREE.Mesh(k.plane, k.finMat));
+    if (k.body) grp.add(new THREE.Mesh(k.body.g, k.body.m));
+    grp.userData.yaw = 0;
+    return grp;
+  }
+  const live = new Map();
+  function placeFish(obj, sp, px, py, L, dir, z, t, o = {}) {
+    let f = live.get(obj);
+    if (!f || f.userData.sp !== sp.id) { if (f) env.fish.remove(f); f = makeFish(sp); f.userData.sp = sp.id; live.set(obj, f); env.fish.add(f); }
+    f.userData.seen = true;
+    f.position.copy(toWorld(px, py, z));
+    f.scale.setScalar(L / U * 1.25);
+    const want = dir > 0 ? 0 : Math.PI;
+    f.userData.yaw += (want - f.userData.yaw) * Math.min(1, (o.dt || .016) * 6);
+    f.rotation.set(0, f.userData.yaw + (o.still ? 0 : Math.sin(t * 9 + (o.ph || 0)) * .14), o.rz || 0);
+  }
+
+  // ---------- your fisher, built from the same measurements as the 2D drawing ----------
+  let person = null, personKey = '';
+  function limb(a, b, r, m) {
+    const d = new THREE.Vector3().subVectors(b, a), len = d.length();
+    const mesh = new THREE.Mesh(new THREE.CapsuleGeometry(r, Math.max(.1, len), 4, 10), m);
+    mesh.position.copy(a).addScaledVector(d, .5);
+    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+    return mesh;
+  }
+  function hat(h, add) {
+    const y = 92, M = (c, o) => mat(c, o);
+    const cyl = (rt, rb, ht, c, yy, xx = 0, seg = 24) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, ht, seg), M(c)); m.position.set(xx, yy, 0); add(m); return m; };
+    const dome = (r, c, yy, sx = 1) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), M(c)); m.position.set(0, yy, 0); m.scale.x = sx; add(m); return m; };
+    switch (h) {
+      case 'cap': dome(15.2, '#e8453c', y - 6); { const b = new THREE.Mesh(new THREE.BoxGeometry(14, 2, 20), M('#c8352c')); b.position.set(14, y - 6, 0); add(b); } { const s = new THREE.Mesh(new THREE.SphereGeometry(2.2, 8, 8), M('#ffffff')); s.position.set(0, y + 9, 0); add(s); } break;
+      case 'bucket': cyl(11, 15, 13, '#8fc46a', y + 1); cyl(21, 21, 1.5, '#7ab055', y - 6); break;
+      case 'beanie': dome(15.6, '#4fa9ff', y - 5); cyl(15.8, 15.8, 6, '#2a78c0', y - 5); { const s = new THREE.Mesh(new THREE.SphereGeometry(5, 12, 10), M('#ffffff')); s.position.set(0, y + 12, 0); add(s); } break;
+      case 'straw': cyl(26, 26, 1.5, '#e8c86a', y - 6); dome(12.5, '#e8c86a', y - 5); cyl(12.7, 12.7, 3, '#e8453c', y - 4); break;
+      case 'bow': { const m = M('#ff5aa5'); for (const sd of [-1, 1]) { const c = new THREE.Mesh(new THREE.ConeGeometry(6, 13, 12), m); c.rotation.x = sd * Math.PI / 2; c.position.set(-3, y + 2, sd * 7); add(c); } const s = new THREE.Mesh(new THREE.SphereGeometry(4.5, 12, 10), M('#ff8ac8')); s.position.set(-3, y + 2, 0); add(s); } break;
+      case 'chef': cyl(12, 12, 12, '#ffffff', y + 2); { const s = new THREE.Mesh(new THREE.SphereGeometry(13, 16, 12), M('#ffffff')); s.position.set(0, y + 14, 0); s.scale.y = .7; add(s); } break;
+      case 'cowboy': { const b = cyl(27, 27, 1.5, '#8a5a2b', y - 6); b.scale.z = .8; } cyl(10, 12, 16, '#8a5a2b', y + 2); cyl(12.2, 12.2, 3, '#4a2a10', y - 3); break;
+      case 'pirate': { const b = cyl(22, 22, 2, '#222222', y - 4); b.scale.z = .6; } dome(13, '#222222', y - 3); { const s = new THREE.Mesh(new THREE.SphereGeometry(3, 10, 8), M('#ffffff')); s.position.set(8, y + 4, 9); add(s); } break;
+      case 'wizard': cyl(22, 22, 1.5, '#6a3ad0', y - 6); { const c = new THREE.Mesh(new THREE.ConeGeometry(15, 42, 20), M('#6a3ad0')); c.position.set(-3, y + 15, 0); c.rotation.z = .15; add(c); const s = new THREE.Mesh(new THREE.OctahedronGeometry(4), M('#ffe86a', { emissive: '#665500' })); s.position.set(4, y + 10, 12); add(s); } break;
+      case 'crown': { const c = new THREE.Mesh(new THREE.CylinderGeometry(13, 13, 9, 24, 1, true), M('#ffc928', { metalness: .7, roughness: .3, side: THREE.DoubleSide })); c.position.set(0, y - 1, 0); add(c); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, p = new THREE.Mesh(new THREE.ConeGeometry(2.6, 8, 8), c.material); p.position.set(Math.cos(a) * 13, y + 7, Math.sin(a) * 13); add(p); } const g = new THREE.Mesh(new THREE.SphereGeometry(2.5, 8, 8), M('#ff3b5c')); g.position.set(13, y, 0); add(g); } break;
+    }
+  }
+  function buildPerson(lk) {
+    const grp = new THREE.Group(), add = (m) => grp.add(m);
+    const skin = mat(lk.skin), shirt = mat(lk.shirt), pants = mat(lk.pants), hair = mat(lk.hair, { roughness: .9 }), boot = mat('#4a3020'), dark = mat('#1a1414');
+    // legs and boots
+    add(limb(new THREE.Vector3(-4, 38, -4), new THREE.Vector3(-6, 10, -4), 5, pants));
+    add(limb(new THREE.Vector3(4, 38, 4), new THREE.Vector3(5, 10, 4), 5.3, pants));
+    for (const [x, z] of [[-3, -4], [7, 4]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(17, 9, 10), boot); b.position.set(x, 4.5, z); add(b); }
+    // body
+    const torso = new THREE.Mesh(new THREE.CapsuleGeometry(11, 14, 6, 14), shirt); torso.position.set(0, 51, 0); torso.scale.z = .72; add(torso);
+    const belt = new THREE.Mesh(new THREE.CylinderGeometry(10.5, 10.5, 3, 16), pants); belt.position.set(0, 37.5, 0); belt.scale.z = .72; add(belt);
+    // head
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(4, 4.5, 8, 10), skin); neck.position.set(0, 67, 0); add(neck);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(13.5, 24, 18), skin); head.position.set(0, 82, 0); head.scale.y = 1.07; add(head);
+    const nose = new THREE.Mesh(new THREE.SphereGeometry(3, 10, 8), skin); nose.position.set(13.5, 81, 0); add(nose);
+    for (const z of [-13, 13]) { const e = new THREE.Mesh(new THREE.SphereGeometry(3.5, 10, 8), skin); e.position.set(-2, 81, z); e.scale.z = .5; add(e); }
+    for (const z of [-5.5, 5.5]) {
+      const w = new THREE.Mesh(new THREE.SphereGeometry(2.4, 10, 8), mat('#ffffff')); w.position.set(11.4, 84, z); add(w);
+      const p = new THREE.Mesh(new THREE.SphereGeometry(1.4, 8, 6), dark); p.position.set(13.2, 84, z * 1.02); add(p);
+      const br = new THREE.Mesh(new THREE.BoxGeometry(5, 1.2, 1.5), hair); br.position.set(11, 88.5, z); add(br);
+    }
+    const mouth = new THREE.Mesh(new THREE.TorusGeometry(3, .6, 6, 12, Math.PI), mat('#a0524a')); mouth.position.set(12.2, 77, 0); mouth.rotation.set(Math.PI, Math.PI / 2, 0); add(mouth);
+    // hair
+    if (lk.hairStyle === 'curly') { for (let i = 0; i < 14; i++) { const a = Math.PI * (.55 + (i % 7) * .14), zz = i < 7 ? -6 : 6; const c = new THREE.Mesh(new THREE.SphereGeometry(5.5, 10, 8), hair); c.position.set(Math.cos(a) * 12 - 1, 82 + Math.sin(a) * 12, zz); add(c); } }
+    else { const cap = new THREE.Mesh(new THREE.SphereGeometry(14.6, 24, 14, 0, Math.PI * 2, 0, Math.PI * .5), hair); cap.position.set(-1, 83, 0); cap.rotation.z = .45; add(cap); }
+    if (lk.hairStyle === 'long') { const b = new THREE.Mesh(new THREE.BoxGeometry(10, 26, 24), hair); b.position.set(-9, 76, 0); add(b); }
+    if (lk.hairStyle === 'pony') add(limb(new THREE.Vector3(-14, 84, 0), new THREE.Vector3(-20, 66, 0), 4.5, hair));
+    hat(lk.hat, add);
+    // the far arm (the near arm and rod move, so they are made in rod())
+    add(limb(new THREE.Vector3(-2, 61, -6), new THREE.Vector3(2, 50, -6), 4, shirt));
+    add(limb(new THREE.Vector3(2, 50, -6), new THREE.Vector3(8, 45, -2), 3.3, skin));
+    // rod pieces
+    const R = RD[S.rod] || RODS[0];
+    const rodMat = mat(R.c, { roughness: .35, metalness: .3 }), cork = mat('#a8804e');
+    const segs = []; for (let i = 0; i < 12; i++) { const m = new THREE.Mesh(new THREE.CylinderGeometry(1.1 - i * .06, 1.3 - i * .06, 1, 6), rodMat); segs.push(m); add(m); }
+    const handle = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.6, 1, 10), cork); add(handle);
+    const reel = new THREE.Mesh(new THREE.CylinderGeometry(4.5, 4.5, 4, 16), mat('#c8c8d0', { metalness: .8, roughness: .3 })); reel.rotation.x = Math.PI / 2; add(reel);
+    const upper = limb(new THREE.Vector3(3, 62, 7), new THREE.Vector3(9, 54, 8), 4.3, shirt); add(upper);
+    const fore = new THREE.Mesh(new THREE.CapsuleGeometry(3.3, 1, 4, 8), skin); add(fore);
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(4.3, 12, 10), skin); add(hand);
+    const star = S.rod === 'star' ? new THREE.Mesh(new THREE.OctahedronGeometry(4), mat('#ffe86a', { emissive: '#aa8800' })) : null; if (star) add(star);
+    grp.userData = { segs, handle, reel, fore, hand, star };
+    return grp;
+  }
+  const up = new THREE.Vector3(0, 1, 0);
+  function stick(m, a, b) { const d = new THREE.Vector3().subVectors(b, a), len = d.length(); m.position.copy(a).addScaledVector(d, .5); m.scale.set(1, Math.max(.01, len), 1); m.quaternion.setFromUnitVectors(up, d.normalize()); }
+  function poseRod(ang, bend, t) {
+    const u = person.userData, b = Math.sin(t * 2) * .8, hx = 13, hy = 50 - b, z = 9, L = 86, a1 = ang + bend;
+    const ca = Math.cos(ang), sa = -Math.sin(ang);
+    const P0 = new THREE.Vector3(hx + ca * 8, hy + sa * 8, z), C = new THREE.Vector3(hx + ca * L * .55, hy + sa * L * .55, z), P2 = new THREE.Vector3(hx + Math.cos(a1) * L, hy - Math.sin(a1) * L, z);
+    const q = (k) => new THREE.Vector3().copy(P0).multiplyScalar((1 - k) * (1 - k)).addScaledVector(C, 2 * (1 - k) * k).addScaledVector(P2, k * k);
+    for (let i = 0; i < u.segs.length; i++) stick(u.segs[i], q(i / u.segs.length), q((i + 1) / u.segs.length));
+    stick(u.handle, new THREE.Vector3(hx - ca * 14, hy - sa * 14, z), new THREE.Vector3(hx + ca * 9, hy + sa * 9, z));
+    u.reel.position.set(hx - ca * 3 + sa * 5, hy - sa * 3 - ca * 5, z);
+    u.hand.position.set(hx, hy, z);
+    stick(u.fore, new THREE.Vector3(9, 54 - b, 8), new THREE.Vector3(hx, hy, z)); u.fore.scale.x = u.fore.scale.z = 1;
+    if (u.star) { u.star.position.copy(P2); u.star.rotation.y = t * 2; }
+    return P2;
+  }
+
+  // ---------- places ----------
+  function boxAt(w, h, d, m, x, y, z) { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); return b; }
+  function buildStand(spot) {
+    const g = new THREE.Group();          // in 2D pixel units, feet at (0,0)
+    if (spot.stand === 'dock') {
+      const wood = mat('#9a6a3c', { roughness: .85 }), post = mat('#5a3a1c', { roughness: .9 });
+      for (let i = 0; i < 8; i++) g.add(boxAt(18, 7, 120, wood, -PX - 10 + i * 19 + 9, -4, -20));
+      g.add(boxAt(PX + 90, 5, 6, post, -PX / 2 + 30, -10, 38));
+      for (const x of [-44, 34]) for (const z of [-70, 34]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(5, 5, 160, 10), post); p.position.set(x, -80, z); g.add(p); }
+    } else if (spot.stand === 'boat') {
+      const sh = new THREE.Shape(); sh.moveTo(-62, 4); sh.lineTo(74, 6); sh.quadraticCurveTo(64, -28, 40, -32); sh.lineTo(-46, -32); sh.quadraticCurveTo(-60, -18, -62, 4);
+      const hull = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 70, bevelEnabled: true, bevelThickness: 6, bevelSize: 4, bevelSegments: 3 }), mat(spot.night ? '#4a4a6a' : '#efeae0', { roughness: .5 }));
+      hull.position.z = -35; g.add(hull);
+      g.add(boxAt(150, 6, 86, mat('#8a5a30'), 6, 4, 0));
+      g.add(boxAt(140, 10, 84, mat(spot.night ? '#2a2a4a' : '#1f4f7a'), 0, -24, 0));
+      if (spot.night) { const p = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 36, 6), mat('#333')); p.position.set(-46, 22, -20); g.add(p); const l = new THREE.Mesh(new THREE.SphereGeometry(5, 12, 10), new THREE.MeshBasicMaterial({ color: 0xffe9a0 })); l.position.set(-46, 42, -20); g.add(l); }
+    } else if (spot.stand === 'ice') {
+      const sh = new THREE.Shape(); sh.moveTo(-PX - 20, 2); sh.lineTo(50, 0); sh.lineTo(66, -16); sh.lineTo(30, -60); sh.lineTo(-PX - 20, -70);
+      const ice = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 160, bevelEnabled: true, bevelSize: 6, bevelThickness: 6 }), new THREE.MeshStandardMaterial({ color: 0xeaf6ff, roughness: .25, transparent: true, opacity: .92 }));
+      ice.position.z = -120; g.add(ice);
+    } else {
+      const m = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), mat('#ffc8e4', { roughness: .4 })); m.scale.set(PX + 70, 40, 90); m.position.set(-PX / 2, -18, -30); g.add(m);
+      RAINBOW.forEach((c, i) => { const s = new THREE.Mesh(new THREE.SphereGeometry(7, 14, 10), mat(c, { roughness: .25 })); s.position.set(-PX + 14 + i * 20, 4, 30 - (i % 2) * 20); g.add(s); });
+    }
+    return g;
+  }
+  function rays() {
+    const c = document.createElement('canvas'); c.width = 4; c.height = 64; const g = c.getContext('2d');
+    const gr = g.createLinearGradient(0, 0, 0, 64); gr.addColorStop(0, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 4, 64);
+    return new THREE.CanvasTexture(c);
+  }
+  const rayTex = rays();
+  function rnd(n) { return hash(n); }
+  function buildEnv(spot) {
+    if (env) { scene.remove(env.root); env.root.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
+    live.clear();
+    const root = new THREE.Group(), fishG = new THREE.Group(); root.add(fishG);
+    const water0 = col(spot.water[0]), water1 = col(spot.water[1]), mid = water0.clone().lerp(water1, .5);
+    scene.fog = new THREE.Fog(mid, 9, 44);
+    const halfW = W / U / 2 + 6, floorY = (waterY - (H - 96)) / U;
+    // water surface out to the horizon
+    const surfG = new THREE.PlaneGeometry(halfW * 2 + 200, 220, 70, 40); surfG.rotateX(-Math.PI / 2); surfG.translate(0, 0, -109);
+    const surf = new THREE.Mesh(surfG, new THREE.MeshPhongMaterial({ color: water0, specular: 0xffffff, shininess: 120, transparent: true, opacity: .78, fog: false, side: THREE.DoubleSide }));
+    root.add(surf);
+    // the glass front of the cut-away, and the bright water line
+    const front = new THREE.Mesh(new THREE.PlaneGeometry(halfW * 2 + 20, -floorY + 2), new THREE.MeshBasicMaterial({ color: water0, transparent: true, opacity: .14, depthWrite: false, fog: false }));
+    front.position.set(0, floorY / 2 - 1, 1.02); root.add(front);
+    const line = new THREE.Mesh(new THREE.PlaneGeometry(halfW * 2 + 20, .07), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .75, fog: false }));
+    line.position.set(0, -.02, 1.03); root.add(line);
+    // back of the sea
+    const back = new THREE.Mesh(new THREE.PlaneGeometry(halfW * 2 + 120, -floorY + 4), new THREE.MeshBasicMaterial({ color: water1 }));
+    back.position.set(0, floorY / 2 - 1, -40); root.add(back);
+    // sea floor with bumps
+    const flG = new THREE.PlaneGeometry(halfW * 2 + 40, 44, 60, 22); flG.rotateX(-Math.PI / 2); flG.translate(0, floorY, -21);
+    const fp = flG.attributes.position, cols = [];
+    const sand = col(spot.floor).lerp(water1, .3);
+    for (let i = 0; i < fp.count; i++) { const x = fp.getX(i), z = fp.getZ(i); fp.setY(i, floorY + Math.sin(x * .7 + z * .3) * .12 + Math.sin(x * 2.1) * .04 + (z < -30 ? (z + 30) * -.12 : 0)); const c = sand.clone().multiplyScalar(.85 + rnd(i) * .25); cols.push(c.r, c.g, c.b); }
+    flG.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); flG.computeVertexNormals();
+    root.add(new THREE.Mesh(flG, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95 })));
+    const cut = new THREE.Mesh(new THREE.PlaneGeometry(halfW * 2 + 20, 12), new THREE.MeshBasicMaterial({ color: sand.clone().multiplyScalar(.55), fog: false }));
+    cut.position.set(0, floorY - 6, 1.04); root.add(cut);
+    // rocks
+    const rockM = mat(spot.id === 'trench' ? '#1a2238' : spot.id === 'frosty' ? '#8a9aaa' : '#6f6a60', { roughness: .95, flatShading: true });
+    for (let i = 0; i < 9; i++) { const r = new THREE.Mesh(new THREE.DodecahedronGeometry(.5 + rnd(i + 7) * .8, 1), rockM); const p = r.geometry.attributes.position; for (let k = 0; k < p.count; k++) p.setXYZ(k, p.getX(k) * (1 + rnd(k + i) * .3), p.getY(k) * .6, p.getZ(k)); r.geometry.computeVertexNormals(); r.position.set((rnd(i) - .5) * halfW * 2, floorY + .1, -rnd(i + 3) * 22); r.rotation.y = rnd(i + 5) * 6; root.add(r); }
+    // plants and coral
+    const sway = [];
+    const bladeG = (h, w) => { const g = new THREE.PlaneGeometry(w, h, 1, 6); g.translate(0, h / 2, 0); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i) / h; p.setX(i, p.getX(i) * (1 - y * .85)); } return g; };
+    const plant = (x, z, h, w, c, n = 1) => { const grp = new THREE.Group(); for (let i = 0; i < n; i++) { const m = new THREE.Mesh(bladeG(h * (.7 + rnd(x * 9 + i) * .5), w), mat(c, { side: THREE.DoubleSide, roughness: .8 })); m.rotation.y = rnd(i + z) * 3; m.rotation.z = (rnd(i + x) - .5) * .4; grp.add(m); } grp.position.set(x, floorY, z); root.add(grp); sway.push(grp); };
+    if (spot.id === 'dock' || spot.id === 'reef' || spot.id === 'ocean') for (let i = 0; i < 26; i++) plant((rnd(i + 40) - .5) * halfW * 2, -rnd(i + 60) * 20, spot.id === 'ocean' ? .6 : 1.1, .14, spot.id === 'reef' ? '#4a9a6a' : '#4f8a3a', 4);
+    if (spot.id === 'kelp') for (let i = 0; i < 16; i++) { const h = -floorY * (.7 + rnd(i) * .3); plant((rnd(i + 70) - .5) * halfW * 2, -rnd(i + 90) * 22, h, .6, '#9a7a2a', 3); }
+    if (spot.id === 'reef') {
+      const cs = ['#e85a6a', '#f2a03a', '#b06ae0', '#e8785a', '#d8c25a'];
+      for (let i = 0; i < 12; i++) {
+        const x = (rnd(i + 120) - .5) * halfW * 2, z = -rnd(i + 130) * 18, c = mat(cs[i % 5], { roughness: .8 });
+        if (i % 3 === 0) { const b = new THREE.Mesh(new THREE.SphereGeometry(.9, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2), c); b.position.set(x, floorY, z); root.add(b); }
+        else { const grp = new THREE.Group(); const br = (p, d, len, depth) => { if (depth > 3) return; const e = p.clone().addScaledVector(d, len); const m = new THREE.Mesh(new THREE.CylinderGeometry(.035 * (4 - depth), .05 * (4 - depth), len, 6), c); m.position.copy(p).addScaledVector(d, len / 2); m.quaternion.setFromUnitVectors(up, d); grp.add(m); for (const s of [-1, 1]) br(e, d.clone().applyAxisAngle(new THREE.Vector3(0, 0, 1), s * .5).applyAxisAngle(up, rnd(depth + i) * 3).normalize(), len * .72, depth + 1); }; br(new THREE.Vector3(0, 0, 0), up.clone(), .42, 0); grp.position.set(x, floorY, z); root.add(grp); }
+      }
+    }
+    if (spot.id === 'trench' || spot.id === 'ocean') { const n = 60, g = new THREE.BufferGeometry(), p = []; for (let i = 0; i < n; i++) p.push((rnd(i + 300) - .5) * halfW * 2, floorY * rnd(i + 330), -rnd(i + 360) * 25); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); root.add(new THREE.Points(g, new THREE.PointsMaterial({ color: spot.id === 'trench' ? 0x7af0ff : 0xffffff, size: .08, transparent: true, opacity: .7 }))); }
+    if (spot.id === 'lagoon') {
+      RAINBOW.forEach((c, i) => { const s = new THREE.Mesh(new THREE.SphereGeometry(.45, 18, 12), mat(c, { roughness: .2 })); s.position.set((i - 2.5) * halfW / 3, floorY + .4, -rnd(i) * 10); root.add(s); });
+      const cane = (x, z) => { const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 1.4, 0), new THREE.Vector3(.2, 1.75, 0), new THREE.Vector3(.5, 1.6, 0)]); const c2 = document.createElement('canvas'); c2.width = 64; c2.height = 4; const g2 = c2.getContext('2d'); for (let i = 0; i < 8; i++) { g2.fillStyle = i % 2 ? '#e8304c' : '#ffffff'; g2.fillRect(i * 8, 0, 8, 4); } const tx = new THREE.CanvasTexture(c2); tx.wrapS = THREE.RepeatWrapping; tx.repeat.set(4, 1); const m = new THREE.Mesh(new THREE.TubeGeometry(curve, 30, .09, 8), mat('#ffffff', { map: tx, roughness: .3 })); m.position.set(x, floorY, z); root.add(m); };
+      for (let i = 0; i < 4; i++) cane((rnd(i + 500) - .5) * halfW * 2, -rnd(i + 510) * 12);
+    }
+    if (spot.id === 'frosty') for (let i = 0; i < 4; i++) { const b = new THREE.Mesh(new THREE.ConeGeometry(1.4 + rnd(i) * 2, 2 + rnd(i + 2) * 3, 5), new THREE.MeshStandardMaterial({ color: 0xf2f8fc, roughness: .2, flatShading: true, fog: false })); b.position.set(-8 + i * 9 + rnd(i) * 4, .5, -40 - rnd(i + 1) * 30); root.add(b); }
+    // sunbeams
+    const beams = [];
+    if (!spot.night) for (let i = 0; i < 7; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(.8 + rnd(i) * 1.2, -floorY), new THREE.MeshBasicMaterial({ map: rayTex, transparent: true, opacity: .45, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false })); m.position.set((rnd(i + 20) - .5) * halfW * 2, floorY / 2, -rnd(i + 30) * 14); m.rotation.z = .25; root.add(m); beams.push(m); }
+    // bubbles
+    const bubG = new THREE.BufferGeometry(); bubG.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(300), 3));
+    const bub = new THREE.Points(bubG, new THREE.PointsMaterial({ color: 0xffffff, size: .1, transparent: true, opacity: .7 })); root.add(bub);
+    // stand, person, bobber, candy, line
+    const stand = buildStand(spot); root.add(stand);
+    const bobber = new THREE.Group();
+    const top = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat('#ff3b5c', { roughness: .3 })), bot = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), mat('#ffffff', { roughness: .3 }));
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(.15, .15, 1.2, 6), mat('#222')); stem.position.y = 1.4; bobber.add(top, bot, stem);
+    const candy = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 12), mat('#ff3b5c', { roughness: .15, emissiveIntensity: .25 }));
+    const lineG = new THREE.BufferGeometry(); lineG.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(26 * 3), 3));
+    const fline = new THREE.Line(lineG, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: .85, fog: false }));
+    root.add(bobber, candy, fline);
+    scene.add(root);
+    lantern.intensity = spot.night ? 3 : 0;
+    hemi.intensity = spot.night ? .45 : 1.3; sun.intensity = spot.night ? .3 : 1.6;
+    env = { root, fish: fishG, surf, sway, beams, bub, stand, bobber, candy, fline, spot: spot.id };
+    person = null; personKey = '';
+  }
+  const rainbowTex = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 8; const g = c.getContext('2d'); RAINBOW.forEach((cc, i) => { g.fillStyle = cc; g.fillRect(i * 64 / 6, 0, 64 / 6 + 1, 8); }); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  function paintSky(spot) {
+    skyCanvas.width = Math.round(W); skyCanvas.height = Math.round(H);
+    V.set(0, 0, -150).project(camera);
+    const hz = (1 - V.y) / 2 * H, keep = waterY;
+    waterY = hz; const g = skyCanvas.getContext('2d'); drawSky(g, spot); waterY = keep;
+    g.fillStyle = spot.water[0]; g.fillRect(0, hz, W, H - hz);
+    skyTex.needsUpdate = true;
+  }
+  // ---------- each frame ----------
+  R3.tip = (ang, bend, fy) => {
+    const spot = SP[S.spot], key = [S.spot, W, H].join();
+    if (key !== built) { frameCamera(); buildEnv(spot); built = key; skyAt = -1; }
+    const pk = JSON.stringify(S.look) + S.rod;
+    if (pk !== personKey) { if (person) env.root.remove(person); person = buildPerson(S.look); env.root.add(person); personKey = pk; }
+    const s = (W < 500 ? .9 : 1.05) / U;
+    person.scale.setScalar(s); person.position.copy(toWorld(PX, fy, 0)); person.rotation.y = -.3;
+    env.stand.scale.setScalar(1 / U); env.stand.position.copy(toWorld(PX, fy, 0));
+    const P2 = poseRod(ang, bend, T);
+    person.updateMatrixWorld(true);
+    const w = person.localToWorld(P2.clone());
+    R3.tipZ = w.z;
+    return toLayout(w);
+  };
+  R3.render = (o) => {
+    const spot = SP[S.spot], dt = .016;
+    if (T - skyAt > .5 || skyAt < 0) { paintSky(spot); skyAt = T; }
+    // waves
+    const p = env.surf.geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); p.setY(i, Math.sin(x * .9 + T * 2) * .05 + Math.sin(z * .7 - T * 1.6 + x * .2) * .07); }
+    p.needsUpdate = true; env.surf.geometry.computeVertexNormals();
+    env.sway.forEach((g, i) => { g.rotation.z = Math.sin(T * 1.2 + i) * .12; });
+    env.beams.forEach((b, i) => { b.material.opacity = .3 + .15 * Math.sin(T * .8 + i * 2); b.position.x += Math.sin(T * .3 + i) * .002; });
+    lantern.position.copy(toWorld(PX - 46, waterY - 60, -.3));
+    // bubbles
+    const bp = env.bub.geometry.attributes.position;
+    for (let i = 0; i < 100; i++) { const b = bubbles[i]; if (b) { const v = toWorld(b.x, b.y, -((i * 7) % 10)); bp.setXYZ(i, v.x, v.y, v.z); } else bp.setXYZ(i, 0, -999, 0); }
+    bp.needsUpdate = true;
+    // fish
+    for (const f of live.values()) f.userData.seen = false;
+    for (const f of ambient) { if (f.z == null) f.z = -1 - hash(f.ph * 13) * 12; placeFish(f, f.sp, f.x, f.y, f.L, f.vx > 0 ? 1 : -1, f.z, T, { ph: f.ph }); }
+    if (G.flee) placeFish(G.flee, G.flee.sp, G.flee.x, G.flee.y, G.flee.L, G.flee.dir, .3, T * 2);
+    const tg = o.tg;
+    if (tg) {
+      if (G.state === 'caught') placeFish(tg, tg.sp, o.cx, o.cy + tg.L * .3, tg.L, 1, .4, T, { rz: -Math.PI / 2 + Math.sin(T * 8) * .2 });
+      else placeFish(tg, tg.sp, tg.x, tg.y, tg.L, tg.dir, .3, T * (G.state === 'reel' ? 2.5 : 1), { rz: G.state === 'reel' ? Math.sin(T * 12) * (G.pull > 0 ? .35 : .12) : 0 });
+    }
+    for (const [obj, f] of live) if (!f.userData.seen) { env.fish.remove(f); live.delete(obj); }
+    // bobber, candy and line
+    const showCandy = o.showCandy, bob = o.bob;
+    env.bobber.visible = !!bob;
+    if (bob) { env.bobber.position.copy(toWorld(bob.x, bob.y, .3)); env.bobber.scale.setScalar(8 / U); }
+    env.candy.visible = showCandy;
+    if (showCandy) {
+      env.candy.position.copy(toWorld(o.cx, o.cy, .3)); env.candy.scale.setScalar(7 / U);
+      const c = FL[S.bait].c; env.candy.material.map = c === 'rainbow' ? rainbowTex : null; env.candy.material.color.set(c === 'rainbow' ? '#ffffff' : c); env.candy.material.emissive.set(c === 'rainbow' ? '#333333' : c); env.candy.material.needsUpdate = true;
+    }
+    env.fline.visible = o.line;
+    if (o.line) {
+      const lp = env.fline.geometry.attributes.position, a = toWorld(o.tip.x, o.tip.y, R3.tipZ || .1), e = bob ? toWorld(bob.x, bob.y + 4, .3) : toWorld(o.cx, o.cy, .3);
+      const sag = (G.state === 'reel' ? 6 + (1 - G.tension) * 30 - 20 : 30) / U, mid = new THREE.Vector3((a.x + e.x) / 2, Math.min(a.y, e.y) - sag, (a.z + e.z) / 2);
+      for (let i = 0; i < 21; i++) { const k = i / 20, v = new THREE.Vector3().copy(a).multiplyScalar((1 - k) * (1 - k)).addScaledVector(mid, 2 * (1 - k) * k).addScaledVector(e, k * k); lp.setXYZ(i, v.x, v.y, v.z); }
+      const c2 = toWorld(o.cx, o.cy, .3);
+      for (let i = 21; i < 26; i++) { const k = (i - 21) / 4; lp.setXYZ(i, bob ? lerp(e.x, c2.x, k) : e.x, bob ? lerp(e.y, c2.y, k) : e.y, .3); }
+      lp.needsUpdate = true;
+    }
+    renderer.render(scene, camera);
+  };
+  // check that it can actually draw, then switch on
+  frameCamera();
+  R3.ok = !!renderer.getContext();
+  document.documentElement.classList.toggle('three', R3.ok);
+} catch (e) { console.warn('3D is not available here, using 2D', e); R3.ok = false; }
 </script>
 </body>
 </html>
