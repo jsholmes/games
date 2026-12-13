@@ -154,6 +154,19 @@ function fossilSlab(F,cx,cy,k,t){const fw=F.w*k,fh=F.h*k,fx=round(cx-fw/2),fy=ro
   ctx.globalAlpha=.8+.1*sin(t*1.5);ctx.drawImage(F.bone,fx,fy,fw,fh);ctx.globalAlpha=1;}
 // where the art ends and the text begins: higher on a card with a lot to read (low set)
 function cardHy(){return round(H*(CARD&&CARD.low?(CARD.low>1?(H>W*1.2?.5:.36):.4):.56));}
+// A picture for a group named on the extinction cards: a creature from the species table, a piece of sea-floor
+// scenery (corals, sponges, shells), a graptolite, or 'you' (your own body).
+function graptoSpr(){const S=new Spr(17,12);S.line(8,1,8,3);S.line(8,3,2,10);S.line(8,3,14,10);S.fill('#c8c0a0');
+  for(let k=0;k<4;k++){S.px(6-k*1.5,5+k*1.4,'#f0e8c8');S.px(10+k*1.5,5+k*1.4,'#f0e8c8');}return S.finish();}
+function picSpr(src){if(src==='you')return playerSprites(G.save.build).f[0];if(src==='grapto')return graptoSpr();
+  if(SPECIES[src])return sprOf(src)[0][0];if(DECO[src])return DECO[src](RNG(7));return null;}
+// a grid of named pictures above the card text: fossils in rock, or living animals swimming in place
+function picGrid(pics,hy,t,fossil){if(!pics)return;if(!CARD.ps)CARD.ps=pics.map(p=>{const s=picSpr(p[1]);return s&&(fossil?fossilOf(s):s);});
+  const n=pics.length,cols=min(n,W>=300?3:2,max(1,n)),rows=ceil(n/cols),tw=floor(W/cols),th=floor((hy-4)/rows);
+  pics.forEach((p,j)=>{const F=CARD.ps[j],r=floor(j/cols),inRow=min(cols,n-r*cols),c=j-r*cols,cx=(W-inRow*tw)/2+tw*(c+.5),cy=4+th*r+(th-10)/2;
+    if(F){const k=max(1,min(3,floor((tw-26)/F.w),floor((th-26)/F.h)));if(fossil)fossilSlab(F,cx,cy,k,t+j);
+      else{const fw=F.w*k,fh=F.h*k;ctx.drawImage(F.c,round(cx-fw/2),round(cy-fh/2+sin(t*1.6+j)*1.5),fw,fh);}}
+    txt(p[0],round(cx),round(4+th*(r+1)-11),fossil?'#e8d8b0':'#fff6d0',1,fossil?'#1a1410':'#0a1830');});}
 function drawCardArt(kind,t){const hy=cardHy();
   if(kind==='why'){const c=CARD;WHY_ART[c.stage]((c.pageQ&&c.pageQ[c.pi])||0,t,c.pt||0,hy);}
   if(kind==='sea'){const g=['#0e2c4c','#124a6c','#1a6c8c','#2a94a8'];g.forEach((c,i)=>{ctx.fillStyle=c;ctx.fillRect(0,i*hy/4,W,hy/4+1);});
@@ -169,10 +182,9 @@ function drawCardArt(kind,t){const hy=cardHy();
   else if(kind==='fossil'||kind==='gone'){['#2a2420','#3a3028','#4a3c30'].forEach((c,i)=>{ctx.fillStyle=c;ctx.fillRect(0,i*hy/3,W,hy/3+1);});
     ctx.fillStyle='#5c4c3c';for(let k=0;k<5;k++)ctx.fillRect(0,round(hy*(.2+k*.17)),W,1);
     if(kind==='fossil'){if(!CARD.fos)CARD.fos=fossilOf(playerSprites(G.save.build).f[0]);const F=CARD.fos;fossilSlab(F,W/2,hy*.52,max(2,min(4,floor(W*.4/F.w))),t);}
-    else{// the animals that died out, side by side in the rock, each with its name
-      if(!CARD.fos)CARD.fos=CARD.fossils.map(id=>fossilOf(sprOf(id)[0][0]));const n=CARD.fos.length,cw=W/n;
-      const ks=CARD.fos.map(F=>max(1,min(3,floor((cw-28)/F.w),floor(hy*.42/F.h)))),cy=hy*.44,ny=round(cy+max(...CARD.fos.map((F,j)=>F.h*ks[j]))/2+11);
-      CARD.fos.forEach((F,j)=>{const cx=cw*(j+.5);fossilSlab(F,cx,cy,ks[j],t+j);txt(SPECIES[CARD.fossils[j]].n,round(cx),ny,'#d8c8a0',1,'#1a1410');});}}
+    else picGrid(CARD.pics,hy,t,true);}
+  else if(kind==='made'){const g=['#0e2c4c','#124a6c','#1a6c8c','#2a94a8'];g.forEach((c,i)=>{ctx.fillStyle=c;ctx.fillRect(0,i*hy/4,W,hy/4+1);});
+    ctx.fillStyle='rgba(255,255,255,.3)';for(let k=0;k<24;k++)ctx.fillRect((k*53+t*6)%W,(k*37+sin(t+k)*3)%hy,1,1);picGrid(CARD.pics,hy,t,false);}
   else if(kind==='permian'){['#3a1430','#7a2438','#c8443a','#f08a3c','#f8c860'].forEach((c,i)=>{ctx.fillStyle=c;ctx.fillRect(0,i*hy/5,W,hy/5+1);});
     ctx.fillStyle='#f8e8a0';ctx.beginPath();ctx.arc(W*.72,hy*.8,16,0,TAU);ctx.fill();
     ctx.fillStyle='#1a0c14';ctx.beginPath();ctx.moveTo(0,hy);ctx.lineTo(0,hy*.78);ctx.lineTo(W*.3,hy*.7);ctx.lineTo(W*.55,hy*.82);ctx.lineTo(W*.8,hy*.74);ctx.lineTo(W,hy*.84);ctx.lineTo(W,hy);ctx.fill();
@@ -571,23 +583,22 @@ function mapNote(def){const b=G.save.build,d=def.survival&&def.survival.dieOut&&
 // a line about how you swam it; a warm run earns a few points
 function coldLine(){const s=round(G.coldT||0);
   return G.warm?'You stayed warm: only '+s+' s in the cold water. '+IC.ep+' +20 for keeping warm.':'You spent '+s+' s in the cold water.';}
-// After a survival chapter, two cards: why your lineage came through (or why it shrank), naming the parts that
-// did it and what each one did; then who died out, with fossils of animals from the chapter that are gone for good.
+// After a survival chapter, three cards: what made your lineage come through (or why it shrank), naming the parts
+// you had and what each one did (not what else would have worked: John, 13 Dec); who died out, with a fossil for
+// each major group; and who made it, with each group alive.
 function survivalCards(def){if(G.dieOut)return dieOutCards(def);const L=G.lost||{lost:[],back:0,safe:true},sv=G.save,i=G.stageIdx,S=def.survival;
-  const had=L.had||[],part=id=>TR[id].n+': '+S.parts[id],others=S.lifeline.filter(id=>!had.includes(id)).map(id=>TR[id].n);
+  const had=L.had||[],part=id=>TR[id].n+': '+S.parts[id];
   let title,lines;
   if(L.cousin){title='THE SURVIVORS';lines=['Your new lineage swims on into a changed sea.',S.why];}
-  else if(L.safe){title='WHY YOU CAME THROUGH';lines=[S.safe].concat(had.map(part));
-    lines.push(had.length>1?'You had '+(had.length===2?'both':'all of these')+', so your kind had more than one way to last.'
-      :'One lifeline part is enough: '+others.join(' or ')+' would have saved you too.');}
-  else if(L.lost.length){title='WHY YOU SHRANK';lines=[S.shrink,'Lost: '+L.lost.join(', ')+'. Half its points come back: '+IC.ep+' '+L.back,
-    'Any one of these would have kept your body whole:'].concat(S.lifeline.map(part));}
-  else{title='JUST SLIPPED THROUGH';lines=['Your lineage was already small, so it slipped through. Small bodies need little.','Next time, any one of these would keep your body safe:'].concat(S.lifeline.map(part));}
+  else if(L.safe){title='WHY YOU CAME THROUGH';lines=[S.safe].concat(had.map(part));}
+  else if(L.lost.length){title='WHY YOU SHRANK';lines=[S.shrink,'Lost: '+L.lost.join(', ')+'. Half its points come back: '+IC.ep+' '+L.back];}
+  else{title='JUST SLIPPED THROUGH';lines=['Your lineage was already small, so it slipped through. Small bodies need little food.'];}
   if(G.warm!==undefined)lines.push(coldLine());
   const toMap=()=>{G.state='map';MAP.sel=sv.stage;music('title');drawPadButtons();};
   const after=()=>{if(nextOf(i).length)toMap();
     else showCard({title:'TO BE CONTINUED',lines:['Your lineage swims on into the next age of the sea.','That part of the story comes in a later update.','Until then, the land route goes on from the river mouth.'],art:'sea',music:'title',next:()=>{sv.stage=4;MAP.sel=4;toMap();}});};
-  const gone=()=>S.gone?showCard({title:'WHO DIED OUT',lines:S.gone,art:'gone',fossils:S.fossils,low:1,music:'title',next:after}):after();
+  const made=()=>S.made?showCard({title:'WHO MADE IT',lines:S.made.lines,art:'made',pics:S.made.pics,music:'title',next:after}):after();
+  const gone=()=>S.gone?showCard({title:'WHO DIED OUT',lines:S.gone.lines,art:'gone',pics:S.gone.pics,music:'title',next:made}):made();
   showCard({title,lines,art:'sea',spr:playerSprites(sv.build),low:1,music:'title',next:gone});}
 function ending(){const sv=G.save;sv.done=1;saveGame();const mins=max(1,round(sv.playT/60));
   showCard({title:'THE FIRST EGG ON DRY LAND',lines:['Inside a hollow stump, far from any pond, you lay a clutch of shelled eggs.','Each one holds its own small sea. Your young will hatch as tiny copies of you and never need the water.','It took 200 million years to get here from the Cambrian shallows.'],art:'nest',music:'land',next:()=>{

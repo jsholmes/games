@@ -49,11 +49,15 @@ module.exports=async(page,{shot,name,size,errors})=>{
   await wait(1700);
   const tap=async()=>{if(size.touch){await page.touchscreen.tap(size.w/2,size.h>size.w?size.h*.25:size.h/2);}else await page.keyboard.press('z');await wait(400);};
   await tap();r=await ev(()=>window.__game.card());
-  ok('a card says why you came through, naming your lifeline and how long you spent in the cold',r&&r.title==='WHY YOU CAME THROUGH'&&/Slow metabolism: /.test(JSON.stringify(r))&&/Huge clutches would have saved you too/.test(JSON.stringify(r))&&/in the cold water/.test(JSON.stringify(r)),r);
+  ok('a card says why you came through, naming your lifeline and how long you spent in the cold',r&&r.title==='WHY YOU CAME THROUGH'&&/Slow metabolism: /.test(JSON.stringify(r))&&/in the cold water/.test(JSON.stringify(r)),r);
+  ok('it does not list what else would have saved you',!/Huge clutches|would have/.test(JSON.stringify(r)),r);
   await wait(6000);await shot(name+'-freeze-why');
   for(let k=0;k<6;k++){const c=await ev(()=>window.__game.card());if(!c||c.title!=='WHY YOU CAME THROUGH')break;await tap();}
-  r=await ev(()=>window.__game.card());ok('then who died out, with fossils',r&&r.title==='WHO DIED OUT'&&/Isotelus/.test(JSON.stringify(r)),r);
+  r=await ev(()=>window.__game.card());ok('then who died out, with a picture for each group',r&&r.title==='WHO DIED OUT'&&r.pics===6,r);
   await wait(6000);await shot(name+'-freeze-gone');
+  for(let k=0;k<6;k++){const c=await ev(()=>window.__game.card());if(!c||c.title!=='WHO DIED OUT')break;await tap();}
+  r=await ev(()=>window.__game.card());ok('then who made it, with pictures',r&&r.title==='WHO MADE IT'&&r.pics===5,r);
+  await wait(6000);await shot(name+'-freeze-made');
   for(let k=0;k<6;k++){if(await ev(()=>window.__game.G.state)!=='card')break;await tap();}
   r=await ev(()=>{const G=window.__game.G;return{st:G.state,stage:G.save.stage};});
   ok('then the map, pointing at the Silurian Reef',r.st==='map'&&r.stage===2,r);
@@ -61,8 +65,8 @@ module.exports=async(page,{shot,name,size,errors})=>{
   r=await ev(()=>{const g=window.__game,G=g.G,fz=g.STAGES.findIndex(d=>d.id==='freeze'),def=g.STAGES[fz],out={};
     G.save.build={g:1,t:{tailfold:1,eyes:1,slowmet:1,clutch:1}};G.lost=g.bottleneck(def.survival);G.warm=undefined;g.survivalCards(def);out.both=g.card();
     G.save.build={g:1,t:{tailfold:1,eyes:1,sizeM:1}};g.refreshPlayer();G.lost=g.bottleneck(def.survival);g.survivalCards(def);out.none=g.card();return out;});
-  ok('with both lifelines the card says you had both',r.both.title==='WHY YOU CAME THROUGH'&&/You had both/.test(JSON.stringify(r.both)),r.both);
-  ok('with none the card says why you shrank and lists both lifelines',r.none.title==='WHY YOU SHRANK'&&/Slow metabolism: /.test(JSON.stringify(r.none))&&/Huge clutches: /.test(JSON.stringify(r.none)),r.none);
+  ok('with both lifelines the card names both',r.both.title==='WHY YOU CAME THROUGH'&&/Slow metabolism: /.test(JSON.stringify(r.both))&&/Huge clutches: /.test(JSON.stringify(r.both)),r.both);
+  ok('with none the card says why you shrank, and lists no parts',r.none.title==='WHY YOU SHRANK'&&!/Slow metabolism|Huge clutches/.test(JSON.stringify(r.none)),r.none);
   await wait(6000);await shot(name+'-freeze-shrank');
   console.log(out.join('\n'));
 };
