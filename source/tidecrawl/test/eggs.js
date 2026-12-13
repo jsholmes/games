@@ -14,14 +14,14 @@ module.exports=async(page,{shot,name,size,errors})=>{
   // ---- 1. stop on a spawning ground to lay ----
   await fresh('silurian',FISH);let s=await st();const c0=s.cps[0];
   await ev(c=>{const g=window.__game;g.tp(c-3);g.fast(2);},c0);await wait(200);await shot(name+'-eggs-prompt');
-  await ev(c=>{const g=window.__game;g.tp(c);g.fast(10);},c0);s=await st();
+  await ev(c=>{const g=window.__game;g.tp(c);g.G.P.x-=19;g.fast(10);},c0);s=await st();
   ok('a moment on the spawning ground is not enough yet',s.cp===-1,s);
   await ev(()=>window.__game.fast(30));s=await st();
-  ok('staying still there lays a clutch of jelly eggs',s.cp===0&&s.col===c0&&s.k.join()==='0',s);
+  ok('staying still there (even just touching the ring) lays a clutch of jelly eggs',s.cp===0&&s.col===c0&&s.k.join()==='0',s);
   ok('the first clutch explains what eggs are for',/jelly eggs/i.test(s.hint||'')&&/sibling hatches/i.test(s.hint||''),s.hint);
   await ev(()=>window.__game.fast(20));await wait(200);await shot(name+'-eggs-laid');
   // ---- 2. run past the next one ----
-  await ev(c=>{const g=window.__game;g.G.hintCur=null;g.tp(c+12);g.fast(3);},s.cps[1]);s=await st();
+  await ev(c=>{const g=window.__game;g.G.hintCur=null;g.tp(c+16);g.fast(3);},s.cps[1]);s=await st();
   ok('running past a spawning ground keeps the old clutch',s.cp===0,s);
   ok('and says so gently',/passed a spawning ground/i.test(s.hint||''),s.hint);
   // ---- 3. a sibling hatches from the last clutch ----

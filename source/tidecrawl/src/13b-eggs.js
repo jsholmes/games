@@ -2,7 +2,8 @@
 // Stop on an empty spawning ground for a moment (or bite there) and your animal lays a clutch of its own kind of egg.
 // G.cp is the last spawning ground holding your eggs (-1: none yet, so you hatch back at the start of the stage),
 // G.cpCol the column of that clutch. Run past one without laying and your last clutch stays where you come back.
-const LAY={reach:12,above:64,still:.55,show:52};
+// reach: how close (sideways) counts as on it; show: how far off the prompt and arrow appear
+const LAY={reach:22,above:80,still:.55,show:110};
 // 0 jelly eggs, 1 big yolky eggs, 2 shelled eggs, 3 a heap of tiny eggs (Huge clutches)
 function eggKind(){const t=G.save.build.t;return G.S.landEgg?2:t.yolk?1:t.clutch?3:0;}
 function layReset(){G.cp=-1;G.cpCol=null;G.clutches={};G.layStill=0;G.layPass={};}
@@ -35,7 +36,7 @@ function updateEggs(dt){const P=G.P,st=G.st,sv=G.save;if(P.dead)return;
   else G.layStill=0;
   // ran past one without laying: say so gently, the first couple of times ever
   for(let i=G.cp+1;i<st.def.cps.length;i++){if(G.layPass[i])continue;const col=laySpot(i);
-    if(P.x>(col+10)*T){G.layPass[i]=1;const n=sv.hints.eggSkip|0;if(n<2&&!G.bot){sv.hints.eggSkip=n+1;
+    if(P.x>(col+14)*T&&!layNext()){G.layPass[i]=1;const n=sv.hints.eggSkip|0;if(n<2&&!G.bot){sv.hints.eggSkip=n+1;
       hintText('You passed a spawning ground without laying eggs. If you fall, you hatch back '+(G.cp>=0?'at your last clutch.':'at the start.'),7);}}}}
 function drawEggs(){const st=G.st,cam=G.cam,P=G.P;
   for(const i in G.clutches){const c=G.clutches[i],x=c.col*T-cam.x;if(x<-20||x>W+20)continue;
@@ -46,10 +47,16 @@ function drawEggs(){const st=G.st,cam=G.cam,P=G.P;
     for(let k=0;k<36;k++){const t=k/36*TAU,px=round(x+cos(t)*13),py=round(y+sin(t)*4);if(((k+(G.tick>>3))%4)!==0)ctx.fillRect(px,py,2,1);}
     for(let j=0;j<4;j++){const u=(G.time*.7+j/4+i*.37)%1;ctx.globalAlpha=a*(1-u);ctx.fillRect(x+round(sin(G.time*2+j*2.1+i)*9),round(y-2-u*22),1,2);}
     ctx.globalAlpha=1;}
+  // a bobbing arrow over the one you are heading for
+  const nx=P&&!P.dead&&G.state==='play'&&layNext();
+  if(nx&&!layNear(nx.col)){const x=round(nx.col*T-cam.x),y=round(layY(nx.col)-cam.y-16+sin(G.time*5)*2);ctx.fillStyle='#ffe060';
+    for(let r=0;r<4;r++)ctx.fillRect(x-3+r,y+r,7-r*2,1);ctx.fillRect(x-1,y-4,3,4);}
 }
 // the prompt over the spawning ground you are near (drawn on top of the water)
 function drawLayPrompt(){const st=G.st,cam=G.cam,P=G.P;
   const nx=P&&!P.dead&&G.state==='play'&&layNext();if(!nx)return;
-  const fy=st.floor[nx.col]*T,x=nx.col*T-cam.x,y=layY(nx.col)-cam.y;
-  const s=P.y<=fy-LAY.above&&P.inWater?'Swim down to lay eggs':Input.held.bite||G.layStill>0?'Laying...':'Stop here to lay eggs';
-  const hw=txtW(s)/2+2;txt(s,clamp(x,hw,W-hw),clamp(y-16,10,H-10),'#fff6c0',1,'#101420');}
+  const fy=st.floor[nx.col]*T,near=layNear(nx.col),high=P.y<=fy-LAY.above;
+  const s=high&&P.inWater?'Swim down to lay eggs':!near?'Go to the ring to lay eggs':Input.held.bite||G.layStill>0?'Laying...':'Stop here to lay eggs';
+  // over the ring, or over your head once you are close to it (so it never covers you), kept clear of the key legend
+  let x=nx.col*T-cam.x,y=layY(nx.col)-cam.y-26;if(abs(P.y-cam.y-y)<26||high){x=P.x-cam.x;y=P.y-cam.y-P.h/2-14;}
+  const hw=txtW(s)/2+2;txt(s,clamp(x,hw,W-hw),clamp(y,12,H-34),'#fff6c0',1,'#101420');}
