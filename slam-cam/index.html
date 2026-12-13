@@ -45,7 +45,8 @@
   .score b.pop { animation:pop .6s; }
   @keyframes pop { 30% { transform:scale(1.5); color:var(--gold); } }
   #clock { color:#ff5a3c; font-size:22px; }
-  #clock.low { animation:blink .5s infinite; }
+  #clock.low, #gclock.low { animation:blink .5s infinite; }
+  #gclock { color:var(--gold); font-family:'Bungee',sans-serif; font-size:13px; }
   @keyframes blink { 50% { opacity:.35; } }
   #btns { display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
   .tb { height:54px; min-width:54px; padding:0 14px; border-radius:16px; border:none; font-family:'Bungee',Impact,sans-serif; font-size:16px; color:#fff;
@@ -114,7 +115,7 @@
 
 <div id="top">
   <div id="board">
-    <div class="lbl">GAME TO 21</div>
+    <div class="lbl">GAME CLOCK <span id="gclock">5:00</span></div>
     <div class="score"><span class="bl">BLUE<b id="sb">0</b></span><span class="rd">RED<b id="sr">0</b></span></div>
     <div class="lbl">SHOT CLOCK</div><div id="clock">14.0</div>
   </div>
@@ -146,7 +147,7 @@
       <li>Press <b>🎥 Record</b> and do their moves: run, <b>pass</b>, <b>shoot</b>, <b>dunk</b>!</li>
       <li>Pick the next player and record them too. Players you already recorded do their moves again while you play.</li>
       <li>Players you don't record play by themselves. The <b style="color:#e8283a">red</b> team always does.</li>
-      <li>Press <b>▶ Play it!</b> to run the whole play for real points. Red scores if they steal it, if the shot clock runs out, or sometimes after a miss. First team to <b>21</b> wins!</li>
+      <li>Press <b>▶ Play it!</b> to run the whole play. Every basket counts on the scoreboard! Red scores if they steal it, if the shot clock runs out, or sometimes after a miss. A game lasts <b>5 minutes</b>: the most points wins!</li>
     </ol>
     <div class="keys">Keys: arrows or WASD run · Space shoot (dunk when close!) · E pass · 1 2 3 pass to that player · R record · P play it</div>
     <div class="keys">iPad: drag on the left to run · tap a teammate to pass to them</div>
@@ -193,13 +194,13 @@ const SPOTS = [
 ];
 
 // ---------- save ----------
-let save = { points: 0, plays: 0, dunks: 0, threes: 0, best: 0, blue: 0, red: 0, wins: 0, losses: 0 };
+let save = { points: 0, plays: 0, dunks: 0, threes: 0, best: 0, blue: 0, red: 0, wins: 0, losses: 0, left: 300 };
 function keep() {
   if (window.Family) Family.save(GAME_ID, save); else try { localStorage.setItem(GAME_ID, JSON.stringify(save)); } catch (e) {}
 }
 function loadInto(sv) { if (sv && typeof sv === 'object') save = Object.assign(save, sv); showBest(); }
 function showBest() {
-  $('best').textContent = save.plays ? `Game now: Blue ${save.blue} – Red ${save.red} · Wins ${save.wins} · Dunks ${save.dunks} · Threes ${save.threes}` : '';
+  $('best').textContent = save.plays ? `Game now: Blue ${save.blue} – Red ${save.red} (${Math.ceil(save.left / 60)} min left) · Wins ${save.wins} · Dunks ${save.dunks} · Threes ${save.threes}` : '';
 }
 
 // ---------- tiny sounds ----------
@@ -631,13 +632,12 @@ function doShoot(p) {
 }
 function scored() {
   const s = G.shot; if (!s) return;
-  const real = G.mode === 'run';
   if (s.made) {
     const word = s.kind === 'dunk' ? 'SLAM DUNK!' : s.kind === 'three' ? 'THREE! 🔥' : 'SWISH!';
-    banner(word, real ? `+${s.pts} points!` : `+${s.pts} (practice)`);
+    banner(word, `+${s.pts} for Blue!`);
     if (s.kind === 'dunk') SFX.dunk(); else SFX.swish();
     setTimeout(SFX.cheer, 150);
-    if (real) { save.points += s.pts; save.blue += s.pts; popScore('sb'); if (s.kind === 'dunk') save.dunks++; if (s.kind === 'three') save.threes++; }
+    save.points += s.pts; save.blue += s.pts; popScore('sb'); if (s.kind === 'dunk') save.dunks++; if (s.kind === 'three') save.threes++;
     cheerT = 1.5;
   }
   G.result = s.made ? 'made' : 'miss';
@@ -740,39 +740,44 @@ function tick() {
   stepBall();
   if (G.mode === 'rec') { const p = BLUE[G.sel]; G.rec.path.push(+p.x.toFixed(3), +p.z.toFixed(3), +p.face.toFixed(3), +p.y.toFixed(3)); }
   G.tick++;
+  save.left = Math.max(0, save.left - DT);
+  if (G.endIn < 0 && save.left <= 0 && (ball.state === 'held' || ball.state === 'pass')) { G.result = 'time'; G.endIn = 1.2; banner('⏰ TIME!', 'The game is over', 1200); SFX.buzzer(); }
   if (G.endIn < 0 && G.tick >= MAXT && (ball.state === 'held' || ball.state === 'pass')) {
     G.result = 'clock'; G.endIn = 1.2; banner('⏰ SHOT CLOCK!', 'Shoot faster next time'); SFX.buzzer();
   }
   if (G.endIn >= 0) { G.endIn -= DT; if (G.endIn <= 0) endPlay(); }
 }
 function endPlay(stopped) {
+  let wait = 0;
+  if (!stopped && (G.mode === 'rec' || G.mode === 'run')) wait = redScores();
   if (G.mode === 'rec') {
     const rec = G.rec; rec.byT = indexEvents(rec.events);
     G.recs[G.sel] = rec;
     const who = BLUE[G.sel].name;
     const next = BLUE.find((p) => !G.recs[p.idx]);
-    setTimeout(() => banner(`🎥 Got ${who}'s moves!`, next ? `Now pick ${next.name} or press ▶ Play it!` : 'Press ▶ Play it! to run the play', 2200), stopped ? 0 : 700);
+    setTimeout(() => banner(`🎥 Got ${who}'s moves!`, next ? `Now pick ${next.name} or press ▶ Play it!` : 'Press ▶ Play it! to run the play', 2200), stopped ? 0 : wait + 700);
     if (next) G.sel = next.idx;
-  } else if (G.mode === 'run') {
-    save.plays++;
-    // the red team scores when they steal it, when the shot clock runs out, or sometimes after a miss
-    let redPts = 0;
-    if (G.result === 'steal' || G.result === 'clock') redPts = 2;
-    else if (G.result === 'miss' && Math.random() < 0.5) redPts = 2;
-    if (redPts) {
-      save.red += redPts; popScore('sr');
-      banner(`RED +${redPts}`, G.result === 'steal' ? 'They ran it back and scored' : G.result === 'clock' ? 'Red got the ball and scored' : 'Red got the rebound and scored', 1800);
-    }
-    if (save.blue >= 21 || save.red >= 21) {
-      const won = save.blue >= 21;
-      if (won) save.wins++; else save.losses++;
-      const fin = `${save.blue} – ${save.red}`;
-      setTimeout(() => { banner(won ? '🏆 BLUE WINS! 🏆' : 'RED WINS!', `${fin} · ${won ? 'Amazing!' : 'Try again!'} New game starting`, 3500); if (won) { SFX.cheer(); cheerT = 3; } }, redPts ? 1800 : 600);
-      save.blue = 0; save.red = 0;
-    }
-    keep(); showBest();
-  }
+  } else if (G.mode === 'run') save.plays++;
+  if (save.left <= 0) gameOver(wait);
+  keep(); showBest();
   G.mode = 'over'; G.overT = stopped ? 0.05 : 1.0; updateUI();
+}
+// the red team scores when they steal it, when the shot clock runs out, or sometimes after a miss
+function redScores() {
+  let pts = 0;
+  if (G.result === 'steal' || G.result === 'clock') pts = 2;
+  else if (G.result === 'miss' && Math.random() < 0.5) pts = 2;
+  if (!pts) return 0;
+  save.red += pts; popScore('sr');
+  banner(`RED +${pts}`, G.result === 'steal' ? 'They ran it back and scored' : G.result === 'clock' ? 'Red got the ball and scored' : 'Red got the rebound and scored', 1800);
+  return 1800;
+}
+function gameOver(wait) {
+  const b = save.blue, r = save.red, fin = `Blue ${b} – Red ${r}`;
+  const big = b > r ? '🏆 BLUE WINS! 🏆' : b < r ? 'RED WINS!' : "IT'S A TIE!";
+  if (b > r) save.wins++; else if (b < r) save.losses++;
+  setTimeout(() => { banner(big, `${fin} · New game starting`, 4000); SFX.buzzer(); if (b > r) { setTimeout(SFX.cheer, 500); cheerT = 3; } }, wait + 300);
+  save.blue = 0; save.red = 0; save.left = 300;
 }
 function indexEvents(ev) { const m = new Map(); for (const e of ev) { if (!m.has(e.t)) m.set(e.t, []); m.get(e.t).push(e); } return m; }
 
@@ -829,7 +834,7 @@ function updateUI() {
   if (m === 'ready') st.textContent = touchMode ? `Tap 🎥 Record to act out ${BLUE[G.sel].name}` : `Press 🎥 Record (R) to act out ${BLUE[G.sel].name}`;
   else if (m === 'count') { st.textContent = `● Get ready, ${BLUE[G.sel].name}!`; st.className = 'rec'; }
   else if (m === 'rec') { st.textContent = `● REC  You are ${BLUE[G.sel].name} #${BLUE[G.sel].num}`; st.className = 'rec'; }
-  else if (m === 'run') { st.textContent = '▶ Playing it for real!'; st.className = 'run'; }
+  else if (m === 'run') { st.textContent = '▶ Playing the play!'; st.className = 'run'; }
   else if (m === 'over') st.textContent = '…';
   $('sb').textContent = save.blue; $('sr').textContent = save.red;
 }
@@ -981,6 +986,7 @@ function drawCrowd() {
 function hud() {
   let left = CLOCK;
   if (G.mode === 'rec' || G.mode === 'run' || G.mode === 'over') left = Math.max(0, CLOCK - G.tick * DT);
+  const gl = Math.ceil(save.left), gc = $('gclock'); gc.textContent = `${Math.floor(gl / 60)}:${String(gl % 60).padStart(2, '0')}`; gc.classList.toggle('low', gl <= 30);
   const c = $('clock'); c.textContent = left.toFixed(1); c.classList.toggle('low', left < 4 && (G.mode === 'rec' || G.mode === 'run'));
   $('sb').textContent = save.blue; $('sr').textContent = save.red;
 }
