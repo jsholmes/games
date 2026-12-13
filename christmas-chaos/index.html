@@ -365,13 +365,13 @@ function drawCookie(ck,cx,cy,r,col){
 const GID='christmas-chaos',LKEY='christmas-chaos-save';
 function fixC(c){if(!c||typeof c!=='object'||!KINDS[c.kind])return null;return{name:String(c.name||'').slice(0,14),kind:c.kind,main:typeof c.main==='string'&&/^#[0-9a-f]{6}$/i.test(c.main)?c.main:KINDS[c.kind].mains[0],outfit:typeof c.outfit==='string'&&/^#[0-9a-f]{6}$/i.test(c.outfit)?c.outfit:'#e23b3b',hat:HATS.some(h=>h[0]===c.hat)?c.hat:'none'}}
 function fixS(s){if(!s||typeof s!=='object')s={};const o={};const ch=Array.isArray(s.chars)?s.chars:[];o.chars=[];for(let i=0;i<Math.max(2,Math.min(10,ch.length));i++)o.chars.push(fixC(ch[i]));
- o.canes=Math.max(0,+s.canes||0);o.earned=Math.max(o.canes,+s.earned||0);o.mode=s.mode===2?2:1;o.queenWins=Math.max(0,+s.queenWins||0);o.adv=Math.min(5,Math.max(0,Math.floor(+s.adv||0)));if(!s.advV)o.adv=[0,1,3,5,5,5][o.adv];o.advV=2;o.adv2=Math.min(3,Math.max(0,Math.floor(+s.adv2||0)));o.solo=Number.isInteger(s.solo)&&s.solo>=0&&s.solo<10&&o.chars[s.solo]?s.solo:0;
+ o.canes=Math.max(0,+s.canes||0);o.earned=Math.max(o.canes,+s.earned||0);o.mode=s.mode===2?2:1;o.queenWins=Math.max(0,+s.queenWins||0);o.adv=Math.min(5,Math.max(0,Math.floor(+s.adv||0)));if(!s.advV)o.adv=[0,1,3,5,5,5][o.adv];o.advV=2;o.adv2=Math.min(5,Math.max(0,Math.floor(+s.adv2||0)));o.solo=Number.isInteger(s.solo)&&s.solo>=0&&s.solo<10&&o.chars[s.solo]?s.solo:0;
  o.tree=(Array.isArray(s.tree)?s.tree:[]).filter(q=>q&&ORN[q.k]&&!ORN[q.k].top&&isFinite(q.x)&&isFinite(q.y)).slice(0,150).map(q=>({k:q.k,x:+q.x,y:+q.y,c:typeof q.c==='string'?q.c:undefined}));
  o.star=!!s.star;o.lights=s.lights!==false;
  o.presents=(Array.isArray(s.presents)?s.presents:[]).filter(p=>p&&PAPERS[p.p]).slice(-20).map(p=>({p:p.p,r:RIBS.includes(p.r)?p.r:RIBS[0],b:BOWS.includes(p.b)?p.b:'loops',toy:TOYS.includes(p.toy)?p.toy:undefined,from:typeof p.from==='string'?p.from.slice(0,14):undefined,to:typeof p.to==='string'?p.to.slice(0,14):undefined}));
  o.toys=(Array.isArray(s.toys)?s.toys:[]).filter(t=>TOYS.includes(t)).slice(-40);o.opened=Math.max(0,+s.opened||0);
  o.stock=[0,1,2,3,4,5,6,7,8,9].map(i=>{const q=Array.isArray(s.stock)&&s.stock[i];return{n:q&&q.n>=0&&q.n<=5?Math.floor(q.n):5,t:q&&+q.t||0}});o.presentsN=Math.max(o.presents.length,+s.presentsN||0);
- o.cookies=(Array.isArray(s.cookies)?s.cookies:[]).filter(c=>c&&SHAPES.includes(c.s)).slice(-12).map(c=>({s:c.s,c:typeof c.c==='string'?c.c:null,spr:!!c.spr,b:Math.min(2,Math.max(0,Math.floor(+c.b||0)))}));o.eaten=Math.max(0,+s.eaten||0);o.cookiesN=Math.max(o.cookies.length,+s.cookiesN||0);
+ o.cookies=(Array.isArray(s.cookies)?s.cookies:[]).filter(c=>c&&SHAPES.includes(c.s)).slice(-12).map(c=>({s:c.s,c:typeof c.c==='string'?c.c:null,spr:!!c.spr,b:Math.min(2,Math.max(0,Math.floor(+c.b||0)))}));o.eaten=Math.max(0,+s.eaten||0);o.grumbles=Math.max(0,+s.grumbles||0);o.elvesDone=Math.max(0,+s.elvesDone||0);o.claimed=Array.isArray(s.claimed)?s.claimed.filter(k=>typeof k==='string').slice(0,30):[];o.cookiesN=Math.max(o.cookies.length,+s.cookiesN||0);
  return o}
 function deviceS(){try{return JSON.parse(localStorage.getItem(LKEY)||'null')}catch(e){return null}}
 const Fam=window.Family||null;
@@ -505,7 +505,7 @@ SCN.hub={enter(){this.ch=null;this.say=null;this.jump=[0,0];this.last='';},
   }
   // top bar
   btn(12,10,62,48,'☰',()=>openMenu(),{col:'#3b7be2',fs:28});
-  pill(86,12,150,44,'🍬 '+S.canes+' canes');pill(246,12,110,44,'🍪 '+S.cookiesN);pill(366,12,110,44,'🎁 '+S.presents.length);
+  pill(86,12,150,44,'🍬 '+S.canes+' canes');pill(246,12,110,44,'🍪 '+S.cookiesN);pill(366,12,110,44,'🎁 '+S.presents.length);{const nd=TASKS.filter(t=>t[3]()&&!S.claimed.includes(t[0])).length;btn(488,10,130,48,'📋 Tasks',()=>go('tasks'),{col:'#2fa84f',fs:22});if(nd){ctx.fillStyle='#e23b3b';circ(612,14,14);txt(''+nd,612,15,16,'#fff')}}
   btn(716,10,66,48,musicOn?'🎵':'🔇',()=>{setMusic(!musicOn)},{col:'#a35be0',fs:24});
   btn(794,10,194,48,'💥 Chaos!',()=>this.startChaos(),{col:'#ff5a1f',fs:26});
   // activity buttons
@@ -763,10 +763,95 @@ SCN.adv={bg:'#2a4fa8',
   const cur=Math.min(S.adv,4),cx=ADV[cur][3],cy=ADV[cur][4];
   advPlayers().forEach((i,j)=>drawChar(chr(i),cx-70-j*44,cy+60,70,{ph:j}));
   txt(S.adv>=5?'🎉 You saved Christmas! Play any level again!':'🗺️ Save Christmas from the Ice Queen!',500,90,28,'#fff',{st:'#e23b3b',sw:7});
-  drawSnow(dt,.6);btn(760,560,225,62,'🎅 Help Santa ➜',()=>go('adv2'),{col:'#e23b3b',fs:22,sel:S.adv2<3});topHome();canePill()}};
+  drawSnow(dt,.6);btn(760,560,225,62,'🎅 Help Santa ➜',()=>go('adv2'),{col:'#e23b3b',fs:22,sel:S.adv2<5});topHome();canePill()}};
+
+// ===== TASKS =====
+const TASKS=[['grumble','😠','Make Mr. Grumbles nice',()=>S.grumbles>0,'grumble'],['elves','🧝','Help Santa\'s elves',()=>S.elvesDone>0,'elves'],
+ ['queen','👑','Save Christmas from the Ice Queen',()=>S.queenWins>0,'adv'],['santa','🎅','Finish all the Help Santa levels',()=>S.adv2>=5,'adv2'],
+ ['bake','🍪','Bake 5 cookies',()=>S.cookiesN>=5,'bake'],['wrap','🎁','Wrap 5 presents',()=>S.presentsN>=5,'wrap'],
+ ['tree','🎄','Put 10 things on the tree',()=>S.tree.length>=10,'tree'],['eat','😋','Eat 3 cookies',()=>S.eaten>=3,'eat']];
+SCN.tasks={bg:'#2f6b4a',
+ draw(dt){ctx.fillStyle='#2f6b4a';ctx.fillRect(-600,-600,2200,1900);ctx.fillStyle='#c9a26a';rr(90,70,820,560,26);ctx.fill();ctx.fillStyle='#fffaf2';rr(108,88,784,524,18);ctx.fill();
+  const nd=TASKS.filter(t=>t[3]()).length;txt('📋 Christmas Tasks',500,128,34,'#e23b3b');txt(nd+' of '+TASKS.length+' done',500,166,20,'#3a2550');
+  TASKS.forEach(([k,e,n,ok,sc],i)=>{const x=i%2?510:130,y=192+Math.floor(i/2)*100,d=ok(),cl=S.claimed.includes(k);
+   ctx.fillStyle=d?'#e6f6ea':'#f3eee6';rr(x,y,360,86,16);ctx.fill();txt(e,x+36,y+43,34,'#000');
+   const words=n.split(' ');let l1='',l2='';words.forEach(w=>{if((l1+' '+w).length<=15&&!l2)l1=(l1?l1+' ':'')+w;else l2=(l2?l2+' ':'')+w});
+   ctx.textAlign='left';txt(l1,x+66,y+(l2?30:43),18,'#3a2550',{al:'left'});if(l2)txt(l2,x+66,y+56,18,'#3a2550',{al:'left'});ctx.textAlign='center';
+   if(d&&!cl)btn(x+236,y+18,112,50,'Get 5 🍬',()=>{S.claimed.push(k);earn(5,x+290,y);sfx.win();persist()},{col:'#e23b3b',fs:18,sel:true});
+   else if(d)txt('✅',x+292,y+43,34,'#000');else btn(x+246,y+18,100,50,'Go ▶',()=>go(sc),{col:'#3b7be2',fs:20})});
+  drawSnow(dt,.4);topHome();canePill()}};
+
+// ===== MR. GRUMBLES =====
+function drawGrumbles(x,y,s,mood,away,grr){ctx.save();ctx.translate(x,y);ctx.scale(s,s);const fur=mood>=1?'#9fd0e8':'#8a9bb0';
+ ctx.fillStyle='rgba(0,0,0,.15)';ell(0,0,90,18);ctx.fillStyle=fur;ell(-40,-10,26,16);ell(40,-10,26,16);
+ ctx.beginPath();ctx.ellipse(0,-110,92,112,0,0,7);ctx.fill();for(let k=0;k<9;k++){const a=-2.6+k*.65;circ(Math.cos(a)*88,-110+Math.sin(a)*106,18)}
+ ctx.fillStyle=shade(fur,.25);ell(0,-80,56,62);
+ const arm=grr?Math.sin(T*20)*.2:mood>=1?-.7:.15;ctx.fillStyle=fur;[-1,1].forEach(d=>{ctx.save();ctx.translate(d*82,-130);ctx.rotate(d*(.4+arm));ell(0,40,22,48);ctx.restore()});
+ if(grr){ctx.fillStyle='#fff';circ(-110,-210,22);ctx.fillStyle='#e6f2ff';circ(-104,-216,10)}
+ if(away){ctx.fillStyle=shade(fur,-.1);ell(0,-170,60,40);ctx.restore();return}
+ ctx.fillStyle='#e23b3b';rr(-70,-142,140,22,10);ctx.fill();ctx.fillRect(30,-130,22,46);
+ ctx.fillStyle='#fff';ell(-28,-178,16,15);ell(28,-178,16,15);ctx.fillStyle='#2a2140';circ(-26,-176,7);circ(26,-176,7);ctx.fillStyle='#fff';circ(-23,-180,2.5);circ(29,-180,2.5);
+ ctx.strokeStyle='#4a5568';ctx.lineWidth=9;ctx.lineCap='round';const bt=mood>=1?-14:mood>=.5?-4:10,bo=mood>=1?4:0;ctx.beginPath();ctx.moveTo(-46,-206+bo);ctx.lineTo(-12,-200+bt);ctx.moveTo(46,-206+bo);ctx.lineTo(12,-200+bt);ctx.stroke();
+ ctx.fillStyle='#5a6a80';ell(0,-158,12,9);ctx.strokeStyle='#2a2140';ctx.lineWidth=5;ctx.beginPath();if(mood>=.5)ctx.arc(0,-150,22*(mood>=1?1.1:.7),.25,Math.PI-.25);else ctx.arc(0,-124,20,Math.PI+.4,-0.4);ctx.stroke();
+ if(mood>=1){ctx.fillStyle='rgba(255,120,150,.5)';circ(-48,-150,11);circ(48,-150,11)}
+ ctx.restore()}
+const KIND=[['🍪','Cookie'],['🎁','Present'],['🎶','Song'],['🤗','Hug']];
+SCN.grumble={bg:'#7fa8e8',
+ enter(){this.st='intro';this.t=0;this.heart=0;this.ph='look';this.pt=3;this.wish=pick(KIND)[0];this.say='Hmph! Go away!'},
+ give(e){if(this.st!=='play')return;
+  if(this.ph==='away'){float('He didn\'t see! Wait for him to turn around.',500,300,'#3b7be2',20);return}
+  if(this.ph==='grr'){this.heart=Math.max(0,this.heart-2);sfx.bonk();this.say='GRRR! Not now!';float('He got grumpier! -2 💔',500,300,'#e23b3b',24);this.ph='away';this.pt=1.5;return}
+  const g=e===this.wish?2:1;this.heart=Math.min(16,this.heart+g);sfx.happy();float((g>1?'He loves it! +2':'+1')+' 💖',620,260,'#e23b3b',24);
+  this.say=pick(['...thanks. I guess.','Hmph. That was... nice?','Nobody ever does that for me...','Well... okay.']);this.wish=pick(KIND)[0];this.ph='away';this.pt=rnd(.9,1.6);
+  if(this.heart>=16){this.st='won';this.t=0;sfx.win();S.grumbles++;earn(8,500,140);persist()}},
+ step(dt){this.t+=dt;if(this.st!=='play')return;this.pt-=dt;
+  if(this.pt<=0){if(this.ph==='look'){this.ph='away';this.pt=rnd(1.2,2.2);this.say=pick(['Too much jingling!','Christmas is too noisy!','Hmph!'])}
+   else if(this.ph==='away'){if(Math.random()<.3){this.ph='grr';this.pt=1.3;this.say='Grrrr!';sfx.whoosh()}else{this.ph='look';this.pt=rnd(2.4,3.4);this.say=pick(['What do YOU want?','Hmph.','...'])}}
+   else{this.ph='look';this.pt=rnd(2.4,3.4)}}},
+ draw(dt){const won=this.st==='won',m=won?1:this.heart>=9?.5:0;
+  const g=ctx.createLinearGradient(0,-300,0,640);g.addColorStop(0,won?'#ffb8d0':'#5a78b8');g.addColorStop(1,'#dfeaff');ctx.fillStyle=g;ctx.fillRect(-600,-600,2200,1900);
+  ctx.fillStyle='#6a7488';ctx.beginPath();ctx.moveTo(250,560);ctx.quadraticCurveTo(500,90,750,560);ctx.fill();ctx.fillStyle='#2a2f3d';ctx.beginPath();ctx.moveTo(340,560);ctx.quadraticCurveTo(500,200,660,560);ctx.fill();
+  ctx.fillStyle='#f4f8ff';ctx.fillRect(-600,540,2200,800);[[120,520],[880,530],[60,600]].forEach(([x,y])=>drawMiniTree(x,y,90));
+  if(won)for(let i=0;i<14;i++){ctx.fillStyle=BULBC[i%6];starPath(500+Math.cos(T+i*.45)*260,300+Math.sin(T+i*.45)*150,9,4);ctx.fill()}
+  drawGrumbles(500,560,1.25,m,this.ph==='away'&&!won,this.ph==='grr'&&!won);
+  advPlayers().forEach((i,j)=>drawChar(chr(i),S.mode===2?(j?900:100):100,600,100,{ph:i,happy:won||this.heart>=9}));
+  if(!won){ctx.fillStyle='rgba(0,0,0,.3)';rr(300,24,400,24,12);ctx.fill();ctx.fillStyle='#ff6b9a';rr(300,24,400*this.heart/16,24,12);ctx.fill();txt('💖 Kindness',500,66,18,'#fff',{st:'#7a2a3a',sw:5});
+   ctx.fillStyle='#fff';rr(620,150,260,70,20);ctx.fill();txt(this.say,750,185,19,'#3a2550');
+   if(this.ph==='look'){ctx.fillStyle='#fff';circ(420,170,8);circ(400,150,12);rr(300,80,110,64,24);ctx.fill();txt('I want '+this.wish,355,112,18,'#3a2550')}
+   KIND.forEach(([e,n],i)=>btn(205+i*150,480,140,84,'',()=>this.give(e),{col:['#c9884a','#e23b3b','#a35be0','#ff7ab0'][i],r:20,draw:(cx,cy)=>{txt(e,cx,cy-12,34,'#fff');txt(n,cx,cy+24,18,'#fff')}}))}
+  else{txt('😊 Mr. Grumbles is nice now!',500,90,36,'#fff',{st:'#e23b3b',sw:8});if(this.t>1){ctx.fillStyle='#fff';rr(600,150,340,96,24);ctx.fill();txt('Nobody was ever this kind',770,180,19,'#3a2550');txt('to me before... Can I come',770,204,19,'#3a2550');txt('to your Christmas party? 💖',770,228,19,'#e23b3b')}
+   if(this.t>2){btn(250,440,200,60,'🔁 Again',()=>go('grumble'),{col:'#2fa84f',fs:22});btn(550,440,200,60,'📋 Tasks',()=>go('tasks'),{col:'#3b7be2',fs:22})}}
+  if(this.st==='intro')advIntro(this,'😠 Mr. Grumbles',['Mr. Grumbles is the grumpiest guy','on the mountain. Let\'s make him nice!','When he looks at you, give him something kind.','Not when he says GRRR! 💔']);
+  drawSnow(dt,.5);topHome();canePill()}};
+
+// ===== SANTA'S ELVES =====
+const ETOOLS=['🔨','🎨','🎀','🧵','🔧','✂️'];
+const ELFC=[{name:'Pip',kind:'elf',main:'#ffdcbf',outfit:'#2fa84f',hat:'elf'},{name:'Tinsel',kind:'elf',main:'#e8b48a',outfit:'#e23b3b',hat:'elf'},{name:'Sprout',kind:'elf',main:'#a8754a',outfit:'#3b8be2',hat:'elf'}];
+SCN.elves={bg:'#8e3a3a',
+ enter(){this.st='intro';this.t=0;this.got=0;this.sel=null;this.E=[0,1,2].map(k=>({k,x:200+k*300,want:pick(ETOOLS),pat:9+k*2,max:9+k*2,happy:0,sad:0}))},
+ newWant(E){E.want=pick(ETOOLS);E.max=Math.max(5,9-this.got*.2);E.pat=E.max},
+ give(E){if(this.st!=='play')return;if(!this.sel){float('Pick a tool first! 👇',E.x,300,'#3b7be2',22);return}
+  if(this.sel===E.want){this.got++;E.happy=1;sfx.bell();float('Thank you! +1',E.x,230,'#2fa84f',24);this.newWant(E);E.pat+=1}else{sfx.bonk();float('Not that one!',E.x,230,'#e23b3b',22)}this.sel=null;
+  if(this.got>=15){this.st='won';this.t=0;sfx.win();S.elvesDone++;earn(8,500,140);persist()}},
+ step(dt){this.t+=dt;if(this.st!=='play')return;this.E.forEach(E=>{E.happy=Math.max(0,E.happy-dt);E.sad=Math.max(0,E.sad-dt);E.pat-=dt;if(E.pat<=0){E.sad=1.2;this.got=Math.max(0,this.got-1);sfx.bonk();float('Too slow! -1 😢',E.x,230,'#e23b3b',22);this.newWant(E)}})},
+ draw(dt){ctx.fillStyle='#8e3a3a';ctx.fillRect(-600,-600,2200,1900);ctx.fillStyle='rgba(0,0,0,.08)';for(let x=-600;x<1600;x+=60)ctx.fillRect(x,-600,30,1900);ctx.fillStyle='#6b4423';ctx.fillRect(-600,420,2200,900);
+  txt('🧸',70,250,40,'#000');txt('🚂',930,250,40,'#000');
+  this.E.forEach(E=>{ctx.fillStyle='#a0703f';rr(E.x-110,330,220,30,8);ctx.fill();ctx.fillStyle='#7a4f28';ctx.fillRect(E.x-100,360,14,60);ctx.fillRect(E.x+86,360,14,60);
+   BTN.push({x:E.x-75,y:110,w:200,h:230,fn:()=>this.give(E)});
+   drawChar(ELFC[E.k],E.x,330,140,{ph:E.k,happy:E.happy>0,oh:E.sad>0,jump:E.happy>0?Math.sin(E.happy*Math.PI)*30:0});
+   if(this.st==='play'&&!E.sad){ctx.fillStyle='#fff';rr(E.x+30,110,90,70,20);ctx.fill();circ(E.x+36,186,8);txt(E.want,E.x+75,146,36,'#000');
+    ctx.fillStyle='rgba(0,0,0,.25)';rr(E.x-60,348,120,12,6);ctx.fill();ctx.fillStyle=E.pat/E.max>.35?'#2fa84f':'#e23b3b';rr(E.x-60,348,120*Math.max(0,E.pat/E.max),12,6);ctx.fill()}
+   txt(ELFC[E.k].name,E.x,385,18,'#fff',{st:'#3a2550',sw:4})});
+  if(this.st!=='won')ETOOLS.forEach((e,i)=>btn(95+i*140,460,120,100,'',()=>{if(this.st==='play'){this.sel=e;sfx.tap()}},{col:this.sel===e?'#ffd23b':'#fffaf2',r:20,sel:this.sel===e,draw:(cx,cy)=>txt(e,cx,cy+2,48,'#000')}));
+  if(this.st==='play')txt(this.sel?'Now tap the elf who wants '+this.sel:'Tap a tool, then tap the elf who wants it',500,600,20,'#fff',{st:'#3a2550',sw:5});
+  pill(370,12,260,44,'🧝 '+this.got+' / 15 elves helped');
+  if(this.st==='won'){ctx.fillStyle='rgba(10,15,40,.45)';ctx.fillRect(-600,-600,2200,1900);ctx.fillStyle='#fffaf2';rr(250,170,500,260,28);ctx.fill();txt('🎉 The elves say THANK YOU! 🎉',500,225,26,'#e23b3b');txt('All the toys are ready for Santa!',500,270,20,'#3a2550');
+   btn(270,330,200,60,'🔁 Again',()=>go('elves'),{col:'#2fa84f',fs:22});btn(530,330,200,60,'📋 Tasks',()=>go('tasks'),{col:'#3b7be2',fs:22})}
+  if(this.st==='intro')advIntro(this,'🧝 Santa\'s Elves',['The elves are busy making toys!','Each one needs a tool.','Tap a tool, then tap the elf who wants it.','Hurry before they get sad! ⏱️']);
+  topHome();canePill()}};
 
 // ===== CHAPTER 2: HELP SANTA =====
-const ADV2=[['deer','🦌','Lost Reindeer',230,470],['shop','🧸','Toy Workshop',500,330],['deliver','🎁','Present Drop',780,430]];
+const ADV2=[['deer','🦌','Lost Reindeer',190,470],['shop','🧸','Toy Workshop',360,330],['deliver','🎁','Present Drop',520,470],['lights','💡','Fix the Lights',680,320],['match','🃏','Toy Match',850,450]];
 function drawHouse(x,by,w,h,col,smoke){ctx.fillStyle=col;ctx.fillRect(x,by-h,w,h);ctx.fillStyle='#7a2a2a';ctx.fillRect(x+w*.68,by-h-58,26,58);ctx.fillStyle='#fff';ctx.fillRect(x+w*.68-4,by-h-62,34,10);
  ctx.fillStyle='#5a2f2f';ctx.beginPath();ctx.moveTo(x-14,by-h);ctx.lineTo(x+w/2,by-h-60);ctx.lineTo(x+w+14,by-h);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(x-14,by-h);ctx.lineTo(x+w/2,by-h-60);ctx.lineTo(x+w+14,by-h);ctx.lineTo(x+w+6,by-h+8);ctx.lineTo(x+w/2,by-h-48);ctx.lineTo(x-6,by-h+8);ctx.fill();
  ctx.fillStyle='#ffd36a';ctx.fillRect(x+14,by-h+22,26,24);ctx.fillRect(x+w-40,by-h+22,26,24);ctx.fillStyle='#6b3a1e';ctx.fillRect(x+w/2-14,by-44,28,44);
@@ -778,9 +863,58 @@ SCN.adv2={bg:'#2a4fa8',
   drawHouse(70,330,110,70,'#c0392b');drawHouse(860,320,100,64,'#2f7a4f',true);[[300,300],[690,280],[960,560],[40,600],[520,580]].forEach(([x,y])=>drawMiniTree(x,y,60));
   const pts=ADV2.map(a=>[a[3],a[4]]);ctx.strokeStyle='#c9a26a';ctx.lineWidth=10;ctx.setLineDash([18,14]);ctx.beginPath();pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke();ctx.setLineDash([]);
   ADV2.forEach(([k,e,n,x,y],i)=>{const open=S.adv2>=i,done=S.adv2>i;btn(x-55,y-45,110,90,'',()=>{if(open)go(k);else toast('🔒 Finish '+ADV2[i-1][2]+' first!')},{col:open?(done?'#2fa84f':'#e23b3b'):'#8a8aa0',r:24,sel:open&&!done,draw:(cx,cy)=>{txt(open?e:'🔒',cx,cy-8,38,'#fff');if(done)txt('✓',cx+38,cy-34,24,'#ffe066',{st:'#2fa84f',sw:4})}});txt(n,x,y+64,20,'#fff',{st:'#2a1b5a',sw:5})});
-  const cur=Math.min(S.adv2,2);advPlayers().forEach((i,j)=>drawChar(chr(i),ADV2[cur][3]-70-j*44,ADV2[cur][4]+60,70,{ph:j}));
-  txt(S.adv2>=3?'🎉 Santa says THANK YOU! Christmas is saved!':'🎅 Santa needs your help to save Christmas!',500,90,28,'#fff',{st:'#e23b3b',sw:7});
+  const cur=Math.min(S.adv2,4);advPlayers().forEach((i,j)=>drawChar(chr(i),ADV2[cur][3]-70-j*44,ADV2[cur][4]+60,70,{ph:j}));
+  txt(S.adv2>=5?'🎉 Santa says THANK YOU! Christmas is saved!':'🎅 Santa needs your help to save Christmas!',500,90,28,'#fff',{st:'#e23b3b',sw:7});
   drawSnow(dt,.6);btn(15,560,230,62,'⬅ Ice Queen map',()=>go('adv'),{col:'#4a6fd8',fs:20});topHome();canePill()}};
+
+// ----- Fix the Lights -----
+SCN.lights={bg:'#1b2a6a',map:'adv2',
+ enter(){this.st='intro';this.t=0;this.got=0;this.next=1;this.sq=null;this.sqT=6;this.B=[];
+  for(let k=0;k<11;k++){const u=k/10;this.B.push({x:220+u*560,y:300-(u<.5?u*2:2-u*2)*150,on:1})}
+  for(let k=0;k<8;k++)this.B.push({x:260+k*68,y:360,on:1});for(let k=0;k<5;k++)this.B.push({x:300,y:420+k*36,on:1},{x:700,y:420+k*36,on:1})},
+ down(p){if(this.st!=='play')return;if(this.sq&&Math.hypot(this.sq.x-p.x,this.sq.y-20-p.y)<60){float('Shoo! 🐿️',this.sq.x,this.sq.y-60,'#2fa84f',24);sfx.whoosh();this.sq=null;this.sqT=rnd(6,9);return}
+  let best=null,bd=40;this.B.forEach(b=>{if(b.on)return;const d=Math.hypot(b.x-p.x,b.y-p.y);if(d<bd){bd=d;best=b}});if(best){best.on=1;this.got++;sfx.bell();float('+1 💡',best.x,best.y-30,'#ffd23b',22)}},
+ step(dt){this.t+=dt;if(this.st!=='play')return;this.next-=dt;if(this.next<=0){this.next=rnd(.5,1)*Math.max(.55,1-this.got*.015);const on=this.B.filter(b=>b.on);if(on.length)pick(on).on=0}
+  this.sqT-=dt;if(!this.sq&&this.sqT<=0)this.sq={x:180,y:300,t:0};
+  if(this.sq){const q=this.sq;q.t+=dt;q.x=180+q.t*110;const u=clamp((q.x-220)/560,0,1);q.y=300-(u<.5?u*2:2-u*2)*150;
+   if(q.t>2.6&&!q.bit){q.bit=1;let n=0;this.B.filter(b=>b.on).sort(()=>Math.random()-.5).slice(0,4).forEach(b=>{b.on=0;n++});sfx.bonk();float('The squirrel chewed the wire! 😱',500,200,'#e23b3b',22)}
+   if(q.x>820){this.sq=null;this.sqT=rnd(6,9)}}
+  if(this.got>=30)advClear(this,4)},
+ draw(dt){const g=ctx.createLinearGradient(0,-300,0,640);g.addColorStop(0,'#0e1638');g.addColorStop(1,'#3a4f9a');ctx.fillStyle=g;ctx.fillRect(-600,-600,2200,1900);
+  ctx.fillStyle='#fff';for(let i=0;i<40;i++){ctx.globalAlpha=.3+.4*Math.sin(T*2+i);circ((i*173)%1300-150,(i*61)%260,1.5)}ctx.globalAlpha=1;ctx.fillStyle='#f0f4ff';ctx.fillRect(-600,600,2200,700);
+  ctx.fillStyle='#b8452a';ctx.fillRect(230,330,540,270);ctx.fillStyle='#5a2f2f';ctx.beginPath();ctx.moveTo(200,320);ctx.lineTo(500,150);ctx.lineTo(800,320);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(200,320);ctx.lineTo(500,150);ctx.lineTo(800,320);ctx.lineTo(790,332);ctx.lineTo(500,166);ctx.lineTo(210,332);ctx.fill();
+  ctx.fillStyle='#ffd36a';ctx.fillRect(340,420,90,80);ctx.fillRect(570,420,90,80);ctx.fillStyle='#6b3a1e';ctx.fillRect(465,480,70,120);txt('🎅',500,250,40,'#fff');
+  ctx.strokeStyle='#1a3a1a';ctx.lineWidth=3;ctx.beginPath();this.B.slice(0,11).forEach((b,i)=>i?ctx.lineTo(b.x,b.y):ctx.moveTo(b.x,b.y));ctx.stroke();
+  this.B.forEach((b,i)=>{if(b.on){ctx.fillStyle=BULBC[i%6];ctx.globalAlpha=.35;circ(b.x,b.y+6,16);ctx.globalAlpha=1;ctx.fillStyle=BULBC[i%6]}else ctx.fillStyle='#3a3a48';ell(b.x,b.y+8,8,11);ctx.fillStyle='#666';ctx.fillRect(b.x-4,b.y-4,8,6);
+   if(!b.on&&this.st==='play'){ctx.strokeStyle='rgba(255,255,255,'+(.4+.3*Math.sin(T*8))+')';ctx.lineWidth=2;ctx.beginPath();ctx.arc(b.x,b.y+8,16,0,7);ctx.stroke()}});
+  if(this.sq){const q=this.sq;ctx.fillStyle='#a0643a';ell(q.x,q.y-14,18,12);ell(q.x+16,q.y-26,10,9);ctx.fillStyle='#c98a5a';ctx.beginPath();ctx.ellipse(q.x-20,q.y-32,12,22,-.5,0,7);ctx.fill();ctx.fillStyle='#2a2140';circ(q.x+19,q.y-28,2.5);if(q.t>1.8&&!q.bit)txt('😋',q.x,q.y-60,22,'#000')}
+  pill(370,12,260,44,'💡 '+this.got+' / 30 lights fixed');
+  if(this.st==='intro')advIntro(this,'💡 Fix the Lights',['Santa\'s house lights keep going out!','Tap the dark bulbs to fix them.','Watch for the sneaky squirrel 🐿️,','tap him before he chews the wire!']);
+  if(this.st==='clear')advClearDraw(this,'Santa\'s house is sparkly again! 💡');
+  drawSnow(dt,.4);topHome();canePill()}};
+
+// ----- Toy Match -----
+const MTOYS=['🧸','🚂','🤖','🦄','🎸','🚀','🐼','🦖'];
+SCN.match={bg:'#2f6b4a',map:'adv2',
+ enter(){this.st='intro';this.t=0;this.miss=0;this.open=[];this.wait=0;const d=MTOYS.concat(MTOYS).sort(()=>Math.random()-.5);this.C=d.map((e,i)=>({e,i,up:0,done:0,flip:0}))},
+ pos(i){return[245+(i%4)*170,150+Math.floor(i/4)*118]},
+ tapCard(c){if(this.st!=='play'||this.wait>0||c.up||c.done)return;c.up=1;c.flip=0;sfx.tap();this.open.push(c);
+  if(this.open.length===2){const[a,b]=this.open;if(a.e===b.e){a.done=b.done=1;this.open=[];sfx.bell();float('A match! ✨',500,120,'#2fa84f',26);if(this.C.every(q=>q.done))advClear(this,5)}
+   else{this.wait=.9;this.miss++;if(this.miss%4===0)this.shuffle=1}}},
+ step(dt){this.t+=dt;this.C.forEach(c=>c.flip=Math.min(1,c.flip+dt*6));if(this.st!=='play')return;
+  if(this.wait>0){this.wait-=dt;if(this.wait<=0){this.open.forEach(c=>{c.up=0;c.flip=0});this.open=[];
+   if(this.shuffle){this.shuffle=0;const left=this.C.filter(c=>!c.done);if(left.length>=4){const a=pick(left);let b=pick(left);while(b===a)b=pick(left);const t=a.e;a.e=b.e;b.e=t;a.flip=b.flip=0;this.sh=1.6;sfx.whoosh()}}}}
+  if(this.sh)this.sh=Math.max(0,this.sh-dt)},
+ draw(dt){ctx.fillStyle='#2f6b4a';ctx.fillRect(-600,-600,2200,1900);ctx.fillStyle='rgba(255,255,255,.05)';for(let i=0;i<20;i++)circ((i*211)%1100,(i*97)%640,40);
+  this.C.forEach((c,i)=>{const[x,y]=this.pos(i);const w=150*Math.abs(Math.cos(c.flip*Math.PI/2+(c.up||c.done?0:0)));BTN.push({x,y,w:150,h:104,fn:()=>this.tapCard(c)});
+   ctx.fillStyle='rgba(0,0,0,.2)';rr(x+2,y+5,150,104,16);ctx.fill();
+   if(c.up||c.done){ctx.fillStyle=c.done?'#e6f6ea':'#fffaf2';rr(x,y,150,104,16);ctx.fill();txt(c.e,x+75,y+54,50,'#000');if(c.done){ctx.strokeStyle='#2fa84f';ctx.lineWidth=4;rr(x,y,150,104,16);ctx.stroke()}}
+   else{ctx.fillStyle='#e23b3b';rr(x,y,150,104,16);ctx.fill();ctx.fillStyle='#fff';ctx.fillRect(x+68,y,14,104);ctx.fillRect(x,y+45,150,14);txt('🎀',x+75,y+52,30,'#fff')}});
+  pill(370,12,260,44,'🃏 '+this.C.filter(c=>c.done).length/2+' / 8 pairs found');
+  if(this.sh>0)txt('❄️ A snow sprite swapped two cards! ❄️',500,628,22,'#fff',{st:'#3b7be2',sw:6});
+  if(this.st==='intro')advIntro(this,'🃏 Toy Match',['Santa mixed up his toy list!','Flip two cards to find matching toys.','Find all 8 pairs.','Careful, a snow sprite likes to swap cards! ❄️']);
+  if(this.st==='clear')advClearDraw(this,'Santa\'s toy list is fixed! 🎅');
+  drawSnow(dt,.3);topHome();canePill()}};
 
 // ----- Lost Reindeer -----
 function drawWalkDeer(x,y,s,dir,run){ctx.save();ctx.translate(x,y);ctx.scale(dir<0?-s:s,s);ctx.fillStyle='rgba(0,0,0,.12)';ell(0,0,40,9);const l=run?Math.sin(T*16)*8:0;ctx.fillStyle='#8a5a32';
