@@ -89,6 +89,15 @@ input[type=text]{font:inherit;font-size:22px;padding:8px 12px;border-radius:12px
  </div>
 </div>
 
+<div id="pauseOv" class="ov dim">
+ <div class="card">
+  <h2>Paused ⏸️</h2>
+  <button class="big g" id="pResume">▶ Keep playing</button><br>
+  <button class="big small" id="pMusic">🎵 Music: on</button>
+  <button class="big small" id="pHome">🏠 Living room</button>
+ </div>
+</div>
+
 <div id="whoOv" class="ov dim">
  <div class="card">
   <h2>Who's playing? 🎄</h2>
@@ -397,7 +406,7 @@ cv.addEventListener('pointerdown',e=>{e.preventDefault();audio();const p=stagePt
 cv.addEventListener('pointermove',e=>{const p=PTR.get(e.pointerId);if(!p)return;const q=stagePt(e);p.x=q.x;p.y=q.y;if(!p.btn&&!paused&&scene.move)scene.move(p)});
 function ptrEnd(e){const p=PTR.get(e.pointerId);if(!p)return;PTR.delete(e.pointerId);if(!p.btn&&!paused&&scene.up)scene.up(p)}
 cv.addEventListener('pointerup',ptrEnd);cv.addEventListener('pointercancel',ptrEnd);
-addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;KEY[e.key.toLowerCase()]=true;audio();if(scene.key&&!paused)scene.key(e.key.toLowerCase())});
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;KEY[e.key.toLowerCase()]=true;audio();if((e.key==='Escape'||e.key.toLowerCase()==='p')&&scene!==SCN.title&&scene!==SCN.hub){if($('pauseOv').classList.contains('on'))$('pResume').click();else if(!paused)pauseGame();return}if(scene.key&&!paused)scene.key(e.key.toLowerCase())});
 addEventListener('keyup',e=>{KEY[e.key.toLowerCase()]=false});
 
 // ---------- snow ----------
@@ -407,7 +416,8 @@ function drawSnow(dt,a){ctx.fillStyle='rgba(255,255,255,'+(a||.85)+')';FLAKES.fo
 // ---------- scenes ----------
 let scene=null,paused=false;const SCN={};
 function go(n,a){scene=SCN[n];scene.name=n;PTR.forEach(p=>p.btn=true);if(scene.enter)scene.enter(a)}
-function topHome(){btn(12,10,70,48,'🏠',()=>go('hub'),{col:'#3b7be2',fs:26})}
+function topHome(){btn(12,10,70,48,'🏠',()=>go('hub'),{col:'#3b7be2',fs:26});btn(92,10,70,48,'⏸️',()=>pauseGame(),{col:'#f2a91e',fs:24})}
+function pauseGame(){if(paused)return;paused=true;$('pMusic').textContent=musicOn?'🎵 Music: on':'🔇 Music: off';$('pauseOv').classList.add('on')}
 function canePill(){pill(840,12,145,44,'🍬 '+S.canes+' canes')}
 function roomBg(){ctx.fillStyle='#8e3a3a';ctx.fillRect(-600,-600,2200,1070);ctx.fillStyle='#9a4242';for(let x=-600;x<1600;x+=44)ctx.fillRect(x,-600,18,1070);
  const g=ctx.createLinearGradient(0,470,0,700);g.addColorStop(0,'#b87a45');g.addColorStop(1,'#8e5a30');ctx.fillStyle=g;ctx.fillRect(-600,470,2200,800);ctx.strokeStyle='rgba(80,40,10,.25)';ctx.lineWidth=2;for(let y=500;y<1200;y+=34){ctx.beginPath();ctx.moveTo(-600,y);ctx.lineTo(1600,y);ctx.stroke()}
@@ -957,6 +967,9 @@ function showResult(title,lines,again){$('rT').textContent=title;const d=$('rP')
 $('rAgain').onclick=()=>{$('result').classList.remove('on');paused=false;resAgain&&resAgain()};
 $('rHome').onclick=()=>{$('result').classList.remove('on');paused=false;go('hub')};
 function openMenu(){paused=true;$('mMode').textContent=S.mode===2?'🧑 Switch to 1 player':'👫 Switch to 2 players';setMusic(musicOn);$('menu').classList.add('on')}
+$('pResume').onclick=()=>{paused=false;$('pauseOv').classList.remove('on')};
+$('pHome').onclick=()=>{paused=false;$('pauseOv').classList.remove('on');go('hub')};
+$('pMusic').onclick=()=>{setMusic(!musicOn);$('pMusic').textContent=musicOn?'🎵 Music: on':'🔇 Music: off'};
 $('mResume').onclick=()=>{paused=false;$('menu').classList.remove('on')};
 $('mMusic').onclick=()=>setMusic(!musicOn);
 $('mMode').onclick=()=>{$('menu').classList.remove('on');paused=false;if(S.mode===2)pickSolo(()=>startMode(1));else startMode(2)};
