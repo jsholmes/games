@@ -4,11 +4,11 @@
 STAGES[1].next=[STAGES.length];
 STAGES.push(
 {id:'freeze',n:'The Great Freeze',per:'Late Ordovician',ma:'about 445 million years ago',era:0,at:1,lv:2,w:420,h:40,sea:4,seed:67,music:'tide',far:'bergs',next:[2],
- ice:1,rays:.03,tex:{g:'icecrust',r:'icecrust'},pal:{sky:['#a8b8c8','#dce4ec'],water:['#7a9cb4','#3e5e7c','#1a2a40'],g:['#9a9a94','#76767a','#50525c'],r:['#8a94a4','#646e80','#40485a'],far:'#2a4a68'},
+ ice:1,rays:.03,mid:'keels',midTop:1,midHaze:.15,bubbles:0,pal:{sky:['#a8b8c8','#dce4ec'],water:['#86b0c4','#3a6a88','#122c48'],g:['#8a948c','#6a7470','#4a5250'],r:['#8a94a4','#646e80','#40485a'],far:'#2a4a68'},
  // high banks (cols 70-96, 166-196, 272-300) between deep warm basins (106-156, 206-262, 310-366)
  ground:[[0,10],[24,6],[60,6],[70,22],[96,22],[106,4],[156,4],[166,23],[196,23],[206,3],[262,3],[272,24],[300,24],[310,4],[366,4],[376,12],[420,12]],rough:.5,
  feats:[['mound',130,10,4],['pillar',232,3,8],['mound',338,10,4]],
- deco:[['frost',.08],['brach',.03],['rockS',.04]],scraps:0,hunger:1.5,startEn:.5,
+ deco:[['brach',.07],['bryo',.03],['rockS',.05]],scraps:0,hunger:1.5,startEn:.5,
  spawns:[['conodont',10,410,7],['isotelus',20,410,4],['ortho',106,156,2],['ortho',206,262,2],['ortho',310,366,2],['astraspis',30,300,3],['jelly',40,400,3]],
  // cold water sinks from the surface as you swim (columns 20 to 300), until only the bottoms of the deep basins stay warm
  zones:[{t:'cold',c0:0,c1:420,r0:8,r1:40,sink:1,rmax:32,p0:20,p1:300}],
