@@ -10,7 +10,8 @@ const VICTORY={
  dunk:'You beat the armoured giant of the Devonian seas!',
  hyneria:'You beat the great river hunter of the Devonian!',
  pulmono:'You beat a scorpion longer than your arm!',
- protero:'You beat the big lurking hunter of the coal swamps!'};
+ protero:'You beat the big lurking hunter of the coal swamps!',
+ dimetro:'You beat the sail-back! It was no dinosaur: it is closer to people than to lizards.'};
 const FALL_T=2.3,FEAST_AT=1.75,VIC_WAIT=1.2;
 let TROPHY=null;
 function trophySpr(){if(TROPHY)return TROPHY;const S=new Spr(26,28),gold=M('#f0c040');

@@ -27,7 +27,16 @@ const GRADES=[
  {id:'g10',from:9,art:3,n:'Giant armoured fish',like:'like Dunkleosteus',hp:58,bite:17,swim:64,walk:4,jump:0,up:1.05,w:27,h:11,c:360,req:['jawmus'],armor:.2,
   look:{shield:1,plates:1,crush:1,body:'#7a746c',szM:1.35},
   plus:'Huge, with bony jaw blades that sharpen themselves as they close. Little can hurt you.',
-  minus:'Needs huge amounts of food, and is far too big to hide.'}
+  minus:'Needs huge amounts of food, and is far too big to hide.'},
+ // ---- the Permian fork (wave 3): the mammal side and the reptile side split from the first amniotes ----
+ {id:'g11',from:8,art:8,land:1,n:'Early mammal cousin',like:'like Haptodus',hp:84,bite:25,swim:38,walk:82,jump:176,up:1.22,w:25,h:9,c:960,req:['toothkinds'],
+  look:{fen:1,fang:1,body:'#b8643c',len:30,ht:8},
+  plus:'A big opening behind each eye anchors strong jaw muscles, and your teeth come in kinds. The mammal side of the family.',
+  minus:'A busy body: more food. Leads to mammals, never to reptiles.'},
+ {id:'g12',from:8,art:8,land:1,n:'Early reptile',like:'like Captorhinus',hp:80,bite:22,swim:40,walk:88,jump:182,up:1.02,w:23,h:8,c:960,req:['drywater'],
+  look:{rept:1,body:'#8a7a3a',len:28,ht:7},
+  plus:'Light and quick, and thrifty with food and water. The reptile side of the family.',
+  minus:'A smaller bite. Leads to reptiles and birds, never to mammals.'}
 ];
 const REGIONS=[{id:'form',n:'FORM'},{id:'jaws',n:'JAWS'},{id:'head',n:'HEAD'},{id:'body',n:'BODY'},{id:'back',n:'BACK'},
  {id:'limbs',n:'LIMB'},{id:'tail',n:'TAIL'},{id:'skin',n:'SKIN'},{id:'guts',n:'GUTS'},{id:'eggs',n:'EGGS'}];
@@ -113,7 +122,14 @@ const TRAITS=[
  {id:'yolk',r:'eggs',n:'Large yolky eggs',c:60,tier:1,g:0,ex:'egg',m:{rhp:.2,hpM:1.08,up:.05},
   plus:'Well-fed hatchlings: return at full health. Health +8%.',minus:'Eggs are costly to make: more food.'},
  {id:'shell',r:'eggs',n:'Shelled egg',c:170,tier:2,g:7,req:['yolk'],m:{landEgg:1,up:.08},
-  plus:'An egg with its own pond inside. You can breed on dry land.',minus:'Each egg is a big investment: more food.'}
+  plus:'An egg with its own pond inside. You can breed on dry land.',minus:'Each egg is a big investment: more food.'},
+ // ---- Permian parts (wave 3). Tooth kinds leads to the mammal side, Water-saving insides to the reptile side. ----
+ {id:'toothkinds',r:'jaws',n:'Tooth kinds',c:120,tier:2,g:8,req:['teeth'],lose:[12],m:{bite:3,biteM:1.1,up:.06},
+  plus:'Nippers at the front, fangs, then cheek teeth: a better bite on every kind of food.',minus:'More food. Reptiles never grow it.'},
+ {id:'drywater',r:'guts',n:'Water-saving insides',c:110,tier:2,g:8,req:['waterproof'],lose:[11],m:{heatM:.4,up:.04},
+  plus:'Your body wastes almost no water, so the hot sun takes far longer to wear you out.',minus:'Making dry waste costs energy: a little more food. Mammals never grow it.'},
+ {id:'grind',r:'jaws',n:'Grinding mouth',c:70,tier:2,g:8,m:{graze:1,biteM:.85},
+  plus:'Ferns and seed ferns become food. Walk through them to eat.',minus:'Bite on animals -15%.'}
 ];
 const TR={};for(const t of TRAITS)TR[t.id]=t;
 // ---- body plans form a tree ----
@@ -139,7 +155,7 @@ function traitLost(b,t){for(const gi of t.lose)if(hasForm(b,gi))return true;retu
 function traitActive(b,t){return b.t[t.id]&&!traitLost(b,t);}
 function calcStats(b){const g=GRADES[b.g];
   const s={hp:g.hp,bite:g.bite,swim:g.swim,walk:g.walk,jump:g.jump,up:g.up,armor:g.armor||0,acc:1,bcd:.38,emax:100,notice:1,dashCd:.9,dashMul:1,
-    regen:1,lung:0,dry:1,thorns:0,pierce:0,pen:.15,rhp:.8,size:0,speed:1,sight:0,sense:0,hear:0,reachLand:0,biteWater:1,landEgg:0,camo:0,keen:0,reachB:0};
+    regen:1,lung:0,dry:1,thorns:0,pierce:0,pen:.15,rhp:.8,size:0,speed:1,sight:0,sense:0,hear:0,reachLand:0,biteWater:1,landEgg:0,camo:0,keen:0,reachB:0,graze:0,heat:1};
   for(const t of TRAITS){if(!traitActive(b,t))continue;for(const k in t.m){
     if(k[k.length-1]==='M')s[k.slice(0,-1)]*=t.m[k];else s[k]+=t.m[k];}}
   // mastered innovations (bonus questions answered correctly, 05b-quiz.js)

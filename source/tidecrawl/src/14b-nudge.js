@@ -10,7 +10,8 @@
 const NUDGE={first:150,quiet:300,gap:[120,240,480,900]};
 // Wrong answer to a bonus question: the guide page whose text holds the answer. Questions not listed here (or
 // whose page is not found yet) keep the old ending, which shows the answer.
-const QUIZ_PAGE={g1:'g1',shield:'g3',gills:'g2',g2:'g2',g3:'g3',lungs:'g3',g4:'g4',g9:'g9',g10:'g10',g5:'g5',g6:'g6',limbs:'g6',g7:'g7',waterproof:'g8',shell:'g8',g8:'g8'};
+const QUIZ_PAGE={g1:'g1',shield:'g3',gills:'g2',g2:'g2',g3:'g3',lungs:'g3',g4:'g4',g9:'g9',g10:'g10',g5:'g5',g6:'g6',limbs:'g6',g7:'g7',waterproof:'g8',shell:'g8',g8:'g8',
+ g11:'g11',toothkinds:'g11',g12:'g12',drywater:'g12',grind:'edapho'};
 // How to beat each boss, step by step, on its guide page once you have met its bite (or it has met yours).
 const BOSS_HOW={
  anomalo:['Watch for the shake: it is about to charge.','Swim up or down, out of its path.','Bite it while it rests after the charge. Bites hurt it more then.'],
@@ -19,7 +20,8 @@ const BOSS_HOW={
  dunk:['It flashes before it charges. Get above or below it.','After the charge it rests for a moment.','Bite it from behind, not on its armoured head.'],
  hyneria:['You do not have to beat it to go on.','If you fight, wait for its lunge to miss.','Strike while it rests, then get clear.'],
  pulmono:['It flashes, then charges along the ground.','Jump right over the charge.','Land behind it and bite while it rests.'],
- protero:['It hides in the water until you are close. A hearing bone or a lateral line warns you with a !','When it bursts out, get clear of the lunge.','Strike while it rests.']};
+ protero:['It hides in the water until you are close. A hearing bone or a lateral line warns you with a !','When it bursts out, get clear of the lunge.','Strike while it rests.'],
+ dimetro:['It is slow while it is still cool from basking. Strike early!','As its sail glows red it gets fast. Jump over its charge.','When it gets too hot it flops into the mud to cool off. Bite it then.']};
 function nudgeSv(){const sv=G.save;if(!sv.nudge)sv.nudge={};return sv.nudge;}
 function guideUnread(){if(!G.save||!G.save.gseen)return 0;if(G.gnT!==G.tick){G.gnT=G.tick;G.gn=guideNewCount();}return G.gn;}
 // play time since the guide was last opened, and how long counts as "a while"

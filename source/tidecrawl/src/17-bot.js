@@ -1,7 +1,7 @@
 // Autopilot used only by the test hook (window.__game.bot / run). It plays with the same
 // inputs a person has: it steers, bites, eats, buys evolutions and crosses every stage.
-const BOT_ORDER=['tailfold','eyes','g1','gills','g2','teeth','sizeM','g3','scales','pouch','g4','lungs','g5','jawmus','thickskin','g6','g7','yolk','waterproof','shell','g8','limbs','backbone','sizeL'];
-const BOT_GOAL=[1,2,3,4,5,6,7,8,8,4,2];   // by stage index; 9 = The Dying Seas, 10 = The Great Freeze
+const BOT_ORDER=['tailfold','eyes','g1','gills','g2','teeth','sizeM','g3','scales','pouch','g4','lungs','g5','jawmus','thickskin','g6','g7','yolk','waterproof','shell','g8','limbs','backbone','sizeL','toothkinds','g11'];
+const BOT_GOAL=[1,2,3,4,5,6,7,8,8,4,2,9];   // by stage index; 9 = The Dying Seas, 10 = The Great Freeze, 11 = Red Beds
 function botBuy(){const sv=G.save,b=sv.build;for(const id of BOT_ORDER){const o=optOf(id),s=optState(b,o,sv.ep);
   if(s==='ok'){doBuy(o);return;}if(s==='poor')return;}}
 function botStep(){const P=G.P,S=G.S,st=G.st,B=G.botS,h=Input.held,def=st.def,si=G.stageIdx;
@@ -50,5 +50,6 @@ function botAdvance(){switch(G.state){
   case'dead':respawn();break;
   case'clear':(G.botLog=G.botLog||[]).push('S'+(G.stageIdx+1)+' cleared at '+(G.save.playT/60).toFixed(1)+'m g'+G.save.build.g+' deaths '+G.save.deaths+' total '+G.save.total);if(STAGES[G.stageIdx].nest)ending();else G.state='map';break;
   case'card':{const nx=CARD.next;CARD=null;nx();break;}
-  case'map':{let i=0;while(nextOf(i).length&&G.save.cleared[i])i=nextOf(i)[0];if(stageLock(i))i=prevOf(i)[0]||0;startStage(i);if(G.botS)G.botS.dir=1;break;}
+  // the newest stage crossed: the bot's run is over (it stays on the map)
+  case'map':{let i=0;while(nextOf(i).length&&G.save.cleared[i])i=nextOf(i)[0];if(G.save.cleared[i]){G.botEnd=1;break;}if(stageLock(i))i=prevOf(i)[0]||0;startStage(i);if(G.botS)G.botS.dir=1;break;}
   case'victory':closeVictory();break;case'evolve':closeEvolve();break;case'pause':case'guide':G.state='play';break;}}

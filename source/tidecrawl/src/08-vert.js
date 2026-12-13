@@ -19,7 +19,9 @@ function drawVert(L,f,open){
   const legLen=land?max(2,round((L.leg||LEGLEN[plan])*(L.limbs?1.25:1)*(sz>1.3?1.25:sz>1.1?1.1:1))):0;
   const finD=(plan>=2&&plan<=4&&!L.nofins)?round(ht*.42*(L.pecs?1.5:1))+1:0;
   const dh=round(ht*.5*(L.dfk||1))+1;
-  const top=((L.dorsal||L.spines)?dh+1:0)+((tt==='fork'||tt==='hetero'||tt==='paddle')?max(0,round(ht*.3)):0)+2;
+  // a back sail (Dimetrodon, Edaphosaurus): tall spines with skin between them, L.sail times the body height
+  const sailH=L.sail?round(ht*L.sail):0,hsp=L.hspine?round(ht*.7)+1:0;
+  const top=max(((L.dorsal||L.spines)?dh+1:0)+((tt==='fork'||tt==='hetero'||tt==='paddle')?max(0,round(ht*.3)):0),sailH+1,hsp)+2+(L.boomer?1:0);
   const bot=max(legLen,finD,L.armfins?3:0)+2;
   const S=new Spr(len+tl+5,ht+top+bot+1);
   const x0=tl+2,x1=x0+len-1,cy=top+ht/2,P=L.prof||PROFS[plan],ph=f*PI/2;
@@ -71,6 +73,16 @@ function drawVert(L,f,open){
     S.ell(ex,ey,r,ry).fill(L.eggs==='clutch'?'#ffe8c8':L.eggs==='yolk'?'#ffd23a':'#fbf8ee');
     if(L.eggs==='clutch')S.dots('#ff8a3a',(x,y)=>(x+y)%2===0);else S.px(ex,ey,L.eggs==='yolk'?'#ff8a1a':'#cfc6b2');}
   if(L.backbone)for(let x=round(X(.38));x<X(.8);x+=2)S.px(x,topY(U(x))-1,L.body);
+  // back sail: an arc of spines from the hips to the shoulders, skin between them, crossbars on Edaphosaurus
+  if(sailH){const u0=.3,u1=.76,sc=M(L.sailCol||mixHex(L.body,'#e86a3a',.45)),sp=L.sailSp||'#f2e2c0';
+    S.cols(X(u0),X(u1),x=>{const u=(U(x)-u0)/(u1-u0),hgt=round(sailH*Math.sin(min(1,u*1.15)*PI)*(u<.5?1:.92));return[topY(U(x))-hgt,topY(U(x))];}).fill(sc);
+    for(let x=round(X(u0))+1;x<X(u1);x+=2){const u=(U(x)-u0)/(u1-u0),hgt=round(sailH*Math.sin(min(1,u*1.15)*PI)*(u<.5?1:.92));for(let y=topY(U(x))-hgt;y<topY(U(x));y++)S.px(x,y,sp);
+      if(L.sailBars&&hgt>3)for(let y=topY(U(x))-hgt+2;y<topY(U(x))-1;y+=3){S.px(x-1,y,sp);S.px(x+1,y,sp);}}}
+  // Diplocaulus: a boomerang-shaped head, its horns sweeping back from the sides of the skull
+  if(L.boomer){const hx=round(X(.86)),hy=mid(hx),bw=max(4,round(len*.22));S.poly([hx+2,hy-2,hx-bw,hy-round(ht*.9)-1,hx-bw+3,hy-round(ht*.9)+1,hx+3,hy+1]).fill(body);
+    S.poly([hx+2,hy,hx-bw,hy+round(ht*.6)+2,hx-bw+3,hy+round(ht*.6)+3,hx+3,hy+2]).fill(darkM);}
+  // Orthacanthus: one long spine sticking back from the top of the head
+  if(L.hspine){const hx=round(X(.86)),hy=topY(.86);S.line(hx,hy,hx-hsp-2,hy-round(hsp*.8),1).fill('#efe6c8');}
   // --- armour ---
   if(L.plates){S.cols(X(.36),X(.72),x=>[topY(U(x)),mid(x)+1]).fill(bone);S.dots(mixHex(bone.hex,'#201828',.5),(x,y)=>(x-x0)%4===0||y===mid(x)+1);}
   const ah=L.armhead||(L.shield?.3:0);
@@ -98,7 +110,11 @@ function drawVert(L,f,open){
     if(r===0)S.px(ex,ey,'#141018');
     else{for(let j=0;j<=r;j++)for(let i=0;i<=r;i++)S.px(ex-i,ey+j,(i===r&&j===0)?'#ffffff':'#141018');
       if(r>=2)S.px(ex-r+1,ey+1,'#ffffff');}
-    if(L.ears){const kx=ex-r-3;S.px(kx,ey,ink);S.px(kx-1,ey,ink);S.px(kx,ey+1,ink);S.px(kx-1,ey+1,'#e8c8a8');}}
+    if(L.ears){const kx=ex-r-3;S.px(kx,ey,ink);S.px(kx-1,ey,ink);S.px(kx,ey+1,ink);S.px(kx-1,ey+1,'#e8c8a8');}
+    // the mammal side: one big opening in the skull behind the eye, where jaw muscles anchor
+    if(L.fen){const fx=ex-r-(L.ears?6:3);S.ell(fx,ey+1.5,1.6,1.3).fill(darkM);}
+    // the reptile side: a pale ring round a big eye
+    if(L.rept){S.px(ex+1,ey,'#f4ecc0');S.px(ex-r-1,ey+r,'#f4ecc0');}}
   // --- mouth ---
   const my=round(yc(.97)+hh(.95)*.4),ml=max(2,round(len*.13*(L.jawmus?1.25:1)*(L.bighead?1.5:1)));
   if(plan===0){if(open){S.px(x1+1,my-1,L.body);S.px(x1+1,my+1,L.body);}}
@@ -110,7 +126,11 @@ function drawVert(L,f,open){
     if(L.teeth)for(let x=x1-1;x>x1-ml;x-=2){S.px(x,my-o-(open?1:0),'#ffffff');if(open)S.px(x-1,my+o+1,'#ffffff');}
     if(L.crush){S.px(x1-1,my-o-(open?1:0),'#e8e0c0');S.px(x1-2,my-o-(open?1:0),'#e8e0c0');S.px(x1-1,my+o+1,'#e8e0c0');S.px(x1-2,my+o+1,'#e8e0c0');}
     if(L.blades){const bl=max(2,round(ht*.12));S.poly([x1,my-o-1,x1-bl,my-o-1,x1-1,my-o+bl]).fill('#efe8cc');S.poly([x1-1,my+o+1,x1-bl-1,my+o+1,x1-2,my+o-bl+1]).fill('#efe8cc');}
-    if(L.tongue){if(open)S.line(x1-1,my,x1+4,my,1).fill('#ff8fa0');else S.px(x1,my+1,'#ff8fa0');}}
+    if(L.tongue){if(open)S.line(x1-1,my,x1+4,my,1).fill('#ff8fa0');else S.px(x1,my+1,'#ff8fa0');}
+    // tooth kinds: a long fang near the front, top and bottom
+    if(L.fang){S.px(x1-2,my-o+1,'#ffffff');S.px(x1-2,my-o+2,'#ffffff');if(open)S.px(x1-3,my+o,'#ffffff');}
+    // a grinding mouth: a blunt, leaf-stained snout tip
+    if(L.grind){S.px(x1,my-1,'#9ad86a');S.px(x1+1,my,'#6aa84a');}}
   const out=S.finish();out.feet=land?(top+ht/2+hh(.6)+legLen)-(S.h/2):0;return out;}
 // The player's look, derived from the current build.
 const P_DIMS=[[15,5],[17,7],[17,8],[19,9],[21,9],[25,7],[27,8],[28,9],[29,7]];
@@ -129,6 +149,7 @@ function lookOf(b){const g=GRADES[b.g].art,t={};for(const tr of TRAITS)if(traitA
   L.scales=t.scales||(g===8);L.camo=t.camo;L.thick=t.thickskin&&!t.waterproof;L.waterproof=t.waterproof||g===8;
   L.gills=t.gills;L.pouch=t.pouch;L.lungs=t.lungs;L.latline=t.latline;L.backbone=t.backbone;L.limbs=t.limbs;L.webbed=t.webbed;L.fattail=t.fattail;
   L.eggs=t.shell?'shell':t.yolk?'yolk':t.clutch?'clutch':null;
+  L.fang=t.toothkinds;L.grind=t.grind;if(t.drywater)L.belly='#f6eecc';
   const gl=GRADES[b.g].look;if(gl){for(const k in gl)if(k!=='body'&&k!=='szM')L[k]=gl[k];if(gl.body)L.body=mixHex(gl.body,L.body,.15);if(gl.szM)L.sz*=gl.szM;}
   return L;}
 function playerSprites(b){const L=lookOf(b),out={f:[],o:[]};for(let f=0;f<4;f++){out.f.push(drawVert(L,f,false));out.o.push(drawVert(L,f,true));}return out;}

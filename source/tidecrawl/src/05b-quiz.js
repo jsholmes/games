@@ -81,7 +81,28 @@ const QUIZ={
  g8:{q:'Which animals alive today descend from the first amniotes, people included?',
   a:['Reptiles, birds and mammals','Frogs and newts','Sharks and rays'],
   why:'Every reptile, bird and mammal, people included, descends from those small egg-layers.',
-  m:{hpM:1.1,biteM:1.1},bonus:'Fully adapted: health and bite +10%.'}
+  m:{hpM:1.1,biteM:1.1},bonus:'Fully adapted: health and bite +10%.'},
+ // the Permian fork: the mammal side and the reptile side of the family
+ g11:{q:'Dimetrodon had a sail on its back. Was it a dinosaur?',
+  a:['No: it is on the mammal side of the family, closer to you than to any dinosaur','Yes: an early kind of dinosaur','No: it was a big lizard'],
+  why:'Dimetrodon lived 40 million years before the first dinosaurs. The opening behind its eye and its teeth of different kinds put it on the line that leads to mammals.',
+  m:{biteM:1.1},bonus:'Strong jaw muscles: bite +10%.'},
+ toothkinds:{q:'Your teeth come in kinds: cutting teeth at the front, pointed fangs, and wide grinders at the back. Why is that useful?',
+  a:['Each kind does a different job: biting, stabbing, chewing','They grow back faster','They keep the mouth cool'],
+  why:'Most fish and reptile teeth are all alike. Teeth of different kinds let mammals and their cousins cut and chew food, so they get more out of each meal.',
+  m:{up:-.04},bonus:'Good chewing: you use 4% less food.'},
+ g12:{q:'Which animals alive today come from the reptile side of the family?',
+  a:['Lizards, snakes, turtles, crocodiles and birds','Frogs and salamanders','Cats, dogs and people'],
+  why:'Birds are reptiles too: they come from dinosaurs, which come from this side. Frogs are amphibians, and cats, dogs and people are on the mammal side.',
+  m:{walkM:1.08},bonus:'Quick legs: walking +8%.'},
+ drywater:{q:'How do reptiles and birds save water when they get rid of waste?',
+  a:['They make it into a white paste instead of watery pee','They never get rid of waste','They sweat it out'],
+  why:'Kidneys that turn waste into a paste, called uric acid, lose very little water. That is the white part of bird droppings.',
+  m:{heatM:.85},bonus:'Cool head: the sun builds up 15% more slowly.'},
+ grind:{q:'Plants are hard to eat. What helps a plant-eater get food out of leaves?',
+  a:['Teeth that grind, and a long gut where tiny microbes break the leaves down','Sharp fangs','A sticky tongue'],
+  why:'Leaves are tough and slow to digest. Plant-eaters chew or grind them, and microbes in a big gut do the rest. Edaphosaurus had rows of crushing teeth on its palate.',
+  m:{emaxM:1.1},bonus:'Big belly: energy reserve +10%.'}
 };
 function optById(id){return optOf(id);}
 function quizState(id){try{return(G.save.quiz&&G.save.quiz[id])|0;}catch(e){return 0;}}

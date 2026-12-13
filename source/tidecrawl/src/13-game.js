@@ -44,6 +44,7 @@ function startStage(i,keep){const def=STAGES[i];G.stageIdx=i;G.hatch=null;G.earT
   for(const b of def.bonus||[])for(let k=0;k<b[2];k++){const c=rnd.i(b[0],b[1]);G.meats.push({x:c*T,y:st.floor[c]*T-4,vx:0,vy:0,ep:6+(def.lv!==undefined?def.lv:i)*3,size:1,t:1e9,roast:false,bob:rnd()*6});}
   if(def.fire)G.fire={x:0,on:false,done:false};
   const P=G.P=newPlayer();refreshPlayer();P.hp=G.S.hp;P.en=G.S.emax*(def.startEn||1);placePlayer(-1);
+  drylandsStart(def);
   G.state='play';banner(def.n,def.per+', '+def.ma,4.5);music(def.music);G.save.stage=i;
   // a new player's first stage, or "How to play" from the title: the hands-on tutorial
   if(i===0&&!G.bot&&(G.save.tut||G.tutWant)){tutStart();G.ban=null;}G.tutWant=false;
@@ -61,7 +62,7 @@ function computeZone(){const z={cold:false,dead:false,fx:0,fy:0,fire:false,rain:
   if(zs)for(const q of zs){if(c<q.c0||c>q.c1)continue;if(q.t==='cold'){if(!q.sink||r<=zoneBot(q)){z.cold=true;hint(G.st.def.survival?'coldsv':'cold');}}else if(r>=zoneTop(q)&&r<=q.r1){
     if(q.t==='dead'&&P.inWater){z.dead=true;if(G.S.lung<1)hint('dead');}if(q.t==='cur'&&P.inWater){z.fx+=q.fx;z.fy+=q.fy;}}}
   if(G.fire&&G.fire.on&&!P.inWater&&P.x<G.fire.x&&P.x>G.fire.x-72)z.fire=true;
-  G.zone=z;}
+  heatZone(z);G.zone=z;}
 function eatMeat(m){const P=G.P,S=G.S,sv=G.save;sv.ep+=m.ep;sv.total+=m.ep;P.en=min(S.emax,P.en+m.ep*1.6+6);P.hp=min(S.hp,P.hp+max(1,m.ep*.3));
   pop(m.x,m.y-6,'+'+m.ep,'#b8f070');sfx('eat');P.biteT=max(P.biteT,.1);hintDone('eat');tutEvent('meat');tutEvent('eat');}
 function updateWorld(){const P=G.P,st=G.st,dt=DT,def=st.def;G.stageT+=dt;G.far=max(G.far||0,P.x/T);
@@ -99,7 +100,7 @@ function updateWorld(){const P=G.P,st=G.st,dt=DT,def=st.def;G.stageT+=dt;G.far=m
     if(!G.save.hints.marks)for(const e of G.ents)if(!e.dead&&!e.hidden&&abs(e.x-P.x)<40&&abs(e.y-P.y)<34){hint('marks');break;}}
   if((G.tick%30)===0){G.canEvo=anyAffordable();if(G.canEvo)hint('evo');}
   // checkpoints, gate, exit
-  updateEggs(dt);
+  updateEggs(dt);drylandsUpdate(dt);
   if(def.gate==='land'&&P.x>(def.exit-64)*T){const need=gateNeeds();if(need.length){G.gateT-=dt;if(G.gateT<=0){G.gateT=7;if(!reachable(G.save.build,5)){hintText(plural(GRADES[G.save.build.g].n)+' never grew legs. Your lineage stays in the water: on the map, the SEA route goes on from the reef.',7);}else{G.evoGo={id:hasForm(G.save.build,5)?'lungs':'g5',at:G.time};hintText('To leave the water you need: '+need.join(' and ')+'. '+(Input.mode==='touch'?'Tap EVOLVE':'Press E')+' to see how.',7);}}}}
   if(P.x>def.exit*T&&!G.fall){if(def.gate==='land'&&gateNeeds().length){P.x=def.exit*T;P.vx=-40;}else stageClear();}
   // camera
@@ -157,12 +158,13 @@ function drawWorld(){const st=G.st,cam=G.cam,P=G.P,def=st.def;
     ctx.fillStyle='#fff6b0';for(let k=0;k<8;k++){const yy=((k*31+G.time*40)%max(40,fy))|0;ctx.fillRect(round(x+sin(k*2+G.time*2)*5),fy-yy,1,2);}}}
   for(const s of G.scraps){const x=s.x-cam.x,y=s.y+sin(s.ph)*2-cam.y;if(x>-6&&x<W+6&&y>-6&&y<H+6)blit(ITEM.scrap[s.k],x,y);}
   for(const m of G.meats){const x=m.x-cam.x,y=m.y-cam.y+sin(G.time*3+m.bob);if(x<-10||x>W+10)continue;if(m.t<4&&((G.tick>>2)&1))continue;blit((m.roast?ITEM.roast:ITEM.meat)[m.size],x,y);}
+  drawPlants();
   for(const e of G.ents)if(!e.dead)drawEnemy(e);
   drawEggs();
   drawStudyBars();drawKindMarks();
-  drawPlayer();
+  drawPlayer();drawPant();
   if(Lay.tap&&G.state==='play')drawTapMarks();
-  drawPools(st,cam,G.time);
+  drawPools(st,cam,G.time);drawCaves(st,cam,G.time);
   // zones
   if(def.zones)for(const q of def.zones){const x0=q.c0*T-cam.x,x1=(q.c1+1)*T-cam.x;if(x1<0||x0>W)continue;
     if(q.t==='dead'){const y0=zoneTop(q)*T-cam.y,y1=(q.r1+1)*T-cam.y;ctx.fillStyle='rgba(120,36,140,.5)';ctx.fillRect(x0,y0,x1-x0,y1-y0);

@@ -110,19 +110,22 @@ function updateBoss(e,dx,dy,dist){const sp=e.sp,B=sp.boss,P=G.P,st=G.st,dt=DT,A=
   if(see&&!G.bossSeen){G.bossSeen=true;sfx('boss');music('boss');banner(sp.n,sp.size,2.6);}
   if(e.st==='lurk'){e.hidden=true;e.vx=e.vy=0;if(see&&dist<(sp.aggro*.62)){e.st='tele';e.t=B.tele;e.hidden=false;sfx('warn');}
     else if((G.S.hear||G.S.sense)&&dist<(G.S.sense>1?210:120)&&(G.tick%70)===0){pop(e.x,e.y-12,'!','#ffe060');if(G.S.hear){G.earT=1;G.earDir=sgn(e.x-G.P.x)||1;}}return;}
-  if(e.st==='idle'){e.pose=0;e.t-=dt;
+  // a cold-blooded boss (Dimetrodon) is slow until it warms up, and flops into the mud when it gets too hot
+  let kv=1,kt=1,kr=1;if(B.warm){const K=warmK(e);kv=K.v;kt=K.tele;kr=K.rest;bossWarm(e,see,dt);}
+  if(e.flop>0){e.pose=0;e.vx*=.85;e.vy*=.85;}
+  else if(e.st==='idle'){e.pose=0;e.t-=dt;
     if(e.t<=0||abs(e.tx-e.x)<8){e.t=rnd.r(2,4);e.tx=rnd.r(a0,a1);e.ty=e.hy+rnd.r(-26,26);}
     if(see){e.tx=P.x-sgn(dx)*((e.w+P.w)/2+30);e.ty=P.y;}
-    const d=hypot(e.tx-e.x,e.ty-e.y)||1;e.vx=approach(e.vx,(e.tx-e.x)/d*sp.spd*(see?1.3:.7),120*dt);e.vy=B.gnd?0:approach(e.vy,(e.ty-e.y)/d*sp.spd*(see?1:.5),90*dt);
+    const d=hypot(e.tx-e.x,e.ty-e.y)||1;e.vx=approach(e.vx,(e.tx-e.x)/d*sp.spd*kv*(see?1.3:.7),120*dt);e.vy=B.gnd?0:approach(e.vy,(e.ty-e.y)/d*sp.spd*(see?1:.5),90*dt);
     if(abs(e.vx)>3)e.face=sgn(e.vx);
-    if(see&&e.cd<=0&&dist<(B.range||sp.aggro*.85)&&(B.vert||abs(dy)<e.h*.5+26)){e.st='tele';e.t=B.tele;e.face=sgn(dx)||1;sfx('warn');}
+    if(see&&e.cd<=0&&dist<(B.range||sp.aggro*.85)&&(B.vert||abs(dy)<e.h*.5+26)){e.st='tele';e.t=B.tele*kt;e.face=sgn(dx)||1;sfx('warn');}
     if(B.lurk&&!see){e.lt=(e.lt||0)+dt;if(e.lt>4){e.st='lurk';e.lt=0;}}else e.lt=0;}
   else if(e.st==='tele'){e.t-=dt;e.vx*=.86;e.vy*=.86;e.face=sgn(dx)||e.face;e.pose=sp.poses>1?1:0;e.flash=((G.tick>>2)&1)?.02:0;
     if(e.t<=0){let ux=dx/(dist||1),uy=dy/(dist||1);if(!B.vert){uy=clamp(uy,-.3,.3);ux=sgn(dx||e.face)*Math.sqrt(1-uy*uy);}if(B.gnd)uy=0,ux=sgn(dx)||e.face;
-      e.vx=ux*B.atkV;e.vy=uy*B.atkV;e.st='atk';e.t=B.atkT;e.hit=false;sfx('dash');}}
+      e.vx=ux*B.atkV*kv;e.vy=uy*B.atkV*kv;e.st='atk';e.t=B.atkT;e.hit=false;sfx('dash');}}
   else if(e.st==='atk'){e.t-=dt;e.pose=sp.poses>1?1:0;
     if(!e.hit&&touching(e,B.headOnly?4:0)&&hurtPlayer(sp.dmg,e.x,e))e.hit=true;
-    if(e.t<=0){e.st='rest';e.t=B.rest;}}
+    if(e.t<=0){e.st='rest';e.t=B.rest*kr;}}
   else if(e.st==='rest'){e.t-=dt;e.pose=0;e.vx*=.9;e.vy*=.9;if(e.t<=0){e.st='idle';e.t=.4;e.cd=.5;}}
   // move, staying in water / on ground and inside the arena
   let nx=e.x+e.vx*dt,ny=e.y+e.vy*dt;
@@ -132,15 +135,19 @@ function updateBoss(e,dx,dy,dist){const sp=e.sp,B=sp.boss,P=G.P,st=G.st,dt=DT,A=
     if(solidAt(st,nx+sgn(e.vx)*e.w*.45,e.y)){nx=e.x;e.vx=0;if(e.st==='atk')e.t=min(e.t,.05);}
     if(solidAt(st,nx,ny+e.h*.5)||solidAt(st,nx,ny-e.h*.5)){ny=e.y;e.vy=0;}}
   e.x=nx;e.y=ny;
-  if(e.st!=='atk'&&e.st!=='lurk'&&e.cd<=0&&touching(e,-4)){if(hurtPlayer(max(1,round(sp.dmg*.5)),e.x,e))e.cd=1;}
+  if(e.st!=='atk'&&e.st!=='lurk'&&!(e.flop>0)&&e.cd<=0&&touching(e,-4)){if(hurtPlayer(max(1,round(sp.dmg*.5)),e.x,e))e.cd=1;}
 }
 function drawEnemy(e){const cam=G.cam,sx=e.x-cam.x,sy=e.y-cam.y;if(sx<-120||sx>W+120||sy<-80||sy>H+80)return;
-  const set=sprOf(e.id),fr=set[min(e.pose,set.length-1)],s=fr[floor(e.anim)%fr.length];
+  const set=sprOf(e.sp.boss&&e.sp.boss.warm?warmSprId(e):e.id),fr=set[min(e.pose,set.length-1)],s=fr[floor(e.anim)%fr.length];
   if(e.st==='lurk'){ctx.fillStyle='#e8e060';ctx.fillRect(round(sx+e.face*e.w*.36),round(sy-e.h*.3),2,1);ctx.fillRect(round(sx+e.face*e.w*.36)-4,round(sy-e.h*.3),2,1);return;}
   let y=sy;const ai=e.sp.ai;if(ai==='crawl'||ai==='walk'||ai==='ambush'||(e.sp.boss&&e.sp.boss.gnd))y=sy+e.h/2-s.h/2+1+(s.feet?s.h/2-s.feet-e.h/2+e.h/2:0);
   if(s.feet&&(ai==='walk'||(e.sp.boss&&e.sp.boss.gnd)))y=sy+e.h/2-s.feet;
   let ox=0;if(e.st==='tele'&&e.sp.boss)ox=((G.tick>>1)&1)?1:-1;
+  // flopped in the mud: half sunk, with mud splashed round it
+  if(e.flop>0){y+=4;}
   blit(s,sx+ox,y,e.face<0,e.flash>0);
+  if(e.flop>0){ctx.fillStyle='#7a3c28';for(let k=-4;k<=4;k++)ctx.fillRect(round(sx+k*e.w/9),round(sy+e.h/2-1-(k&1)),round(e.w/9)+1,3);
+    if(((G.tick>>3)&1)){ctx.fillStyle='#e8f4ff';ctx.fillRect(round(sx-e.face*e.w*.1),round(sy-e.h*1.2-((G.time*12)%8)),1,2);}}
   if(e.hidden&&ai==='ambush'&&G.S.sense&&G.P.inWater&&abs(e.x-G.P.x)<(G.S.sense>1?200:110)){txt('!',sx,sy-e.h/2-2+sin(G.time*6)*1.5,'#ffe060',1,'#402000');
     // lateral line: ripple rings spreading from the hidden animal
     for(let j=0;j<2;j++){const rr=5+(G.time*12+j*9)%18;ctx.fillStyle='rgba(255,224,96,'+(.95-(rr-5)/20).toFixed(2)+')';for(let k=0;k<20;k++){const a=k/20*PI*2;ctx.fillRect(round(sx+cos(a)*rr),round(sy+sin(a)*rr*.55),1,1);}}}}
