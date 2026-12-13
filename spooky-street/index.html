@@ -106,9 +106,9 @@
   <p style="font-size:19px">Dress up. Carve pumpkins. Trick-or-treat!</p>
   <div class="how">
     👗 Pick your costume and colors.<br>
-    🎃 Carve jack-o'-lanterns with any face you like.<br>
+    🎃 Cut the lid, scoop out the seeds, and carve any face you like.<br>
     🏠 Decorate your house with pumpkins, ghosts and lights.<br>
-    🌙 Walk down the street at night and knock on doors for candy!<br>
+    🌙 Trick-or-treat on lots of streets, Spooky Hill and the Pumpkin Patch!<br>
     🍬 Spend candy on more decorations.
   </div>
   <button class="btn big" id="playBtn">Let's go!</button>
@@ -203,7 +203,7 @@ function fresh() {
     look: { costume: 'witch', color: COLORS[0], skin: 1, hair: 0, bag: 0 },
     house: { wall: 0, roof: 0, door: 0, lights: 3, style: 0, decor: [
       { k: 'pk', p: 0, x: -112, y: 0, s: 1 }, { k: 'plain', x: 120, y: 0, s: .8 }, { k: 'web', x: -150, y: -178, s: 1 }, { k: 'ghost', x: 128, y: -150, s: 1 } ] },
-    pumpkins: [{ c: 0, e: 0, n: 1, m: 1, s: 0, st: [] }],
+    pumpkins: [{ c: 0, e: -1, n: 0, m: -1, s: 0, st: [], g: 0 }], seeds: 0,
     candy: {}, ever: {}, owned: {}, sound: true,
   };
 }
@@ -215,7 +215,8 @@ function loadInto(d) {
   S.started = !!d.started; S.night = Number.isInteger(d.night) && d.night > 0 ? d.night : 1; S.sound = d.sound !== false;
   if (d.look) { const L = d.look; if (CNAME[L.costume]) S.look.costume = L.costume; if (COLORS.includes(L.color)) S.look.color = L.color;
     if (ok(L.skin, SKINS.length)) S.look.skin = L.skin; if (ok(L.hair, HAIRS.length)) S.look.hair = L.hair; if (ok(L.bag, BAGS.length)) S.look.bag = L.bag; }
-  if (Array.isArray(d.pumpkins) && d.pumpkins.length) S.pumpkins = d.pumpkins.slice(0, 8).map((p) => ({
+  if (Number.isInteger(d.seeds) && d.seeds > 0) S.seeds = d.seeds;
+  if (Array.isArray(d.pumpkins) && d.pumpkins.length) S.pumpkins = d.pumpkins.slice(0, 12).map((p) => ({ ...([0, 1, 2].includes(p.g) ? { g: p.g } : {}),
     c: ok(p.c, PK_COLORS.length) ? p.c : 0, e: ok(p.e, EYES.length) ? p.e : 0, n: ok(p.n, NOSES.length) ? p.n : 0, m: ok(p.m, MOUTHS.length) ? p.m : 0,
     s: ok(p.s, SHAPES.length) ? p.s : 0, st: Array.isArray(p.st) ? p.st.filter(Array.isArray).slice(0, 60).map((a) => a.filter(Number.isFinite).slice(0, 200)) : [] }));
   if (d.house) { const H = d.house;
@@ -535,6 +536,7 @@ function drawPumpkin(c, P, r, lit, t = 0, opts = {}) {
   for (const k of [-.35, .35]) { c.beginPath(); c.ellipse(k * r * sx * .5, 0, r * sx * .3, r * sy * .97, 0, 0, TAU); c.stroke(); }
   // face, in pumpkin-sized units
   c.save(); c.scale(r * sx, r * sy);
+  if (P.g >= 1 && !opts.noLid) { c.beginPath(); for (let k = 0; k <= 16; k++) { const a = k / 16 * Math.PI; c.lineTo(Math.cos(a) * .36 * (k % 2 ? .92 : 1), -.62 + Math.sin(a) * .17 * (k % 2 ? .8 : 1)); } c.strokeStyle = shade(col, -.45); c.lineWidth = .025; c.stroke(); }
   c.beginPath(); c.ellipse(0, 0, 1, 1, 0, 0, TAU); c.clip();
   const cut = lit ? NIGHTGLOW(c) : '#3a1d08';
   if (lit) { c.shadowColor = '#ffb020'; c.shadowBlur = r * .35; }
@@ -787,7 +789,7 @@ function enterCostume() {
   if (costumeTab === 'bag') BAGS.forEach(([id, name], i) => add(name, L.bag === i, thumb(64, 60, (c) => { c.translate(32, 6); c.scale(1.05, 1.05); drawBag(c, id, 20, 0); }), () => { L.bag = i; }));
   $('acts').innerHTML = '';
   const go = document.createElement('button'); go.className = 'btn green'; go.textContent = S.started ? 'Looking good! ✓' : 'Next: carve a pumpkin ▶';
-  go.onclick = () => { sfx.ok(); if (!S.started) { S.started = true; save(); enterCarve(); toast('Pick a face, or draw your own with ✏️'); } else enterHome(); };
+  go.onclick = () => { sfx.ok(); if (!S.started) { S.started = true; save(); curPk = 0; enterCarve(); toast('Time to carve a pumpkin! ✂️'); } else enterHome(); };
   $('acts').appendChild(go);
 }
 function drawCostume(c) {
@@ -803,11 +805,12 @@ function drawCostume(c) {
 }
 
 // --- carve scene ---
-let carveTab = 'eyes', curPk = 0, carveLit = true, stroke = null;
+let carveTab = 'draw', curPk = 0, carveLit = true, stroke = null;
 function enterCarve() {
   scene = 'carve'; showTop(); PANEL.classList.add('show'); $('pad').classList.remove('show');
   if (curPk >= S.pumpkins.length) curPk = 0;
   const P = S.pumpkins[curPk];
+  if (P.g === 0 || P.g === 1) { carveStageUI(P); return; }
   const tabs = [['pumpkins', '🎃 My pumpkins'], ['eyes', '👀 Eyes'], ['nose', '👃 Nose'], ['mouth', '😁 Mouth'], ['draw', '✏️ Carve'], ['color', '🎨 Color'], ['shape', '⬭ Shape']];
   $('tabs').innerHTML = ''; for (const [k, n] of tabs) { const b = document.createElement('button'); b.className = 'tab' + (k === carveTab ? ' on' : ''); b.textContent = n; b.onclick = () => { carveTab = k; enterCarve(); }; $('tabs').appendChild(b); }
   const O = $('opts'); O.innerHTML = '';
@@ -815,9 +818,8 @@ function enterCarve() {
   const add = (label, on, cvs, fn) => { const b = document.createElement('button'); b.className = 'opt' + (on ? ' on' : ''); b.appendChild(cvs); const s = document.createElement('span'); s.textContent = label; b.appendChild(s); b.onclick = () => { fn(); sfx.pop(); save(); enterCarve(); }; O.appendChild(b); };
   if (carveTab === 'pumpkins') {
     S.pumpkins.forEach((Pp, i) => add('Pumpkin ' + (i + 1), i === curPk, pkThumb(Pp), () => { curPk = i; }));
-    if (S.pumpkins.length < 8) add('New one', false, thumb(64, 60, (c) => { c.translate(32, 33); drawPumpkin(c, { c: 0, s: 0 }, 21, false, 0, { noFace: true }); c.fillStyle = '#fff'; c.font = 'bold 30px Sniglet'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('+', 0, 2); }, '#120d29'), () => {
-      S.pumpkins.push({ c: 0, e: 1, n: 0, m: 0, s: 0, st: [] }); curPk = S.pumpkins.length - 1; carveTab = 'eyes';
-      S.house.decor.push({ k: 'pk', p: curPk, x: -60 + Math.random() * 120, y: 0, s: 1, f: 0 }); toast('New pumpkin! It is on your porch too.'); });
+    if (S.pumpkins.length < 12) add('New one', false, thumb(64, 60, (c) => { c.translate(32, 33); drawPumpkin(c, { c: 0, s: 0 }, 21, false, 0, { noFace: true }); c.fillStyle = '#fff'; c.font = 'bold 30px Sniglet'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('+', 0, 2); }, '#120d29'), () => {
+      S.pumpkins.push({ c: 0, e: -1, n: 0, m: -1, s: 0, st: [], g: 0 }); curPk = S.pumpkins.length - 1; carveTab = 'draw'; toast('A fresh pumpkin! First, cut off the lid.'); });
   }
   if (carveTab === 'eyes') EYES.forEach((n, i) => add(n, P.e === i, pkThumb({ ...P, e: i, st: [] }), () => { P.e = i; }));
   if (carveTab === 'nose') NOSES.forEach((n, i) => add(n, P.n === i, pkThumb({ ...P, n: i, st: [] }), () => { P.n = i; }));
@@ -830,6 +832,7 @@ function enterCarve() {
   }
   const A = $('acts'); A.innerHTML = '';
   const btn = (txt, cls, fn) => { const b = document.createElement('button'); b.className = 'btn ' + cls; b.textContent = txt; b.onclick = fn; A.appendChild(b); };
+  if (carveTab !== 'draw') btn('✏️ Draw my own', 'gray', () => { carveTab = 'draw'; enterCarve(); });
   if (carveTab === 'draw') { btn('↶ Undo', 'gray', () => { P.st.pop(); save(); }); btn('Clear drawing', 'gray', () => { P.st = []; save(); }); }
   btn(carveLit ? '💡 Candle on' : '🌑 Candle off', 'purple', () => { carveLit = !carveLit; enterCarve(); });
   if (S.pumpkins.length > 1) btn('🗑️', 'gray', () => { if (!confirm('Throw away this pumpkin?')) return; S.pumpkins.splice(curPk, 1);
@@ -837,14 +840,87 @@ function enterCarve() {
   btn('Put it on my porch ▶', 'green', () => { sfx.ok(); if (!S.house.decor.some((d) => d.k === 'pk' && d.p === curPk)) S.house.decor.push({ k: 'pk', p: curPk, x: -40 + Math.random() * 80, y: 0, s: 1, f: 0 }); save(); enterHome(); });
 }
 function carveGeom() { const top = topH(), bot = VH - panelH(); const r = clamp(Math.min(VW * .3, (bot - top) * .34), 60, 230); return { x: VW / 2, y: (top + bot) / 2 + r * .08, r }; }
+// carving a fresh pumpkin: 0 = cut the lid off, 1 = scoop out the seeds and goop, then carve the face
+let cutSeg = [], cutFor = null, guts = [], gutsFor = null, lidPop = -9, scoopAt = null, flyers = [];
+function carveStageUI(P) {
+  $('tabs').innerHTML = ''; const tb = document.createElement('button'); tb.className = 'tab'; tb.textContent = '🎃 My pumpkins'; tb.onclick = () => { carveTab = 'pumpkins'; P.g = P.g; showPumpkinPicker(); }; $('tabs').appendChild(tb);
+  const O = $('opts'); O.innerHTML = '';
+  const tip = document.createElement('p'); tip.style.cssText = 'margin:8px 6px;font-size:19px;white-space:normal;text-align:center;width:100%';
+  tip.textContent = P.g === 0 ? 'Step 1 of 3: Draw all the way around the stem to cut the lid off! ✂️' : 'Step 2 of 3: Scoop out the seeds and goop! Rub inside the pumpkin. 🥄';
+  O.appendChild(tip);
+  const A = $('acts'); A.innerHTML = '';
+  if (S.pumpkins.length > 1) { const b = document.createElement('button'); b.className = 'btn gray'; b.textContent = '🗑️'; b.onclick = () => { if (!confirm('Throw away this pumpkin?')) return; S.pumpkins.splice(curPk, 1); S.house.decor = S.house.decor.filter((d) => !(d.k === 'pk' && d.p === curPk)).map((d) => d.k === 'pk' && d.p > curPk ? { ...d, p: d.p - 1 } : d); curPk = 0; save(); enterCarve(); }; A.appendChild(b); }
+}
+function showPumpkinPicker() {
+  let html = '<h2>🎃 My pumpkins</h2><div class="grid" id="pkgrid"></div><button class="btn" id="mOk">Close</button>'; openModal(html);
+  S.pumpkins.forEach((Pp, i) => { const b = document.createElement('button'); b.className = 'cbox'; b.style.border = 'none'; b.style.color = '#fff'; b.appendChild(thumb(56, 56, (c) => { c.translate(28, 30); drawPumpkin(c, Pp, 18, true, 0); }));
+    b.appendChild(document.createTextNode('Pumpkin ' + (i + 1) + (Pp.g === 0 || Pp.g === 1 ? ' (new)' : ''))); b.onclick = () => { curPk = i; closeModal(); enterCarve(); }; $('pkgrid').appendChild(b); });
+  $('mOk').onclick = closeModal;
+}
+function lidGeom(P) { const G = carveGeom(), sx = [1.1, .9, 1.3][P.s], sy = [1, 1.14, .86][P.s]; return { x: G.x, y: G.y - G.r * sy * .62, rx: G.r * sx * .36, ry: G.r * sy * .17 }; }
+function insideGeom() { const G = carveGeom(); return { x: G.x, y: G.y, R: G.r * 1.05 }; }
+function makeGuts() {
+  guts = []; gutsFor = S.pumpkins[curPk];
+  for (let i = 0; i < 70; i++) { const a = Math.random() * TAU, d = Math.sqrt(Math.random()) * .7; guts.push({ x: Math.cos(a) * d, y: Math.sin(a) * d, seed: i % 3 !== 0, a: Math.random() * TAU, r: .05 + Math.random() * .04 }); }
+}
+function carveDown(x, y) {
+  const P = S.pumpkins[curPk];
+  if (P.g === 0) { if (cutFor !== P) { cutFor = P; cutSeg = new Array(24).fill(false); } cutAt(x, y); return true; }
+  if (P.g === 1) { if (gutsFor !== P) makeGuts(); scoopAt = [x, y]; scoop(x, y); return true; }
+  return false;
+}
+function cutAt(x, y) {
+  const P = S.pumpkins[curPk], L = lidGeom(P), nx = (x - L.x) / L.rx, ny = (y - L.y) / L.ry, d = Math.hypot(nx, ny);
+  if (d < .45 || d > 1.9) return;
+  const k = Math.floor((Math.atan2(ny, nx) + Math.PI) / TAU * 24) % 24;
+  if (!cutSeg[k]) { cutSeg[k] = true; if (Math.random() < .5) tone(900 + Math.random() * 300, .03, 'square', .02); }
+  if (cutSeg.filter(Boolean).length >= 21 && P.g === 0) { P.g = 1; lidPop = T; sfx.pop(); sfx.ok(); makeGuts(); save(); setTimeout(() => { if (scene === 'carve') { enterCarve(); toast('The lid is off! Now scoop out the goop 🥄'); } }, 900); }
+}
+function scoop(x, y) {
+  const P = S.pumpkins[curPk]; if (T - lidPop < .9) return;
+  const I = insideGeom(), nx = (x - I.x) / I.R, ny = (y - I.y) / I.R;
+  const before = guts.length;
+  guts = guts.filter((g) => { if (Math.hypot(g.x - nx, g.y - ny) < .16) { flyers.push({ x: I.x + g.x * I.R, y: I.y + g.y * I.R, t: 0, seed: g.seed, a: g.a }); if (g.seed) S.seeds = (S.seeds || 0) + 1; return false; } return true; });
+  if (guts.length < before) tone(260 + Math.random() * 120, .06, 'sine', .05, 0, .6);
+  if (guts.length <= 3 && P.g === 1) { guts = []; P.g = 2; carveTab = 'draw'; sfx.ok(); save(); enterCarve(); toast('All clean! 🎉 Step 3: draw a face to carve it!', 3200); }
+}
+function bowlPos() { const I = insideGeom(); const bx = I.x + I.R * 1.45; return bx + 50 < VW ? [bx, I.y + I.R * .6] : [VW - 60, VH - panelH() - 90]; }
 function drawCarve(c) {
   const g = c.createLinearGradient(0, 0, 0, VH); g.addColorStop(0, carveLit ? '#140f2c' : '#2a2050'); g.addColorStop(1, carveLit ? '#2a1a3a' : '#4a3a6a'); c.fillStyle = g; c.fillRect(0, 0, VW, VH);
   const G = carveGeom(), P = S.pumpkins[curPk];
   // table
   c.fillStyle = '#4a2f1d'; c.fillRect(0, G.y + G.r * 1.0, VW, VH); c.fillStyle = '#5e3c25'; c.fillRect(0, G.y + G.r * 1.0, VW, 10);
   ell(c, G.x, G.y + G.r * 1.0, G.r * 1.3, G.r * .14, 'rgba(0,0,0,.3)');
-  c.save(); c.translate(G.x, G.y); drawPumpkin(c, P, G.r, carveLit, T); c.restore();
-  if (stroke) { /* already in P.st */ }
+  if (P.g === 0) {
+    c.save(); c.translate(G.x, G.y); drawPumpkin(c, P, G.r, false, T, { noFace: true }); c.restore();
+    const L = lidGeom(P); if (cutFor !== P) { cutFor = P; cutSeg = new Array(24).fill(false); }
+    c.save(); c.setLineDash([8, 7]); c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 3; c.beginPath(); c.ellipse(L.x, L.y, L.rx, L.ry, 0, 0, TAU); c.stroke(); c.restore();
+    c.strokeStyle = '#3a1d08'; c.lineWidth = 6; c.lineCap = 'round';
+    for (let k = 0; k < 24; k++) if (cutSeg[k]) { c.beginPath(); c.ellipse(L.x, L.y, L.rx, L.ry, 0, k / 24 * TAU - Math.PI, (k + 1) / 24 * TAU - Math.PI); c.stroke(); }
+    const ha = T * 2.2; circ(c, L.x + Math.cos(ha) * L.rx, L.y + Math.sin(ha) * L.ry, 9, 'rgba(255,255,255,.7)');
+    c.fillStyle = '#fff'; c.font = '20px Sniglet, sans-serif'; c.textAlign = 'center'; c.fillText(`Cut: ${Math.round(cutSeg.filter(Boolean).length / 21 * 100)}%`, G.x, G.y + G.r * 1.0 + 36);
+  } else if (P.g === 1 && T - lidPop < .9) {
+    const k = (T - lidPop) / .9;
+    c.save(); c.translate(G.x, G.y); drawPumpkin(c, P, G.r, false, T, { noFace: true }); c.restore();
+    const L = lidGeom(P); c.save(); c.translate(L.x + k * G.r * 1.2, L.y - Math.sin(k * Math.PI) * G.r * .8 + k * G.r * .9); c.rotate(k * 2.5);
+    ell(c, 0, 0, L.rx, L.ry, PK_COLORS[P.c]); rr(c, -6, -L.ry - 22, 12, 26, 4, '#5b3b1a'); c.restore();
+  } else if (P.g === 1) {
+    if (gutsFor !== P) makeGuts();
+    const I = insideGeom(), col = PK_COLORS[P.c] || PK_COLORS[0];
+    circ(c, I.x, I.y, I.R, shade(col, -.1)); circ(c, I.x, I.y, I.R * .9, '#ffd28a');
+    const g2 = c.createRadialGradient(I.x, I.y, I.R * .1, I.x, I.y, I.R * .82); g2.addColorStop(0, '#b8641c'); g2.addColorStop(1, '#f0a848'); circ(c, I.x, I.y, I.R * .82, g2);
+    for (const g of guts) { const x = I.x + g.x * I.R, y = I.y + g.y * I.R, r = g.r * I.R;
+      if (g.seed) { ell(c, x, y, r * .9, r * .5, '#fff4d6', g.a); c.strokeStyle = '#d8c49a'; c.lineWidth = 1.5; c.stroke(); }
+      else { ell(c, x, y, r * 1.5, r * 1.1, '#e8892a', g.a); c.strokeStyle = '#c96a10'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(x - r * 1.6, y); c.bezierCurveTo(x - r * .5, y - r * 1.4, x + r * .5, y + r * 1.4, x + r * 1.6, y); c.stroke(); } }
+    const [bx, by] = bowlPos(); c.beginPath(); c.arc(bx, by, 44, 0, Math.PI); c.fillStyle = '#5a7ac8'; c.fill(); ell(c, bx, by, 44, 9, '#3a5aa8');
+    for (let i = 0; i < Math.min(14, (S.seeds || 0)); i++) ell(c, bx - 30 + (i * 13) % 60, by - 2 - Math.floor(i / 5) * 4, 5, 3, '#fff4d6', i);
+    c.fillStyle = '#fff'; c.font = '16px Sniglet, sans-serif'; c.textAlign = 'center'; c.fillText(`🌱 ${S.seeds || 0} seeds`, bx, by + 66);
+    if (scoopAt) { c.save(); c.translate(scoopAt[0], scoopAt[1]); c.rotate(-.6); ell(c, 0, 0, 16, 11, '#c8ccd8'); ell(c, 0, -1, 12, 7, '#9aa0b0'); rr(c, 12, -3, 50, 7, 3, '#7d4bd1'); c.restore(); }
+    c.fillStyle = '#fff'; c.font = '20px Sniglet, sans-serif'; c.fillText(`${Math.max(0, guts.length - 3)} bits left`, I.x, I.y + I.R + 30);
+  } else { c.save(); c.translate(G.x, G.y); drawPumpkin(c, P, G.r, carveLit, T); c.restore(); }
+  for (const f of flyers) { const [bx, by] = bowlPos(); f.t += 1 / 60; const k = Math.min(1, f.t / .5); const x = lerp(f.x, bx, k), y = lerp(f.y, by - 6, k) - Math.sin(k * Math.PI) * 60;
+    if (f.seed) ell(c, x, y, 6, 3.5, '#fff4d6', f.a + k * 6); else ell(c, x, y, 8, 6, '#e8892a', f.a); }
+  flyers = flyers.filter((f) => f.t < .5);
   c.fillStyle = '#fff'; c.font = '22px Sniglet, sans-serif'; c.textAlign = 'center'; c.fillText(`Pumpkin ${curPk + 1}`, VW / 2, topH() + 28);
 }
 function carvePoint(px, py) { const G = carveGeom(), P = S.pumpkins[curPk], sx = [1.1, .9, 1.3][P.s], sy = [1, 1.14, .86][P.s]; return [Math.round((px - G.x) / (G.r * sx) * 100) / 100, Math.round((py - G.y) / (G.r * sy) * 100) / 100]; }
@@ -884,6 +960,7 @@ function homeActs() {
     btn('🗑️ Remove', 'gray', () => { S.house.decor.splice(sel, 1); sel = -1; save(); homeActs(); });
   } else {
     const tip = document.createElement('p'); tip.style.cssText = 'margin:4px 8px;font-size:15px'; tip.textContent = 'Tap a decoration to add it. Drag things to move them.'; A.appendChild(tip);
+    btn('🎃 Carve a pumpkin', 'purple', () => { const i = S.pumpkins.findIndex((p) => p.g === 0 || p.g === 1); if (i >= 0) curPk = i; else if (S.pumpkins.length < 12) { S.pumpkins.push({ c: 0, e: -1, n: 0, m: -1, s: 0, st: [], g: 0 }); curPk = S.pumpkins.length - 1; save(); } carveTab = 'draw'; enterCarve(); });
   }
 }
 function placeDecor(d) {
@@ -916,16 +993,41 @@ function homeHit(px, py) {
 
 // --- the street at night ---
 let G = null;
-function makeStreet(n) {
-  const r = mulberry(n * 9973 + 17), houses = [], count = 7 + Math.min(n, 7), SP = 480;
-  houses.push({ mine: true, x: 0, H: myHouse(), decor: S.house.decor, pumpkins: S.pumpkins, done: false });
-  for (let i = 1; i <= count; i++) {
-    const H = { w: 300 + Math.floor(r() * 80), h: r() < .3 ? 290 : 200 + Math.floor(r() * 50), wall: pick(WALLS, r), roof: pick(ROOFS, r), door: pick(DOORS, r), lights: r() < .55 ? 1 + Math.floor(r() * 4) : 0, style: Math.floor(r() * 3), dx: pick([0, 0, -50, 50], r) };
-    const type = r() < .13 ? 'dark' : r() < .12 ? 'bowl' : r() < .14 ? 'boo' : 'normal';
-    H.lit = type !== 'dark'; H.ghosty = r() < .25;
-    const pumpkins = [randomPumpkin(r), randomPumpkin(r), randomPumpkin(r)], decor = [], nd = type === 'dark' ? 1 : 2 + Math.floor(r() * 6);
+// Each night the neighborhood has five places, joined end to end by signposts (and the map).
+function places(n) {
+  const L = STREETS.length;
+  return [
+    { kind: 'street', name: STREETS[(n - 1) % L], icon: '🏠', home: true },
+    { kind: 'street', name: STREETS[n % L], icon: '🏘️' },
+    { kind: 'patch', name: 'Pumpkin Patch', icon: '🎃' },
+    { kind: 'spooky', name: 'Spooky Hill', icon: '👻' },
+    { kind: 'street', name: STREETS[(n + 1) % L], icon: '🏘️' },
+  ];
+}
+let NB = null;   // tonight's neighborhood: the places, the streets made so far, and the candy bag
+function makePatch(n, idx, P) {
+  const r = mulberry(n * 7919 + idx * 131 + 5), patch = [], props = [];
+  for (let i = 0; i < 16; i++) { const Pp = { c: r() < .6 ? 0 : Math.floor(r() * PK_COLORS.length), s: Math.floor(r() * 3), e: -1, n: 0, m: -1, st: [], g: 0 };
+    patch.push({ x: 380 + i * 170 + r() * 60, y: -6 - r() * 30, r: 18 + r() * 16, P: Pp, picked: false }); }
+  for (let i = 0; i < 6; i++) props.push({ k: pick(['hay', 'scarecrow', 'corn', 'hay', 'owl', 'cat'], r), x: 300 + i * 470 + r() * 120, y: -40, s: .9, f: r() < .5 ? 1 : 0 });
+  const npcs = []; for (let i = 0; i < 3; i++) npcs.push(npcKid(r, 3200));
+  return { kind: 'patch', idx, name: P.name, houses: [], patch, props, npcs, leaves: [], end: 3300 };
+}
+function npcKid(r, len) { return { x: r() * len, v: (r() < .5 ? -1 : 1) * (40 + r() * 30), look: { costume: pick(COSTUMES, r)[0], color: pick(COLORS, r), skin: Math.floor(r() * SKINS.length), hair: Math.floor(r() * HAIRS.length), bag: Math.floor(r() * BAGS.length) }, s: .7 + r() * .15, said: 0, ph: r() * 10 }; }
+function makeStreet(n, idx = 0) {
+  const P = places(n)[idx];
+  if (P.kind === 'patch') return makePatch(n, idx, P);
+  const spooky = P.kind === 'spooky';
+  const r = mulberry(n * 9973 + idx * 131 + 17), houses = [], count = (spooky ? 6 : 5) + Math.min(n, 5), SP = 480;
+  if (P.home) houses.push({ mine: true, x: 0, H: myHouse(), decor: S.house.decor, pumpkins: S.pumpkins, done: false });
+  for (let i = P.home ? 1 : 0; i <= count; i++) {
+    const H = { w: 300 + Math.floor(r() * 80), h: spooky ? (r() < .6 ? 290 : 250) : r() < .3 ? 290 : 200 + Math.floor(r() * 50), wall: pick(WALLS, r), roof: pick(ROOFS, r), door: pick(DOORS, r), lights: r() < .55 ? 1 + Math.floor(r() * 4) : 0, style: Math.floor(r() * 3), dx: pick([0, 0, -50, 50], r) };
+    const type = spooky ? (r() < .05 ? 'dark' : r() < .4 ? 'boo' : 'normal') : r() < .13 ? 'dark' : r() < .12 ? 'bowl' : r() < .14 ? 'boo' : 'normal';
+    if (spooky) { H.wall = pick(['#4a3b5e', '#3e4a52', '#5a4a3a', '#3a3a4e'], r); H.roof = pick(['#1a1424', '#222222', '#2a1f1a'], r); H.lights = r() < .7 ? pick([2, 3], r) : 0; }
+    H.lit = type !== 'dark'; H.ghosty = r() < (spooky ? .7 : .25);
+    const pumpkins = [randomPumpkin(r), randomPumpkin(r), randomPumpkin(r)], decor = [], nd = type === 'dark' ? 1 : spooky ? 5 + Math.floor(r() * 5) : 2 + Math.floor(r() * 6);
     for (let k = 0; k < nd; k++) {
-      const key = pick(['pk', 'pk', 'pk', 'plain', 'ghost', 'bat', 'web', 'tomb', 'hay', 'corn', 'lantern', 'cat', 'spider', 'owl', 'cauldron', 'scarecrow', 'skelly', 'blowup', 'moonsign', 'banner'], r), D = DECOR[key];
+      const key = pick(spooky ? ['pk', 'pk', 'ghost', 'ghost', 'bat', 'bat', 'web', 'web', 'tomb', 'tomb', 'cat', 'spider', 'owl', 'cauldron', 'skelly', 'blowup', 'moonsign'] : ['pk', 'pk', 'pk', 'plain', 'ghost', 'bat', 'web', 'tomb', 'hay', 'corn', 'lantern', 'cat', 'spider', 'owl', 'cauldron', 'scarecrow', 'skelly', 'blowup', 'moonsign', 'banner'], r), D = DECOR[key];
       let x = Math.round((r() - .5) * (H.w + 60)); if (!D.hang && Math.abs(x - H.dx) < 50) x += x > H.dx ? 60 : -60;
       decor.push({ k: key, p: Math.floor(r() * 3), x, y: D.hang ? -70 - Math.floor(r() * (H.h - 90)) : 0, s: .85 + r() * .3, f: r() < .5 ? 1 : 0 });
       if (key === 'banner') { decor[decor.length - 1].x = H.dx; decor[decor.length - 1].y = -110; }
@@ -936,16 +1038,52 @@ function makeStreet(n) {
     houses.push({ x: i * SP, H, type, decor, pumpkins, who, pants: pick(['#3b4a6b', '#5a3b2a', '#2f4f3f', '#4a3b6b'], r), done: false });
   }
   const npcs = [];
-  for (let i = 0; i < 3 + Math.min(n, 4); i++) npcs.push({ x: r() * count * SP, v: (r() < .5 ? -1 : 1) * (40 + r() * 30), look: { costume: pick(COSTUMES, r)[0], color: pick(COLORS, r), skin: Math.floor(r() * SKINS.length), hair: Math.floor(r() * HAIRS.length), bag: Math.floor(r() * BAGS.length) }, s: .7 + r() * .15, said: 0, ph: r() * 10 });
+  for (let i = 0; i < 3 + Math.min(n, 4); i++) npcs.push(npcKid(r, count * SP));
   const leaves = []; for (let i = 0; i < count; i++) leaves.push({ x: i * SP + 220 + r() * 60, burst: false, prize: r() < .45 });
-  return { n, name: STREETS[(n - 1) % STREETS.length], houses, npcs, leaves, end: count * SP + 200, px: 60, py: 0, vy: 0, face: 1, walking: 0, cam: 0, ev: null, flying: [], parts: [], floats: [], bag: {}, near: -1, allDone: false };
+  return { kind: P.kind, idx, name: P.name, houses, npcs, leaves, end: count * SP + 200 };
 }
 function enterStreet() {
-  scene = 'street'; G = makeStreet(S.night); PANEL.classList.remove('show'); $('pad').classList.add('show'); showTop();
-  toast(`🌙 Night ${S.night}: ${G.name}. Knock on doors with lights on!`, 3200);
+  scene = 'street'; NB = { n: S.night, places: places(S.night), streets: [], bag: {} };
+  PANEL.classList.remove('show'); $('pad').classList.add('show');
+  goPlace(0, 'start');
+  toast(`🌙 Night ${S.night}! Knock on doors with lights on. Follow the signs to more places!`, 3600);
+}
+// walk to another place: 'start' (your house), 'left' (came from the place before) or 'right' (came back from the next one)
+function goPlace(i, from) {
+  if (!NB.streets[i]) NB.streets[i] = Object.assign(makeStreet(NB.n, i), { py: 0, vy: 0, face: 1, walking: 0, ev: null, flying: [], parts: [], floats: [], near: -1, act: null, allDone: false });
+  const bot = G && G.bot;
+  G = NB.streets[i]; G.bag = NB.bag; G.bot = bot; G.ev = null; G.flying = []; G.tapTo = null;
+  G.px = from === 'left' ? -150 : from === 'right' ? G.end - 60 : 60; G.face = from === 'right' ? -1 : 1;
+  G.cam = clamp(G.px - VW * .42, -260, G.end - VW + 220);
+  if (from !== 'start') { sfx.ok(); toast(`${NB.places[i].icon} ${G.name}`, 1800); }
+  if (G.kind === 'patch' && from !== 'start') setTimeout(() => toast('Pick a pumpkin to take home and carve! 🎃', 2600), 1900);
+  if (G.kind === 'spooky') setTimeout(() => toast('Spooky Hill: lots of BOO houses with extra candy! 👻', 2600), 1900);
+  showTop();
+}
+function showMap() {
+  let html = `<h2>🗺️ Tonight's neighborhood</h2><p class="small">Tap a place to walk there.</p><div style="display:flex;flex-direction:column;gap:8px;margin:10px 0">`;
+  NB.places.forEach((P, i) => {
+    const st = NB.streets[i], here = G && G.idx === i;
+    let info = 'Not visited yet';
+    if (st && P.kind === 'patch') info = `${st.patch.filter((p) => p.picked).length} pumpkins picked`;
+    else if (st) info = `${st.houses.filter((h) => !h.mine && h.done).length} of ${st.houses.filter((h) => !h.mine).length} doors`;
+    html += `<button class="btn ${here ? 'purple' : 'gray'}" data-i="${i}" style="text-align:left">${P.icon} ${P.name}${P.home ? ' (my house)' : ''}<br><span style="font-size:15px;opacity:.85">${here ? 'You are here · ' : ''}${info}</span></button>`;
+    if (i < NB.places.length - 1) html += `<div style="font-size:18px;opacity:.6">⬇</div>`;
+  });
+  html += `</div><button class="btn" id="mOk">Close</button>`;
+  openModal(html);
+  for (const b of $('mbody').querySelectorAll('[data-i]')) b.onclick = () => { const i = +b.dataset.i; closeModal(); if (!G || G.idx !== i) goPlace(i, i > G.idx ? 'left' : 'right'); };
+  $('mOk').onclick = closeModal;
+}
+function pickPumpkin(i) {
+  const p = G.patch[i]; if (p.picked) return;
+  if (S.pumpkins.length >= 12) { toast('You have 12 pumpkins already! Throw one away in Carve to pick more.', 3000); return; }
+  p.picked = true; S.pumpkins.push({ ...p.P, st: [] }); sfx.pop(); sfx.ok(); save();
+  for (let k = 0; k < 14; k++) G.parts.push({ x: p.x + (Math.random() - .5) * 30, y: gy() + p.y, vx: (Math.random() - .5) * 200, vy: -150 - Math.random() * 200, t: 0, col: pick(['#3b9a43', '#5fd35a', '#2e7d32']), r: Math.random() * TAU });
+  toast(`You picked a pumpkin! Carve it at home 🎃 (you have ${S.pumpkins.length})`, 2600);
 }
 const gy = () => VH - (VH > VW * 1.25 ? 250 : 150);
-const bagCount = () => Object.values(G.bag).reduce((a, b) => a + b, 0);
+const bagCount = () => NB ? Object.values(NB.bag).reduce((a, b) => a + b, 0) : 0;
 function giveCandy(fromX, fromY, n, gold) {
   for (let i = 0; i < n; i++) {
     const id = gold && i === 0 ? 'gold' : pick(COMMON).id;
@@ -956,6 +1094,12 @@ const LINES = [
   (c) => `Happy Halloween! I love your ${c} costume!`, (c) => `Ooh, a spooky ${c}! Take some candy!`, () => 'Trick or treat? Treat, of course!',
   () => 'What a great costume! Here you go!', () => 'Take a few, they are my favorites!', (c) => `Best ${c} I've seen all night!`, () => 'Happy Halloween! Stay safe out there!',
 ];
+function doAct() {
+  if (!G || G.ev || !G.act || $('modal').classList.contains('show')) return false;
+  const A = G.act;
+  if (A.type === 'door') knock(A.i); else if (A.type === 'sign') goPlace(A.to, A.to > G.idx ? 'left' : 'right'); else if (A.type === 'pk') pickPumpkin(A.i);
+  return true;
+}
 function knock(i) {
   const h = G.houses[i];
   if (h.mine) { openModal(`<h2>Go home?</h2><p>That's your house! Go inside and count your candy?</p><button class="btn green" id="mYes">Go home 🏠</button><button class="btn gray" id="mNo">Keep going</button>`); $('mYes').onclick = endNight; $('mNo').onclick = closeModal; return; }
@@ -968,14 +1112,25 @@ function updateStreet(dt) {
     let dir = (keys.ArrowLeft || keys.a || keys.A || keys.padL ? -1 : 0) + (keys.ArrowRight || keys.d || keys.D || keys.padR ? 1 : 0);
     if (G.auto) dir = G.auto.dir;
     G.walking = dir; if (dir) G.face = dir;
-    G.px = clamp(G.px + dir * 200 * dt, -200, G.end);
+    G.px = clamp(G.px + dir * 200 * dt, -200, G.end + 30);
   } else G.walking = 0;
   if (G.py < 0 || G.vy) { G.vy += 1500 * dt; G.py += G.vy * dt; if (G.py >= ground) { G.py = 0; G.vy = 0; } }
   G.cam = lerp(G.cam, clamp(G.px - VW * .42, -260, G.end - VW + 220), 1 - Math.pow(.02, dt));
   // which door is close
   G.near = -1; for (let i = 0; i < G.houses.length; i++) { const h = G.houses[i]; if (Math.abs(G.px - (h.x + (h.H.dx || 0))) < 56) G.near = i; }
+  G.act = null;
+  if (G.near >= 0) G.act = { type: 'door', i: G.near };
+  else if (G.idx > 0 && G.px < -110) G.act = { type: 'sign', to: G.idx - 1 };
+  else if (G.idx < NB.places.length - 1 && G.px > G.end - 70) G.act = { type: 'sign', to: G.idx + 1 };
+  else if (G.patch) { let best = 60; G.patch.forEach((p, i) => { const d = Math.abs(p.x - G.px); if (!p.picked && d < best) { best = d; G.act = { type: 'pk', i }; } }); }
   const ab = $('actBtn');
-  if (G.near >= 0 && !G.ev) { const h = G.houses[G.near]; ab.textContent = h.mine ? '🏠 Go in' : h.done ? '✓ Done' : '🚪 Knock!'; ab.classList.add('show'); } else ab.classList.remove('show');
+  if (G.act && !G.ev) {
+    const A = G.act;
+    if (A.type === 'door') { const h = G.houses[A.i]; ab.textContent = h.mine ? '🏠 Go in' : h.done ? '✓ Done' : '🚪 Knock!'; }
+    if (A.type === 'sign') ab.textContent = `${A.to < G.idx ? '⬅' : '➡'} ${NB.places[A.to].name}`;
+    if (A.type === 'pk') ab.textContent = '🎃 Pick it!';
+    ab.classList.add('show');
+  } else ab.classList.remove('show');
   // knock event
   if (G.ev) {
     const E = G.ev, h = G.houses[E.i]; E.t += dt;
@@ -988,7 +1143,7 @@ function updateStreet(dt) {
       if (!E.gave && E.t > 2.1) { E.gave = true; const deco = Math.min(4, Math.floor(h.decor.length / 2)); giveCandy(doorX, gy() - 50, (h.type === 'boo' ? 6 : 2) + deco + Math.floor(Math.random() * 2), Math.random() < .06); }
       if (E.t > 4.2) { h.done = true; G.ev = null; sfx.door(); }
     }
-    if (!G.ev) { const left = G.houses.filter((x) => !x.mine && !x.done).length; if (!left && !G.allDone) { G.allDone = true; setTimeout(() => toast('You visited every house! Head home with 🏠', 3500), 600); } }
+    if (!G.ev) { const left = G.houses.filter((x) => !x.mine && !x.done).length; if (!left && !G.allDone) { G.allDone = true; setTimeout(() => toast(G.idx < NB.places.length - 1 ? `Every door done! Follow the sign to ${NB.places[G.idx + 1].name} ➡` : 'Every door done! Head home with 🏠', 3500), 600); } }
   }
   // candy flying to the bag
   const bx = G.px + G.face * 20, by = gy() + 48 + G.py - 40;
@@ -1020,6 +1175,7 @@ function drawStreet(c) {
   c.save(); c.translate(-cam, 0);
   // lawns
   c.fillStyle = '#1a2f22'; c.fillRect(cam - 10, g0 - 4, VW + 20, 14);
+  if (G.kind === 'patch') drawPatch(c, g0, cam);
   for (const h of G.houses) {
     if (h.x + 320 < cam || h.x - 320 > cam + VW) continue;
     const E = G.ev && G.houses[G.ev.i] === h ? G.ev : null;
@@ -1033,6 +1189,9 @@ function drawStreet(c) {
     if (h.mine) { c.fillStyle = '#ffd36b'; c.font = '18px Sniglet, sans-serif'; c.textAlign = 'center'; c.fillText('⭐ My house', h.x, g0 - h.H.h - 150); }
     if (h.done && !h.mine && !E) { c.fillStyle = h.type === 'dark' ? '#aaa' : '#7dff6a'; c.font = '26px Sniglet, sans-serif'; c.textAlign = 'center'; c.fillText(h.type === 'dark' ? '💤' : '✓', h.x + h.H.dx, g0 - 104); }
   }
+  if (G.kind === 'spooky') { // drifting fog
+    for (let i = 0; i < 7; i++) { const fx = ((i * 520 + T * (18 + i * 4)) % 3600) + Math.floor(cam / 3600) * 3600 - 400; for (const off of [0, 3600]) { const x = fx + off; if (x < cam - 400 || x > cam + VW + 400) continue; const g = c.createRadialGradient(x, g0 - 10, 10, x, g0 - 10, 260); g.addColorStop(0, 'rgba(200,220,255,.16)'); g.addColorStop(1, 'rgba(200,220,255,0)'); c.fillStyle = g; c.fillRect(x - 260, g0 - 120, 520, 220); } }
+  }
   // sidewalk and street
   c.fillStyle = '#6a6278'; c.fillRect(cam - 10, g0 + 10, VW + 20, 56);
   c.fillStyle = '#5a5268'; for (let x = Math.floor(cam / 60) * 60; x < cam + VW + 60; x += 60) c.fillRect(x, g0 + 10, 3, 56);
@@ -1045,7 +1204,17 @@ function drawStreet(c) {
     rr(c, x - 4, g0 - 130, 8, 140, 2, '#2a2238'); rr(c, x - 12, g0 - 146, 24, 20, 5, '#ffe9a0'); poly(c, [x - 15, g0 - 146, x + 15, g0 - 146, x, g0 - 160], '#2a2238');
   }
   // end of the street
-  const ex = G.end; rr(c, ex - 4, g0 - 70, 8, 80, 2, '#5b3b1a'); rr(c, ex - 50, g0 - 96, 100, 34, 6, '#8a5a2b'); c.fillStyle = '#fff'; c.font = '15px Sniglet, sans-serif'; c.textAlign = 'center'; c.fillText('End of street', ex, g0 - 74);
+  const sign = (x, txt, dir) => {
+    rr(c, x - 4, g0 - 80, 8, 92, 2, '#5b3b1a');
+    c.font = '15px Sniglet, sans-serif'; const w = Math.max(110, c.measureText(txt).width + 40);
+    c.beginPath(); if (dir > 0) { c.moveTo(x - w / 2, g0 - 112); c.lineTo(x + w / 2 - 12, g0 - 112); c.lineTo(x + w / 2 + 4, g0 - 95); c.lineTo(x + w / 2 - 12, g0 - 78); c.lineTo(x - w / 2, g0 - 78); }
+    else if (dir < 0) { c.moveTo(x + w / 2, g0 - 112); c.lineTo(x - w / 2 + 12, g0 - 112); c.lineTo(x - w / 2 - 4, g0 - 95); c.lineTo(x - w / 2 + 12, g0 - 78); c.lineTo(x + w / 2, g0 - 78); }
+    else c.rect(x - w / 2, g0 - 112, w, 34);
+    c.closePath(); c.fillStyle = '#8a5a2b'; c.fill(); c.strokeStyle = '#5b3b1a'; c.lineWidth = 2; c.stroke();
+    c.fillStyle = '#fff'; c.textAlign = 'center'; c.fillText(txt, x + dir * 4, g0 - 90);
+  };
+  if (G.idx < NB.places.length - 1) sign(G.end, `${NB.places[G.idx + 1].name} ➡`, 1); else sign(G.end, 'End of the neighborhood', 0);
+  if (G.idx > 0) sign(-160, `⬅ ${NB.places[G.idx - 1].name}`, -1);
   // leaf piles
   for (const L of G.leaves) if (!L.burst) { for (let i = 0; i < 14; i++) { const a = i * 2.4; ell(c, L.x + Math.cos(a) * 18 * (i % 3) / 2, g0 + 52 - Math.abs(Math.sin(a)) * 12 - (i % 3) * 4, 9, 5, ['#e07a1f', '#c0392b', '#f1c40f', '#a0522d'][i % 4], a); } }
   // trick-or-treaters
@@ -1070,22 +1239,43 @@ function drawStreet(c) {
     }
   }
   for (const f of G.floats) { c.globalAlpha = clamp(1.4 - f.t, 0, 1); c.fillStyle = f.gold ? '#ffd23f' : '#fff'; c.font = '15px Sniglet, sans-serif'; c.textAlign = 'center'; c.fillText(f.txt, f.x - cam, f.y); c.globalAlpha = 1; }
-  // street name
-  c.fillStyle = 'rgba(255,255,255,.75)'; c.font = '17px Sniglet, sans-serif'; c.textAlign = 'center'; c.fillText(`🌙 ${G.name}`, VW / 2, topH() + 22);
+  if (G.kind === 'spooky') { c.fillStyle = 'rgba(40,90,70,.12)'; c.fillRect(0, 0, VW, VH); }
+  // place name
+  c.fillStyle = 'rgba(255,255,255,.75)'; c.font = '17px Sniglet, sans-serif'; c.textAlign = 'center'; c.fillText(`${NB.places[G.idx].icon} ${G.name}`, VW / 2, topH() + 22);
   if (G.near < 0 && !G.ev && G.px < 120 && T < 999999) { /* hint near start */ }
+}
+function drawPatch(c, g0, cam) {
+  // dirt rows and a farm stand, then pumpkins on vines
+  c.fillStyle = '#3a2a1e'; c.fillRect(cam - 10, g0 - 70, VW + 20, 80);
+  c.fillStyle = '#2e2118'; for (let i = 0; i < 4; i++) c.fillRect(cam - 10, g0 - 64 + i * 18, VW + 20, 6);
+  const sx = 120; rr(c, sx - 70, g0 - 110, 140, 70, 4, '#8a5a2b'); poly(c, [sx - 84, g0 - 110, sx + 84, g0 - 110, sx + 70, g0 - 140, sx - 70, g0 - 140], '#c0392b');
+  c.fillStyle = '#fff'; for (let i = 0; i < 6; i++) c.fillRect(sx - 70 + i * 24, g0 - 140, 10, 30); poly(c, [sx - 84, g0 - 110, sx + 84, g0 - 110, sx + 70, g0 - 140, sx - 70, g0 - 140]); c.strokeStyle = '#7a1f17'; c.lineWidth = 2; c.stroke();
+  rr(c, sx - 60, g0 - 100, 120, 30, 4, '#f4e2c0'); c.fillStyle = '#5b3b1a'; c.font = '13px Sniglet, sans-serif'; c.textAlign = 'center'; c.fillText('PUMPKIN PATCH', sx, g0 - 88); c.fillText('Pick one free!', sx, g0 - 75);
+  rr(c, sx - 66, g0 - 40, 6, 40, 2, '#5b3b1a'); rr(c, sx + 60, g0 - 40, 6, 40, 2, '#5b3b1a');
+  for (const it of G.props) { if (it.x < cam - 120 || it.x > cam + VW + 120) continue; c.save(); c.translate(0, g0); drawDecor(c, it, T, true, null); c.restore(); }
+  c.strokeStyle = '#2e6b30'; c.lineWidth = 3; c.beginPath();
+  for (let x = Math.floor(cam / 40) * 40 - 40; x < cam + VW + 40; x += 40) { const y = g0 - 20 + Math.sin(x * .05) * 8; if (x === Math.floor(cam / 40) * 40 - 40) c.moveTo(x, y); else c.quadraticCurveTo(x - 20, y - 14, x, y); }
+  c.stroke();
+  for (const p of G.patch) {
+    if (p.picked || p.x < cam - 80 || p.x > cam + VW + 80) continue;
+    ell(c, p.x + 12, g0 + p.y - 2, p.r * .5, p.r * .25, '#3b9a43', .4); ell(c, p.x - 14, g0 + p.y - 4, p.r * .45, p.r * .22, '#2e7d32', -.4);
+    c.save(); c.translate(p.x, g0 + p.y - p.r * .9); drawPumpkin(c, p.P, p.r, false, T, { noFace: true }); c.restore();
+    if (G.act && G.act.type === 'pk' && G.patch[G.act.i] === p) { c.fillStyle = '#ffd36b'; c.font = '22px Sniglet, sans-serif'; c.textAlign = 'center'; c.fillText('⬇', p.x, g0 + p.y - p.r * 2.2 + Math.sin(T * 5) * 4); }
+  }
 }
 function endNight() {
   closeModal();
-  const got = Object.entries(G.bag).sort((a, b) => b[1] - a[1]), total = got.reduce((a, [, n]) => a + n, 0);
-  const visited = G.houses.filter((h) => !h.mine && h.done && h.type !== 'dark').length;
-  let html = `<h2>🎃 Candy count! 🎃</h2><p>You visited ${visited} house${visited === 1 ? '' : 's'} on ${G.name} and got <b>${total}</b> candies!</p><div class="grid" id="haul"></div>`;
-  if (!total) html = `<h2>Home again!</h2><p>No candy this time. Knock on doors with lights on to get some!</p>`;
-  html += `<p class="small">Tonight's street is done. Next time you go out it will be a new street!</p><button class="btn green" id="mOk">Yay! 🍬</button>`;
+  const got = Object.entries(NB.bag).sort((a, b) => b[1] - a[1]), total = got.reduce((a, [, n]) => a + n, 0);
+  const sts = NB.streets.filter(Boolean), visited = sts.reduce((a, st) => a + st.houses.filter((h) => !h.mine && h.done && h.type !== 'dark').length, 0);
+  const picked = sts.reduce((a, st) => a + (st.patch ? st.patch.filter((p) => p.picked).length : 0), 0), where = sts.length;
+  let html = `<h2>🎃 Candy count! 🎃</h2><p>You visited ${visited} house${visited === 1 ? '' : 's'} in ${where} place${where === 1 ? '' : 's'} and got <b>${total}</b> candies!</p>${picked ? `<p>🎃 You also picked ${picked} pumpkin${picked === 1 ? '' : 's'} to carve!</p>` : ''}<div class="grid" id="haul"></div>`;
+  if (!total) html = `<h2>Home again!</h2>${picked ? `<p>🎃 You picked ${picked} pumpkin${picked === 1 ? '' : 's'}! Let's carve ${picked === 1 ? 'it' : 'them'}.</p>` : ''}<p>No candy this time. Knock on doors with lights on to get some!</p>`;
+  html += `<p class="small">Next time you go out, the neighborhood will have new streets!</p><button class="btn green" id="mOk">Yay! 🍬</button>`;
   openModal(html);
   const box = $('haul'); if (box) for (const [id, n] of got) box.appendChild(candyBox(id, n));
-  if (total || visited) S.night++;
+  if (total || visited || picked) S.night++;
   save(true);
-  $('mOk').onclick = () => { closeModal(); G = null; enterHome(); };
+  $('mOk').onclick = () => { closeModal(); G = null; NB = null; if (picked) { carveTab = 'draw'; curPk = S.pumpkins.findIndex((p) => p.g === 0); enterCarve(); } else enterHome(); };
 }
 function candyBox(id, n, unknown) {
   const d = document.createElement('div'); d.className = 'cbox'; const C = CANDY_BY[id];
@@ -1106,12 +1296,15 @@ function showTop() {
   if (scene === 'street') {
     b('🏠 Go home', 'go', () => { openModal(`<h2>Go home?</h2><p>Go home and count your candy? (You can come back out after.)</p><button class="btn green" id="mYes">Go home 🏠</button><button class="btn gray" id="mNo">Keep trick-or-treating</button>`); $('mYes').onclick = endNight; $('mNo').onclick = closeModal; });
     const ch = document.createElement('span'); ch.className = 'chip'; ch.textContent = `🎒 ${G ? bagCount() : 0} tonight`; TOP.appendChild(ch);
-    const done = G ? G.houses.filter((h) => !h.mine && h.done).length : 0, all = G ? G.houses.length - 1 : 0;
-    const ch2 = document.createElement('span'); ch2.className = 'chip'; ch2.textContent = `🚪 ${done}/${all}`; TOP.appendChild(ch2);
+    b('🗺️ Map', '', showMap);
+    const ch2 = document.createElement('span'); ch2.className = 'chip';
+    if (G && G.patch) ch2.textContent = `🎃 ${G.patch.filter((p) => p.picked).length} picked`;
+    else { const done = G ? G.houses.filter((h) => !h.mine && h.done).length : 0, all = G ? G.houses.filter((h) => !h.mine).length : 0; ch2.textContent = `🚪 ${done}/${all}`; }
+    TOP.appendChild(ch2);
   } else {
     b('🌙 Trick-or-treat!', 'go', enterStreet);
     b('👗 Costume', '', enterCostume, scene === 'costume');
-    b('🎃 Carve', '', enterCarve, scene === 'carve');
+    b('🎃 Carve', '', () => { if (scene !== 'carve') { const i = S.pumpkins.findIndex((p) => p.g === 0 || p.g === 1); if (i >= 0) curPk = i; } enterCarve(); }, scene === 'carve');
     b('🏠 Decorate', '', enterHome, scene === 'home');
     const ch = document.createElement('button'); ch.className = 'tb'; ch.textContent = `🍬 ${candyTotal()}`; ch.onclick = showCandy; TOP.appendChild(ch);
   }
@@ -1123,23 +1316,27 @@ function showTop() {
 function toWorld(e) { return [e.clientX / SC, e.clientY / SC]; }
 cv.addEventListener('pointerdown', (e) => {
   unlockAudio(); const [x, y] = toWorld(e);
-  if (scene === 'carve' && carveTab === 'draw') { const P = S.pumpkins[curPk]; const pt = carvePoint(x, y); if (Math.hypot(pt[0], pt[1]) > 1.05) return; if (P.st.length >= 60) { toast('That is a lot of carving! Try Undo or Clear.'); return; } stroke = [...pt]; P.st.push(stroke); cv.setPointerCapture(e.pointerId); }
+  if (scene === 'carve' && carveDown(x, y)) { stage = true; cv.setPointerCapture(e.pointerId); }
+  else if (scene === 'carve' && carveTab === 'draw') { const P = S.pumpkins[curPk]; const pt = carvePoint(x, y); if (Math.hypot(pt[0], pt[1]) > 1.05) return; if (P.st.length >= 60) { toast('That is a lot of carving! Try Undo or Clear.'); return; } stroke = [...pt]; P.st.push(stroke); cv.setPointerCapture(e.pointerId); }
   else if (scene === 'carve') { const G2 = carveGeom(); if (Math.hypot(x - G2.x, y - G2.y) < G2.r) { carveTab = 'draw'; enterCarve(); toast('Draw to carve! ✏️'); } }
   if (scene === 'home') { const h = homeHit(x, y); sel = h.i; if (h.i >= 0) { const it = S.house.decor[h.i]; drag = { ox: it.x - h.x, oy: it.y - h.y }; cv.setPointerCapture(e.pointerId); sfx.pop(); } homeActs(); }
   if (scene === 'street' && G && !G.ev) { const wx = x + G.cam; if (G.near >= 0 && Math.abs(wx - (G.houses[G.near].x + G.houses[G.near].H.dx)) < 60 && y < gy() + 10) { knock(G.near); return; } G.tapTo = wx; }
 });
 cv.addEventListener('pointermove', (e) => {
   const [x, y] = toWorld(e);
+  if (scene === 'carve' && stage && e.buttons) { const P = S.pumpkins[curPk]; if (P.g === 0) cutAt(x, y); else if (P.g === 1) { scoopAt = [x, y]; scoop(x, y); } }
+  else if (scene === 'carve' && S.pumpkins[curPk] && S.pumpkins[curPk].g === 1) scoopAt = [x, y];
   if (stroke && scene === 'carve') { const pt = carvePoint(x, y); const lx = stroke[stroke.length - 2], ly = stroke[stroke.length - 1]; if (Math.hypot(pt[0] - lx, pt[1] - ly) > .03 && stroke.length < 200) stroke.push(...pt); }
   if (drag && scene === 'home' && sel >= 0) { const h = homeHit(x, y), it = S.house.decor[sel]; it.x = Math.round(clamp(h.x + drag.ox, -240, 240)); it.y = Math.round(clamp(h.y + drag.oy, -330, 20)); }
   if (scene === 'street' && G && G.tapTo != null && e.buttons) G.tapTo = x + G.cam;
 });
-const endPtr = () => { if (stroke) { stroke = null; save(); } if (drag) { drag = null; save(); } if (G) G.tapTo = null; };
+let stage = false;
+const endPtr = () => { if (stage) { stage = false; save(); } if (stroke) { stroke = null; save(); } if (drag) { drag = null; save(); } if (G) G.tapTo = null; };
 cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', endPtr);
 addEventListener('keydown', (e) => {
   keys[e.key] = true; unlockAudio();
   if (scene === 'street' && G && !$('modal').classList.contains('show')) {
-    if ((e.key === ' ' || e.key === 'Enter' || e.key === 'e' || e.key === 'ArrowDown') && G.near >= 0 && !G.ev) { e.preventDefault(); knock(G.near); }
+    if ((e.key === ' ' || e.key === 'Enter' || e.key === 'e' || e.key === 'ArrowDown') && G.act && !G.ev) { e.preventDefault(); doAct(); }
     else if ((e.key === 'ArrowUp' || e.key === 'w' || e.key === ' ') && !G.ev && G.py === 0) { e.preventDefault(); jump(); }
   }
 });
@@ -1149,7 +1346,7 @@ function jump() { if (G && G.py === 0 && !G.ev) { G.vy = -520; G.py = -1; sfx.ju
 const hold = (id, key) => { const el = $(id); el.addEventListener('pointerdown', (e) => { e.preventDefault(); unlockAudio(); keys[key] = true; el.classList.add('on'); }); for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) el.addEventListener(ev, () => { keys[key] = false; el.classList.remove('on'); }); };
 hold('lBtn', 'padL'); hold('rBtn', 'padR');
 $('jBtn').addEventListener('pointerdown', (e) => { e.preventDefault(); jump(); });
-$('actBtn').addEventListener('pointerdown', (e) => { e.preventDefault(); if (G && G.near >= 0 && !G.ev) knock(G.near); });
+$('actBtn').addEventListener('pointerdown', (e) => { e.preventDefault(); doAct(); });
 
 // ---------- loop ----------
 let last = 0, topTick = 0;
@@ -1175,7 +1372,8 @@ function frame(ts) { const dt = Math.min(.05, (ts - last) / 1000 || 0); last = t
 // autopilot, for tests and the home page clip: walk right and knock on every lit door
 function botThink() {
   const target = G.houses.find((h) => !h.mine && !h.done);
-  if (!target) { G.auto = { dir: 1 }; return; }
+  if (G.patch) { const p = G.patch.find((q) => !q.picked && q.x > G.px - 10); if (p && S.pumpkins.length < 12 && Math.abs(p.x - G.px) < 20) { G.auto = null; G.act = { type: 'pk', i: G.patch.indexOf(p) }; doAct(); return; } }
+  if (!target) { if (G.act && G.act.type === 'sign' && G.act.to > G.idx) { G.auto = null; doAct(); } else G.auto = { dir: 1 }; return; }
   const dx = target.x + target.H.dx - G.px;
   if (Math.abs(dx) < 20) { G.auto = null; if (!G.ev) knock(G.houses.indexOf(target)); } else G.auto = { dir: Math.sign(dx) };
 }
@@ -1198,7 +1396,8 @@ if (window.Family) {
   $('whoBtn').onclick = (e) => { e.preventDefault(); Family.showPicker(); };
 } else loadInto(oldSave());
 requestAnimationFrame(frame);
-window.__game = { get S() { return S; }, get G() { return G; }, step, draw, enterStreet, enterHome, enterCarve, enterCostume, startGame, bot(on) { if (G) G.bot = on; }, loadInto };
+window.__lid = () => { const L = lidGeom(S.pumpkins[curPk]); return [L.x, L.y, L.rx, L.ry]; }; window.__inside = () => { const I = insideGeom(); return [I.x, I.y, I.R]; };
+window.__game = { get S() { return S; }, get G() { return G; }, get NB() { return NB; }, goPlace, showMap, step, draw, enterStreet, enterHome, enterCarve, enterCostume, startGame, bot(on) { if (G) G.bot = on; }, loadInto };
 </script>
 </body>
 </html>
