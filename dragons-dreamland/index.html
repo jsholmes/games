@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<!-- moved --><script>/* The games moved to https://pandafox.games. On the old address, bring the saved games along. */(function(){var L=location;if(L.hostname!=='jsholmes.github.io')return;var p=L.pathname,b='/games';if(p.indexOf(b)!==0||/[?&]stay(=|&|$)/.test(L.search))return;var to=(p.slice(b.length)||'/')+L.search+L.hash,d={},n=0;try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k==='family.session')continue;d[k]=localStorage.getItem(k);n++;}}catch(e){}var u='https://pandafox.games'+(n?'/move/#'+encodeURIComponent(JSON.stringify({to:to,data:d})):to);if(u.length<1500000)L.replace(u);})();</script><!-- /moved -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes">
 <title>Dragon's Dreamland</title>
 <meta name="claude:search" content="A cozy dragon game for kids, made for touch screens. You make your own dragon and live in a magic forest. Keep your dragon happy by eating apples, berries, pumpkins and fish, drinking from the pond, napping in your cave on a pile of gold, splashing under the waterfall and rolling in mud. Fly over the forest, breathe fire to light campfires and roast marshmallows, collect sparkly gems, play with friendly forest dragons, shop at Hoot the owl's shop and hatch baby dragon eggs. Day, sunset and night with glowing mushrooms and fireflies.">
 <style>
@@ -72,6 +72,14 @@ input[type=text]{font-size:22px;padding:8px 12px;border-radius:14px;border:3px s
 .buy.own{background:#c9f2c1;box-shadow:0 4px 0 #6fae64}
 .buy.no{background:#eee;box-shadow:0 4px 0 #bbb;color:#999}
 </style>
+<!-- app: lets this be installed and played offline. Made by tools/make-apps.py -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="../img/app/dragons-dreamland-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Dragon's Dreamland">
+<script>if("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("../sw.js", { scope: "../", updateViaCache: "none" }).then(() => navigator.serviceWorker.ready).then((r) => r.active && r.active.postMessage({ type: "save-everything" })).catch(() => {});</script>
+<!-- /app -->
 </head>
 <body>
 <canvas id="c"></canvas>
