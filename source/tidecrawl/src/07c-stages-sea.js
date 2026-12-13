@@ -21,7 +21,7 @@ STAGES.push(
   shrink:'The water ran out of oxygen and food grew scarce. Big bodies need the most of both, so only the smaller ones of your kind lived.',
   parts:{pouch:'when the water lost its oxygen, you could gulp air at the surface and keep breathing while gill-only fish choked.',
    lungs:'the air above the water was still fine. You breathed it freely, so dead water could not suffocate you.',
-   slowmet:'a slow body needs less food and less oxygen, so you got by when both ran short.'},
+   slowmet:'your body needs 30% less food. When the dying seas grew empty, you got by on scraps while big eaters starved.'},
   fossils:['bothrio','cocco'],
   gone:['About 3 out of every 4 kinds of animal died out, in waves over millions of years.',
    'Placoderms, the armoured fishes like Bothriolepis and Coccosteus: every one was gone by the end. Not one swims today.',
