@@ -2,9 +2,9 @@
 // the sail-backed hunter Dimetrodon, giant amphibians at the ponds and a freshwater shark in a hidden spring.
 Object.assign(SPECIES,{
  dimetro:{n:'Dimetrodon',d:'vert',look:{plan:8,len:70,ht:13,body:'#7a5236',belly:'#d8b890',sail:1.7,sailCol:'#a8583a',eye:1,teeth:1,fen:1,bighead:1,leg:6},poses:2,
-  w:64,h:14,hp:560,dmg:15,ep:420,ai:'boss',spd:34,aggro:120,when:'Early Permian, about 295 to 272 million years ago',size:'up to about 3.5 m',
+  w:64,h:14,hp:1000,dmg:15,ep:420,ai:'boss',spd:34,aggro:120,when:'Early Permian, about 295 to 272 million years ago',size:'up to about 3.5 m',
   boss:{tele:.6,atkV:170,atkT:.45,rest:1.5,front:.7,gnd:1,warm:1},
-  g:'Not a dinosaur and not a reptile. Dimetrodon is on our side of the family tree, closer to you than to any lizard, and it lived more than 40 million years before the first dinosaur. Its teeth came in different sizes, and the big opening behind its eye anchored strong jaw muscles. Nobody is sure what the sail was for: showing off to rivals and mates is the leading idea. Warming up in the sun is another.'},
+  g:'Not a dinosaur and not a reptile. Dimetrodon is on our side of the family tree, closer to people than to any lizard, and it lived more than 40 million years before the first dinosaur. Its teeth came in different sizes, and the big opening behind its eye anchored strong jaw muscles. Nobody is sure what the sail was for: showing off to rivals and mates is the leading idea. Warming up in the sun is another.'},
  edapho:{n:'Edaphosaurus',d:'vert',look:{plan:8,len:54,ht:13,body:'#6a7448',belly:'#c8c898',sail:1.3,sailBars:1,sailCol:'#9aa868',eye:1,fen:1,leg:5},
   w:50,h:13,hp:150,armor:.1,dmg:6,ep:110,ai:'walk',mood:'terr',spd:13,aggro:50,range:90,when:'Late Carboniferous to Early Permian',size:'up to about 3 m',
   g:'One of the first big animals to live on plants. Its small head had plates of blunt teeth for grinding tough leaves, and its sail had knobby crossbars on the spines. The sail evolved separately from Dimetrodon\'s: two kinds of animal hit on the same idea.'},
@@ -23,14 +23,14 @@ Object.assign(SPECIES,{
  gnathor:{n:'Gnathorhiza',d:'vert',look:{plan:4,len:18,ht:5,body:'#6a5a48',belly:'#bca890',eye:1,tail:'diphy'},
   w:16,h:5,hp:14,ep:22,ai:'crawl',mood:'calm',spd:3,range:10,landOnly:1,when:'Early Permian',size:'about 30 cm',
   g:'A lungfish. When its pond dried up in the dry season, it dug into the mud, curled up and breathed air until the rain came back. Fossils of it have been found still curled up inside their burrows.'},
- meganeuropsis:{n:'Meganeuropsis',d:'mega',fr:2,w:34,h:8,hp:22,dmg:8,ep:40,ai:'fly',spd:54,aggro:120,when:'Early Permian, about 280 million years ago',size:'wingspan about 70 cm',
+ meganeuropsis:{n:'Meganeuropsis',d:'mega',fr:2,low:1,w:34,h:8,hp:22,dmg:8,ep:40,ai:'fly',spd:54,aggro:120,when:'Early Permian, about 280 million years ago',size:'wingspan about 70 cm',
   g:'The largest insect known: a griffinfly from Kansas and Oklahoma, a giant relative of dragonflies that hunted other insects on the wing. Giant insects fade out as the Permian goes on.'},
  orthac:{n:'Orthacanthus',d:'vert',look:{plan:2,len:46,ht:7,body:'#566468',belly:'#c8d0c8',tail:'diphy',tl:10,tfin:1,hspine:1,eye:1,teeth:1},
   w:44,h:8,hp:80,dmg:11,ep:80,ai:'swim',mood:'hunt',spd:42,aggro:70,when:'Late Carboniferous to Early Permian',size:'up to about 3 m',
   g:'A freshwater shark. It had a long fin all down its back and a spine sticking back from its head, and it hunted amphibians and other fish in rivers and pools. Texas ponds and rivers really held sharks like this.'}
 });
 Object.assign(TIPS,{
- dimetro:'Strike early, while it is still cool and slow from basking. When its sail glows red it is fast: wait until it flops into the mud to cool off, then bite.',
+ dimetro:'Jump its charge and bite while it rests. As its sail glows red it gets faster, until it flops into the mud to cool off: bites hurt it twice as much then.',
  edapho:'A calm plant eater, but it shoves hard if you bite it. Lots of meat for a patient hunter.',
  diplo:'It hides at the bottom of ponds and darts away. Corner it in a small pool.',
  seymouria:'It stands its ground. Bite, then back off before it bites back.',

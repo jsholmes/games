@@ -9,7 +9,7 @@ WHY_ART.redbeds=function(q,t,u,hy){const R=WA.R;
     if(wet){for(let k=0;k<3;k++)R(W*(.15+k*.3)-12,6+k%2*3,26,6,'#5a6a7a');WA.rain(0,W,12,top,t,26);WA.label('wet months',W/2,hy-9,'#e8f4ff',1);}
     else{WA.sun(W*.82,hy*.2);WA.label('dry months',W/2,hy-9,'#fff0c0',1);
       for(let k=0;k<4;k++){const r=(t*.5+k/4)%1;R(W*.3+hash2(k,2)*W*.4,top+pd-ph-2-r*hy*.3,1,2,'rgba(200,230,255,'+(1-r).toFixed(2)+')');}}
-    WA.label('one year',4,3,'#203040');}
+    WA.label('one year',W-4,hy*.5,'#fff6d0',2);}
   else if(q===1){// iron in the mud rusts red, just like a nail left out in the rain
     const g=min(1,u/4),top=hy*.5;WA.bands(['#9cc4ec','#f2ead4'],0,top);
     for(let k=0;k<4;k++)R(0,top+k*(hy-top)/4,W,(hy-top)/4+1,mixHex(['#8a8a7a','#7a7a6a','#6a6a5a','#5a5a4a'][k],['#c4643e','#9a4a30','#b06a4a','#6c3424'][k],g));

@@ -21,7 +21,7 @@ const BOSS_HOW={
  hyneria:['You do not have to beat it to go on.','If you fight, wait for its lunge to miss.','Strike while it rests, then get clear.'],
  pulmono:['It flashes, then charges along the ground.','Jump right over the charge.','Land behind it and bite while it rests.'],
  protero:['It hides in the water until you are close. A hearing bone or a lateral line warns you with a !','When it bursts out, get clear of the lunge.','Strike while it rests.'],
- dimetro:['It is slow while it is still cool from basking. Strike early!','As its sail glows red it gets fast. Jump over its charge.','When it gets too hot it flops into the mud to cool off. Bite it then.']};
+ dimetro:['It flashes, then charges. Jump over it, and bite while it rests.','Watch its sail: as it glows red, Dimetrodon gets faster.','When it is too hot it flops into the mud to cool off. Bites hurt it twice as much then.']};
 function nudgeSv(){const sv=G.save;if(!sv.nudge)sv.nudge={};return sv.nudge;}
 function guideUnread(){if(!G.save||!G.save.gseen)return 0;if(G.gnT!==G.tick){G.gnT=G.tick;G.gn=guideNewCount();}return G.gn;}
 // play time since the guide was last opened, and how long counts as "a while"

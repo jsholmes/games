@@ -128,8 +128,8 @@ const TRAITS=[
   plus:'Nippers at the front, fangs, then cheek teeth: a better bite on every kind of food.',minus:'More food. Reptiles never grow it.'},
  {id:'drywater',r:'guts',n:'Water-saving insides',c:110,tier:2,g:8,req:['waterproof'],lose:[11],m:{heatM:.4,up:.04},
   plus:'Your body wastes almost no water, so the hot sun takes far longer to wear you out.',minus:'Making dry waste costs energy: a little more food. Mammals never grow it.'},
- {id:'grind',r:'jaws',n:'Grinding mouth',c:70,tier:2,g:8,m:{graze:1,biteM:.85},
-  plus:'Ferns and seed ferns become food. Walk through them to eat.',minus:'Bite on animals -15%.'}
+ {id:'grind',r:'jaws',n:'Grinding mouth',c:70,tier:2,g:8,m:{graze:1,biteM:.92},
+  plus:'Seed ferns become food. Walk through them to eat.',minus:'Bite on animals -8%.'}
 ];
 const TR={};for(const t of TRAITS)TR[t.id]=t;
 // ---- body plans form a tree ----

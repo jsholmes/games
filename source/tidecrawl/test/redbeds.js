@@ -65,9 +65,8 @@ module.exports=async(page,{shot,name,size,errors})=>{
   await ev(p=>{const g=window.__game,P=g.G.P;g.G.stageT=10;P.x=p.x;P.y=p.y-P.h/2-1;P.vx=P.vy=0;g.fast(20);},p);
   c=await ev(e0=>({ep:window.__game.G.save.ep-e0,hint:window.__game.G.hintCur&&window.__game.G.hintCur.k,grazed:window.__game.G.plants.filter(p=>p.t>0).length}),e0);
   ok('without a grinding mouth, ferns are not food (and the game says what would help)',c.ep<=0&&c.grazed===0&&c.hint==='fern',c);
-  await ev(()=>{const g=window.__game;g.buy('grind');g.refreshPlayer();g.G.hintCur=null;});
-  e0=await ev(()=>window.__game.G.save.ep);
-  await ev(p=>{const g=window.__game,P=g.G.P;P.x=p.x;P.y=p.y-P.h/2-1;P.vx=P.vy=0;g.fast(10);},p);await wait(100);await shot(name+'-rb-graze');
+  // (all in one step, so the live game cannot graze it in between)
+  e0=await ev(p=>{const g=window.__game,P=g.G.P;g.tp(Math.round(p.x/8)-12);g.buy('grind');g.refreshPlayer();g.G.hintCur=null;const e0=g.G.save.ep;P.x=p.x;P.y=p.y-P.h/2-1;P.vx=P.vy=0;g.fast(10);return e0;},p);await wait(100);await shot(name+'-rb-graze');
   c=await ev(e0=>({ep:window.__game.G.save.ep-e0,grazed:window.__game.G.plants.filter(p=>p.t>0).length}),e0);
   ok('with a grinding mouth, walking through a fern eats it',c.ep>=3&&c.grazed===1,c);
 
@@ -89,7 +88,17 @@ module.exports=async(page,{shot,name,size,errors})=>{
     const fish=G.ents.filter(e=>e.id==='orthac'&&e.x>cv.c0*8&&e.x<cv.c1*8).length;return{air:air.length,wet:wet.length,fish,level:cv.level};});
   ok('the spring cave has water to swim and an air pocket at the top',c.air>=1&&c.wet>=4,c);
   ok('and a spined shark lives in it',c.fish>=1,c);
-  await ev(()=>{const g=window.__game,cv=g.G.st.caves[1];g.tp(Math.round((cv.c0+cv.c1)/2));g.fast(30);});await wait(100);await shot(name+'-rb-cave');
+  // a player can find it with the controls alone: from the pool, swim down and along the channel, and back out
+  await ev(()=>{const g=window.__game;g.god(false);});
+  c=await ev(()=>{const g=window.__game,G=g.G,P=G.P,h=g.Input.held,cv=G.st.caves[0];P.x=(cv.c0-6)*8;P.y=G.st.caves[0].level+12;P.vx=P.vy=0;g.fast(2);
+    const path=[];h.down=1;h.right=1;for(let k=0;k<720;k++){g.fast(1);if(k%30===0)path.push([Math.round(P.x/8),Math.round(P.y/8)]);if(P.x/8>230)break;}h.down=0;h.right=0;
+    const inCave=P.x/8>226&&P.inWater;return{inCave,col:Math.round(P.x/8),row:Math.round(P.y/8),path};});
+  ok('holding down and right from the deep pool swims you into the spring cave',c.inCave,c);
+  await wait(100);await shot(name+'-rb-cave');
+  c=await ev(()=>{const g=window.__game,G=g.G,P=G.P,h=g.Input.held;h.left=1;h.down=1;for(let k=0;k<720;k++){g.fast(1);if(P.x/8<199)break;}h.down=0;h.up=1;for(let k=0;k<200;k++){g.fast(1);if(!P.inWater)break;}h.left=0;h.up=0;
+    return{col:Math.round(P.x/8),wet:P.inWater,hp:Math.round(P.hp)};});
+  ok('and swimming back left and up brings you out of the pool',!c.wet&&c.col<205,c);
+  await ev(()=>{const g=window.__game;g.god(true);});
 
   // ---- 7. Dimetrodon guards the way on, warms up, flops into the mud ----
   c=await ev(()=>{const g=window.__game,G=g.G,b=G.st.def.boss;g.tp(b.a1+8);g.fast(30);return{x:Math.round(G.P.x/8),lim:b.a1+3,state:G.state,hint:G.hintCur&&G.hintCur.s};});
@@ -98,6 +107,8 @@ module.exports=async(page,{shot,name,size,errors})=>{
   await wait(100);await shot(name+'-rb-gate');
   c=await ev(()=>{const g=window.__game,G=g.G,B=G.boss;const v0=B.heat;B.heat=0;const k0=g.warmK?g.warmK(B):null;B.heat=1;B.st='rest';B.t=1;g.fast(2);return{flop:B.flop>0,v0,cold:k0&&k0.v};});
   ok('a hot Dimetrodon flops into the mud to cool off',c.flop,c);
+  c=await ev(()=>{const g=window.__game,G=g.G,B=G.boss,hp=B.hp;G.P.x=B.x-B.face*(B.w/2+6);G.P.y=B.y;G.P.face=Math.sign(B.x-G.P.x)||1;g.Input.held.bite=1;g.fast(30);g.Input.held.bite=0;return{dmg:hp-B.hp,flop:B.flop>0};});
+  ok('bites while it is flopped hurt it',c.dmg>0,c);
   await wait(100);await shot(name+'-rb-flop');
   c=await ev(()=>{const g=window.__game,G=g.G;g.bossKill();g.fast(400);for(let k=0;k<20&&G.state!=='play';k++){if(G.state==='victory')g.closeVictory&&g.closeVictory();g.fast(30);}
     const def=G.st.def;g.tp(def.exit+2);g.fast(10);return{state:G.state,cleared:!!G.save.cleared[G.stageIdx],beaten:G.save.beaten.dimetro};});

@@ -14,7 +14,7 @@ function spawnPoint(st,sp,c0,c1){// find a fitting spot for a species between tw
     const ai=sp.ai,wet=fy>wt+10;
     if(ai==='crawl'||ai==='ambush'){if(sp.landOnly&&wet)continue;if(sp.waterOnly&&!wet)continue;return{x,y:fy-sp.h/2};}
     if(ai==='walk'){if(wet)continue;return{x,y:fy-sp.h/2};}
-    if(ai==='fly')return{x,y:min(fy,wt)-rnd.r(56,92)};
+    if(ai==='fly')return{x,y:min(fy,wt)-(sp.low?rnd.r(34,56):rnd.r(56,92))};
     if(!wet||fy-wt<sp.h+14)continue;const y=rnd.r(wt+sp.h/2+6,fy-sp.h/2-6);if(!solidAt(st,x,y)&&!solidAt(st,x-sp.w/2,y)&&!solidAt(st,x+sp.w/2,y))return{x,y};}
   return null;}
 function los(st,x0,y0,x1,y1){const d=hypot(x1-x0,y1-y0),n=ceil(d/8);for(let i=1;i<n;i++){const t=i/n;if(solidAt(st,x0+(x1-x0)*t,y0+(y1-y0)*t))return false;}return true;}
@@ -29,7 +29,8 @@ function hitEnemy(e,dmg,thorn){const P=G.P,S=G.S,sp=e.sp;if(e.dead)return;if(!th
   if(sp.boss&&!thorn){const B=sp.boss,front=sgn(P.x-e.x)===e.face;
     if(B.headOnly&&(P.x-e.x)*e.face<e.w*.18){d*=.15+S.pierce*.2;clink=true;}
     else if(B.front<1&&front&&e.st!=='rest'){d*=B.front+(1-B.front)*S.pierce*.6;clink=true;}
-    if(e.st==='rest')d*=1.4;}
+    // a sun-warmed boss is hurt most while it lies cooling in the mud; others while they rest after a charge
+    if(B.warm){if(e.flop>0)d*=2;}else if(e.st==='rest')d*=1.4;}
   if(clink&&!thorn&&!sp.boss&&arm>=.3)nudgeClink(e);
   d=max(1,round(d));e.hp-=d;e.flash=.12;e.mad=8;
   if(!thorn){G.hitstop=.045;G.cam.shake=max(G.cam.shake,2);sfx(clink?'clink':'hit');}
