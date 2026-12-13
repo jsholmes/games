@@ -38,7 +38,12 @@
   #board { background:#0d1022e6; color:#fff; border-radius:14px; padding:6px 12px; font-family:'Bungee',Impact,sans-serif; font-size:15px; line-height:1.15;
     border:2px solid #ffffff30; min-width:118px; }
   #board .lbl { font-family:'Nunito',sans-serif; font-weight:900; font-size:11px; opacity:.7; letter-spacing:1px; }
-  #pts { color:var(--gold); font-size:24px; }
+  .score { display:flex; gap:10px; margin:2px 0 4px; }
+  .score span { display:flex; flex-direction:column; align-items:center; font-size:12px; border-radius:10px; padding:3px 8px 2px; min-width:52px; }
+  .score b { font-size:28px; line-height:1; color:#fff; }
+  .score .bl { background:#2f7bff; } .score .rd { background:#e8283a; }
+  .score b.pop { animation:pop .6s; }
+  @keyframes pop { 30% { transform:scale(1.5); color:var(--gold); } }
   #clock { color:#ff5a3c; font-size:22px; }
   #clock.low { animation:blink .5s infinite; }
   @keyframes blink { 50% { opacity:.35; } }
@@ -92,7 +97,7 @@
     padding:7px 14px; border-radius:12px; font-size:15px; white-space:nowrap; }
   #keyHint b { color:var(--gold); }
   body.playing:not(.touch) #keyHint { display:block; }
-  @media (max-width:640px) { .tb { height:46px; min-width:46px; padding:0 10px; } .tb span:not(.ico) { display:none; } #board { min-width:96px; padding:4px 10px; } #pts { font-size:19px; } #clock { font-size:18px; } .chip { padding:5px 8px 5px 5px; font-size:13px; } .chip .st { display:none; } }
+  @media (max-width:640px) { .tb { height:46px; min-width:46px; padding:0 10px; } .tb span:not(.ico) { display:none; } #board { min-width:96px; padding:4px 10px; } .score b { font-size:21px; } .score span { min-width:42px; padding:2px 5px; } #clock { font-size:18px; } .chip { padding:5px 8px 5px 5px; font-size:13px; } .chip .st { display:none; } }
   body.touch.playing #status { bottom:auto; top:calc(max(8px,env(safe-area-inset-top)) + 66px); }
 </style>
 <!-- app: lets this be installed and played offline. Made by tools/make-apps.py -->
@@ -109,7 +114,8 @@
 
 <div id="top">
   <div id="board">
-    <div class="lbl">POINTS</div><div id="pts">0</div>
+    <div class="lbl">GAME TO 21</div>
+    <div class="score"><span class="bl">BLUE<b id="sb">0</b></span><span class="rd">RED<b id="sr">0</b></span></div>
     <div class="lbl">SHOT CLOCK</div><div id="clock">14.0</div>
   </div>
   <div id="btns">
@@ -140,7 +146,7 @@
       <li>Press <b>🎥 Record</b> and do their moves: run, <b>pass</b>, <b>shoot</b>, <b>dunk</b>!</li>
       <li>Pick the next player and record them too. Players you already recorded do their moves again while you play.</li>
       <li>Players you don't record play by themselves. The <b style="color:#e8283a">red</b> team always does.</li>
-      <li>Press <b>▶ Play it!</b> to run the whole play for real points.</li>
+      <li>Press <b>▶ Play it!</b> to run the whole play for real points. Red scores if they steal it, if the shot clock runs out, or sometimes after a miss. First team to <b>21</b> wins!</li>
     </ol>
     <div class="keys">Keys: arrows or WASD run · Space shoot (dunk when close!) · E pass · 1 2 3 pass to that player · R record · P play it</div>
     <div class="keys">iPad: drag on the left to run · tap a teammate to pass to them</div>
@@ -187,13 +193,13 @@ const SPOTS = [
 ];
 
 // ---------- save ----------
-let save = { points: 0, plays: 0, dunks: 0, threes: 0, best: 0 };
+let save = { points: 0, plays: 0, dunks: 0, threes: 0, best: 0, blue: 0, red: 0, wins: 0, losses: 0 };
 function keep() {
   if (window.Family) Family.save(GAME_ID, save); else try { localStorage.setItem(GAME_ID, JSON.stringify(save)); } catch (e) {}
 }
 function loadInto(sv) { if (sv && typeof sv === 'object') save = Object.assign(save, sv); showBest(); }
 function showBest() {
-  $('best').textContent = save.plays ? `Your team: ${save.points} points · ${save.dunks} dunks · ${save.threes} threes` : '';
+  $('best').textContent = save.plays ? `Game now: Blue ${save.blue} – Red ${save.red} · Wins ${save.wins} · Dunks ${save.dunks} · Threes ${save.threes}` : '';
 }
 
 // ---------- tiny sounds ----------
@@ -631,7 +637,7 @@ function scored() {
     banner(word, real ? `+${s.pts} points!` : `+${s.pts} (practice)`);
     if (s.kind === 'dunk') SFX.dunk(); else SFX.swish();
     setTimeout(SFX.cheer, 150);
-    if (real) { save.points += s.pts; if (s.kind === 'dunk') save.dunks++; if (s.kind === 'three') save.threes++; }
+    if (real) { save.points += s.pts; save.blue += s.pts; popScore('sb'); if (s.kind === 'dunk') save.dunks++; if (s.kind === 'three') save.threes++; }
     cheerT = 1.5;
   }
   G.result = s.made ? 'made' : 'miss';
@@ -748,7 +754,23 @@ function endPlay(stopped) {
     setTimeout(() => banner(`🎥 Got ${who}'s moves!`, next ? `Now pick ${next.name} or press ▶ Play it!` : 'Press ▶ Play it! to run the play', 2200), stopped ? 0 : 700);
     if (next) G.sel = next.idx;
   } else if (G.mode === 'run') {
-    save.plays++; keep(); showBest();
+    save.plays++;
+    // the red team scores when they steal it, when the shot clock runs out, or sometimes after a miss
+    let redPts = 0;
+    if (G.result === 'steal' || G.result === 'clock') redPts = 2;
+    else if (G.result === 'miss' && Math.random() < 0.5) redPts = 2;
+    if (redPts) {
+      save.red += redPts; popScore('sr');
+      banner(`RED +${redPts}`, G.result === 'steal' ? 'They ran it back and scored' : G.result === 'clock' ? 'Red got the ball and scored' : 'Red got the rebound and scored', 1800);
+    }
+    if (save.blue >= 21 || save.red >= 21) {
+      const won = save.blue >= 21;
+      if (won) save.wins++; else save.losses++;
+      const fin = `${save.blue} – ${save.red}`;
+      setTimeout(() => { banner(won ? '🏆 BLUE WINS! 🏆' : 'RED WINS!', `${fin} · ${won ? 'Amazing!' : 'Try again!'} New game starting`, 3500); if (won) { SFX.cheer(); cheerT = 3; } }, redPts ? 1800 : 600);
+      save.blue = 0; save.red = 0;
+    }
+    keep(); showBest();
   }
   G.mode = 'over'; G.overT = stopped ? 0.05 : 1.0; updateUI();
 }
@@ -809,9 +831,10 @@ function updateUI() {
   else if (m === 'rec') { st.textContent = `● REC  You are ${BLUE[G.sel].name} #${BLUE[G.sel].num}`; st.className = 'rec'; }
   else if (m === 'run') { st.textContent = '▶ Playing it for real!'; st.className = 'run'; }
   else if (m === 'over') st.textContent = '…';
-  $('pts').textContent = save.points;
+  $('sb').textContent = save.blue; $('sr').textContent = save.red;
 }
 let bannerT = 0;
+function popScore(id) { const e = $(id); e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); }
 function banner(big, small = '', ms = 1400) {
   const b = $('banner'); b.innerHTML = ''; b.append(big); if (small) { const s = document.createElement('small'); s.textContent = small; b.append(s); }
   b.classList.add('show'); clearTimeout(bannerT); bannerT = setTimeout(() => b.classList.remove('show'), ms);
@@ -959,7 +982,7 @@ function hud() {
   let left = CLOCK;
   if (G.mode === 'rec' || G.mode === 'run' || G.mode === 'over') left = Math.max(0, CLOCK - G.tick * DT);
   const c = $('clock'); c.textContent = left.toFixed(1); c.classList.toggle('low', left < 4 && (G.mode === 'rec' || G.mode === 'run'));
-  $('pts').textContent = save.points;
+  $('sb').textContent = save.blue; $('sr').textContent = save.red;
 }
 
 let last = performance.now(), acc = 0;
