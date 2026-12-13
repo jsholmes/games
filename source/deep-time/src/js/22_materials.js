@@ -226,7 +226,7 @@ function waterSurfaceMat(heightTex, mapSize) {
       uniform float uTime; uniform sampler2D uNoise; uniform sampler2D uH; uniform vec4 uWater; uniform float uRef; uniform vec4 uMap; uniform vec3 uSky; uniform vec3 uSun; uniform vec3 uSunCol; uniform vec2 uHRange; uniform vec3 uFogCol;
       varying vec3 vW;
       void main(){
-        vec2 huv = vW.xz / uMap.x + 0.5;
+        vec2 huv = (vW.xz - uMap.yz) / uMap.x + 0.5;
         float hgt = mix(uHRange.x, uHRange.y, texture2D(uH, huv).r);
         float depth = uWater.y - hgt;
         if (depth < 0.0) discard;

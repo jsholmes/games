@@ -188,7 +188,8 @@ body[data-st="evo"] #saved { bottom:calc(env(safe-area-inset-bottom,0px) + 72px)
 .trow { display:flex; flex-wrap:wrap; justify-content:center; } .trow .btn { margin:3px 4px; }
 #nm { display:block; width:100%; margin:12px 0 4px; padding:13px 14px; font:inherit; font-size:18px; color:var(--txt); background:rgba(255,255,255,.07); border:1px solid var(--line); border-radius:10px; outline:none; user-select:text; -webkit-user-select:text; touch-action:auto; } #nm:focus { border-color:var(--amber); }
 #tut { position:absolute; left:50%; top:20%; transform:translateX(-50%); width:max-content; max-width:min(86vw,440px); padding:9px 14px 10px; background:rgba(6,18,22,.86); border:1px solid rgba(232,180,92,.6); border-radius:10px; text-align:center; font-size:15px; line-height:1.4; pointer-events:none; }
-#b-bite.nojaw { opacity:.4; }
+#b-bite.nojaw { display:none; }
+#b-sprint.solo { right:28px; bottom:calc(env(safe-area-inset-bottom,0px) + 40px); }
 #tut .cap { color:var(--amber); margin-bottom:2px; } #tut b { color:#ffe2a8; font-weight:600; } #tut b.g { color:#5fe870; }
 .tutp { animation:tutpulse .7s infinite alternate !important; } @keyframes tutpulse { from { box-shadow:0 0 0 0 rgba(232,180,92,.0); } to { box-shadow:0 0 0 12px rgba(232,180,92,.55); border-color:#ffe2a8; opacity:1; } }
 @media (orientation:portrait) { #slots { grid-template-columns:1fr; } #tut { top:max(20%,168px); } .sl-go { min-height:50px; flex-direction:row; align-items:center; flex-wrap:wrap; gap:0 8px; } .sl-go b { flex:none; max-width:46%; } .sl-go span { flex:1; min-width:120px; } .sl-go small { width:100%; }

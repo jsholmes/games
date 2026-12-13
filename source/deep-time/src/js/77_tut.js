@@ -33,7 +33,7 @@ const Tut = {
     if (!best) return null; const len = scaleLen || best.len, p = { x: 0, z: 0 };
     for (const strict of [true, false]) for (let k = 0; k < 12; k++) for (const dist of [2.6, 1.9, 3.4, 1.4]) { const a = e.yaw + (k % 2 ? -1 : 1) * Math.ceil(k / 2) * 0.524, r = Math.max(World.viewLen * dist, e.len * 1.6 + len);      // ahead of the player first
       p.x = e.x + Math.sin(a) * r; p.z = e.z + Math.cos(a) * r; World.collide(p, len * 1.5);
-      if (hyp(p.x, p.z) > World.R * 0.9 || !Sim.canGo({ len, sp: best }, p.x, p.z) || (strict && !this.clear(p.x, p.z))) continue;
+      if (!Sim.canGo({ len, sp: best }, p.x, p.z) || (strict && !this.clear(p.x, p.z))) continue;
       const o = Sim.make(best, p.x, p.z, scaleLen ? { scale: scaleLen / best.len } : null); o.hx = p.x; o.hz = p.z; o.tame = true; return o; }
     return null; },
   enter() { const e = Player.e, st = this.STEPS[this.i], ref = World.ref; this.s = { moved: 0, eat0: G.stats.eaten, spr: 0, w0: this.watched() };

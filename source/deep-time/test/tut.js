@@ -58,6 +58,8 @@ let fails = 0; const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + 
     ok(/thumb/.test(a.text) && /W A S D/.test(b.text), 'switching input switches the wording (touch: "' + a.text.slice(0, 40) + '...", keys: "' + b.text.slice(0, 30) + '...")'); }
   await steer(1, 0.2); await go(140); await steer(0, 0); s = await info(); ok(s.i === 1, 'swimming completes step 1');
   // step 2: eat a scrap
+  // a loose scrap that happens to lie right under the still-gliding animal would be eaten by chance: move such strays off first
+  await T.ev(() => { const g = __game, e = g.Player.e; for (const f of g.Foods.list) if (Math.hypot(f.x - e.x, f.z - e.z) < e.len * 2.5) { f.x += e.len * 40; f.z += e.len * 40; } });
   await shot('2_eat'); const e0 = s.eaten; await go(600); s = await info(); ok(s.i === 1, 'step 2 waits while nothing is eaten');
   s = await chase(() => food(), s => s.i !== 1); ok(s.i === 2 && s.eaten > e0, 'eating a scrap completes step 2');
   // step 3: sprint

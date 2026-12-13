@@ -12,7 +12,7 @@ const UI = {
         <div class="bar gr"><i id="h-gr"></i><b>Growth</b></div><div class="bar br hidden" id="h-brw"><i id="h-br"></i><b>Breath</b></div><div class="bar mo hidden" id="h-mow"><i id="h-mo"></i><b>Skin moisture</b></div><div id="goal"></div></div>
       <div class="tr"><div class="mp"><span id="h-mp">0</span><small>POINTS</small></div><button class="ib" id="h-guide" aria-label="Field guide">&#9776;</button><button class="ib" id="h-mute" aria-label="Sound">&#9834;</button><button class="ib" id="h-pause" aria-label="Pause">&#10074;&#10074;</button></div>
       <div id="toast"></div><div id="tut" class="hidden"></div><div id="sight" class="hidden"></div>
-      <div id="keys"><kbd>WASD</kbd> swim <kbd>Space</kbd> bite <kbd>Shift</kbd> sprint <kbd>E</kbd> lay eggs <kbd>P</kbd> pause</div>
+      <div id="keys"><kbd>WASD</kbd> swim <span id="k-bite"><kbd>Space</kbd> bite </span><kbd>Shift</kbd> sprint <kbd>E</kbd> lay eggs <kbd>P</kbd> pause</div>
       <div id="watch" class="hidden"><span></span><div><i></i></div></div>
       <div id="fps" class="hidden"></div>
     </div>
@@ -122,7 +122,7 @@ const UI = {
       <div class="row"><span>Frame-rate readout</span>${seg('s-f', [['1', 'On'], ['0', 'Off']], G.settings.fps ? '1' : '0')}</div>
       ${!fromTitle && Tut.active ? '<div class="row"><span>Tutorial<br><small class="cap">you can replay it from the title: How to play</small></span><button class="btn sec" id="p-skip">Skip tutorial</button></div>' : ''}
       ${fromTitle ? '' : '<div class="row"><span>Save game<br><small class="cap" id="sv-note">saved automatically at every hatch</small></span><button class="btn sec" id="p-save">Save now</button></div>'}
-      ${fromTitle ? '' : '<div class="row"><span>Controls</span><span style="text-align:right;font-size:12px;color:var(--dim)">Stick or WASD: steer &middot; Bite: Space<br>Sprint: Shift &middot; Lay eggs: E &middot; Guide: G</span></div>'}
+      ${fromTitle ? '' : '<div class="row"><span>Controls</span><span style="text-align:right;font-size:12px;color:var(--dim)">Stick or WASD: steer' + (Player.stats && Player.stats.grade >= 1 ? ' &middot; Bite: Space' : '') + '<br>Sprint: Shift &middot; Lay eggs: E &middot; Guide: G</span></div>'}
       <div class="center"><button class="btn go" id="p-res">${fromTitle ? 'Done' : 'Resume'}</button>${fromTitle ? '' : '<br><button class="btn sec" id="p-guide">Field guide</button><button class="btn sec" id="p-quit">Quit to title</button>'}</div>`;
     const now = () => { $('#q-now').textContent = 'now: ' + Gfx.tierName; }; now();
     const bind = (id, fn) => { $('#' + id).onclick = e => { const v = e.target.dataset.v; if (v == null) return; for (const c of $('#' + id).children) c.classList.toggle('on', c === e.target); fn(v); }; };
