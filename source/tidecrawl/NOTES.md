@@ -221,9 +221,10 @@ The planning threads for waves 3 to 6 asked for these; build them into the same 
 - `stageLock` keeps a stage open if the save already cleared it. Old saves that crossed the Silurian before the freeze existed keep it.
 - Cold water sinks as you swim, not as time passes (`zoneBot`, the `sink` zone). By the end only the bottoms of the deep basins stay warm. In a survival chapter's cold you use energy 2.2 times as fast and swim a little slower. Starving there drains health below a quarter and can kill you. Without that, the stage had no threat (fun check).
 - Lifelines are Slow metabolism or Huge clutches. Without one you lose one size step with half the points back, as John chose for every extinction. The card now names the lifeline that would have helped.
-- How you swam shows on the survivors card: seconds spent in the cold, and 20 points for 30 s or less. A careful route takes about 22 to 24 s, and swimming along the top takes 40 s or more. Skill earns points but never changes the extinction rule.
+- **After a survival chapter, two cards** (`survivalCards` in `14-ui.js`, John asked 13 Dec 2026 after the freeze said only that he came through). First WHY YOU CAME THROUGH: each lifeline part your body had, with what it did in this chapter (`survival.parts`), and whether the other lifeline would have done too, or that you had both. Without one, WHY YOU SHRANK lists every lifeline and what each would have done. Then WHO DIED OUT: what the extinction took (`survival.gone`), with fossils of chapter animals that are gone for good (`survival.fossils`). Both cards set `low` so the art is shorter and more text fits.
+- How you swam shows on the first of those cards: seconds spent in the cold, and 20 points for 30 s or less. A careful route takes about 22 to 24 s, and swimming along the top takes 40 s or more. Skill earns points but never changes the extinction rule.
 - Orthocone hunters live in each deep basin, so the warm water is not a safe room.
-- Not done from the fun check: text is still small on a small iPhone (an old layout issue across the whole game). The survivors card still shows a plain sea instead of your creature before and after.
+- Not done from the fun check: text is still small on a small iPhone (an old layout issue across the whole game). The survivors card now shows your own creature, but not a before and after.
 
 ## Family players and online saves (10 Dec)
 
