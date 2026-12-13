@@ -1379,10 +1379,13 @@ try {
   const renderer = new THREE.WebGLRenderer({ canvas: gl, antialias: true });
   renderer.setPixelRatio(Math.min(1.75, window.devicePixelRatio || 1));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
+  // film-like light, so bright sun and deep water both look natural
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
   const scene = new THREE.Scene();
+  const pmrem = new THREE.PMREMGenerator(renderer); let envMap = null;
   const camera = new THREE.PerspectiveCamera(40, 1, .1, 400);
-  const hemi = new THREE.HemisphereLight(0xffffff, 0x335566, 1.3);
-  const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(6, 12, 10);
+  const hemi = new THREE.HemisphereLight(0xffffff, 0x335566, 1.0);
+  const sun = new THREE.DirectionalLight(0xfff4e0, 2.0); sun.position.set(6, 12, 10);
   const lantern = new THREE.PointLight(0xffd890, 0, 14);
   scene.add(hemi, sun, lantern);
   const skyCanvas = document.createElement('canvas'), skyTex = new THREE.CanvasTexture(skyCanvas);
@@ -1391,7 +1394,7 @@ try {
   const V = new THREE.Vector3();
   const toWorld = (px, py, z = 0) => new THREE.Vector3((px - W / 2) / U, (waterY - py) / U, z);
   const toLayout = (v) => ({ x: v.x * U + W / 2, y: waterY - v.y * U });
-  const mat = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: .7 }, o));
+  const mat = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: .7, envMapIntensity: .5 }, o));
   const col = (c) => new THREE.Color(c);
 
   // ---------- camera ----------
@@ -1476,7 +1479,7 @@ try {
   }
   function buildPerson(lk) {
     const grp = new THREE.Group(), add = (m) => grp.add(m);
-    const skin = mat(lk.skin), shirt = mat(lk.shirt), pants = mat(lk.pants), hair = mat(lk.hair, { roughness: .9 }), boot = mat('#4a3020'), dark = mat('#1a1414');
+    const skin = mat(lk.skin, { roughness: .55, envMapIntensity: .25 }), shirt = mat(lk.shirt, { map: clothTex, roughness: .92 }), pants = mat(lk.pants, { map: clothTex, roughness: .95 }), hair = mat(lk.hair, { roughness: .75 }), boot = mat('#4a3020', { roughness: .6 }), dark = mat('#1a1414', { roughness: .2 });
     // legs and boots
     add(limb(new THREE.Vector3(-4, 38, -4), new THREE.Vector3(-6, 10, -4), 5, pants));
     add(limb(new THREE.Vector3(4, 38, 4), new THREE.Vector3(5, 10, 4), 5.3, pants));
@@ -1546,7 +1549,7 @@ try {
   function buildStand(spot) {
     const g = new THREE.Group();          // in 2D pixel units, feet at (0,0)
     if (spot.stand === 'dock') {
-      const wood = mat('#9a6a3c', { roughness: .85 }), post = mat('#5a3a1c', { roughness: .9 });
+      const wood = mat('#c89a6c', { roughness: .85, map: woodTex, bumpMap: woodTex, bumpScale: 2 }), post = mat('#7a5a3c', { roughness: .9, map: woodTex });
       for (let i = 0; i < 8; i++) g.add(boxAt(18, 7, 120, wood, -PX - 10 + i * 19 + 9, -4, -20));
       g.add(boxAt(PX + 90, 5, 6, post, -PX / 2 + 30, -10, 38));
       for (const x of [-44, 34]) for (const z of [-70, 34]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(5, 5, 160, 10), post); p.position.set(x, -80, z); g.add(p); }
@@ -1554,7 +1557,7 @@ try {
       const sh = new THREE.Shape(); sh.moveTo(-62, 4); sh.lineTo(74, 6); sh.quadraticCurveTo(64, -28, 40, -32); sh.lineTo(-46, -32); sh.quadraticCurveTo(-60, -18, -62, 4);
       const hull = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 70, bevelEnabled: true, bevelThickness: 6, bevelSize: 4, bevelSegments: 3 }), mat(spot.night ? '#4a4a6a' : '#efeae0', { roughness: .5 }));
       hull.position.z = -35; g.add(hull);
-      g.add(boxAt(150, 6, 86, mat('#8a5a30'), 6, 4, 0));
+      g.add(boxAt(150, 6, 86, mat('#c08a5a', { map: woodTex, roughness: .8 }), 6, 4, 0));
       g.add(boxAt(140, 10, 84, mat(spot.night ? '#2a2a4a' : '#1f4f7a'), 0, -24, 0));
       if (spot.night) { const p = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 36, 6), mat('#333')); p.position.set(-46, 22, -20); g.add(p); const l = new THREE.Mesh(new THREE.SphereGeometry(5, 12, 10), new THREE.MeshBasicMaterial({ color: 0xffe9a0 })); l.position.set(-46, 42, -20); g.add(l); }
     } else if (spot.stand === 'ice') {
@@ -1574,6 +1577,45 @@ try {
   }
   const rayTex = rays();
   keepTex.add(rayTex);
+  // ---------- textures for a real-looking sea, painted once ----------
+  function seeded(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function noise(S, base, oct, seed) {
+    const out = new Float32Array(S * S), r = seeded(seed); let amp = 1, tot = 0;
+    for (let o = 0; o < oct; o++) {
+      const C = base << o, lat = new Float32Array(C * C); for (let i = 0; i < lat.length; i++) lat[i] = r();
+      for (let y = 0; y < S; y++) { const fy = y / S * C, iy = fy | 0, ty = fy - iy, sy = ty * ty * (3 - 2 * ty), y0 = iy % C * C, y1 = (iy + 1) % C * C;
+        for (let x = 0; x < S; x++) { const fx = x / S * C, ix = fx | 0, tx = fx - ix, sx = tx * tx * (3 - 2 * tx), x0 = ix % C, x1 = (ix + 1) % C;
+          const a = lat[y0 + x0] + (lat[y0 + x1] - lat[y0 + x0]) * sx, b = lat[y1 + x0] + (lat[y1 + x1] - lat[y1 + x0]) * sx; out[y * S + x] += amp * (a + (b - a) * sy); } }
+      tot += amp; amp *= .5;
+    }
+    for (let i = 0; i < out.length; i++) out[i] /= tot; return out;
+  }
+  function canvasTex(S, fn, srgb = true) {
+    const c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'), im = g.createImageData(S, S), d = im.data;
+    for (let y = 0, i = 0; y < S; y++) for (let x = 0; x < S; x++, i++) { const v = fn(x, y, i); d[i * 4] = v[0]; d[i * 4 + 1] = v[1]; d[i * 4 + 2] = v[2]; d[i * 4 + 3] = v.length > 3 ? v[3] : 255; }
+    g.putImageData(im, 0, 0);
+    const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; keepTex.add(t); return t;
+  }
+  // little waves: a bumpy surface the light sparkles on
+  const waveNormal = (() => { const S = 256, h = noise(S, 8, 4, 3); return canvasTex(S, (x, y, i) => { const dx = h[y * S + (x + 1) % S] - h[y * S + (x + S - 1) % S], dy = h[((y + 1) % S) * S + x] - h[((y + S - 1) % S) * S + x]; return [128 - dx * 900, 128 - dy * 900, 255]; }, false); })();
+  // the wobbly bright web of sunlight on the sea floor
+  const caustic = (() => {
+    const S = 256, r = seeded(9), pts = []; for (let i = 0; i < 28; i++) pts.push([r() * S, r() * S]);
+    const w = noise(S, 4, 3, 10);
+    return canvasTex(S, (x, y, i) => {
+      const px = x + (w[i] - .5) * 30, py = y + (w[(i + 7777) % w.length] - .5) * 30;
+      let f1 = 1e9, f2 = 1e9;
+      for (const [qx, qy] of pts) { let dx = Math.abs(px - qx) % S, dy = Math.abs(py - qy) % S; dx = Math.min(dx, S - dx); dy = Math.min(dy, S - dy); const d = Math.sqrt(dx * dx + dy * dy); if (d < f1) { f2 = f1; f1 = d; } else if (d < f2) f2 = d; }
+      const v = Math.pow(Math.max(0, 1 - (f2 - f1) / 9), 3) * 255; return [v, v, v];
+    }, false);
+  })();
+  // rippled sand, rough rock, weathered planks, woven cloth
+  const sandTex = (() => { const S = 256, n = noise(S, 8, 5, 21); return canvasTex(S, (x, y, i) => { const rip = .5 + .5 * Math.sin((x + n[i] * 60) * .19), v = 175 + n[i] * 60 + rip * 18 + (Math.random() * 16 - 8); return [v, v * .97, v * .9]; }); })();
+  const rockTex = (() => { const S = 128, n = noise(S, 8, 5, 31); return canvasTex(S, (x, y, i) => { const v = 130 + n[i] * 120; return [v, v, v * .97]; }); })();
+  const woodTex = (() => { const S = 256, n = noise(S, 4, 4, 41); return canvasTex(S, (x, y, i) => { const g = .5 + .5 * Math.sin(y * .5 + n[i] * 20), v = 160 + g * 50 + n[i] * 40 - (y % 32 < 2 ? 60 : 0); return [v, v * .92, v * .82]; }); })();
+  const clothTex = canvasTex(64, (x, y) => { const v = 225 + ((x + (y >> 1)) % 4 < 2 ? 16 : 0) - ((y + (x >> 1)) % 4 < 1 ? 14 : 0); return [v, v, v]; });
+  const dotTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'); const gr = g.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.35, 'rgba(255,255,255,.7)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 32); const t = new THREE.CanvasTexture(c); keepTex.add(t); return t; })();
+  const bubbleTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'); g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 2.5; g.beginPath(); g.arc(16, 16, 12, 0, 7); g.stroke(); g.fillStyle = 'rgba(255,255,255,.25)'; g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(11, 11, 3, 0, 7); g.fill(); const t = new THREE.CanvasTexture(c); keepTex.add(t); return t; })();
   function rnd(n) { return hash(n); }
   function buildEnv(spot) {
     if (env) { scene.remove(env.root); env.root.remove(env.fish); if (person) { env.root.remove(person); free(person); person = null; } free(env.root); }
@@ -1584,7 +1626,8 @@ try {
     const halfW = W / U / 2 + 6, floorY = (waterY - (H - 96)) / U;
     // water surface out to the horizon
     const surfG = new THREE.PlaneGeometry(halfW * 2 + 200, 220, 70, 40); surfG.rotateX(-Math.PI / 2); surfG.translate(0, 0, -109);
-    const surf = new THREE.Mesh(surfG, new THREE.MeshPhongMaterial({ color: water0, specular: 0xffffff, shininess: 120, transparent: true, opacity: .78, fog: false, side: THREE.DoubleSide }));
+    const wn = waveNormal.clone(); wn.repeat.set(40, 24); wn.needsUpdate = true;
+    const surf = new THREE.Mesh(surfG, new THREE.MeshStandardMaterial({ color: water0.clone().multiplyScalar(.75), roughness: spot.night ? .25 : .08, metalness: .1, normalMap: wn, normalScale: new THREE.Vector2(.45, .45), transparent: true, opacity: .9, fog: false, side: THREE.DoubleSide }));
     root.add(surf);
     // the glass front of the cut-away, and the bright water line
     const front = new THREE.Mesh(new THREE.PlaneGeometry(halfW * 2 + 20, -floorY + 2), new THREE.MeshBasicMaterial({ color: water0, transparent: true, opacity: .14, depthWrite: false, fog: false }));
@@ -1592,7 +1635,8 @@ try {
     const line = new THREE.Mesh(new THREE.PlaneGeometry(halfW * 2 + 20, .07), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .75, fog: false }));
     line.position.set(0, -.02, 1.03); root.add(line);
     // back of the sea
-    const back = new THREE.Mesh(new THREE.PlaneGeometry(halfW * 2 + 120, -floorY + 4), new THREE.MeshBasicMaterial({ color: water1 }));
+    const backTex = (() => { const c = document.createElement('canvas'); c.width = 4; c.height = 128; const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, '#' + water0.clone().lerp(new THREE.Color('#ffffff'), spot.night ? 0 : .15).getHexString()); gr.addColorStop(.5, '#' + water1.getHexString()); gr.addColorStop(1, '#' + water1.clone().multiplyScalar(.45).getHexString()); g.fillStyle = gr; g.fillRect(0, 0, 4, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+    const back = new THREE.Mesh(new THREE.PlaneGeometry(halfW * 2 + 120, -floorY + 4), new THREE.MeshBasicMaterial({ map: backTex, fog: false }));
     back.position.set(0, floorY / 2 - 1, -40); root.add(back);
     // sea floor with bumps
     const flG = new THREE.PlaneGeometry(halfW * 2 + 40, 44, 60, 22); flG.rotateX(-Math.PI / 2); flG.translate(0, floorY, -21);
@@ -1600,16 +1644,20 @@ try {
     const sand = col(spot.floor).lerp(water1, .3);
     for (let i = 0; i < fp.count; i++) { const x = fp.getX(i), z = fp.getZ(i); fp.setY(i, floorY + Math.sin(x * .7 + z * .3) * .12 + Math.sin(x * 2.1) * .04 + (z < -30 ? (z + 30) * -.12 : 0)); const c = sand.clone().multiplyScalar(.85 + rnd(i) * .25); cols.push(c.r, c.g, c.b); }
     flG.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); flG.computeVertexNormals();
-    root.add(new THREE.Mesh(flG, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95 })));
+    const st = sandTex.clone(); st.repeat.set(12, 4); st.needsUpdate = true;
+    const sunny = !spot.night && spot.id !== 'trench';
+    const ca = caustic.clone(); ca.repeat.set(10, 3.5); ca.needsUpdate = true;
+    const floorMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: st, roughness: .95, emissiveMap: sunny ? ca : null, emissive: sunny ? new THREE.Color('#bfefff') : new THREE.Color('#000000'), emissiveIntensity: sunny ? .42 : 0 });
+    root.add(new THREE.Mesh(flG, floorMat));
     const cut = new THREE.Mesh(new THREE.PlaneGeometry(halfW * 2 + 20, 12), new THREE.MeshBasicMaterial({ color: sand.clone().multiplyScalar(.55), fog: false }));
     cut.position.set(0, floorY - 6, 1.04); root.add(cut);
     // rocks
-    const rockM = mat(spot.id === 'trench' ? '#1a2238' : spot.id === 'frosty' ? '#8a9aaa' : '#6f6a60', { roughness: .95, flatShading: true });
-    for (let i = 0; i < 9; i++) { const r = new THREE.Mesh(new THREE.DodecahedronGeometry(.5 + rnd(i + 7) * .8, 1), rockM); const p = r.geometry.attributes.position; for (let k = 0; k < p.count; k++) p.setXYZ(k, p.getX(k) * (1 + rnd(k + i) * .3), p.getY(k) * .6, p.getZ(k)); r.geometry.computeVertexNormals(); r.position.set((rnd(i) - .5) * halfW * 2, floorY + .1, -rnd(i + 3) * 22); r.rotation.y = rnd(i + 5) * 6; root.add(r); }
+    const rockM = mat(spot.id === 'trench' ? '#2a3248' : spot.id === 'frosty' ? '#a8b8c8' : '#8f8a80', { roughness: .95, map: rockTex, bumpMap: rockTex, bumpScale: 4, emissiveMap: sunny ? ca : null, emissive: sunny ? new THREE.Color('#9fdfff') : new THREE.Color('#000000'), emissiveIntensity: sunny ? .3 : 0 });
+    for (let i = 0; i < 9; i++) { const r = new THREE.Mesh(new THREE.IcosahedronGeometry(.5 + rnd(i + 7) * .8, 3), rockM); const p = r.geometry.attributes.position; for (let k = 0; k < p.count; k++) { const sx = p.getX(k), sy = p.getY(k), sz = p.getZ(k), j = 1 + Math.sin(sx * 7 + i) * Math.sin(sy * 5) * Math.sin(sz * 6 + i) * .18; p.setXYZ(k, sx * j * (1 + rnd(i) * .3), sy * j * .6, sz * j); } r.geometry.computeVertexNormals(); r.position.set((rnd(i) - .5) * halfW * 2, floorY + .1, -rnd(i + 3) * 22); r.rotation.y = rnd(i + 5) * 6; root.add(r); }
     // plants and coral
     const sway = [];
     const bladeG = (h, w) => { const g = new THREE.PlaneGeometry(w, h, 1, 6); g.translate(0, h / 2, 0); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i) / h; p.setX(i, p.getX(i) * (1 - y * .85)); } return g; };
-    const plant = (x, z, h, w, c, n = 1) => { const grp = new THREE.Group(); for (let i = 0; i < n; i++) { const m = new THREE.Mesh(bladeG(h * (.7 + rnd(x * 9 + i) * .5), w), mat(c, { side: THREE.DoubleSide, roughness: .8 })); m.rotation.y = rnd(i + z) * 3; m.rotation.z = (rnd(i + x) - .5) * .4; grp.add(m); } grp.position.set(x, floorY, z); root.add(grp); sway.push(grp); };
+    const plant = (x, z, h, w, c, n = 1) => { const grp = new THREE.Group(); for (let i = 0; i < n; i++) { const bg = bladeG(h * (.7 + rnd(x * 9 + i) * .5), w), bp = bg.attributes.position, vc = []; for (let k = 0; k < bp.count; k++) { const yy = bp.getY(k) / h, v = .45 + yy * .75; vc.push(v, v, v); } bg.setAttribute('color', new THREE.Float32BufferAttribute(vc, 3)); const m = new THREE.Mesh(bg, mat(c, { side: THREE.DoubleSide, roughness: .6, vertexColors: true, emissive: new THREE.Color(c).multiplyScalar(.12) })); m.rotation.y = rnd(i + z) * 3; m.rotation.z = (rnd(i + x) - .5) * .4; grp.add(m); } grp.position.set(x, floorY, z); root.add(grp); sway.push(grp); };
     if (spot.id === 'dock' || spot.id === 'reef' || spot.id === 'ocean') for (let i = 0; i < 26; i++) plant((rnd(i + 40) - .5) * halfW * 2, -rnd(i + 60) * 20, spot.id === 'ocean' ? .6 : 1.1, .14, spot.id === 'reef' ? '#4a9a6a' : '#4f8a3a', 4);
     if (spot.id === 'kelp') for (let i = 0; i < 16; i++) { const h = -floorY * (.7 + rnd(i) * .3); plant((rnd(i + 70) - .5) * halfW * 2, -rnd(i + 90) * 22, h, .6, '#9a7a2a', 3); }
     if (spot.id === 'reef') {
@@ -1620,7 +1668,7 @@ try {
         else { const grp = new THREE.Group(); const br = (p, d, len, depth) => { if (depth > 3) return; const e = p.clone().addScaledVector(d, len); const m = new THREE.Mesh(new THREE.CylinderGeometry(.035 * (4 - depth), .05 * (4 - depth), len, 6), c); m.position.copy(p).addScaledVector(d, len / 2); m.quaternion.setFromUnitVectors(up, d); grp.add(m); for (const s of [-1, 1]) br(e, d.clone().applyAxisAngle(new THREE.Vector3(0, 0, 1), s * .5).applyAxisAngle(up, rnd(depth + i) * 3).normalize(), len * .72, depth + 1); }; br(new THREE.Vector3(0, 0, 0), up.clone(), .42, 0); grp.position.set(x, floorY, z); root.add(grp); }
       }
     }
-    if (spot.id === 'trench' || spot.id === 'ocean') { const n = 60, g = new THREE.BufferGeometry(), p = []; for (let i = 0; i < n; i++) p.push((rnd(i + 300) - .5) * halfW * 2, floorY * rnd(i + 330), -rnd(i + 360) * 25); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); root.add(new THREE.Points(g, new THREE.PointsMaterial({ color: spot.id === 'trench' ? 0x7af0ff : 0xffffff, size: .08, transparent: true, opacity: .7 }))); }
+    if (spot.id === 'trench' || spot.id === 'ocean') { const n = 60, g = new THREE.BufferGeometry(), p = []; for (let i = 0; i < n; i++) p.push((rnd(i + 300) - .5) * halfW * 2, floorY * rnd(i + 330), -rnd(i + 360) * 25); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); root.add(new THREE.Points(g, new THREE.PointsMaterial({ color: spot.id === 'trench' ? 0x7af0ff : 0xffffff, size: .14, map: dotTex, transparent: true, depthWrite: false, opacity: .8 }))); }
     if (spot.id === 'lagoon') {
       RAINBOW.forEach((c, i) => { const s = new THREE.Mesh(new THREE.SphereGeometry(.45, 18, 12), mat(c, { roughness: .2 })); s.position.set((i - 2.5) * halfW / 3, floorY + .4, -rnd(i) * 10); root.add(s); });
       const cane = (x, z) => { const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 1.4, 0), new THREE.Vector3(.2, 1.75, 0), new THREE.Vector3(.5, 1.6, 0)]); const c2 = document.createElement('canvas'); c2.width = 64; c2.height = 4; const g2 = c2.getContext('2d'); for (let i = 0; i < 8; i++) { g2.fillStyle = i % 2 ? '#e8304c' : '#ffffff'; g2.fillRect(i * 8, 0, 8, 4); } const tx = new THREE.CanvasTexture(c2); tx.wrapS = THREE.RepeatWrapping; tx.repeat.set(4, 1); const m = new THREE.Mesh(new THREE.TubeGeometry(curve, 30, .09, 8), mat('#ffffff', { map: tx, roughness: .3 })); m.position.set(x, floorY, z); root.add(m); };
@@ -1632,7 +1680,9 @@ try {
     if (!spot.night) for (let i = 0; i < 7; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(.8 + rnd(i) * 1.2, -floorY), new THREE.MeshBasicMaterial({ map: rayTex, transparent: true, opacity: .45, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false })); m.position.set((rnd(i + 20) - .5) * halfW * 2, floorY / 2, -rnd(i + 30) * 14); m.rotation.z = .25; root.add(m); beams.push(m); }
     // bubbles
     const bubG = new THREE.BufferGeometry(); bubG.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(300), 3));
-    const bub = new THREE.Points(bubG, new THREE.PointsMaterial({ color: 0xffffff, size: .1, transparent: true, opacity: .7 })); root.add(bub);
+    const bub = new THREE.Points(bubG, new THREE.PointsMaterial({ color: 0xffffff, size: .16, map: bubbleTex, transparent: true, depthWrite: false, opacity: .85 })); root.add(bub);
+    { const n = 260, g = new THREE.BufferGeometry(), p = []; for (let i = 0; i < n; i++) p.push((rnd(i + 900) - .5) * halfW * 2, floorY * rnd(i + 930), -rnd(i + 960) * 22 + .5); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+      const specks = new THREE.Points(g, new THREE.PointsMaterial({ color: spot.night ? 0x8aa0c0 : 0xe8f4ff, size: .05, map: dotTex, transparent: true, depthWrite: false, opacity: .45 })); specks.userData.drift = true; root.add(specks); var drift = specks; }
     // stand, person, bobber, candy, line
     const stand = buildStand(spot); root.add(stand);
     const bobber = new THREE.Group();
@@ -1644,8 +1694,8 @@ try {
     root.add(bobber, candy, fline);
     scene.add(root);
     lantern.intensity = spot.night ? 3 : 0;
-    hemi.intensity = spot.night ? .45 : 1.3; sun.intensity = spot.night ? .3 : 1.6;
-    env = { root, fish: fishG, surf, sway, beams, bub, stand, bobber, candy, fline, spot: spot.id };
+    hemi.intensity = spot.night ? .4 : 1.0; sun.intensity = spot.night ? .3 : 2.0;
+    env = { root, fish: fishG, surf, sway, beams, bub, stand, bobber, candy, fline, spot: spot.id, floorMat, rockM, ca: sunny ? ca : null, wn, drift };
     person = null; personKey = '';
   }
   const rainbowTex = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 8; const g = c.getContext('2d'); RAINBOW.forEach((cc, i) => { g.fillStyle = cc; g.fillRect(i * 64 / 6, 0, 64 / 6 + 1, 8); }); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; keepTex.add(t); return t; })();
@@ -1656,7 +1706,9 @@ try {
     waterY = hz; const g = skyCanvas.getContext('2d'); drawSky(g, spot); waterY = keep;
     g.fillStyle = spot.water[0]; g.fillRect(0, hz, W, H - hz);
     skyTex.needsUpdate = true;
+    if (!envMap || envFor !== spot.id) { if (envMap) envMap.dispose(); skyTex.mapping = THREE.EquirectangularReflectionMapping; envMap = pmrem.fromEquirectangular(skyTex).texture; skyTex.mapping = THREE.UVMapping; scene.environment = envMap; envFor = spot.id; }
   }
+  let envFor = '';
   // ---------- each frame ----------
   R3.tip = (ang, bend, fy) => {
     const spot = SP[S.spot], key = [S.spot, W, H].join();
@@ -1680,6 +1732,9 @@ try {
     for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); p.setY(i, Math.sin(x * .9 + T * 2) * .05 + Math.sin(z * .7 - T * 1.6 + x * .2) * .07); }
     p.needsUpdate = true; env.surf.geometry.computeVertexNormals();
     env.sway.forEach((g, i) => { g.rotation.z = Math.sin(T * 1.2 + i) * .12; });
+    env.wn.offset.set(T * .015, T * .01);
+    if (env.ca) { env.ca.offset.set(Math.sin(T * .4) * .05 + T * .01, Math.cos(T * .33) * .05); env.floorMat.emissiveIntensity = .38 + Math.sin(T * 1.7) * .08; }
+    if (env.drift) env.drift.position.set(Math.sin(T * .2) * .3, Math.sin(T * .5) * .08, 0);
     env.beams.forEach((b, i) => { b.material.opacity = .3 + .15 * Math.sin(T * .8 + i * 2); b.position.x += Math.sin(T * .3 + i) * .002; });
     lantern.position.copy(toWorld(PX - 46, waterY - 60, -.3));
     // bubbles
