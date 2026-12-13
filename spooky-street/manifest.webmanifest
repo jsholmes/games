@@ -1,0 +1,29 @@
+{
+  "name": "Spooky Street",
+  "short_name": "Spooky Street",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "background_color": "#3d3445",
+  "theme_color": "#3d3445",
+  "icons": [
+    {
+      "src": "../img/app/spooky-street-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "../img/app/spooky-street-512.webp",
+      "sizes": "512x512",
+      "type": "image/webp",
+      "purpose": "any"
+    },
+    {
+      "src": "../img/app/spooky-street-512.webp",
+      "sizes": "512x512",
+      "type": "image/webp",
+      "purpose": "maskable"
+    }
+  ]
+}
