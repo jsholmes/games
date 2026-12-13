@@ -139,11 +139,18 @@ function stageClear(){const sv=G.save,i=G.stageIdx;if(G.tut)tutDone();sv.cleared
   G.warm=sur&&coldSink(i)?(G.coldT||0)<=WARM_S:undefined;if(G.warm){sv.ep+=20;sv.total+=20;}sfx('clear');saveGame();music(null);
   G.state='clear';G.cardT=0;}
 // ---------- drawing ----------
+// cold water: faint pale streaks that drift slowly sideways and wobble, like the shimmer where cold and warm water meet
+// (not falling flakes: snow does not fall under the sea)
+function coldShimmer(a,b,y0,y1){if(b<=a||y1-y0<4)return;ctx.fillStyle='#eef8ff';
+  for(let k=0;k<9;k++){const yy=y0+((k*53)%max(1,y1-y0))+sin(G.time*.5+k)*3,len=24+(k*13)%30,xx=((k*97+G.time*(5+k%3)*(k&1?1:-1)-G.cam.x*.2)%(W+60)+W+60)%(W+60)-30;
+    if(xx+len<a||xx>b)continue;ctx.globalAlpha=.14+.08*sin(G.time*1.3+k);const x0=max(a,xx),x1=min(b,xx+len);
+    for(let x=x0;x<x1;x+=2)ctx.fillRect(round(x),round(yy+sin(x*.15+G.time*2)*1.5),2,1);}
+  ctx.globalAlpha=1;}
 let visionHole=null;
 function drawWorld(){const st=G.st,cam=G.cam,P=G.P,def=st.def;
   const shx=cam.shake>0?round(rnd.r(-1,1)*min(3,cam.shake)):0,shy=cam.shake>0?round(rnd.r(-1,1)*min(3,cam.shake)):0;
   const ox=cam.x,oy=cam.y;cam.x=round(cam.x)+shx;cam.y=round(cam.y)+shy;
-  drawBG(st,cam,G.time);drawTerrain(st,cam);
+  drawBG(st,cam,G.time);drawTerrain(st,cam);drawLight(st,cam,G.time);
   // checkpoints and exit
   if(def.nest){const x=def.exit*T-cam.x;if(x>-40&&x<W+40){const s=ITEM.nest;blit(s,x+8,st.floor[def.exit]*T-cam.y-s.h/2+2);blit(ITEM.arrow,x-14+sin(G.time*4)*2,st.floor[def.exit]*T-cam.y-34);}}
   else{const x=def.exit*T-cam.x;if(x>-20&&x<W+30){const fy=min(st.floor[min(st.w-1,def.exit)]*T,P.y+60)-cam.y;blit(ITEM.arrow,x+sin(G.time*4)*2,clamp(P.y-cam.y-24,20,fy-16));
@@ -162,10 +169,10 @@ function drawWorld(){const st=G.st,cam=G.cam,P=G.P,def=st.def;
       ctx.fillStyle='rgba(190,150,220,.5)';for(let k=0;k<26;k++){const px=x0+((k*53+floor(G.time*4)*7)%(x1-x0)),py=y0+((k*29)%(max(1,y1-y0)));if(px>=0&&px<W)ctx.fillRect(round(px),round(py-(G.time*6+k*5)%8),1,1);}
       ctx.fillStyle='rgba(210,170,240,.6)';for(let x=max(0,x0);x<min(W,x1);x+=4)ctx.fillRect(x+((floor(G.time*2)+x)&2),y0,2,1);}
     else if(q.t==='cold'&&q.sink){const yb=(zoneBot(q)+1)*T-cam.y,a=max(0,x0),b=min(W,x1);ctx.fillStyle='rgba(210,236,255,.24)';ctx.fillRect(a,0,b-a,max(0,yb));
-      ctx.fillStyle='rgba(240,250,255,.7)';for(let x=a;x<b;x+=3)ctx.fillRect(x,round(yb)-((x+floor(G.time*3))%5===0?1:0),2,1);
-      ctx.fillStyle='#ffffff';for(let k=0;k<40;k++){const px=((k*71+G.time*(8+k%5))%W),py=((k*37+G.time*(10+k%7))%max(1,yb));if(px>a&&px<b)ctx.fillRect(round(px),round(py),1,1);}}
+      ctx.fillStyle='rgba(240,250,255,.22)';for(let x=a;x<b;x+=2)ctx.fillRect(x,round(yb+sin(x*.08+G.time*1.5)*1.5),2,1);
+      coldShimmer(a,b,0,yb);}
     else if(q.t==='cold'){ctx.fillStyle='rgba(200,232,255,.16)';ctx.fillRect(max(0,x0),0,min(W,x1)-max(0,x0),H);
-      ctx.fillStyle='#ffffff';for(let k=0;k<30;k++){const px=((k*71+G.time*(8+k%5))%W),py=((k*37+G.time*(10+k%7))%H);if(px>x0&&px<x1)ctx.fillRect(round(px),round(py),1,1);}
+      coldShimmer(max(0,x0),min(W,x1),0,H);
       const sy=def.sea*T-cam.y;for(let c=q.c0;c<=q.c1;c+=9){const fx=c*T-cam.x+sin(G.time*.5+c)*4;if(fx>-30&&fx<W)for(let j=0;j<3;j++){ctx.fillStyle=j?'#c8e4f8':'#ffffff';ctx.fillRect(round(fx)+j,sy-2+j*2,22-j*3+(c%4)*3,2);}}}
     else if(q.t==='cur'){ctx.fillStyle='rgba(255,255,255,.35)';const y0=q.r0*T,y1=q.r1*T;for(let k=0;k<14;k++){const wx=q.c0*T+((k*97+G.time*q.fx*3)%((q.c1-q.c0)*T)+((q.c1-q.c0)*T))%((q.c1-q.c0)*T),wy=y0+(k*41)%(y1-y0);
         ctx.fillRect(round(wx-cam.x),round(wy-cam.y),5,1);}}}
