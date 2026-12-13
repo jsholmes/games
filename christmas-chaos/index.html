@@ -354,7 +354,7 @@ function fixS(s){if(!s||typeof s!=='object')s={};const o={};const ch=Array.isArr
  o.presents=(Array.isArray(s.presents)?s.presents:[]).filter(p=>p&&PAPERS[p.p]).slice(-20).map(p=>({p:p.p,r:RIBS.includes(p.r)?p.r:RIBS[0],b:BOWS.includes(p.b)?p.b:'loops',toy:TOYS.includes(p.toy)?p.toy:undefined,from:typeof p.from==='string'?p.from.slice(0,14):undefined,to:typeof p.to==='string'?p.to.slice(0,14):undefined}));
  o.toys=(Array.isArray(s.toys)?s.toys:[]).filter(t=>TOYS.includes(t)).slice(-40);o.opened=Math.max(0,+s.opened||0);
  o.stock=[0,1].map(i=>{const q=Array.isArray(s.stock)&&s.stock[i];return{n:q&&q.n>=0&&q.n<=5?Math.floor(q.n):5,t:q&&+q.t||0}});o.presentsN=Math.max(o.presents.length,+s.presentsN||0);
- o.cookies=(Array.isArray(s.cookies)?s.cookies:[]).filter(c=>c&&SHAPES.includes(c.s)).slice(-12).map(c=>({s:c.s,c:typeof c.c==='string'?c.c:null,spr:!!c.spr}));o.cookiesN=Math.max(o.cookies.length,+s.cookiesN||0);
+ o.cookies=(Array.isArray(s.cookies)?s.cookies:[]).filter(c=>c&&SHAPES.includes(c.s)).slice(-12).map(c=>({s:c.s,c:typeof c.c==='string'?c.c:null,spr:!!c.spr,b:Math.min(2,Math.max(0,Math.floor(+c.b||0)))}));o.eaten=Math.max(0,+s.eaten||0);o.cookiesN=Math.max(o.cookies.length,+s.cookiesN||0);
  return o}
 function deviceS(){try{return JSON.parse(localStorage.getItem(LKEY)||'null')}catch(e){return null}}
 const Fam=window.Family||null;
@@ -434,6 +434,7 @@ SCN.hub={enter(){this.ch=null;this.say=null;this.jump=[0,0];this.last='';},
  down(p){
   for(const[i,x]of this.players()){if(Math.abs(p.x-x)<55&&p.y>430&&p.y<570){this.jump[i]=.5;this.say={i,t:2,s:pick(['Hi! I\'m '+cname(i)+'!','Merry Christmas!','Ho ho ho!','Let\'s play!','I love cookies!','Jingle jingle!'])};sfx.happy();return}}
   if(p.x>505&&p.x<615&&p.y>262&&p.y<340){go('stock');return}
+  if(p.x>425&&p.x<515&&p.y>215&&p.y<262){go('eat');return}
   if(p.x<330&&p.y>440&&p.y<520&&S.presents.length)go('open');else if(p.x<320&&p.y>80&&p.y<480)go('tree');else if(p.x>300&&p.x<420&&p.y>80&&p.y<230)go('sled');else if(p.x>640&&p.x<760&&p.y>80&&p.y<230)go('snow');
   else if(p.x>820&&p.y>270&&p.y<470)go('bake');else if(p.x>660&&p.x<810&&p.y>360&&p.y<470)go('wrap')},
  draw(dt){const c=this.ch,disco=c&&c.k==='disco';
@@ -574,7 +575,7 @@ SCN.bake={enter(){this.st=stations().map(s=>Object.assign(s,{step:'cut',shape:nu
      btn(cx+42,515,80,56,'🧽',()=>{s.ck.st=[];s.ck.sp=[];s.ck.cd=[];sfx.whoosh()},{col:'#7a6a8a',fs:24})}}
    drawChar(c,s.x0+(S.mode===2?(s.pl?440:60):-40),610,95,{ph:s.pl,happy:s.step==='done'||s.step==='deco',noShadow:false});
   });
-  topHome();canePill();pill(600,12,120,44,'🍪 '+S.cookiesN)}};
+  btn(400,10,180,48,'😋 Eat cookies',()=>go('eat'),{col:'#f2a91e',fs:20});topHome();canePill();pill(600,12,120,44,'🍪 '+S.cookiesN)}};
 
 // ===== WRAP PRESENTS =====
 SCN.wrap={enter(){this.st=stations().map(s=>Object.assign(s,{step:'box',t:0,toy:pick(TOYS),pr:{},cat:false}))},
@@ -672,6 +673,27 @@ SCN.stock={bg:'#8e3a3a',
   this.pops.forEach(p=>{if(!p.done)txt(p.e,p.x,p.y,46+p.t*10,'#000')});
   drawChar(chr(0),S.mode===2?90:250,620,100,{happy:this.pops.length>0});if(S.mode===2)drawChar(chr(1),910,620,100,{ph:2,happy:this.pops.length>0});
   topHome();canePill()}};
+
+// ===== EAT COOKIES =====
+const BITES=[[.62,-.55],[-.6,-.6],[.15,.75]];
+SCN.eat={bg:'#8e3a3a',
+ enter(){this.crumbs=[];this.chomp=[0,0];this.who=0},
+ pos(){const n=S.cookies.length,out=[];S.cookies.forEach((ck,i)=>{const row=i<6?0:1,cnt=row?n-6:Math.min(6,n),col=row?i-6:i;out.push({ck,i,x:500+(col-(cnt-1)/2)*112,y:n>6?(row?440:315):370})});return out},
+ down(p){for(const q of this.pos()){if(Math.hypot(p.x-q.x,p.y-q.y)<55){this.bite(q,p.x<500||S.mode===1?0:1);return}}},
+ bite(q,who){const ck=q.ck;ck.b=(ck.b||0)+1;this.chomp[who]=.5;sfx.splat();tone(300,.08,'square',.05);
+  for(let k=0;k<10;k++)this.crumbs.push({x:q.x+BITES[Math.min(2,ck.b-1)][0]*48,y:q.y+BITES[Math.min(2,ck.b-1)][1]*48,vx:rnd(-120,120),vy:rnd(-200,-40),t:0,c:k%3?'#d6964f':'#b8732f'});
+  if(ck.b>=3){S.cookies.splice(q.i,1);S.eaten++;float('Yum! 😋',q.x,q.y-40,'#e23b3b',30);sfx.happy();if(S.eaten%3===0)earn(1,q.x,q.y-80)}else float(pick(['Crunch!','Munch!','Nom nom!']),q.x,q.y-50,'#7a4a2a',24);persist()},
+ step(dt){this.chomp=this.chomp.map(v=>Math.max(0,v-dt));this.crumbs.forEach(c=>{c.t+=dt;c.vy+=700*dt;c.x+=c.vx*dt;c.y+=c.vy*dt});this.crumbs=this.crumbs.filter(c=>c.t<1.2)},
+ draw(dt){roomBg();
+  ctx.fillStyle='#8a5a32';rr(80,470,840,22,8);ctx.fill();ctx.fillRect(110,490,20,150);ctx.fillRect(870,490,20,150);
+  ctx.fillStyle='rgba(0,0,0,.15)';ell(500,392+(S.cookies.length>6?10:0),400,S.cookies.length>6?175:120);ctx.fillStyle='#fff';ell(500,380+(S.cookies.length>6?10:0),395,S.cookies.length>6?170:115);ctx.strokeStyle='#e8d8c8';ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(500,380+(S.cookies.length>6?10:0),350,S.cookies.length>6?140:90,0,0,Math.PI*2);ctx.stroke();
+  const P=this.pos();
+  if(!P.length){txt('All the cookies are gone! 😋',500,330,30,'#fff',{st:'#8e3a3a',sw:6});btn(380,400,240,60,'🍪 Bake more!',()=>go('bake'),{col:'#f2a91e',fs:24})}
+  else txt('Tap a cookie to take a bite! 😋',500,200,28,'#fff',{st:'#e23b3b',sw:7});
+  P.forEach(q=>{drawCookie(q.ck,q.x,q.y,48,'#d6964f');ctx.fillStyle='#fff';for(let k=0;k<(q.ck.b||0);k++){const[bx,by]=BITES[k];circ(q.x+bx*48,q.y+by*48,22);circ(q.x+bx*48+12,q.y+by*48+10,14);circ(q.x+bx*48-12,q.y+by*48+8,14)}});
+  this.crumbs.forEach(c=>{ctx.fillStyle=c.c;circ(c.x,c.y,3.5)});
+  const pl=S.mode===2?[[0,90],[1,910]]:[[0,120]];pl.forEach(([i,x])=>drawChar(chr(i),x,620,120,{ph:i,oh:this.chomp[i]>0,happy:this.chomp[i]<=0&&S.eaten>0,jump:this.chomp[i]*30}));
+  topHome();canePill();pill(600,12,140,44,'😋 '+S.eaten+' eaten')}};
 
 // ===== SLED RACE =====
 const FIN=11000,RY=250;
