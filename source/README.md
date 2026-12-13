@@ -50,6 +50,7 @@ Tidecrawl tests take a screen size and a script: `node test/shot.js <desk|phone|
 | `nudge.js` | gentle pushes toward the guide: dot and glow, spawning-ground reminders that back off, death-screen tips (bosses from the first loss), peek after a wrong bonus answer |
 | `bot.js` | an autopilot plays to the ending (`SEED=n` changes the run) |
 | `mash.js` | pressing OK quickly after buying does not give the part back |
+| `layers.js` | foreground plants stay on their floor from the surface to the bottom of every stage |
 | `why.js` | the "why is this happening?" card before a stage event, shown once, and WHY? on the map |
 | `sea.js` | the map fork after the Devonian Reef, the Dying Seas survival chapter and its bottleneck |
 | `tree.js` | body plans as a tree: a side branch, ruling out the other branch, parts each branch keeps |
