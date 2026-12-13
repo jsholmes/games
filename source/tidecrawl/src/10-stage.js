@@ -68,26 +68,42 @@ function buildStage(def){
       if(t==='pool')st.pools.push({c0,c1,level:rim*T+2,dry:f[4]||0});}
     else if(t==='bridge'){const p=st.pools.find(q=>f[1]>=q.c0&&f[1]<=q.c1);if(p){const rim=round((p.level-2)/T);for(let c=f[1];c<=f[2];c++)S(c,rim,3);}}
     else if(t==='log'){let base=h;for(let c=f[1];c<f[1]+f[2];c++)base=min(base,gy[c]);for(let c=f[1];c<f[1]+f[2];c++)for(let rr=base-(f[3]||2);rr<gy[c];rr++)S(c,rr,3);}
+    else if(t==='butte'){// a flat-topped mesa in steps of one tile, so walkers can climb it
+      const cx=f[1],hw=f[2]>>1,base=flat(cx-hw,cx+hw);for(let k=0;k<f[3];k++)for(let c=cx-hw+k*2;c<=cx+hw-k*2;c++)S(c,base-1-k,2);}
     else if(t==='step'){for(let c=f[1];c<=f[2];c++){for(let rr=gy[c]-f[3];rr<gy[c];rr++)S(c,rr,1);gy[c]-=f[3];}}
   }
   for(let c=0;c<w;c++){let rr=h-1;while(rr>=0&&st.solid[rr*w+c])rr--;st.floor[c]=rr+1;}
   if(def.sea!=null)for(let c=0;c<w;c++)st.wt[c]=def.sea*T;
-  st.gy=gy;renderTerrain(st,r);makeBG(st,r);return st;}
+  st.gy=gy;renderTerrain(st,r);makeBG(st,r);st.fg=makeFG(st);return st;}
 function solidAt(st,x,y){const c=floor(x/T),r=floor(y/T);if(c<0||c>=st.w)return 1;if(r<0)return 0;if(r>=st.h)return 1;return st.solid[r*st.w+c];}
 function waterTop(st,x){const c=clamp(floor(x/T),0,st.w-1);return st.wt[c]+st.tide;}
 function isWater(st,x,y){return y>=waterTop(st,x)&&!solidAt(st,x,y);}
 function floorY(st,x){return st.floor[clamp(floor(x/T),0,st.w-1)]*T;}
 // first solid surface at or below y in the column of x (for walkers on shelves, logs)
 function groundBelow(st,x,y){const c=clamp(floor(x/T),0,st.w-1);let r=max(0,floor(y/T));while(r<st.h&&!st.solid[r*st.w+c])r++;return r*T;}
+// Era surfaces for solid tiles: a stage's `tex` names one per tile kind ({g: ground, r: rock}).
+// Each draws over one 8x8 tile at (X,Y); x,y are its tile coordinates, d its depth below the surface (0 top, 2 deep).
+const TEX={
+ strata:(g,P,X,Y,x,y,d)=>{if(d<1)return;const k=(y+floor(hash2(x>>3,5)*2))%3;if(k)return;g.fillStyle=P[2];g.fillRect(X,Y+3,T,2);g.fillStyle=P[0];g.fillRect(X,Y+2,T,1);},
+ honey:(g,P,X,Y,x,y)=>{const o=(y&1)?4:0;g.fillStyle=P[2];g.fillRect(X+o+1,Y+1,2,2);g.fillRect(X+((o+4)&7)+1,Y+5,2,2);g.fillStyle=P[0];g.fillRect(X+o,Y,4,1);g.fillRect(X+((o+4)&7),Y+4,4,1);},
+ layers:(g,P,X,Y,x,y,d)=>{g.fillStyle=d?P[2]:P[1];for(let i=0;i<T;i++){const yy=round(sin((X+i)*.35+y)*1.2);g.fillRect(X+i,Y+2+yy,1,1);g.fillRect(X+i,Y+6+yy,1,1);}},
+ bleach:(g,P,X,Y,x,y)=>{g.fillStyle='#d8d4c8';if(hash2(x,y+7)<.6)g.fillRect(X+floor(hash2(x+3,y)*6),Y+floor(hash2(x,y+3)*6),2,1);g.fillStyle=P[2];if(hash2(x+9,y)<.5)g.fillRect(X+floor(hash2(x,y+9)*6),Y+floor(hash2(x+5,y)*6),2,2);},
+ ripple:(g,P,X,Y,x,y,d,up)=>{if(up)return;g.fillStyle=P[2];g.fillRect(X+(x*3)%4,Y+2,3,1);g.fillStyle=P[0];g.fillRect(X+(x*3+4)%8,Y+3,2,1);},
+ moss:(g,P,X,Y,x,y,d,up)=>{if(up)return;g.fillStyle='#4a7a34';g.fillRect(X,Y,T,2);g.fillStyle='#6a9a44';g.fillRect(X+(x*5)%6,Y,2,1);
+  if(hash2(x,y)<.45){g.fillStyle='#3a6028';g.fillRect(X+floor(hash2(x+1,y)*7),Y+2,1,2);}},
+ icecrust:(g,P,X,Y,x,y,d,up)=>{if(up)return;g.fillStyle='#eef6fc';g.fillRect(X,Y,T,2);g.fillStyle='#c4dcec';g.fillRect(X,Y+2,T,1);if(hash2(x,y)<.4)g.fillRect(X+floor(hash2(x+2,y)*6),Y+3,1,1);}
+};
 function renderTerrain(st,r){const c=mkCanvas(st.pw,st.ph),g=c.getContext('2d'),pal=st.def.pal,w=st.w,h=st.h;
   const cols={1:pal.g,2:pal.r,3:['#a07a4c','#7c5838','#5a3e28']};
   const edge={},dk={};for(const t in cols){edge[t]=mixHex(cols[t][0],'#ffffff',.4);dk[t]=mixHex(cols[t][2],'#0a0818',.45);}
   const at=(x,y)=>(x<0||x>=w||y>=h)?1:y<0?0:st.solid[y*w+x];
+  const texOf=st.def.tex||{};
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){const t=st.solid[y*w+x];if(!t)continue;const P=cols[t];
     const up=at(x,y-1),up2=at(x,y-2),dn=at(x,y+1),lf=at(x-1,y),rt=at(x+1,y),d=!up?0:!up2?1:2,X=x*T,Y=y*T;
     g.fillStyle=P[d];g.fillRect(X,Y,T,T);
     for(let i=0;i<3;i++){const a=hash2(x*7+i*13,y*11+i*5),b=hash2(x*3+i,y*17+i*7);g.fillStyle=i===0?P[min(2,d+1)]:P[max(0,d-1)];g.fillRect(X+floor(a*7),Y+floor(b*7),1+(i&1),1);}
     if(t===3){g.fillStyle=P[2];g.fillRect(X,Y+3,T,1);if(hash2(x,y)<.3)g.fillRect(X+3,Y+5,2,1);}
+    const tx=texOf[t];if(tx)TEX[tx](g,P,X,Y,x,y,d,up);
     if(!up){g.fillStyle=edge[t];g.fillRect(X,Y,T,1);g.fillStyle=P[0];if(hash2(x,y+99)<.5)g.fillRect(X+floor(hash2(x,y)*6),Y+1,2,1);}
     if(!dn){g.fillStyle=dk[t];g.fillRect(X,Y+T-2,T,2);}
     if(!lf){g.fillStyle=dk[t];g.fillRect(X,Y+(up?0:1),1,T);}if(!rt){g.fillStyle=dk[t];g.fillRect(X+T-1,Y+(up?0:1),1,T);}}
@@ -166,3 +182,39 @@ function drawPools(st,cam,time){if(!st.pools.length)return;const cx=round(cam.x)
   for(const p of st.pools){if((p.c1+1)*T<cx||p.c0*T>cx+W)continue;const lv=round(p.level+st.tide);
     for(let c=p.c0;c<=p.c1;c++){const fy=st.floor[c]*T;if(fy<=lv)continue;ctx.fillStyle=st.def.pal.pool||'rgba(40,110,150,.45)';ctx.fillRect(c*T-cx,lv-cy,T,fy-lv);
       ctx.fillStyle='rgba(255,255,255,.5)';if(((c+floor(time*2))&3)<2)ctx.fillRect(c*T-cx,lv-cy,T,1);}}}
+
+// ---- foreground: dark shapes that drift past in front of everything, a little faster than the level ----
+// A stage's `fg` picks the kind. They are sparse and see-through, and fade further over you, any animal or an egg.
+const FGK={
+ sponge:(q,h,r)=>{const w=r.i(14,26);for(let x=0;x<w;x++){const u=(x-w/2)/(w/2),hh=h*Math.pow(max(0,1-u*u),.5);q.fillRect(x,h-hh,1,hh);}return w;},
+ lilies:(q,h,r)=>{const n=r.i(2,4);for(let i=0;i<n;i++){const x=6+i*7+r.i(-2,2),hh=h-r.i(0,h*.4);q.fillRect(x,h-hh,1,hh);for(let j=-3;j<=3;j++)q.fillRect(x+j*2,h-hh-5+abs(j),1,7-abs(j));}return n*7+12;},
+ coral:(q,h,r)=>{const br=(x,y,a,len,dep)=>{for(let k=0;k<len;k++){q.fillRect(round(x+cos(a)*k),round(y+sin(a)*k),2,2);}
+    if(dep>0){const ex=x+cos(a)*len,ey=y+sin(a)*len;br(ex,ey,a-.5,len*.7,dep-1);br(ex,ey,a+.45,len*.7,dep-1);}};
+  br(16,h,-PI/2,h*.4,3);return 34;},
+ ghost:(q,h,r)=>{const br=(x,y,a,len,dep)=>{for(let k=0;k<len;k++)q.fillRect(round(x+cos(a)*k),round(y+sin(a)*k),1,1);
+    if(dep>0){const ex=x+cos(a)*len,ey=y+sin(a)*len;br(ex,ey,a-.6,len*.65,dep-1);br(ex,ey,a+.5,len*.65,dep-1);}};
+  br(14,h,-PI/2,h*.42,3);return 30;},
+ reeds:(q,h,r)=>{const n=r.i(4,7);for(let i=0;i<n;i++){const x=2+i*3,hh=h*(.5+r()*.5),lean=r.i(-4,4);for(let k=0;k<hh;k++)q.fillRect(round(x+lean*k/hh),h-k,1,1);}return n*3+8;},
+ rhaco:(q,h,r)=>{for(let i=0;i<9;i++){const a=-PI*.92+i*PI*.105,len=h*(.6+r()*.4);for(let k=0;k<len;k++)q.fillRect(round(16+cos(a)*k*.6),round(h+sin(a)*k),2,1);}return 34;},
+ lepido:(q,h,r)=>{const tw=r.i(9,13);q.fillRect(0,0,tw,h);return tw;},
+ scrub:(q,h,r)=>{const tall=r()<.4;if(tall){const hh=h,x=12;q.fillRect(x,0,2,hh);for(let y=2;y<hh-4;y+=4){const ln=2+(y/hh)*9;q.fillRect(x-ln,y+2,ln*2+2,2);}return 26;}
+  for(let i=0;i<7;i++){const a=-PI*.95+i*PI*.15,len=h*.45;for(let k=0;k<len;k++)q.fillRect(round(12+cos(a)*k),round(h+sin(a)*k*.8),1,1);}return 24;},
+};
+function makeFG(st){const def=st.def,kind=def.fg;if(!kind||!FGK[kind])return null;const r=RNG(def.seed*31+7),out=[];
+  const col=def.fgCol||mixHex(def.pal.far,'#05070c',.55),tall=kind==='lepido';
+  const span=st.pw*1.25+640;let x=r.i(40,200);
+  while(x<span){const h=tall?400:r.i(28,58),c=mkCanvas(48,h+2),q=c.getContext('2d');q.fillStyle=col;const w=FGK[kind](q,h,r);
+    out.push({x,c,w,h,tall});x+=r.i(def.fgGap?def.fgGap[0]:170,def.fgGap?def.fgGap[1]:320);}
+  return out;}
+function drawFG(st,cam,time){if(!st.fg)return;const sw=st.def.fgSway||0;
+  // things that must stay easy to see: you, every living animal on screen, and the spawning-ground eggs
+  const keep=[];if(G.P)keep.push([G.P.x-cam.x,G.P.y-cam.y]);
+  for(const e of G.ents)if(!e.dead){const ex=e.x-cam.x;if(ex>-20&&ex<W+20)keep.push([ex,e.y-cam.y]);}
+  for(const c of st.def.cps){const ex=c*T-cam.x;if(ex>-20&&ex<W+20)keep.push([ex,st.floor[c]*T-cam.y]);}
+  for(const f of st.fg){const x=round(f.x-cam.x*1.25+(sw?sin(time*.8+f.x)*sw:0));if(x>W||x+f.w<-4)continue;
+    const y=f.tall?0:H-f.h+4,h=f.tall?H:f.h;
+    const near=keep.some(([px,py])=>px>x-10&&px<x+f.w+10&&py>y-10&&py<y+h+10);ctx.globalAlpha=near?.25:f.tall?.7:.62;
+    if(f.tall){ctx.drawImage(f.c,0,0,f.w,1,x,0,f.w,H);// bark: diamond leaf scars
+      ctx.globalAlpha*=.6;ctx.fillStyle='#000000';for(let yy=((-cam.y*1.25)%6+6)%6;yy<H;yy+=6)for(let xx=1+((yy/6|0)&1)*2;xx<f.w-1;xx+=4)ctx.fillRect(x+xx,round(yy),2,1);}
+    else ctx.drawImage(f.c,x,y);}
+  ctx.globalAlpha=1;}

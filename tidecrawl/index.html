@@ -1951,16 +1951,16 @@ function studyGain(e,bit){const sv=G.save,id=e.id;if(!SPECIES[id]||G.bot)return 
 // Stage table (ocean era). Columns/rows are in 8 px tiles; ground heights are tiles from the bottom.
 const STAGES=[
 {id:'cambrian',n:'Cambrian Shallows',per:'Cambrian',ma:'520 million years ago',era:0,w:400,h:34,sea:4,seed:11,music:'tide',far:'mounds',rays:.12,
- pal:{sky:['#d8f4e8','#f4fae0'],water:['#86e6cc','#3ab4b0','#1f7088'],g:['#f0e0a8','#d0b078','#a08050'],r:['#b8a890','#887a68','#5a5048'],far:'#4aa8a0'},
+ tex:{r:'layers'},fg:'sponge',pal:{sky:['#d8f4e8','#f4fae0'],water:['#86e6cc','#3ab4b0','#1f7088'],g:['#f0e0a8','#d0b078','#a08050'],r:['#b8a890','#887a68','#5a5048'],far:'#4aa8a0'},
  ground:[[0,7],[40,6],[80,9],[120,6],[160,8],[200,5],[240,9],[285,6],[296,5],[366,5],[380,8],[400,9]],rough:1,
- feats:[['mound',58,10,4],['pillar',100,3,7],['arch',140,16,7,3],['mound',215,12,5],['pillar',255,4,9],['shelf',302,360,7,2]],
+ feats:[['mound',30,9,3],['mound',182,12,4],['mound',196,8,3],['mound',58,10,4],['pillar',100,3,7],['arch',140,16,7,3],['mound',215,12,5],['pillar',255,4,9],['shelf',302,360,7,2]],
  deco:[['mat',.16],['stromB',.05],['archaeocy',.08],['sponge',.04],['algae',.04]],scraps:46,
  spawns:[['marrella',8,120,6],['trilo',14,140,6],['halluci',30,160,4],['haikou',60,260,6],['wiwaxia',90,280,4],['jelly',100,290,6],
   ['opabinia',130,290,4],['ottoia',150,290,4],['trilo',180,296,5],['marrella',200,380,5],['trilo',304,358,3],['ottoia',320,345,1]],
  boss:{sp:'anomalo',c:332,r:13,a0:298,a1:366},cps:[150,286],exit:392,
  intro:'Warm shallow seas. Life has just learned to build eyes, shells and claws.'},
 {id:'ordovician',n:'Ordovician Open Sea',per:'Ordovician',ma:'450 million years ago',era:0,w:420,h:40,sea:4,seed:23,music:'tide',far:'lilies',
- pal:{sky:['#8ab8e8','#d0e4f4'],water:['#3878c8','#1a4494','#0a1a4c'],g:['#b8b0a0','#8a8478','#5a5860'],r:['#8a90a8','#5a6080','#3a3e5a'],far:'#183c80'},
+ fg:'lilies',fgGap:[90,200],fgSway:2,pal:{sky:['#8ab8e8','#d0e4f4'],water:['#5668d4','#2c3a9c','#141a5a'],g:['#b8b0a0','#8a8478','#5a5860'],r:['#8a90a8','#5a6080','#3a3e5a'],far:'#202a80'},
  ground:[[0,8],[50,5],[100,7],[150,4],[200,6],[236,4],[300,4],[322,12],[380,14],[420,14]],rough:1,
  feats:[['mound',36,14,5],['pillar',76,4,10],['arch',120,18,9,4],['pillar',172,3,12],['mound',205,14,6],['pillar',330,4,6]],
  deco:[['crinoidT',.16],['crinoid',.08],['bryo',.05],['brach',.06]],scraps:20,
@@ -1972,7 +1972,7 @@ const STAGES=[
  event:{t:'The seas are cooling',d:'Ice is building at the pole and the seas are falling. The last stretch is a cold, shallow shelf: food is thin there and the chill saps your energy. Eat well before you cross.'},
  intro:'Open blue water over meadows of sea lilies. Shelled hunters rule here.'},
 {id:'silurian',n:'Silurian Reef',per:'Silurian',ma:'430 million years ago',era:0,w:420,h:36,sea:4,seed:37,music:'ocean',far:'reef',
- pal:{sky:['#f8e0b0','#fcf4d8'],water:['#58d0c0','#2aa0a0','#186878'],g:['#ecd8a0','#c4a470','#94704c'],r:['#d8b880','#a8885c','#78603e'],far:'#2a9090'},
+ tex:{r:'honey'},fg:'coral',pal:{sky:['#f8e0b0','#fcf4d8'],water:['#74d8a4','#30a684','#176a5a'],g:['#ecd8a0','#c4a470','#94704c'],r:['#d8b880','#a8885c','#78603e'],far:'#2a9090'},
  ground:[[0,6],[60,8],[120,6],[180,9],[240,7],[296,5],[372,5],[390,8],[420,8]],rough:1,
  feats:[['pillar',30,4,8],['arch',62,16,9,4],['pillar',96,3,12],['mound',128,14,6],['pillar',150,5,14],['arch',190,20,10,4],['pillar',228,4,11],['pillar',262,3,8],['mound',280,10,5],['shelf',306,368,6,2]],
  deco:[['favo',.1],['chain',.08],['stroma',.05],['crinoid',.03],['algae',.03]],scraps:16,
@@ -1980,7 +1980,7 @@ const STAGES=[
  boss:{sp:'ptery',c:338,r:13,a0:300,a1:374},cps:[140,286],exit:412,
  intro:'The first great reefs, built by corals and sponges. Fish have a new weapon: jaws.'},
 {id:'devreef',n:'Devonian Reef',per:'Devonian',ma:'375 million years ago',era:0,w:440,h:40,sea:4,seed:41,music:'reef',far:'wall',
- pal:{sky:['#88a8d8','#c4d4ec'],water:['#2a7cb4','#144c88','#081e48'],g:['#c4b088','#94805c','#645440'],r:['#c89450','#9a6a38','#6a4428'],far:'#103a70'},
+ tex:{r:'layers'},fg:'coral',fgGap:[140,260],pal:{sky:['#88a8d8','#c4d4ec'],water:['#2a7cb4','#144c88','#081e48'],g:['#c4b088','#94805c','#645440'],r:['#c89450','#9a6a38','#6a4428'],far:'#103a70'},
  ground:[[0,10],[60,12],[84,12],[92,5],[128,5],[136,12],[220,11],[244,11],[252,4],[288,4],[296,11],[330,7],[416,7],[440,10]],rough:1,
  feats:[['pillar',30,4,9],['arch',160,18,10,4],['pillar',196,4,13],['mound',225,12,5],['pillar',312,4,10],['shelf',340,410,7,2]],
  deco:[['rugose',.07],['stroma',.06],['coralT',.05],['favo',.04],['shell',.04],['sponge',.03]],scraps:10,
@@ -1991,7 +1991,7 @@ const STAGES=[
  event:{t:'Dead water is spreading',d:'In the deep hollows the water has lost its oxygen. Gills find nothing to breathe there and your breath runs down. A gut air pouch helps; working lungs make you immune. Nothing hunts in dead water, so it is full of untouched food.'},
  intro:'The Age of Fishes. Armoured giants patrol the reef edge.'},
 {id:'estuary',n:'Devonian Estuary',per:'Late Devonian',ma:'372 million years ago',era:0,w:440,h:38,sea:7,seed:53,music:'reef',far:'reef',
- pal:{sky:['#f0c890','#f8e8c0'],water:['#6caa92','#3f7a78','#2a4f5a'],g:['#a48462','#7a5f48','#5a4438'],r:['#8c8c7a','#66665a','#444440'],far:'#3a6a68'},
+ tex:{g:'ripple'},fg:'reeds',fgGap:[120,240],pal:{sky:['#f0c890','#f8e8c0'],water:['#6caa92','#3f7a78','#2a4f5a'],g:['#a48462','#7a5f48','#5a4438'],r:['#8c8c7a','#66665a','#444440'],far:'#3a6a68'},
  ground:[[0,8],[70,7],[84,5],[196,5],[212,11],[232,12],[240,8],[272,8],[280,14],[320,18],[352,25],[378,30],[390,32],[440,33]],rough:1,walkFrom:340,
  feats:[['pillar',40,3,8],['mound',228,10,3],['mound',312,8,3]],
  deco:[['algae',.12],['rockS',.05]],shoreDeco:[['archaeo',.07],['fernS',.14],['rockS',.04]],scraps:8,
@@ -2007,7 +2007,7 @@ const STAGES=[
 // Stage table (land era). Pools are where amphibian-grade lineages can breed, so checkpoints sit in them.
 STAGES.push(
 {id:'flats',n:'Tidal Flats',per:'Late Devonian',ma:'365 million years ago',era:1,w:404,h:34,sea:null,seed:61,music:'land',far:'archaeo',walk:1,horizon:22,start:8,
- pal:{sky:['#f8c888','#f4e0b0','#d8ecd8'],g:['#9a7a5c','#7a5c46','#5a4234'],r:['#8c8c7a','#66665a','#444440'],far:'#6a8a6a',pool:'rgba(60,130,150,.45)'},
+ tex:{g:'ripple'},fg:'rhaco',pal:{sky:['#f8c888','#f4e0b0','#d8ecd8'],g:['#9a7a5c','#7a5c46','#5a4234'],r:['#8c8c7a','#66665a','#444440'],far:'#6a8a6a',pool:'rgba(60,130,150,.45)'},
  ground:[[0,10],[60,11],[120,10],[200,12],[280,11],[340,13],[404,13]],rough:.6,
  feats:[['pool',2,16,4],['pool',38,56,5],['pool',80,96,4],['pool',122,140,5],['pool',166,186,6],['pool',212,226,4],['pool',250,268,5],['pool',294,310,4],['pool',336,352,5],['pool',376,388,3]],
  deco:[['archaeo',.06],['rhaco',.12],['fernS',.06],['rockS',.05]],
@@ -2016,7 +2016,7 @@ STAGES.push(
  event:{t:'The tide is going out',d:'Out of water your skin dries: watch the H2 bar and hop from pool to pool. The pools shrink and swell with the tide. Thicker skin holds moisture twice as long.'},
  intro:'Mud, tide pools and the first forests. The only animals up here have six legs or more.'},
 {id:'coal',n:'Coal Swamp',per:'Carboniferous',ma:'330 million years ago',era:1,w:430,h:36,sea:null,seed:71,music:'swamp',far:'trees',walk:1,horizon:23,start:8,
- pal:{sky:['#7ab0a0','#a8d0b0','#d8ecc0'],g:['#5a6a3c','#4a4a30','#33301f'],r:['#6a6a5a','#4a4a40','#2c2c28'],far:'#2c5a48',pool:'rgba(16,36,46,.62)'},
+ tex:{g:'moss'},fg:'lepido',fgGap:[300,460],pal:{sky:['#7ab0a0','#a8d0b0','#d8ecc0'],g:['#5a6a3c','#4a4a30','#33301f'],r:['#6a6a5a','#4a4a40','#2c2c28'],far:'#2c5a48',pool:'rgba(16,36,46,.62)'},
  ground:[[0,12],[80,13],[160,12],[240,14],[300,13],[430,13]],rough:.6,
  feats:[['pool',2,18,5],['pool',50,70,6],['pool',108,128,6],['pool',176,196,6],['pool',236,256,6],['pool',300,372,6],['bridge',313,359],['pool',392,404,5],['log',86,5,1],['log',214,6,1]],
  deco:[['lepido',.05],['calam',.08],['treefern',.05],['fernS',.14],['stump',.02]],
@@ -2026,7 +2026,7 @@ STAGES.push(
  event:{t:'Wildfire season',d:'The air is so rich in oxygen that even damp wood burns. When lightning strikes, fire will sweep the forest floor: outrun it or shelter in a pool. It cannot kill you, and it leaves roasted food behind.'},
  intro:'Giant club mosses and horsetails stand in black water. The air is thick and sweet with oxygen.'},
 {id:'deep',n:'Deep Swamp Forest',per:'Late Carboniferous',ma:'310 million years ago',era:1,w:440,h:36,sea:null,seed:83,music:'swamp',far:'trunks',walk:1,horizon:23,start:8,
- canopy:1,fog:1,pal:{sky:['#1a3434','#2c4a44','#4a6a58'],g:['#3a4a2c','#2c2c20','#1c1a14'],r:['#4a4a40','#30302a','#1c1c18'],far:'#10261f',pool:'rgba(4,12,18,.78)'},
+ canopy:1,fog:1,tex:{g:'moss'},fg:'lepido',fgGap:[180,300],pal:{sky:['#1a3434','#2c4a44','#4a6a58'],g:['#3a4a2c','#2c2c20','#1c1a14'],r:['#4a4a40','#30302a','#1c1c18'],far:'#10261f',pool:'rgba(4,12,18,.78)'},
  ground:[[0,12],[100,13],[200,12],[300,13],[440,13]],rough:.6,
  feats:[['pool',2,16,5],['pool',52,74,6],['pool',116,136,6],['pool',180,204,7],['pool',250,272,6],['pool',312,384,7],['bridge',325,339],['bridge',346,357],['bridge',364,371],['pool',404,416,5],['log',94,5,1],['log',226,6,1]],
  deco:[['lepido',.07],['calam',.1],['treefern',.07],['fernS',.14],['stump',.03]],
@@ -2036,9 +2036,9 @@ STAGES.push(
  event:{t:'Hunters above and below',d:'Griffinflies with wings as long as your body patrol the canopy, and something long and patient lies in the black pool ahead. A hearing bone warns you of both. A fallen trunk bridges that pool, with gaps.'},
  intro:'The forest closes in. Trunks like scaled pillars vanish into the mist.'},
 {id:'uplands',n:'Drying Uplands',per:'Late Carboniferous',ma:'305 million years ago',era:1,w:360,h:34,sea:null,seed:97,music:'land',far:'mesa',walk:1,horizon:21,start:6,needGrade:8,nest:1,
- pal:{sky:['#f0c090','#f8dcb0','#fbecd0'],g:['#c47a50','#9a5438','#6e3a28'],r:['#a86a4a','#7a4a34','#523224'],far:'#b06a48'},
+ tex:{g:'strata',r:'strata'},fg:'scrub',pal:{sky:['#f0c090','#f8dcb0','#fbecd0'],g:['#c47a50','#9a5438','#6e3a28'],r:['#a86a4a','#7a4a34','#523224'],far:'#b06a48'},
  ground:[[0,11],[60,13],[120,11],[180,14],[240,12],[300,14],[360,14]],rough:.7,
- feats:[['trench',40,54,3],['trench',150,166,3],['trench',256,270,3],['log',90,4,2],['log',200,5,2],['log',290,4,2]],
+ feats:[['butte',75,16,3],['butte',236,14,3],['butte',318,12,2],['trench',40,54,3],['trench',150,166,3],['trench',256,270,3],['log',90,4,2],['log',200,5,2],['log',290,4,2]],
  deco:[['walchia',.05],['cordai',.02],['bushD',.12],['crack',.1],['rockS',.06]],
  spawns:[['roach',14,340,10],['hylo',30,330,5],['mega',60,330,4],['arthro',100,140,1],['milli',20,300,4]],
  cps:[110,220],exit:344,
@@ -2053,7 +2053,7 @@ STAGES[3].next=[4,STAGES.length];   // the Devonian Reef forks: river mouth (lan
 STAGES[8].next=[];
 STAGES.push(
 {id:'dying',n:'The Dying Seas',per:'Late Devonian',ma:'about 372 to 359 million years ago',era:0,route:'sea',next:[],lv:4,w:460,h:40,sea:4,seed:59,music:'reef',far:'reef',
- pal:{sky:['#9aa8b8','#c8d0d8'],water:['#4c8a8a','#2c5a66','#1a2c40'],g:['#9a9278','#6e6a5a','#4a4840'],r:['#8a7a6a','#5e544c','#3c3634'],far:'#24464e'},
+ tex:{r:'bleach',g:'bleach'},fg:'ghost',fgCol:'#3a4248',pal:{sky:['#9aa8b8','#c8d0d8'],water:['#8a8c6c','#585a48','#2c2e2a'],g:['#9a9278','#6e6a5a','#4a4840'],r:['#8a7a6a','#5e544c','#3c3634'],far:'#3e4034'},
  ground:[[0,8],[30,6],[56,26],[84,26],[92,6],[150,6],[160,27],[186,27],[196,5],[262,5],[272,28],[296,28],[306,6],[370,6],[380,28],[402,28],[412,8],[460,10]],rough:.4,
  feats:[['pillar',120,3,8],['mound',224,12,4],['pillar',336,4,9],['mound',430,10,4]],
  deco:[['crinoid',.05],['sponge',.04],['algae',.03],['rockS',.06]],scraps:0,hunger:2,startEn:.6,
@@ -2090,7 +2090,7 @@ STAGES.push(
 STAGES[1].next=[STAGES.length];
 STAGES.push(
 {id:'freeze',n:'The Great Freeze',per:'Late Ordovician',ma:'about 445 million years ago',era:0,at:1,lv:2,w:420,h:40,sea:4,seed:67,music:'tide',far:'bergs',next:[2],
- ice:1,rays:.03,pal:{sky:['#a8b8c8','#dce4ec'],water:['#7a9cb4','#3e5e7c','#1a2a40'],g:['#9a9a94','#76767a','#50525c'],r:['#8a94a4','#646e80','#40485a'],far:'#2a4a68'},
+ ice:1,rays:.03,tex:{g:'icecrust',r:'icecrust'},pal:{sky:['#a8b8c8','#dce4ec'],water:['#7a9cb4','#3e5e7c','#1a2a40'],g:['#9a9a94','#76767a','#50525c'],r:['#8a94a4','#646e80','#40485a'],far:'#2a4a68'},
  // high banks (cols 70-96, 166-196, 272-300) between deep warm basins (106-156, 206-262, 310-366)
  ground:[[0,10],[24,6],[60,6],[70,22],[96,22],[106,4],[156,4],[166,23],[196,23],[206,3],[262,3],[272,24],[300,24],[310,4],[366,4],[376,12],[420,12]],rough:.5,
  feats:[['mound',130,10,4],['pillar',232,3,8],['mound',338,10,4]],
@@ -2430,26 +2430,42 @@ function buildStage(def){
       if(t==='pool')st.pools.push({c0,c1,level:rim*T+2,dry:f[4]||0});}
     else if(t==='bridge'){const p=st.pools.find(q=>f[1]>=q.c0&&f[1]<=q.c1);if(p){const rim=round((p.level-2)/T);for(let c=f[1];c<=f[2];c++)S(c,rim,3);}}
     else if(t==='log'){let base=h;for(let c=f[1];c<f[1]+f[2];c++)base=min(base,gy[c]);for(let c=f[1];c<f[1]+f[2];c++)for(let rr=base-(f[3]||2);rr<gy[c];rr++)S(c,rr,3);}
+    else if(t==='butte'){// a flat-topped mesa in steps of one tile, so walkers can climb it
+      const cx=f[1],hw=f[2]>>1,base=flat(cx-hw,cx+hw);for(let k=0;k<f[3];k++)for(let c=cx-hw+k*2;c<=cx+hw-k*2;c++)S(c,base-1-k,2);}
     else if(t==='step'){for(let c=f[1];c<=f[2];c++){for(let rr=gy[c]-f[3];rr<gy[c];rr++)S(c,rr,1);gy[c]-=f[3];}}
   }
   for(let c=0;c<w;c++){let rr=h-1;while(rr>=0&&st.solid[rr*w+c])rr--;st.floor[c]=rr+1;}
   if(def.sea!=null)for(let c=0;c<w;c++)st.wt[c]=def.sea*T;
-  st.gy=gy;renderTerrain(st,r);makeBG(st,r);return st;}
+  st.gy=gy;renderTerrain(st,r);makeBG(st,r);st.fg=makeFG(st);return st;}
 function solidAt(st,x,y){const c=floor(x/T),r=floor(y/T);if(c<0||c>=st.w)return 1;if(r<0)return 0;if(r>=st.h)return 1;return st.solid[r*st.w+c];}
 function waterTop(st,x){const c=clamp(floor(x/T),0,st.w-1);return st.wt[c]+st.tide;}
 function isWater(st,x,y){return y>=waterTop(st,x)&&!solidAt(st,x,y);}
 function floorY(st,x){return st.floor[clamp(floor(x/T),0,st.w-1)]*T;}
 // first solid surface at or below y in the column of x (for walkers on shelves, logs)
 function groundBelow(st,x,y){const c=clamp(floor(x/T),0,st.w-1);let r=max(0,floor(y/T));while(r<st.h&&!st.solid[r*st.w+c])r++;return r*T;}
+// Era surfaces for solid tiles: a stage's `tex` names one per tile kind ({g: ground, r: rock}).
+// Each draws over one 8x8 tile at (X,Y); x,y are its tile coordinates, d its depth below the surface (0 top, 2 deep).
+const TEX={
+ strata:(g,P,X,Y,x,y,d)=>{if(d<1)return;const k=(y+floor(hash2(x>>3,5)*2))%3;if(k)return;g.fillStyle=P[2];g.fillRect(X,Y+3,T,2);g.fillStyle=P[0];g.fillRect(X,Y+2,T,1);},
+ honey:(g,P,X,Y,x,y)=>{const o=(y&1)?4:0;g.fillStyle=P[2];g.fillRect(X+o+1,Y+1,2,2);g.fillRect(X+((o+4)&7)+1,Y+5,2,2);g.fillStyle=P[0];g.fillRect(X+o,Y,4,1);g.fillRect(X+((o+4)&7),Y+4,4,1);},
+ layers:(g,P,X,Y,x,y,d)=>{g.fillStyle=d?P[2]:P[1];for(let i=0;i<T;i++){const yy=round(sin((X+i)*.35+y)*1.2);g.fillRect(X+i,Y+2+yy,1,1);g.fillRect(X+i,Y+6+yy,1,1);}},
+ bleach:(g,P,X,Y,x,y)=>{g.fillStyle='#d8d4c8';if(hash2(x,y+7)<.6)g.fillRect(X+floor(hash2(x+3,y)*6),Y+floor(hash2(x,y+3)*6),2,1);g.fillStyle=P[2];if(hash2(x+9,y)<.5)g.fillRect(X+floor(hash2(x,y+9)*6),Y+floor(hash2(x+5,y)*6),2,2);},
+ ripple:(g,P,X,Y,x,y,d,up)=>{if(up)return;g.fillStyle=P[2];g.fillRect(X+(x*3)%4,Y+2,3,1);g.fillStyle=P[0];g.fillRect(X+(x*3+4)%8,Y+3,2,1);},
+ moss:(g,P,X,Y,x,y,d,up)=>{if(up)return;g.fillStyle='#4a7a34';g.fillRect(X,Y,T,2);g.fillStyle='#6a9a44';g.fillRect(X+(x*5)%6,Y,2,1);
+  if(hash2(x,y)<.45){g.fillStyle='#3a6028';g.fillRect(X+floor(hash2(x+1,y)*7),Y+2,1,2);}},
+ icecrust:(g,P,X,Y,x,y,d,up)=>{if(up)return;g.fillStyle='#eef6fc';g.fillRect(X,Y,T,2);g.fillStyle='#c4dcec';g.fillRect(X,Y+2,T,1);if(hash2(x,y)<.4)g.fillRect(X+floor(hash2(x+2,y)*6),Y+3,1,1);}
+};
 function renderTerrain(st,r){const c=mkCanvas(st.pw,st.ph),g=c.getContext('2d'),pal=st.def.pal,w=st.w,h=st.h;
   const cols={1:pal.g,2:pal.r,3:['#a07a4c','#7c5838','#5a3e28']};
   const edge={},dk={};for(const t in cols){edge[t]=mixHex(cols[t][0],'#ffffff',.4);dk[t]=mixHex(cols[t][2],'#0a0818',.45);}
   const at=(x,y)=>(x<0||x>=w||y>=h)?1:y<0?0:st.solid[y*w+x];
+  const texOf=st.def.tex||{};
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){const t=st.solid[y*w+x];if(!t)continue;const P=cols[t];
     const up=at(x,y-1),up2=at(x,y-2),dn=at(x,y+1),lf=at(x-1,y),rt=at(x+1,y),d=!up?0:!up2?1:2,X=x*T,Y=y*T;
     g.fillStyle=P[d];g.fillRect(X,Y,T,T);
     for(let i=0;i<3;i++){const a=hash2(x*7+i*13,y*11+i*5),b=hash2(x*3+i,y*17+i*7);g.fillStyle=i===0?P[min(2,d+1)]:P[max(0,d-1)];g.fillRect(X+floor(a*7),Y+floor(b*7),1+(i&1),1);}
     if(t===3){g.fillStyle=P[2];g.fillRect(X,Y+3,T,1);if(hash2(x,y)<.3)g.fillRect(X+3,Y+5,2,1);}
+    const tx=texOf[t];if(tx)TEX[tx](g,P,X,Y,x,y,d,up);
     if(!up){g.fillStyle=edge[t];g.fillRect(X,Y,T,1);g.fillStyle=P[0];if(hash2(x,y+99)<.5)g.fillRect(X+floor(hash2(x,y)*6),Y+1,2,1);}
     if(!dn){g.fillStyle=dk[t];g.fillRect(X,Y+T-2,T,2);}
     if(!lf){g.fillStyle=dk[t];g.fillRect(X,Y+(up?0:1),1,T);}if(!rt){g.fillStyle=dk[t];g.fillRect(X+T-1,Y+(up?0:1),1,T);}}
@@ -2528,6 +2544,42 @@ function drawPools(st,cam,time){if(!st.pools.length)return;const cx=round(cam.x)
   for(const p of st.pools){if((p.c1+1)*T<cx||p.c0*T>cx+W)continue;const lv=round(p.level+st.tide);
     for(let c=p.c0;c<=p.c1;c++){const fy=st.floor[c]*T;if(fy<=lv)continue;ctx.fillStyle=st.def.pal.pool||'rgba(40,110,150,.45)';ctx.fillRect(c*T-cx,lv-cy,T,fy-lv);
       ctx.fillStyle='rgba(255,255,255,.5)';if(((c+floor(time*2))&3)<2)ctx.fillRect(c*T-cx,lv-cy,T,1);}}}
+
+// ---- foreground: dark shapes that drift past in front of everything, a little faster than the level ----
+// A stage's `fg` picks the kind. They are sparse and see-through, and fade further over you, any animal or an egg.
+const FGK={
+ sponge:(q,h,r)=>{const w=r.i(14,26);for(let x=0;x<w;x++){const u=(x-w/2)/(w/2),hh=h*Math.pow(max(0,1-u*u),.5);q.fillRect(x,h-hh,1,hh);}return w;},
+ lilies:(q,h,r)=>{const n=r.i(2,4);for(let i=0;i<n;i++){const x=6+i*7+r.i(-2,2),hh=h-r.i(0,h*.4);q.fillRect(x,h-hh,1,hh);for(let j=-3;j<=3;j++)q.fillRect(x+j*2,h-hh-5+abs(j),1,7-abs(j));}return n*7+12;},
+ coral:(q,h,r)=>{const br=(x,y,a,len,dep)=>{for(let k=0;k<len;k++){q.fillRect(round(x+cos(a)*k),round(y+sin(a)*k),2,2);}
+    if(dep>0){const ex=x+cos(a)*len,ey=y+sin(a)*len;br(ex,ey,a-.5,len*.7,dep-1);br(ex,ey,a+.45,len*.7,dep-1);}};
+  br(16,h,-PI/2,h*.4,3);return 34;},
+ ghost:(q,h,r)=>{const br=(x,y,a,len,dep)=>{for(let k=0;k<len;k++)q.fillRect(round(x+cos(a)*k),round(y+sin(a)*k),1,1);
+    if(dep>0){const ex=x+cos(a)*len,ey=y+sin(a)*len;br(ex,ey,a-.6,len*.65,dep-1);br(ex,ey,a+.5,len*.65,dep-1);}};
+  br(14,h,-PI/2,h*.42,3);return 30;},
+ reeds:(q,h,r)=>{const n=r.i(4,7);for(let i=0;i<n;i++){const x=2+i*3,hh=h*(.5+r()*.5),lean=r.i(-4,4);for(let k=0;k<hh;k++)q.fillRect(round(x+lean*k/hh),h-k,1,1);}return n*3+8;},
+ rhaco:(q,h,r)=>{for(let i=0;i<9;i++){const a=-PI*.92+i*PI*.105,len=h*(.6+r()*.4);for(let k=0;k<len;k++)q.fillRect(round(16+cos(a)*k*.6),round(h+sin(a)*k),2,1);}return 34;},
+ lepido:(q,h,r)=>{const tw=r.i(9,13);q.fillRect(0,0,tw,h);return tw;},
+ scrub:(q,h,r)=>{const tall=r()<.4;if(tall){const hh=h,x=12;q.fillRect(x,0,2,hh);for(let y=2;y<hh-4;y+=4){const ln=2+(y/hh)*9;q.fillRect(x-ln,y+2,ln*2+2,2);}return 26;}
+  for(let i=0;i<7;i++){const a=-PI*.95+i*PI*.15,len=h*.45;for(let k=0;k<len;k++)q.fillRect(round(12+cos(a)*k),round(h+sin(a)*k*.8),1,1);}return 24;},
+};
+function makeFG(st){const def=st.def,kind=def.fg;if(!kind||!FGK[kind])return null;const r=RNG(def.seed*31+7),out=[];
+  const col=def.fgCol||mixHex(def.pal.far,'#05070c',.55),tall=kind==='lepido';
+  const span=st.pw*1.25+640;let x=r.i(40,200);
+  while(x<span){const h=tall?400:r.i(28,58),c=mkCanvas(48,h+2),q=c.getContext('2d');q.fillStyle=col;const w=FGK[kind](q,h,r);
+    out.push({x,c,w,h,tall});x+=r.i(def.fgGap?def.fgGap[0]:170,def.fgGap?def.fgGap[1]:320);}
+  return out;}
+function drawFG(st,cam,time){if(!st.fg)return;const sw=st.def.fgSway||0;
+  // things that must stay easy to see: you, every living animal on screen, and the spawning-ground eggs
+  const keep=[];if(G.P)keep.push([G.P.x-cam.x,G.P.y-cam.y]);
+  for(const e of G.ents)if(!e.dead){const ex=e.x-cam.x;if(ex>-20&&ex<W+20)keep.push([ex,e.y-cam.y]);}
+  for(const c of st.def.cps){const ex=c*T-cam.x;if(ex>-20&&ex<W+20)keep.push([ex,st.floor[c]*T-cam.y]);}
+  for(const f of st.fg){const x=round(f.x-cam.x*1.25+(sw?sin(time*.8+f.x)*sw:0));if(x>W||x+f.w<-4)continue;
+    const y=f.tall?0:H-f.h+4,h=f.tall?H:f.h;
+    const near=keep.some(([px,py])=>px>x-10&&px<x+f.w+10&&py>y-10&&py<y+h+10);ctx.globalAlpha=near?.25:f.tall?.7:.62;
+    if(f.tall){ctx.drawImage(f.c,0,0,f.w,1,x,0,f.w,H);// bark: diamond leaf scars
+      ctx.globalAlpha*=.6;ctx.fillStyle='#000000';for(let yy=((-cam.y*1.25)%6+6)%6;yy<H;yy+=6)for(let xx=1+((yy/6|0)&1)*2;xx<f.w-1;xx+=4)ctx.fillRect(x+xx,round(yy),2,1);}
+    else ctx.drawImage(f.c,x,y);}
+  ctx.globalAlpha=1;}
 
 // ---- 10b-inverts-land.js ----
 // Invertebrate drawers (land) and land scenery.
@@ -3135,6 +3187,7 @@ function drawWorld(){const st=G.st,cam=G.cam,P=G.P,def=st.def;
     else if(q.t==='cur'){ctx.fillStyle='rgba(255,255,255,.35)';const y0=q.r0*T,y1=q.r1*T;for(let k=0;k<14;k++){const wx=q.c0*T+((k*97+G.time*q.fx*3)%((q.c1-q.c0)*T)+((q.c1-q.c0)*T))%((q.c1-q.c0)*T),wy=y0+(k*41)%(y1-y0);
         ctx.fillRect(round(wx-cam.x),round(wy-cam.y),5,1);}}}
   if(G.fire)drawFire();
+  drawFG(st,cam,G.time);
   for(const p of G.parts){ctx.fillStyle=p.col;ctx.fillRect(round(p.x-cam.x),round(p.y-cam.y),1,1);}
   for(const p of G.pops){const hw=txtW(p.s)/2+2;txt(p.s,clamp(p.x-cam.x,hw,W-hw),p.y-cam.y,p.col,1,'#101420');}
   // eyeless vision
