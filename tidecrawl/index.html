@@ -24,6 +24,9 @@ body.touch.split:not(.menu) #bE{opacity:.8}
 body.touch.tap:not(.menu) #stk,body.touch.tap:not(.menu) #bA,body.touch.tap:not(.menu) #bB{display:none}
 body.touch.menu #bG{display:none}
 body.touch.split:not(.menu) #bG{opacity:.8}
+/* unread field-guide pages that have waited a while: a soft, slow glow (never a blink) */
+#bG.glow{animation:gglow 2.4s ease-in-out infinite}
+@keyframes gglow{0%,100%{filter:none}50%{filter:brightness(1.35) drop-shadow(0 0 5px #ffd860)}}
 
 /* a new player's name: a real text field so phone keyboards work; sits near the top so a keyboard does not cover it */
 #nm{display:none;position:fixed;left:50%;top:max(8px,9%);transform:translateX(-50%);z-index:20;box-sizing:border-box;width:min(88vw,320px);
@@ -1077,15 +1080,16 @@ window.addEventListener('touchend',()=>audioUnlock());
 appEl.addEventListener('contextmenu',e=>e.preventDefault());
 // ---- pad button faces (drawn with the pixel font so they match the game) ----
 let padKey='';
-function btnDraw(el,label,col){const r=el._r;if(!r)return;const w=round(r.w/2),h=round(r.h/2);el.width=w;el.height=h;
+function btnDraw(el,label,col,dot){const r=el._r;if(!r)return;const w=round(r.w/2),h=round(r.h/2);el.width=w;el.height=h;
   const g=el.getContext('2d'),sp=new Spr(w,h);
   if(abs(w-h)<3)sp.ell(w/2,h/2,w/2-1,h/2-1);else{sp.rect(round(h/2),1,w-h,h-2);sp.ell(h/2,h/2,h/2-1,h/2-1);sp.ell(w-h/2,h/2,h/2-1,h/2-1);}
-  sp.fill(M(col));const s=sp.finish();g.drawImage(s.c,0,0);const o=ctx;ctx=g;txt(label,w/2,round(h/2)-3,'#ffffff',1,'#101425');ctx=o;}
+  sp.fill(M(col));const s=sp.finish();g.drawImage(s.c,0,0);const o=ctx;ctx=g;txt(label,w/2,round(h/2)-3,'#ffffff',1,'#101425');if(dot)guideDot(w-round(h/2)-1,2);ctx=o;}
 function drawPadButtons(force){if(typeof G!=='undefined')document.body.classList.toggle('menu',G.state!=='play');if(!Lay.touch)return;let a='BITE',b='DASH';
   if(inPlay()!==Lay.playPad)placePad();
   if(typeof G!=='undefined'){if(G.state!=='play'){a='OK';b='BACK';}else if(G.P&&!G.P.inWater)b='JUMP';}
-  const key=a+b+Lay.vw+'x'+Lay.vh+Lay.split+Lay.tap+Lay.playPad;if(key===padKey&&!force)return;padKey=key;
-  btnDraw($('bA'),a,'#c8453a');btnDraw($('bB'),b,'#3a78c8');btnDraw($('bE'),'EVOLVE','#2f9a5c');btnDraw($('bP'),'II','#59638a');btnDraw($('bG'),'GUIDE','#7a5cc8');}
+  const gd=typeof G!=='undefined'&&G.save&&!G.tut&&guideUnread()>0;
+  const key=a+b+Lay.vw+'x'+Lay.vh+Lay.split+Lay.tap+Lay.playPad+gd;if(key===padKey&&!force)return;padKey=key;
+  btnDraw($('bA'),a,'#c8453a');btnDraw($('bB'),b,'#3a78c8');btnDraw($('bE'),'EVOLVE','#2f9a5c');btnDraw($('bP'),'II','#59638a');btnDraw($('bG'),'GUIDE','#7a5cc8',gd);}
 
 // ---- 04-audio.js ----
 // Audio: chiptune-style effects, synthesised with WebAudio. The music player is further down; the songs are in 04b-songs.js.
@@ -2702,7 +2706,7 @@ function hurtPlayer(dmg,sx,e){const P=G.P,S=G.S;if(P.inv>0||P.dead||G.god||tutSa
   P.vx=sgn(P.x-sx||1)*130;P.vy=P.inWater?-40:-110;P.dashT=0;
   G.cam.shake=5;sfx('hurt');pop(P.x,P.y-P.h,'-'+d,'#ff6a5a');burst(P.x,P.y,'#ffffff',6);
   if(e&&S.thorns&&!e.dead)hitEnemy(e,max(1,S.bite*S.thorns),true);
-  if(P.hp<1)killPlayer();else if(P.hp<S.hp*.4)hint('heal');return true;}
+  if(P.hp<1)killPlayer(e&&e.sp?e.id:null);else if(P.hp<S.hp*.4)hint('heal');return true;}
 // ---- tap scheme steering ----
 // The creature under a finger, with a margin so a thumb can hit small animals.
 function tapPick(wx,wy){let best=null,bd=1e9;const m=9;for(const e of G.ents){if(e.dead||e.hidden)continue;
@@ -2854,6 +2858,7 @@ function hitEnemy(e,dmg,thorn){const P=G.P,S=G.S,sp=e.sp;if(e.dead)return;if(!th
     if(B.headOnly&&(P.x-e.x)*e.face<e.w*.18){d*=.15+S.pierce*.2;clink=true;}
     else if(B.front<1&&front&&e.st!=='rest'){d*=B.front+(1-B.front)*S.pierce*.6;clink=true;}
     if(e.st==='rest')d*=1.4;}
+  if(clink&&!thorn&&!sp.boss&&arm>=.3)nudgeClink(e);
   d=max(1,round(d));e.hp-=d;e.flash=.12;e.mad=8;
   if(!thorn){G.hitstop=.045;G.cam.shake=max(G.cam.shake,2);sfx(clink?'clink':'hit');}
   pop(e.x,e.y-e.h/2-4,(clink?'':'')+d,clink?'#c8d0e0':'#fff2a0');burst(e.x+rnd.r(-3,3),e.y,clink?'#d8e0f0':'#fff6c8',clink?3:5);
@@ -3089,7 +3094,7 @@ function zoneTop(q){if(!q.rise)return q.r0;const p0=q.p0!==undefined?q.p0:q.c0,p
 function zoneBot(q){if(!q.sink)return q.r1;const p0=q.p0!==undefined?q.p0:q.c0,p1=q.p1!==undefined?q.p1:q.c1,t=clamp(((G.far||0)-p0)/(p1-p0),0,1);return round(lerp(q.r0,q.rmax,t)*4)/4;}
 G.inDead=(x,y)=>{const zs=G.st.def.zones;if(!zs)return false;const c=x/T,r=y/T;for(const q of zs)if(q.t==='dead'&&c>=q.c0&&c<=q.c1&&r>=zoneTop(q)&&r<=q.r1)return true;return false;};
 function startStage(i,keep){const def=STAGES[i];G.stageIdx=i;G.hatch=null;G.earT=0;MUS.tier=0;const st=G.st=stageCache[def.id]||(stageCache[def.id]=buildStage(def));
-  G.far=0;G.coldT=0;G.ents=[];G.meats=[];G.parts=[];G.pops=[];G.respawns=[];G.scraps=[];G.boss=null;G.bossSeen=false;G.bossDown=false;G.fall=null;G.vic=null;G.slow=0;G.flashT=0;G.cp=-1;G.stageT=0;G.fire=null;st.tide=0;G.hintCur=null;G.gateT=0;G.watch={};G.tut=null;
+  G.far=0;G.coldT=0;G.ents=[];G.meats=[];G.parts=[];G.pops=[];G.respawns=[];G.scraps=[];G.boss=null;G.bossSeen=false;G.bossDown=false;G.fall=null;G.vic=null;G.slow=0;G.flashT=0;G.cp=-1;G.stageT=0;G.fire=null;st.tide=0;G.hintCur=null;G.gateT=0;G.watch={};G.tut=null;G.killBy={};G.clinks={};G.deathTip=null;
   for(const s of def.spawns){const sp=SPECIES[s[0]];for(let k=0;k<s[3];k++){const p=spawnPoint(st,sp,s[1],s[2]);if(p)spawnEnemy(s[0],p.x,p.y,{id:s[0],c0:s[1],c1:s[2]});}}
   if(def.boss){const b=def.boss,sp=SPECIES[b.sp];let y=b.r*T;if(sp.boss.gnd)y=groundBelow(st,b.c*T,0)-sp.h/2;G.boss=spawnEnemy(b.sp,b.c*T,y,null);G.bossDef=b;}
   for(let k=0;k<(def.scraps||0);k++)G.scraps.push(newScrap(st,true));
@@ -3151,7 +3156,7 @@ function updateWorld(){const P=G.P,st=G.st,dt=DT,def=st.def;G.stageT+=dt;G.far=m
     if(!G.save.hints.marks)for(const e of G.ents)if(!e.dead&&!e.hidden&&abs(e.x-P.x)<40&&abs(e.y-P.y)<34){hint('marks');break;}}
   if((G.tick%30)===0){G.canEvo=anyAffordable();if(G.canEvo)hint('evo');}
   // checkpoints, gate, exit
-  def.cps.forEach((c,i)=>{if(i>G.cp&&P.x>c*T){G.cp=i;sfx('cp');pop(P.x,P.y-14,'Spawning ground reached','#c8f4ff');}});
+  def.cps.forEach((c,i)=>{if(i>G.cp&&P.x>c*T){G.cp=i;sfx('cp');pop(P.x,P.y-14,'Spawning ground reached','#c8f4ff');nudgeCheckpoint();}});
   if(def.gate==='land'&&P.x>(def.exit-64)*T){const need=gateNeeds();if(need.length){G.gateT-=dt;if(G.gateT<=0){G.gateT=7;if(!reachable(G.save.build,5)){hintText(plural(GRADES[G.save.build.g].n)+' never grew legs. Your lineage stays in the water: on the map, the SEA route goes on from the reef.',7);}else{G.evoGo={id:hasForm(G.save.build,5)?'lungs':'g5',at:G.time};hintText('To leave the water you need: '+need.join(' and ')+'. '+(Input.mode==='touch'?'Tap EVOLVE':'Press E')+' to see how.',7);}}}}
   if(P.x>def.exit*T&&!G.fall){if(def.gate==='land'&&gateNeeds().length){P.x=def.exit*T;P.vx=-40;}else stageClear();}
   // camera
@@ -3165,7 +3170,7 @@ function affordable(){const b=G.save.build,ep=G.save.ep,o=[];for(const g of chil
   if(!G.bot)for(const id in QUIZ)if(quizReady(optById(id)))o.push('q:'+id);return o;}
 // only nag about options that became affordable since the menu was last looked at
 function anyAffordable(){const seen=G.seenOk||{};return affordable().some(id=>!seen[id]);}
-function killPlayer(){const P=G.P,sv=G.save;P.dead=true;P.hp=0;G.pen=floor(sv.ep*G.S.pen);sv.ep-=G.pen;sv.deaths++;G.state='dead';G.deadT=0;sfx('die');burst(P.x,P.y,'#ffffff',16);G.cam.shake=8;saveGame();}
+function killPlayer(by){const P=G.P,sv=G.save;nudgeDeath(by);P.dead=true;P.hp=0;G.pen=floor(sv.ep*G.S.pen);sv.ep-=G.pen;sv.deaths++;G.state='dead';G.deadT=0;sfx('die');burst(P.x,P.y,'#ffffff',16);G.cam.shake=8;saveGame();}
 function respawn(){const S=G.S;const P=G.P=newPlayer();refreshPlayer();P.hp=max(1,round(S.hp*S.rhp));P.en=S.emax*.8;P.inv=2.2;placePlayer(G.cp);
   G.hatch={x:P.x,y:P.y,t:1.3,k:G.S.landEgg?2:G.save.build.t.yolk?1:0};
   if(G.boss&&!G.boss.dead){const b=G.boss;b.hp=b.mhp;b.x=b.hx;b.y=b.hy;b.st=b.sp.boss.lurk?'lurk':'idle';b.hidden=!!b.sp.boss.lurk;b.vx=b.vy=0;b.t=1;}G.bossSeen=false;
@@ -3297,7 +3302,7 @@ function drawHUD(){const P=G.P,S=G.S,sv=G.save,bw=min(64,round(W*.2));
     lit=own.length&&((G.zone.dead&&S.lung>0)||(G.zone.cold&&own.length));const dd=sr.dieOut&&dieOutOf(sv.build);if(dd)txt('THE LAST '+dd.n.toUpperCase(),4,y,'#c8a0a8',0,'#101420');else txt(own.length?'LIFELINE: '+own[0]:'NO LIFELINE',4,y,own.length?(lit&&((G.tick>>3)&1)?'#ffffff':'#90f0a0'):'#c8a0a8',0,'#101420');}
   const ex=W-4-Lay.hudR;txt(IC.ep+' '+sv.ep,ex,4,'#ffe070',2,'#402800');
   if(G.canEvo&&((G.tick>>4)&1))txt(Input.mode==='touch'?'EVOLVE!':'E: EVOLVE!',ex,14,'#90f090',2,'#103010');
-  if(Input.mode!=='touch'&&G.newSeen>0&&G.time-(G.newT||0)<15&&((G.tick>>5)&1))txt('G: GUIDE +'+G.newSeen,ex,23,'#9fd8ff',2,'#102030');
+  drawGuideNote(ex,23);
   if(G.savedT>0){ctx.globalAlpha=clamp(G.savedT*1.5,0,1);txt(G.saveOk?'saved':'NOT SAVED: this browser blocks storage',4,H-10,G.saveOk?'#90f090':'#ff8070',0,'#101420');ctx.globalAlpha=1;}
   if(G.boss&&G.bossSeen&&!G.boss.dead){const b=G.boss,w=min(140,W-80),x=round(W/2-w/2),y=H-12;txt(b.sp.n,W/2,y-10,'#ffd0c0',1,'#200808');
     ctx.fillStyle='#101420';ctx.fillRect(x-1,y-1,w+2,6);ctx.fillStyle='#401018';ctx.fillRect(x,y,w,4);ctx.fillStyle='#e8402c';ctx.fillRect(x,y,ceil(w*max(0,b.hp)/b.mhp),4);}
@@ -3566,7 +3571,7 @@ function drawMap(dt){
     y+=10;const L=wrapTxt(mapNote(def)||def.event.d,W-16),mx=max(1,floor((py+ph-y-2)/9));L.slice(0,mx).forEach((l,k)=>txt(l,8,y+k*9,'#c8d4f0'));}
   else txtBlock(def.intro,8,y,W-16,'#c8d4f0');
   const bw=floor((W-12)/3)-2,by=H-17;
-  const pvs=prevOf(i),show=lk&&def.needGrade&&(!pvs.length||pvs.some(k=>sv.cleared[k])),a=show?button(4,by,bw,15,'SHOW ME',true,'#8a6a1c'):button(4,by,bw,15,lk?'LOCKED':'START',true,'#2f8a5c',!!lk),b=button(6+bw,by,bw,15,Input.mode==='key'?'E: EVOLVE':'EVOLVE',false,'#8a5a2c'),c=button(8+bw*2,by,bw,15,Input.mode==='key'?'G: GUIDE':'GUIDE',false);
+  const pvs=prevOf(i),show=lk&&def.needGrade&&(!pvs.length||pvs.some(k=>sv.cleared[k])),a=show?button(4,by,bw,15,'SHOW ME',true,'#8a6a1c'):button(4,by,bw,15,lk?'LOCKED':'START',true,'#2f8a5c',!!lk),b=button(6+bw,by,bw,15,Input.mode==='key'?'E: EVOLVE':'EVOLVE',false,'#8a5a2c'),c=button(8+bw*2,by,bw,15,Input.mode==='key'?'G: GUIDE':'GUIDE',false);if(guideUnread())guideDot(8+bw*3-6,by+2);
   if((a||UI.ok)&&show){openEvolve('map');evoGoto(GRADES[def.needGrade].id);return;}
   if(a||UI.ok){if(lk)sfx('no');else{sfx('open');
     // the first time into a stage with an event, say why it is happening before you swim in
@@ -3685,6 +3690,8 @@ function drawEvolve(dt){uiBegin(dt);const sv=G.save,b=sv.build,ep=sv.ep;
   if(!EV.quiz&&UI.back&&EV.hist.length){evoGoto(EV.hist.pop());sfx('sel');}
   else if(!EV.quiz&&(UI.back||take('evo')||take('pause')))closeEvolve();}
 // Bonus question card. Phase 1: choose one of three answers. Phase 2: the real answer, why, and what you won.
+// the guide page holding a question's answer, once the player has found that page
+function quizPage(id){const p=QUIZ_PAGE[id],sv=G.save,e=p&&guideList().find(e=>e.id===p);return e&&(sv.seen[p]||hasForm(sv.build,e.line))?p:null;}
 function openQuiz(id){EV.quiz={id,order:quizOrder(id),sel:0,picked:-1,right:false,t:0};sfx('open');}
 function drawQuiz(dt){const sv=G.save,Q=EV.quiz,q=QUIZ[Q.id],o=optById(Q.id),x=6,w=W-12;let y=6;
   panel(x,y-2,w,H-8,'#16203c','#fff6b0');
@@ -3700,6 +3707,16 @@ function drawQuiz(dt){const sv=G.save,Q=EV.quiz,q=QUIZ[Q.id],o=optById(Q.id),x=6
     if(UI.ok)act=Q.sel;
     if(act>=0){Q.picked=act;Q.right=Q.order[act]===0;if(!sv.quiz)sv.quiz={};if(!sv.quizAt)sv.quizAt={};sv.quiz[Q.id]=Q.right?1:2;sv.quizAt[Q.id]=sv.total;Q.t=0;EV.pk='';
       if(Q.right){const oh=G.S.hp;refreshPlayer();if(G.S.hp>oh)G.P.hp=min(G.S.hp,G.P.hp+(G.S.hp-oh));G.P.morph=1;sfx('grade');}else sfx('no');saveGame(true);}
+  }else if(!Q.right&&!Q.peeked&&!Q.reveal&&quizPage(Q.id)){Q.t+=dt;
+    // a first miss, when a guide page holds the answer: peek at it and try again, or just see the answer
+    const pg=guideList().find(e=>e.id===quizPage(Q.id));
+    txt('Not quite!',W/2,y,'#f0a088',1);y+=12;
+    for(const l of wrapTxt('The answer is in your field guide, on the page about '+pg.n+'. Have a peek, then try again.',w-14)){txt(l,W/2,y,'#d8e0f0',1);y+=9;}y+=6;
+    if(UI.nav==='up'||UI.nav==='down'){Q.sel2=Q.sel2?0:1;sfx('sel');}
+    const bw=min(w-20,150),b1=button(W/2-bw/2,y,bw,15,(Input.mode==='key'?'G: ':'')+'PEEK IN THE GUIDE',!Q.sel2,'#7a5cc8');y+=19;
+    const b2=button(W/2-bw/2,y,bw,15,'JUST SHOW ME',!!Q.sel2,'#2c5a8c');
+    if(Q.t>.35){if(b1||take('guide')||UI.ok&&!Q.sel2){EV.quiz={id:Q.id,order:quizOrder(Q.id),sel:0,picked:-1,right:false,t:0,peeked:true};G.guideFocus=pg.id;G.focusT=G.time;openGuide('evolve');}
+      else if(b2||UI.ok||UI.back){Q.reveal=true;Q.t=0;sfx('sel');}}
   }else{Q.t+=dt;
     txt(Q.right?'Correct! Mastered.':'Not quite. The answer:',W/2,y,Q.right?'#90f090':'#f0a088',1);y+=12;
     const L=wrapTxt(q.a[0],w-28),bh=L.length*9+6;panel(x+6,y,w-12,bh,'#285c3c','#90f090');L.forEach((l,k)=>txt(l,W/2,y+3+k*9,'#ffffff',1));y+=bh+5;
@@ -3743,10 +3760,12 @@ function guideNew(e){const s=G.save.gseen;return s?guideBits(e)&~(s[e.id]|0):0;}
 function guideNewCount(){let n=0;for(const e of guideList())if(guideNew(e))n++;return n;}
 function guideInit(sv){sv=sv||G.save;if(sv.gseen)return;sv.gseen={};for(const e of guideList()){const b=guideBits(e,sv);if(b)sv.gseen[e.id]=b;}}
 function guideLook(e){const n=guideNew(e);if(!n)return;GD.fresh[e.id]=(GD.fresh[e.id]|0)|n;G.save.gseen[e.id]=guideBits(e);GD.dirty=true;}
-function openGuide(ret){GD.ret=ret;G.state='guide';sfx('open');G.newSeen=0;guideInit();GD.fresh={};GD.dirty=false;Input.press.next=0;
+function openGuide(ret){GD.ret=ret;G.state='guide';sfx('open');G.newSeen=0;guideInit();GD.fresh={};GD.dirty=false;Input.press.next=0;nudgeOpened();
   // open on whatever was learned most recently, or else on the first thing not looked at yet
-  const L=guideList();let i=G.lastStudy?L.findIndex(e=>e.id===G.lastStudy):-1;G.lastStudy=null;
-  if(i<0||!guideNew(L[i]))i=L.findIndex(e=>guideNew(e)>0);if(i>=0)GD.sel=i;GD.lt=-1;GD.pk='';drawPadButtons();}
+  // unless a nudge pointed at one page (a tip, a boss, a quiz answer): then that page
+  const L=guideList(),fi=G.guideFocus&&G.time-(G.focusT||0)<30?L.findIndex(e=>e.id===G.guideFocus):-1;G.guideFocus=null;
+  let i=G.lastStudy?L.findIndex(e=>e.id===G.lastStudy):-1;G.lastStudy=null;
+  if(i<0||!guideNew(L[i]))i=L.findIndex(e=>guideNew(e)>0);if(fi>=0)i=fi;if(i>=0)GD.sel=i;GD.lt=-1;GD.pk='';drawPadButtons();}
 function guideClose(){if(GD.dirty)saveGame(true);GD.dirty=false;G.state=GD.ret;sfx('sel');drawPadButtons();}
 function guideSprite(e){if(e.line!==undefined){if(!e.spr){const t={};if(e.line>=1)t.tailfold=1;e.spr=drawVert(lookOf({g:e.line,t}),0,false);}return e.spr;}const s=sprOf(e.id);return s[min(1,s.length-1)][0].w>s[0][0].w&&e.ai==='ambush'?s[1][0]:s[0][floor(G.time*3)%s[0].length];}
 // One smooth scroller for both halves of the guide. The finger moves it directly; a flick coasts and slows;
@@ -3795,7 +3814,7 @@ function drawGuide(dt){uiBegin(dt);const L=guideList(),sv=G.save;ctx.fillStyle='
   ctx.restore();scrollBar(LW-1,vy,vh,GD.l,maxL,total);
   const e=L[GD.sel],dx=LW+4,dw=W-dx-2;panel(dx,ly,dw,H-ly-2,'#121a34');
   if(!known(e)){txt('Not yet met.',dx+dw/2,ly+30,'#56607e',1);txt('Explore to fill the guide.',dx+dw/2,ly+42,'#56607e',1);return;}
-  guideLook(e);const fr=GD.fresh[e.id]|0;
+  guideLook(e);nudgeRead(e.id);const fr=GD.fresh[e.id]|0;
   const bh=H<200?30:min(46,floor(H*.24));ctx.fillStyle='#1c2c50';ctx.fillRect(dx+2,ly+2,dw-4,bh);const s=guideSprite(e),sc=min(1,(dw-10)/s.w,(bh-4)/s.h);
   if(sc>=1)blit(s,dx+dw/2,ly+2+bh/2);else{const w=round(s.w*sc),h=round(s.h*sc);ctx.drawImage(s.c,round(dx+dw/2-w/2),round(ly+2+bh/2-h/2),w,h);}
   if(fr&4)newTag(dx+4,ly+5);
@@ -3806,7 +3825,8 @@ function drawGuide(dt){uiBegin(dt);const L=guideList(),sv=G.save;ctx.fillStyle='
   if(e.line!==undefined)add(e.g,'#d8e0f0',fr&4);
   else{const st=studyOf(e.id),f=factsOf(e);add(f[0],'#d8e0f0',fr&4);
     // what you have learned comes first, the tip above all; prompts for what is still unknown come last
-    if(st&2)add('TIP: '+(TIPS[e.id]||'No tricks: just bite.'),'#b8f070',fr&2);
+    if(st&2){add('TIP: '+(TIPS[e.id]||'No tricks: just bite.'),'#b8f070',fr&2);
+      if(BOSS_HOW[e.id]){add('HOW TO WIN:','#ffd860',fr&2);BOSS_HOW[e.id].forEach((s,k)=>add((k+1)+'. '+s,'#ffe8a0',fr&2));}}
     if(st&1)add((f[1]?f[1]+' ':'')+habitOf(e),'#b8d8f0',fr&1);else add('? Stay near it for a few seconds to learn its habits.','#6c7ca0');
     if(!(st&2))add('? Bite it, or get bitten, to learn how to handle it.','#6c7ca0');}
   const ty=y,th=H-4-ty,ttot=T2.length*9,maxD=GD.dm=max(0,ttot-th);
@@ -3826,7 +3846,7 @@ function drawGuide(dt){uiBegin(dt);const L=guideList(),sv=G.save;ctx.fillStyle='
 const PA={sel:0,msg:'',msgT:0};
 function openPause(){G.state='pause';PA.sel=0;sfx('sel');drawPadButtons();}
 function drawPause(dt){uiBegin(dt);drawWorld();dim(.72);if(PA.msgT>0)PA.msgT-=dt;
-  const nm=G.save.name,items=['Resume','Evolve','Field guide',PA.msgT>0?PA.msg:fitTxt('Save game'+(nm?': '+nm:''),122),'Sound: '+(Snd.mute?'off':'on')];
+  const nm=G.save.name,items=['Resume','Evolve','Field guide'+(guideUnread()?' ('+guideUnread()+' new)':''),PA.msgT>0?PA.msg:fitTxt('Save game'+(nm?': '+nm:''),122),'Sound: '+(Snd.mute?'off':'on')];
   if(Lay.touch)items.push(ctlLabel());if(G.tut)items.push('Skip tutorial');items.push('Back to map');const n=items.length;if(PA.sel>=n)PA.sel=0;
   txt('PAUSED',W/2,round(H*(n>5?.06:.1)),'#fff2c0',1,'#402010',2);
   if(UI.nav==='up'){PA.sel=(PA.sel+n-1)%n;sfx('sel');}if(UI.nav==='down'){PA.sel=(PA.sel+1)%n;sfx('sel');}
@@ -3842,7 +3862,8 @@ function drawDead(dt){uiBegin(dt);G.deadT+=dt;drawWorld();dim(min(.7,G.deadT*.6)
   txt('Your line carries on',W/2,y,'#fff2c0',1,'#402010',W>=300?2:1);
   if(G.deadT>.6)txt('A sibling hatches at the last spawning ground.',W/2,y+24,'#d8e8ff',1);
   if(G.deadT>1)txt(G.pen>0?'Lost on the way: '+IC.ep+G.pen:'Nothing was lost.',W/2,y+36,'#ffb0a0',1);
-  if(G.deadT>1.3){if(((G.tick>>4)&1))txt(Input.mode==='touch'?'tap to go on':'press Z or ENTER',W/2,y+54,'#90f090',1);if(UI.ok||UI.click||G.deadT>6)respawn();}}
+  if(G.deadT>1.3){if(((G.tick>>4)&1))txt(Input.mode==='touch'?'tap to go on':'press Z or ENTER',W/2,y+54,'#90f090',1);
+    if(drawDeathTip(y+68)){deathToGuide();return;}if(UI.ok||UI.click||G.deadT>(G.deathTip?12:6))respawn();}}
 const CLEAR_TXT=['Seventy million years pass. The seas deepen and fill with shelled hunters.','Ice comes and goes. In the warm seas that follow, reefs grow and fish learn to bite.','Fifty million years pass. The reefs grow vast, and the fish grow armour and teeth.','The dead water spreads. The river mouths, shallow and warm, offer a way out.','',
  'Forests rise. Their roots hold the mud and their fallen trunks will one day be coal.','The coal forests spread across the world, and the air grows thick with oxygen.','The climate dries. The great rainforest breaks into islands of green.',''];
 function drawClear(dt){uiBegin(dt);G.cardT+=dt;drawWorld();dim(min(.78,G.cardT));const i=G.stageIdx,def=STAGES[i],y=round(H*.2);
@@ -3902,6 +3923,72 @@ function survivalCards(def){if(G.dieOut)return dieOutCards(def);const L=G.lost||
 function ending(){const sv=G.save;sv.done=1;saveGame();const mins=max(1,round(sv.playT/60));
   showCard({title:'THE FIRST EGG ON DRY LAND',lines:['Inside a hollow stump, far from any pond, you lay a clutch of shelled eggs.','Each one holds its own small sea. Your young will hatch as tiny copies of you and never need the water.','It took 200 million years to get here from the Cambrian shallows.'],art:'nest',music:'land',next:()=>{
     showCard({title:'NEXT: THE PERMIAN',lines:['The swamps are drying into red plains. Something with a sail on its back is watching from the ridge.','To be continued.','Your run: about '+mins+' min, '+sv.deaths+' deaths, '+Object.keys(sv.seen).length+' species met.'],art:'permian',music:'boss',next:()=>{G.state='title';TI.sel=0;TI.scanAt=-9;music('title');drawPadButtons();}});}});}
+
+// ---- 14b-nudge.js ----
+// Nudges toward the field guide (John, Dec 2026). A player who never opens the guide misses the tips that would help
+// them, so the game points at it now and then: kindly, and again later if they still have not looked. Every nudge
+// goes quiet once they open the guide, and comes back slowly if pages pile up unread again.
+//   1. The GUIDE button carries a yellow dot while there are unread pages, and glows softly once they have waited a while.
+//   2. Stuck: something keeps killing you, or your bites keep bouncing off its armour. The guide has its tip.
+//   3. Beaten by a boss: its guide page says how to win, with a button on the death screen.
+//   4. A wrong bonus-question answer: peek at the guide page that holds the answer, then try again.
+//   5. Unread pages piling up: now and then a quiet line at a spawning ground (a calm moment, never mid-fight).
+// G.save.nudge: at = play time of the last guide visit, n = reminders since then, last = play time of the last one.
+const NUDGE={first:150,quiet:300,gap:[120,240,480,900]};
+// Wrong answer to a bonus question: the guide page whose text holds the answer. Questions not listed here (or
+// whose page is not found yet) keep the old ending, which shows the answer.
+const QUIZ_PAGE={g1:'g1',shield:'g3',gills:'g2',g2:'g2',g3:'g3',lungs:'g3',g4:'g4',g9:'g9',g10:'g10',g5:'g5',g6:'g6',limbs:'g6',g7:'g7',waterproof:'g8',shell:'g8',g8:'g8'};
+// How to beat each boss, step by step, on its guide page once you have met its bite (or it has met yours).
+const BOSS_HOW={
+ anomalo:['Watch for the shake: it is about to charge.','Swim up or down, out of its path.','Bite it while it rests after the charge. Bites hurt it more then.'],
+ camero:['Its long shell shrugs off bites. Only the head end is soft.','When it flashes, get above or below it.','After the lunge it rests: bite the head end.'],
+ ptery:['Its front is armoured. Keep out of the way of its charge.','When it stops to rest, swim round behind it.','Bite from behind, then back away before it turns.'],
+ dunk:['It flashes before it charges. Get above or below it.','After the charge it rests for a moment.','Bite it from behind, not on its armoured head.'],
+ hyneria:['You do not have to beat it to go on.','If you fight, wait for its lunge to miss.','Strike while it rests, then get clear.'],
+ pulmono:['It flashes, then charges along the ground.','Jump right over the charge.','Land behind it and bite while it rests.'],
+ protero:['It hides in the water until you are close. A hearing bone or a lateral line warns you with a !','When it bursts out, get clear of the lunge.','Strike while it rests.']};
+function nudgeSv(){const sv=G.save;if(!sv.nudge)sv.nudge={};return sv.nudge;}
+function guideUnread(){if(!G.save||!G.save.gseen)return 0;if(G.gnT!==G.tick){G.gnT=G.tick;G.gn=guideNewCount();}return G.gn;}
+// play time since the guide was last opened, and how long counts as "a while"
+function nudgeIdle(){const n=nudgeSv();return G.save.playT-(n.at||0);}
+function nudgeWait(){return nudgeSv().at===undefined?NUDGE.first:NUDGE.quiet;}
+// the GUIDE button glows when pages have waited unread for a while
+function nudgeGlow(){return!G.bot&&guideUnread()>0&&nudgeIdle()>=nudgeWait();}
+// a spoken reminder may go out: quiet for a while since the last visit, and spaced further apart each time
+function nudgeReady(){const n=nudgeSv(),c=n.n||0;return!G.bot&&!G.tut&&nudgeIdle()>=nudgeWait()&&(!c||G.save.playT-(n.last||0)>=NUDGE.gap[min(c-1,NUDGE.gap.length-1)]);}
+function nudgeSent(){const n=nudgeSv();n.n=(n.n||0)+1;n.last=G.save.playT;}
+function nudgeOpened(){const n=nudgeSv();n.at=G.save.playT;n.n=0;}
+function guideKey(){return Input.mode==='key'?'Press G':'Tap GUIDE';}
+// at a spawning ground: unread pages, and nobody has looked for a while
+function nudgeCheckpoint(){const k=guideUnread();if(!k||G.hintCur||!nudgeReady())return;
+  const L=[k+' new page'+(k>1?'s':'')+' in your field guide. '+guideKey()+' for a look.',
+    'Curious about what you just met? Your field guide knows. '+guideKey()+'.',
+    'Your field guide has tips for staying alive: '+k+' new. '+guideKey()+'.'];
+  hintText(L[(nudgeSv().n||0)%L.length],7);nudgeSent();}
+// Something keeps beating you (G.killBy counts deaths to each animal since you last read its page). A boss gets its
+// note from the first loss, anything else from the second; then every other loss, until the page is read.
+function nudgeDeath(by){G.deathTip=null;if(!by||G.bot||G.tut||!SPECIES[by])return;const k=G.killBy||(G.killBy={});k[by]=(k[by]|0)+1;
+  const need=SPECIES[by].boss?1:2,c=k[by];if(c>=need&&(c-need)%2===0&&(studyOf(by)&2))G.deathTip=by;}
+// your bites keep bouncing off its armour
+function nudgeClink(e){if(G.bot||G.tut||e.sp.boss)return;const k=G.clinks||(G.clinks={}),c=k[e.id]=(k[e.id]|0)+1;
+  if(c===4||c>4&&(c-4)%10===0){if(G.hintCur&&G.hintCur.t>1.5)return;hintText('Too tough for your jaws! The field guide has a tip on '+e.sp.n+'. '+guideKey()+'.',7);G.guideFocus=e.id;G.focusT=G.time;}}
+// reading an animal's page settles what pointed at it
+function nudgeRead(id){if(G.killBy)G.killBy[id]=0;if(G.clinks&&G.clinks[id])G.clinks[id]=0;}
+// the yellow dot on a GUIDE button, at its top-right corner
+function guideDot(x,y){ctx.fillStyle='#101420';ctx.fillRect(x-1,y-1,6,6);ctx.fillStyle='#ffd040';ctx.fillRect(x,y,4,4);ctx.fillStyle='#fff6c0';ctx.fillRect(x,y,2,1);}
+// keyboard players: "G GUIDE" with a count of unread pages under the points, softly pulsing when it glows
+function drawGuideNote(x,y){const n=guideUnread();if(!n||Input.mode==='touch'||G.tut)return;
+  const fresh=G.newSeen>0&&G.time-(G.newT||0)<15,glow=nudgeGlow(),tag=String(n),tw=txtW(tag)+4;
+  ctx.globalAlpha=fresh?(((G.tick>>5)&1)?1:.35):glow?.6+.4*sin(G.time*3):.55;
+  ctx.fillStyle='#ffd040';ctx.fillRect(x-tw,y-1,tw,9);txt(tag,x-tw+2,y,'#3a2000');
+  txt('G: GUIDE',x-tw-3,y,fresh||glow?'#bfe6ff':'#9fb4d0',2,'#102030');ctx.globalAlpha=1;}
+// the death screen's note: the guide has a tip on what beat you
+function drawDeathTip(y){const id=G.deathTip;if(!id||G.deadT<1.6)return false;const sp=SPECIES[id],boss=!!sp.boss;
+  const L=wrapTxt(boss?'Beaten by '+sp.n+'. Its page in your field guide shows how to win.':sp.n+' keeps getting you. Your field guide has a tip for it.',W-24);
+  L.forEach((l,i)=>txt(l,W/2,y+i*9,'#ffe8a0',1,'#201408'));y+=L.length*9+3;
+  const lab=(Input.mode==='key'?'G: ':'')+(boss?'HOW TO WIN':'READ THE TIP'),bw=txtW(lab)+16;
+  return button(W/2-bw/2,y,bw,15,lab,true,'#7a5cc8')||take('guide');}
+function deathToGuide(){const id=G.deathTip;G.deathTip=null;respawn();G.guideFocus=id;G.focusT=G.time;openGuide('play');}
 
 // ---- 15-tutorial.js ----
 // Hands-on tutorial: the first minutes of a new player's game in the Cambrian shallows.
@@ -4065,7 +4152,7 @@ function lsGet(k){try{return window.localStorage.getItem(k);}catch(e){return nul
 // Writes, then reads back: some browsers and embedded viewers refuse storage without throwing.
 function lsSet(k,v){try{window.localStorage.setItem(k,v);return window.localStorage.getItem(k)===v;}catch(e){return false;}}
 function lsDel(k){try{window.localStorage.removeItem(k);}catch(e){}}
-function freshSave(){return{v:1,name:'',build:newBuild(),ep:0,total:0,cleared:[],seen:{g0:1},kills:{},beaten:{},deaths:0,playT:0,done:0,mute:false,hints:{},stage:0,ctl:'pad',study:{},gseen:{},quiz:{},quizAt:{},tut:0,seed:(Date.now()&0xffff)|1};}
+function freshSave(){return{v:1,name:'',build:newBuild(),ep:0,total:0,cleared:[],seen:{g0:1},kills:{},beaten:{},deaths:0,playT:0,done:0,mute:false,hints:{},stage:0,ctl:'pad',study:{},gseen:{},nudge:{},quiz:{},quizAt:{},tut:0,seed:(Date.now()&0xffff)|1};}
 function parseSave(s){try{if(!s)return null;const o=JSON.parse(s);
     if(!o||o.v!==1||!o.build||!(o.build.g>=0&&o.build.g<GRADES.length))return null;
     for(const k in o.build.t)if(!TR[k])delete o.build.t[k];const sv=Object.assign(freshSave(),o);if(!o.gseen){sv.gseen=null;guideInit(sv);}return sv;}catch(e){return null;}}
@@ -4164,7 +4251,8 @@ function frame(t){requestAnimationFrame(frame);let dt=(t-lastT)/1000;lastT=t;if(
   const cpu=performance.now()-t0,pf=G.perf;pf.n++;pf.sum+=dt*1000;pf.max=max(pf.max,dt*1000);pf.cpu+=cpu;pf.cpuMax=max(pf.cpuMax||0,cpu);
   if(Lay.touch&&(G.tick&31)===0){drawPadButtons();const tb=tutBtn(),bl=(G.tick>>5)&1;$('bE').style.filter=(G.canEvo||tb==='bE')&&G.state==='play'&&bl?'brightness(1.5)':'';
     $('bA').style.filter=tb==='bA'&&bl?'brightness(1.7)':'';$('bB').style.filter=tb==='bB'&&bl?'brightness(1.7)':'';
-    $('bG').style.filter=G.newSeen>0&&G.time-(G.newT||0)<15&&G.state==='play'&&((G.tick>>5)&1)?'brightness(1.6)':'';}
+    $('bG').style.filter=G.newSeen>0&&G.time-(G.newT||0)<15&&G.state==='play'&&((G.tick>>5)&1)?'brightness(1.6)':'';
+    $('bG').classList.toggle('glow',G.state==='play'&&!G.tut&&nudgeGlow());}
   if(G.savedT>0)G.savedT-=dt;}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){Input.held={};if(G.state==='play')openPause();saveGame();}else{lastT=performance.now();acc=0;}});
 window.addEventListener('blur',()=>{if(G.state==='play'&&!G.bot)openPause();});
@@ -4189,12 +4277,13 @@ window.__game={G,setCtl,survivalCards,refreshPlayer,zoneBot,reachable,lateWhy,sp
   unlock(n){for(let i=0;i<n;i++)G.save.cleared[i]=1;},
   fast(n){for(let i=0;i<n;i++)step();},
   tp(col){const P=G.P;P.x=col*T;const st=G.st;P.y=min(st.floor[col]*T-P.h/2-1,max(st.wt[col]+20,st.floor[col]*T-40));G.cam.x=clamp(P.x-W/2,0,st.pw-W);},
+  hurt(e){G.god=false;G.P.inv=0;hurtPlayer(9999,G.P.x-5,e);},
   god(v){G.god=v;},bossKill(){const b=G.boss;if(b&&!b.dead){b.hp=0;killEnemy(b);}},vic:()=>G.vic,fall:()=>G.fall,kill(){G.god=false;G.P.inv=0;hurtPlayer(9999,G.P.x-5,null);},clear(){stageClear();},end(){ending();},
   map(sel){G.state='map';MAP.sel=sel||0;},guide(sel){openGuide('map');GD.sel=sel||0;},evo(tab,sel){openEvolve(G.state==='play'?'play':'map');EV.tab=tab;EV.sel=sel;},seeAll(){for(const k in SPECIES)G.save.seen[k]=1;},
 seed(v){rnd.seed(v);},scale(v){G.timeScale=v;},perf(){const p=G.perf,o={frames:p.n,avgMs:p.sum/max(1,p.n),maxMs:p.max,cpuAvg:p.cpu/max(1,p.n),cpuMax:p.cpuMax};G.perf={n:0,sum:0,max:0,cpu:0,cpuMax:0};return o;},
   run(n){let k=0;for(;k<n;k++){if(G.state==='play'){step();}else{if(G.state==='title'&&G.save.done)break;G.tick++;botAdvance();}}
     const sv=G.save;return{steps:k,log:G.botLog,state:G.state,stage:G.stageIdx,grade:sv.build.g,ep:sv.ep,total:sv.total,deaths:sv.deaths,mins:+(sv.playT/60).toFixed(1),done:sv.done,x:G.P?round(G.P.x/T):0,hp:G.P?round(G.P.hp):0,traits:Object.keys(sv.build.t).join(',')};},
-  bot(v){G.bot=v;if(v)G.botS={t:0,stuck:0,lx:0,mode:''};},openEvolve(){openEvolve(G.state==='play'?'play':'map');},setMode,Input,Lay,EV,GD,guideNewCount,guideList,guideRows,parseSave,QUIZ,TIPS,kindOf,saveGame,
+  bot(v){G.bot=v;if(v)G.botS={t:0,stuck:0,lx:0,mode:''};},openEvolve(){openEvolve(G.state==='play'?'play':'map');},setMode,Input,Lay,EV,GD,guideNewCount,guideUnread,nudgeGlow,nudgeSv,quizPage,openQuiz,guideList,guideRows,parseSave,QUIZ,TIPS,kindOf,saveGame,
   rects(){const o={};for(const id of['c','stk','bA','bB','bE','bP','bG']){const el=$(id),r=el.getBoundingClientRect(),cs=getComputedStyle(el);o[id]={x:round(r.left),y:round(r.top),w:round(r.width),h:round(r.height),shown:cs.display!=='none'&&r.width>0};}return o;}};
 
 })();</script>

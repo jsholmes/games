@@ -11,7 +11,7 @@ function lsGet(k){try{return window.localStorage.getItem(k);}catch(e){return nul
 // Writes, then reads back: some browsers and embedded viewers refuse storage without throwing.
 function lsSet(k,v){try{window.localStorage.setItem(k,v);return window.localStorage.getItem(k)===v;}catch(e){return false;}}
 function lsDel(k){try{window.localStorage.removeItem(k);}catch(e){}}
-function freshSave(){return{v:1,name:'',build:newBuild(),ep:0,total:0,cleared:[],seen:{g0:1},kills:{},beaten:{},deaths:0,playT:0,done:0,mute:false,hints:{},stage:0,ctl:'pad',study:{},gseen:{},quiz:{},quizAt:{},tut:0,seed:(Date.now()&0xffff)|1};}
+function freshSave(){return{v:1,name:'',build:newBuild(),ep:0,total:0,cleared:[],seen:{g0:1},kills:{},beaten:{},deaths:0,playT:0,done:0,mute:false,hints:{},stage:0,ctl:'pad',study:{},gseen:{},nudge:{},quiz:{},quizAt:{},tut:0,seed:(Date.now()&0xffff)|1};}
 function parseSave(s){try{if(!s)return null;const o=JSON.parse(s);
     if(!o||o.v!==1||!o.build||!(o.build.g>=0&&o.build.g<GRADES.length))return null;
     for(const k in o.build.t)if(!TR[k])delete o.build.t[k];const sv=Object.assign(freshSave(),o);if(!o.gseen){sv.gseen=null;guideInit(sv);}return sv;}catch(e){return null;}}
@@ -110,7 +110,8 @@ function frame(t){requestAnimationFrame(frame);let dt=(t-lastT)/1000;lastT=t;if(
   const cpu=performance.now()-t0,pf=G.perf;pf.n++;pf.sum+=dt*1000;pf.max=max(pf.max,dt*1000);pf.cpu+=cpu;pf.cpuMax=max(pf.cpuMax||0,cpu);
   if(Lay.touch&&(G.tick&31)===0){drawPadButtons();const tb=tutBtn(),bl=(G.tick>>5)&1;$('bE').style.filter=(G.canEvo||tb==='bE')&&G.state==='play'&&bl?'brightness(1.5)':'';
     $('bA').style.filter=tb==='bA'&&bl?'brightness(1.7)':'';$('bB').style.filter=tb==='bB'&&bl?'brightness(1.7)':'';
-    $('bG').style.filter=G.newSeen>0&&G.time-(G.newT||0)<15&&G.state==='play'&&((G.tick>>5)&1)?'brightness(1.6)':'';}
+    $('bG').style.filter=G.newSeen>0&&G.time-(G.newT||0)<15&&G.state==='play'&&((G.tick>>5)&1)?'brightness(1.6)':'';
+    $('bG').classList.toggle('glow',G.state==='play'&&!G.tut&&nudgeGlow());}
   if(G.savedT>0)G.savedT-=dt;}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){Input.held={};if(G.state==='play')openPause();saveGame();}else{lastT=performance.now();acc=0;}});
 window.addEventListener('blur',()=>{if(G.state==='play'&&!G.bot)openPause();});
@@ -135,10 +136,11 @@ window.__game={G,setCtl,survivalCards,refreshPlayer,zoneBot,reachable,lateWhy,sp
   unlock(n){for(let i=0;i<n;i++)G.save.cleared[i]=1;},
   fast(n){for(let i=0;i<n;i++)step();},
   tp(col){const P=G.P;P.x=col*T;const st=G.st;P.y=min(st.floor[col]*T-P.h/2-1,max(st.wt[col]+20,st.floor[col]*T-40));G.cam.x=clamp(P.x-W/2,0,st.pw-W);},
+  hurt(e){G.god=false;G.P.inv=0;hurtPlayer(9999,G.P.x-5,e);},
   god(v){G.god=v;},bossKill(){const b=G.boss;if(b&&!b.dead){b.hp=0;killEnemy(b);}},vic:()=>G.vic,fall:()=>G.fall,kill(){G.god=false;G.P.inv=0;hurtPlayer(9999,G.P.x-5,null);},clear(){stageClear();},end(){ending();},
   map(sel){G.state='map';MAP.sel=sel||0;},guide(sel){openGuide('map');GD.sel=sel||0;},evo(tab,sel){openEvolve(G.state==='play'?'play':'map');EV.tab=tab;EV.sel=sel;},seeAll(){for(const k in SPECIES)G.save.seen[k]=1;},
 seed(v){rnd.seed(v);},scale(v){G.timeScale=v;},perf(){const p=G.perf,o={frames:p.n,avgMs:p.sum/max(1,p.n),maxMs:p.max,cpuAvg:p.cpu/max(1,p.n),cpuMax:p.cpuMax};G.perf={n:0,sum:0,max:0,cpu:0,cpuMax:0};return o;},
   run(n){let k=0;for(;k<n;k++){if(G.state==='play'){step();}else{if(G.state==='title'&&G.save.done)break;G.tick++;botAdvance();}}
     const sv=G.save;return{steps:k,log:G.botLog,state:G.state,stage:G.stageIdx,grade:sv.build.g,ep:sv.ep,total:sv.total,deaths:sv.deaths,mins:+(sv.playT/60).toFixed(1),done:sv.done,x:G.P?round(G.P.x/T):0,hp:G.P?round(G.P.hp):0,traits:Object.keys(sv.build.t).join(',')};},
-  bot(v){G.bot=v;if(v)G.botS={t:0,stuck:0,lx:0,mode:''};},openEvolve(){openEvolve(G.state==='play'?'play':'map');},setMode,Input,Lay,EV,GD,guideNewCount,guideList,guideRows,parseSave,QUIZ,TIPS,kindOf,saveGame,
+  bot(v){G.bot=v;if(v)G.botS={t:0,stuck:0,lx:0,mode:''};},openEvolve(){openEvolve(G.state==='play'?'play':'map');},setMode,Input,Lay,EV,GD,guideNewCount,guideUnread,nudgeGlow,nudgeSv,quizPage,openQuiz,guideList,guideRows,parseSave,QUIZ,TIPS,kindOf,saveGame,
   rects(){const o={};for(const id of['c','stk','bA','bB','bE','bP','bG']){const el=$(id),r=el.getBoundingClientRect(),cs=getComputedStyle(el);o[id]={x:round(r.left),y:round(r.top),w:round(r.width),h:round(r.height),shown:cs.display!=='none'&&r.width>0};}return o;}};

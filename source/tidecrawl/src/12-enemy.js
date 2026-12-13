@@ -30,6 +30,7 @@ function hitEnemy(e,dmg,thorn){const P=G.P,S=G.S,sp=e.sp;if(e.dead)return;if(!th
     if(B.headOnly&&(P.x-e.x)*e.face<e.w*.18){d*=.15+S.pierce*.2;clink=true;}
     else if(B.front<1&&front&&e.st!=='rest'){d*=B.front+(1-B.front)*S.pierce*.6;clink=true;}
     if(e.st==='rest')d*=1.4;}
+  if(clink&&!thorn&&!sp.boss&&arm>=.3)nudgeClink(e);
   d=max(1,round(d));e.hp-=d;e.flash=.12;e.mad=8;
   if(!thorn){G.hitstop=.045;G.cam.shake=max(G.cam.shake,2);sfx(clink?'clink':'hit');}
   pop(e.x,e.y-e.h/2-4,(clink?'':'')+d,clink?'#c8d0e0':'#fff2a0');burst(e.x+rnd.r(-3,3),e.y,clink?'#d8e0f0':'#fff6c8',clink?3:5);

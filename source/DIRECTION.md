@@ -58,6 +58,12 @@ It should be "nothing super hard", and the game should be "at least as, if not m
 Keep to this when adding anything educational: the lesson should be something the player does
 and is rewarded for, never a wall of text or a test that blocks play.
 
+### Pointing players at the field guide (13 December)
+
+> "when we notice a player never using the guide, we should think of sort of subtle ways to tell them that using the guide will be helpful to them. And keep doing this, Let's be persistent, but kind and gentle."
+
+From a list of six, John chose: the GUIDE button glows (with a NEW dot) instead of nagging; a hint when stuck; "peek at the guide and try again" after a wrong bonus answer; and easing off after the guide is used, then gently coming back. He added: "if they lose to bosses maybe the guide on them would show you what to do", so boss pages now say how to win and the death screen points there. Not chosen: rewards for reading, and the creature "wondering" aloud.
+
 ### Making the world readable
 
 John could not tell where food was or what was safe to eat: "I can't really tell which things I
