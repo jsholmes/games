@@ -56,6 +56,12 @@
     display:none; pointer-events:none; }
   #stick i { position:absolute; left:35px; top:35px; width:50px; height:50px; border-radius:50%; background:rgba(255,255,255,.75); }
   #orderTag, #weaponTag { font-size:13px; }
+  #cross { position:fixed; left:50%; top:50%; width:22px; height:22px; margin:-11px 0 0 -11px; z-index:4; display:none; pointer-events:none; }
+  #cross::before, #cross::after { content:''; position:absolute; background:#fff; box-shadow:0 0 0 1.5px rgba(0,0,0,.55); border-radius:2px; }
+  #cross::before { left:10px; top:0; width:2px; height:22px; } #cross::after { top:10px; left:0; height:2px; width:22px; }
+  #hurt { position:fixed; inset:0; z-index:3; pointer-events:none; opacity:0; background:radial-gradient(ellipse at center, transparent 55%, rgba(255,60,60,.75)); }
+  #lookHint { position:fixed; left:50%; bottom:max(16px,env(safe-area-inset-bottom)); transform:translateX(-50%); z-index:5; display:none; background:rgba(255,248,230,.92);
+    padding:8px 14px; border-radius:14px; font-weight:900; font-size:15px; box-shadow:0 3px 0 rgba(0,0,0,.2); pointer-events:none; }
   #mini { position:fixed; left:10px; bottom:calc(max(10px,env(safe-area-inset-bottom)) + 96px); z-index:4; display:none; border:2px solid #fff; opacity:.88; border-radius:4px; }
   #respawn { position:fixed; inset:0; z-index:4; display:none; background:rgba(0,0,0,.25); color:#fff; font:900 30px Nunito,sans-serif; text-align:center; padding-top:45vh; pointer-events:none; }
   #weaponTag { cursor:pointer; }
@@ -81,9 +87,12 @@
   <span id="score">⚔️ 0</span>
   <div class="bar" id="rBar"><i></i></div><span>🚩</span>
 </div>
-<div id="side"><button id="orderBtn" title="Tell your team to charge or defend (C)">📯</button><button id="muteBtn" title="Sound">🔊</button><button id="pauseBtn" title="Pause (P)">⏸️</button></div>
+<div id="side"><button id="viewBtn" title="Change the view (V)">🎥</button><button id="orderBtn" title="Tell your team to charge or defend (C)">📯</button><button id="muteBtn" title="Sound">🔊</button><button id="pauseBtn" title="Pause (P)">⏸️</button></div>
 <div id="me">🛡️ You <div class="bar" id="hpBar"><i></i></div><div id="orderTag">Team: CHARGE!</div><div id="weaponTag"></div></div>
 <div id="banner"></div>
+<div id="cross"></div>
+<div id="hurt"></div>
+<div id="lookHint">🖱️ Click the battlefield to look around with the mouse</div>
 
 <div id="touch">
   <div id="stick"><i></i></div>
@@ -96,16 +105,23 @@
   <h1>Castle Charge</h1>
   <p>You are a knight of the <b style="color:var(--blue)">Blue Kingdom</b>! You and 17 brave friends must knock down the <b style="color:var(--red)">Red Castle</b>, but watch out: the Red army will sometimes charge at <i>your</i> castle!</p>
   <div class="how">
-    <div><b>Move</b> WASD or arrow keys</div>
+    <div><b>Walk</b> W A S D (or ↑ ↓)</div>
+    <div><b>Turn</b> move the mouse (click first) or ← →</div>
     <div><b>Attack</b> Space, J, or left click</div>
     <div><b>🔄 Switch weapon</b> Q, Tab, or right click</div>
     <div><b>📯 Orders</b> C: Charge! or Defend!</div>
-    <div><b>On a tablet</b> drag on the left to move, tap the buttons</div>
+    <div><b>🎥 View</b> V: knight's eyes or bird's eye</div>
+    <div><b>On a tablet</b> drag left side to walk, right side to look</div>
   </div>
   <div class="lbl">Choose your weapon!</div>
   <div class="row" id="weaponRow">
     <button class="btn sel" data-w="sword">⚔️ Sword</button>
     <button class="btn" data-w="bow">🏹 Bow</button>
+  </div>
+  <div class="lbl">How do you want to see the battle?</div>
+  <div class="row" id="viewRow">
+    <button class="btn sel" data-v="fp">👀 Knight's Eyes</button>
+    <button class="btn" data-v="top">🦅 From Above</button>
   </div>
   <div class="lbl">How tough are the Red Knights?</div>
   <div class="row" id="diffRow">
@@ -227,7 +243,7 @@ function spawn(u) {
   u.x = c.front + c.dir * rnd(30, 70); u.y = MIDY + rnd(-120, 120);
   u.vx = u.vy = 0; u.hp = u.maxHp; u.dead = false; u.gone = false; u.deadT = 0; u.swingT = 0; u.bowT = 0;
   u.target = null; u.face = c.dir; u.respawns = (u.respawns || 0) + (G.t > 0 ? 1 : 0);
-  if (!u.isPlayer) assignRole(u);
+  if (!u.isPlayer) assignRole(u); else { look.yaw = 0; look.pitch = -0.04; }
 }
 
 function assignRole(u) {
@@ -269,6 +285,11 @@ function newGame() {
 
 // ======================= input =======================
 const keys = {};
+// "fp" = see through your knight's eyes, "top" = bird's-eye view from above
+let viewMode = 'fp';
+const look = { yaw: 0, pitch: -0.04 };
+const isFp = () => viewMode === 'fp';
+const locked = () => document.pointerLockElement === cv;
 const input = { mx: 0, my: 0, mouseWorld: null, mouseT: -99, attack: false, stickX: 0, stickY: 0 };
 addEventListener('keydown', e => {
   if (e.repeat) { if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault(); return; }
@@ -281,25 +302,39 @@ addEventListener('keydown', e => {
     switchWeapon(e.code === 'Digit1' ? 'sword' : e.code === 'Digit2' ? 'bow' : null);
   }
   if (e.code === 'KeyC') toggleOrder();
+  if (e.code === 'KeyV') toggleView();
   if (e.code === 'KeyP' || e.code === 'Escape') setPaused(true);
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
 cv.addEventListener('contextmenu', e => e.preventDefault());
-cv.addEventListener('mousemove', e => { input.mx = e.clientX; input.my = e.clientY; input.mouseT = performance.now(); });
+cv.addEventListener('mousemove', e => {
+  input.mx = e.clientX; input.my = e.clientY; input.mouseT = performance.now();
+  if (isFp() && locked() && G && G.running) {
+    look.yaw += e.movementX * 0.0026;
+    look.pitch = clamp(look.pitch - e.movementY * 0.002, -0.6, 0.45);
+  }
+});
 cv.addEventListener('mousedown', e => {
   audio(); input.mx = e.clientX; input.my = e.clientY; input.mouseT = performance.now();
+  if (isFp() && !locked() && G && G.running && cv.requestPointerLock) { try { const r = cv.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (err) {} }
   if (e.button === 0) input.attack = true; else if (e.button === 2) switchWeapon();
 });
 
 // touch
 let stickId = null, stickOx = 0, stickOy = 0;
 const stickEl = document.getElementById('stick'), knob = stickEl.querySelector('i');
+let lookId = null, lookX = 0, lookY = 0;
+document.addEventListener('pointerlockchange', () => {
+  // pressing Esc lets go of the mouse: treat it like pausing
+  if (!locked() && G && G.running && !G.over && isFp()) setPaused(true);
+});
 function isUiTarget(t) { return t.closest && t.closest('.tbtn, #side, .overlay.show'); }
 addEventListener('touchstart', e => {
   if (!document.body.classList.contains('touch')) { document.body.classList.add('touch'); updateWeaponUi(); } audio();
   for (const t of e.changedTouches) {
     if (isUiTarget(t.target)) continue;
-    if (stickId === null && t.clientX < VW * 0.6) {
+    if (isFp() && lookId === null && t.clientX >= VW * 0.5) { lookId = t.identifier; lookX = t.clientX; lookY = t.clientY; continue; }
+    if (stickId === null && t.clientX < VW * (isFp() ? 0.5 : 0.6)) {
       stickId = t.identifier; stickOx = t.clientX; stickOy = t.clientY;
       stickEl.style.display = 'block'; stickEl.style.left = (stickOx - 60) + 'px'; stickEl.style.top = (stickOy - 60) + 'px';
       knob.style.transform = '';
@@ -307,6 +342,10 @@ addEventListener('touchstart', e => {
   }
 }, { passive: true });
 addEventListener('touchmove', e => {
+  for (const t of e.changedTouches) if (t.identifier === lookId) {
+    if (G && G.running) { look.yaw += (t.clientX - lookX) * 0.0075; look.pitch = clamp(look.pitch - (t.clientY - lookY) * 0.004, -0.5, 0.4); }
+    lookX = t.clientX; lookY = t.clientY;
+  }
   for (const t of e.changedTouches) if (t.identifier === stickId) {
     let dx = t.clientX - stickOx, dy = t.clientY - stickOy; const L = Math.hypot(dx, dy), M = 50;
     if (L > M) { dx *= M / L; dy *= M / L; }
@@ -315,6 +354,7 @@ addEventListener('touchmove', e => {
   }
 }, { passive: true });
 function endTouch(e) {
+  for (const t of e.changedTouches) if (t.identifier === lookId) lookId = null;
   for (const t of e.changedTouches) if (t.identifier === stickId) { stickId = null; input.stickX = input.stickY = 0; stickEl.style.display = 'none'; }
 }
 addEventListener('touchend', endTouch); addEventListener('touchcancel', endTouch);
@@ -334,18 +374,32 @@ const $ = id => document.getElementById(id);
 let bannerTimer = 0;
 function banner(txt, secs = 2.5) { const b = $('banner'); b.textContent = txt; b.classList.add('show'); bannerTimer = secs; }
 function show(id, on) { $(id).classList.toggle('show', on); }
-function hud(on) { for (const id of ['top', 'side', 'me', 'mini']) $(id).style.display = on ? 'flex' : 'none'; $('me').style.display = on ? 'block' : 'none'; $('touch').style.visibility = on ? 'visible' : 'hidden'; }
+function hud(on) { if (!on) { $('cross').style.display = $('lookHint').style.display = 'none'; $('hurt').style.opacity = 0; if (locked()) document.exitPointerLock(); }
+ for (const id of ['top', 'side', 'me', 'mini']) $(id).style.display = on ? 'flex' : 'none'; $('me').style.display = on ? 'block' : 'none'; $('touch').style.visibility = on ? 'visible' : 'hidden'; }
 hud(false);
 for (const b of document.querySelectorAll('#diffRow .btn')) b.onclick = () => {
   diffIdx = +b.dataset.d; for (const o of document.querySelectorAll('#diffRow .btn')) o.classList.toggle('sel', o === b);
 };
-function startGame() { audio(); show('title', false); show('end', false); show('pause', false); newGame(); hud(true); updateWeaponUi(); last = performance.now(); }
+function startGame() { audio(); show('title', false); show('end', false); show('pause', false); look.yaw = 0; look.pitch = -0.04; newGame(); hud(true); updateWeaponUi(); applyView(); last = performance.now(); }
+for (const b of document.querySelectorAll('#viewRow .btn')) b.onclick = () => { viewMode = b.dataset.v; applyView(); };
+function applyView() {
+  for (const o of document.querySelectorAll('#viewRow .btn')) o.classList.toggle('sel', o.dataset.v === viewMode);
+  if (typeof camera !== 'undefined') { camera.fov = isFp() ? 72 : 42; camera.near = isFp() ? 2 : 10; camera.updateProjectionMatrix(); }
+  if (!isFp() && locked()) document.exitPointerLock();
+}
+function toggleView() {
+  if (!G || G.over) return;
+  if (isFp()) { viewMode = 'top'; } else { viewMode = 'fp'; look.yaw = Math.cos(G.player.aimA) >= 0 ? 0 : Math.PI; look.pitch = -0.04; }
+  applyView();
+  banner(isFp() ? "👀 Knight's eyes" : "🦅 Bird's eye view", 1.2);
+}
 $('startBtn').onclick = startGame;
 $('againBtn').onclick = startGame;
 $('menuBtn').onclick = () => { show('end', false); show('title', true); hud(false); };
 $('quitBtn').onclick = () => { show('pause', false); show('title', true); hud(false); G = null; };
 $('resumeBtn').onclick = () => setPaused(false);
 $('pauseBtn').onclick = () => setPaused(true);
+$('viewBtn').onclick = () => toggleView();
 $('orderBtn').onclick = () => toggleOrder();
 $('muteBtn').onclick = () => { muted = !muted; $('muteBtn').textContent = muted ? '🔇' : '🔊'; };
 // ----- weapon choice -----
@@ -370,7 +424,7 @@ function updateWeaponUi() {
 $('weaponTag').onclick = () => switchWeapon();
 updateWeaponUi();
 
-function setPaused(p) { if (!G || G.over) return; G.running = !p; show('pause', p); last = performance.now(); }
+function setPaused(p) { if (!G || G.over) return; G.running = !p; show('pause', p); if (p && locked()) document.exitPointerLock(); last = performance.now(); }
 function toggleOrder() {
   if (!G || G.over) return;
   G.order = G.order === 'charge' ? 'defend' : 'charge';
@@ -541,7 +595,34 @@ function updateUnit(u, dt) {
     return;
   }
   let mx = 0, my = 0;
-  if (u.isPlayer) {
+  if (u.isPlayer && isFp()) {
+    // first person: walk the way you're looking, turn with the mouse, ← →, or a finger
+    look.yaw += ((keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0)) * 2.4 * dt;
+    const fwd = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - input.stickY;
+    const str = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + input.stickX;
+    const cy = Math.cos(look.yaw), sy = Math.sin(look.yaw);
+    mx = cy * fwd - sy * str; my = sy * fwd + cy * str;
+    const L = Math.hypot(mx, my); if (L > 1) { mx /= L; my /= L; }
+    u.face = cy >= 0 ? 1 : -1;
+    // a little aim help: if a Red Knight is almost in front of you, aim right at him
+    const bow = playerWeapon === 'bow', cone = bow ? (document.body.classList.contains('touch') ? 0.3 : 0.16) : 0.7, range = bow ? 700 : 95;
+    let aim = look.yaw, best = cone;
+    for (const o of G.units) {
+      if (o.team === u.team || o.dead) continue;
+      const dx = o.x - u.x, dy = o.y - u.y, d = Math.hypot(dx, dy);
+      if (d > range) continue;
+      const diff = Math.abs(((Math.atan2(dy, dx) - look.yaw + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI);
+      if (diff < best) { best = diff; aim = Math.atan2(dy, dx); }
+    }
+    u.aimA = aim;
+    const ax = u.x + Math.cos(aim) * 300, ay = u.y + Math.sin(aim) * 300;
+    const wantAttack = input.attack || holdAttack;
+    if (wantAttack && !bow && u.swordCd <= 0) swordAttack(u);
+    if (wantAttack && bow && u.bowCd <= 0) bowAttack(u, ax, ay);
+    input.attack = false;
+    if (u.lastHitT > 4) u.hp = Math.min(u.maxHp, u.hp + 8 * dt);
+    if (u.x < CASTLES[0].front + 160) u.hp = Math.min(u.maxHp, u.hp + 25 * dt);
+  } else if (u.isPlayer) {
     mx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + input.stickX;
     my = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0) + input.stickY;
     const L = Math.hypot(mx, my); if (L > 1) { mx /= L; my /= L; }
@@ -708,7 +789,7 @@ renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadow
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#a8dcff');
-scene.fog = new THREE.Fog('#a8dcff', 1500, 3200);
+scene.fog = new THREE.Fog('#a8dcff', 1500, 3600);
 const camera = new THREE.PerspectiveCamera(42, 1, 10, 6000);
 function resize3d() {
   renderer.setPixelRatio(DPR); renderer.setSize(VW, VH, false);
@@ -723,6 +804,7 @@ sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left: -900, right: 900, top: 700, bottom: -700, near: 10, far: 2600 });
 sun.shadow.bias = -0.0008;
 scene.add(sun, sun.target);
+scene.add(camera); // so the sword and bow in your hands (attached to the camera) get drawn
 
 const M = {}; // shared materials
 const mat = (c, extra) => new THREE.MeshLambertMaterial(Object.assign({ color: c }, extra || {}));
@@ -975,8 +1057,8 @@ function angLerp(a, b, t) { let d = ((b - a + Math.PI) % (Math.PI * 2) + Math.PI
 function updateKnight(u, dt) {
   const k = u.k || (u.k = buildKnight(u));
   k.root.position.set(u.x, 0, u.y);
-  if (u.dead && u.gone) { k.root.visible = false; return; }
-  k.root.visible = true;
+  if ((u.dead && u.gone) || (u.isPlayer && isFp())) { k.root.visible = false; if (!(u.isPlayer && isFp())) return; }
+  else k.root.visible = true;
   // which way to face: where we aim while fighting, otherwise where we walk
   const moving = Math.abs(u.vx) + Math.abs(u.vy) > 25;
   let want = k.heading;
@@ -1014,7 +1096,7 @@ function updateKnight(u, dt) {
   // hurt flash
   k.teamMat.emissive.setRGB(u.hurtT > 0 ? 0.6 : 0, u.hurtT > 0 ? 0.6 : 0, u.hurtT > 0 ? 0.6 : 0);
   // bars and markers
-  k.bar.visible = !u.dead && (u.hp < u.maxHp || u.isPlayer);
+  k.bar.visible = !u.dead && (u.hp < u.maxHp || u.isPlayer) && !(isFp() && dist2(u, G.player) < 70 * 70);
   if (k.bar.visible) setBar(k.bar, u.hp / u.maxHp);
   k.raid.visible = !u.dead && u.role === 'raid';
   if (k.ring) { k.ring.visible = k.marker.visible = !u.dead; k.marker.position.y = 100 + Math.sin(G.t * 5) * 3; k.marker.rotation.y += dt * 2; }
@@ -1082,6 +1164,66 @@ function resetDyn() {
   arrowPool.length = 0; liveFx = new Set(); liveTexts = new Set();
 }
 
+// ----- what you hold in first person (attached to the camera) -----
+const vm = new THREE.Group(); camera.add(vm);
+function vmMat(c) { return new THREE.MeshLambertMaterial({ color: c, depthTest: false, depthWrite: false }); }
+function vmMesh(g, mt) { const o = new THREE.Mesh(g, mt); o.renderOrder = 50; o.frustumCulled = false; return o; }
+const vmSword = new THREE.Group(), vmShield = new THREE.Group(), vmBow = new THREE.Group(), vmArrow = new THREE.Group();
+{
+  const skin = vmMat('#ffd9b3'), sleeve = vmMat(TEAM_COL[0]);
+  // sword: blade points up out of your right fist
+  vmSword.add(at(vmMesh(new THREE.BoxGeometry(5, 9, 5), sleeve), 0, -9, 2));
+  vmSword.add(at(vmMesh(new THREE.BoxGeometry(4.2, 4.2, 4.2), skin), 0, -3, 0));
+  vmSword.add(at(vmMesh(new THREE.BoxGeometry(2, 7, 2), vmMat('#6b4a2b')), 0, 1, 0));
+  vmSword.add(at(vmMesh(new THREE.BoxGeometry(10, 1.6, 2.4), vmMat('#f0c84a')), 0, 4.5, 0));
+  const blade = vmMesh(new THREE.BoxGeometry(2.6, 26, 0.8), vmMat('#eef2f8')); blade.position.y = 18; vmSword.add(blade);
+  const tip = vmMesh(new THREE.ConeGeometry(1.85, 3.5, 4), vmMat('#eef2f8')); tip.position.y = 32.7; tip.rotation.y = Math.PI / 4; vmSword.add(tip);
+  vmSword.scale.setScalar(0.62); vm.add(vmSword);
+  // shield on your left arm
+  vmShield.add(vmMesh(new THREE.BoxGeometry(14, 18, 2), vmMat(TEAM_DARK[0])));
+  vmShield.add(at(vmMesh(new THREE.BoxGeometry(2.5, 12, 2.5), vmMat('#ffd84a')), 0, 0, 0.4));
+  vmShield.add(at(vmMesh(new THREE.BoxGeometry(8, 2.5, 2.5), vmMat('#ffd84a')), 0, 2.5, 0.4));
+  vmShield.scale.setScalar(0.6); vm.add(vmShield);
+  // bow held out in front, string toward you
+  const arc = vmMesh(new THREE.TorusGeometry(15, 0.9, 5, 18, 2.6), vmMat('#8a5424')); arc.rotation.z = -1.3; vmBow.add(arc);
+  vmBow.userData.string = vmMesh(new THREE.BoxGeometry(0.35, 29, 0.35), vmMat('#ffffff')); vmBow.userData.string.position.x = Math.cos(1.3) * 15; vmBow.add(vmBow.userData.string);
+  vmBow.add(at(vmMesh(new THREE.BoxGeometry(3.5, 5, 3.5), skin), 15, 0, 0));
+  vmArrow.add(at(vmMesh(new THREE.BoxGeometry(26, 0.6, 0.6), vmMat('#6b4a2b')), 13, 0, 0));
+  vmArrow.add(at(vmMesh(new THREE.ConeGeometry(1.2, 3.5, 4).rotateZ(-Math.PI / 2), vmMat('#ccd2dc')), 27, 0, 0));
+  vmArrow.add(at(vmMesh(new THREE.BoxGeometry(4, 0.3, 2.5), vmMat('#9cc0ff')), 1.5, 0, 0));
+  vm.add(vmArrow);
+  vm.add(vmBow);
+}
+function updateViewmodel(p, walkBob) {
+  vm.visible = isFp() && !p.dead && !G.over;
+  if (!vm.visible) return;
+  const bow = playerWeapon === 'bow';
+  vmSword.visible = vmShield.visible = !bow; vmBow.visible = bow; vmArrow.visible = bow;
+  const bx = Math.sin(p.walk * 0.5) * walkBob * 0.8, by = -Math.abs(Math.cos(p.walk * 0.5)) * walkBob * 0.6;
+  if (!bow) {
+    if (p.swingT > 0) {
+      // big swing from right to left across the screen
+      const k = 1 - p.swingT / 0.25, e = Math.sin(k * Math.PI / 2);
+      vmSword.position.set(10 - 20 * e + bx, -10 + 5 * Math.sin(k * Math.PI) + by, -24);
+      vmSword.rotation.set(-0.5 - 0.6 * Math.sin(k * Math.PI), 0.3 - 0.8 * e, -0.5 + 2.3 * e);
+    } else {
+      vmSword.position.set(11 + bx, -12 + by, -24);
+      vmSword.rotation.set(-0.35, 0.3, -0.35);
+    }
+    vmShield.position.set(-13 + bx * 0.5, -11 + by, -24); vmShield.rotation.set(0, 0.6, 0.05);
+  } else {
+    // bow held upright just left of the middle, turned a little so you can see it curve
+    vmBow.position.set(-9 + bx, -6 + by, -34);
+    vmBow.rotation.set(0, 1.15, 0.12);
+    const pull = p.bowT > 0.15 ? 5 : 0;
+    vmBow.userData.string.position.x = Math.cos(1.3) * 15 - pull;
+    // the arrow points straight ahead from your hand; it shows again once you can shoot
+    vmArrow.visible = p.bowCd < 0.3;
+    vmArrow.position.set(-4 + bx, -6 + by, -14 + pull);
+    vmArrow.rotation.set(0, Math.PI / 2 + 0.1, 0);
+  }
+}
+
 // title-screen decor
 const titleDecor = makeDecor();
 buildDecor(titleDecor);
@@ -1091,7 +1233,7 @@ function render() {
   if (!G) {
     // slow fly-over of the battlefield behind the menu
     const x = W / 2 + Math.sin(t * 0.08) * 1100;
-    camera.position.set(x, 650, MIDY + 650); camera.lookAt(x, 0, MIDY - 60);
+    camera.rotation.order = 'XYZ'; camera.position.set(x, 650, MIDY + 650); camera.lookAt(x, 0, MIDY - 60); vm.visible = false;
     sun.position.set(x - 400, 900, MIDY + 500); sun.target.position.set(x, 0, MIDY);
     for (const c of castle3d) { c.flag.rotation.y = Math.sin(t * 2) * 0.25; }
     renderer.render(scene, camera);
@@ -1099,12 +1241,30 @@ function render() {
   }
   if (builtFor !== G) { resetDyn(); buildDecor(G.decor); builtFor = G; }
   const dt = Math.min(0.05, t - (render.lt || t)); render.lt = t;
-  // camera: up and behind (toward the viewer), like a big table-top battle
-  const k = clamp(1 / Math.max(0.5, Math.min(VW / 980, VH / 640)), 0.85, 1.9);
   const sh = G.shake ? (Math.random() - 0.5) * G.shake : 0;
-  camera.position.set(G.cam.x + sh, 600 * k, G.cam.y + 400 * k);
-  camera.lookAt(G.cam.x + sh, 10, G.cam.y - 10);
-  sun.position.set(G.cam.x - 350, 900, G.cam.y + 450); sun.target.position.set(G.cam.x, 0, G.cam.y);
+  const p = G.player;
+  if (isFp() && !G.over && !p.dead) {
+    // through the knight's eyes: a little head bob when walking, and a tumble when bonked
+    const moving = Math.hypot(p.vx, p.vy) > 25, bob = moving ? 2.2 : 0;
+    const fall = p.dead ? Math.min(1, p.deadT / 0.35) : 0;
+    camera.position.set(p.x, 48 - fall * 36 + (moving ? Math.abs(Math.sin(p.walk * 0.5)) * bob : 0) + sh * 0.3, p.y);
+    camera.rotation.order = 'YXZ';
+    camera.rotation.set(look.pitch + fall * 0.5, -look.yaw - Math.PI / 2, fall * 1.1 + sh * 0.004);
+    const fx = p.x + Math.cos(look.yaw) * 450, fz = p.y + Math.sin(look.yaw) * 450;
+    sun.position.set(fx - 350, 900, fz + 450); sun.target.position.set(fx, 0, fz);
+    updateViewmodel(p, bob);
+  } else {
+    // camera: up and behind (toward the viewer), like a big table-top battle
+    const k = clamp(1 / Math.max(0.5, Math.min(VW / 980, VH / 640)), 0.85, 1.9);
+    camera.rotation.order = 'XYZ'; camera.rotation.z = 0;
+    camera.position.set(G.cam.x + sh, 600 * k, G.cam.y + 400 * k);
+    camera.lookAt(G.cam.x + sh, 10, G.cam.y - 10);
+    sun.position.set(G.cam.x - 350, 900, G.cam.y + 450); sun.target.position.set(G.cam.x, 0, G.cam.y);
+    vm.visible = false;
+  }
+  $('cross').style.display = isFp() && !p.dead && !G.over ? 'block' : 'none';
+  $('lookHint').style.display = isFp() && G.running && !G.over && !locked() && !document.body.classList.contains('touch') ? 'block' : 'none';
+  $('hurt').style.opacity = isFp() && p.hurtT > 0 ? Math.min(1, p.hurtT / 0.18) : 0;
   // castles
   for (const c3 of castle3d) {
     const cs = CASTLES[castle3d.indexOf(c3)], hp = G.castleHp[cs.team];
@@ -1139,7 +1299,6 @@ function render() {
   liveTexts = nowTx;
   renderer.render(scene, camera);
   drawMinimap();
-  const p = G.player;
   if (p.dead && !G.over) { $('respawn').style.display = 'block'; $('respawn').textContent = 'Back in ' + Math.max(1, Math.ceil(p.respawnT)) + '...'; }
   else $('respawn').style.display = 'none';
 }
@@ -1159,7 +1318,11 @@ function drawMinimap() {
     c.fillStyle = u.team === 0 ? '#bcd3ff' : '#ffb3b3'; c.fillRect(u.x * sx - 1.5, u.y * sy - 1.5, 3, 3);
   }
   const p = G.player;
-  if (!p.dead) { c.fillStyle = '#ffe066'; c.beginPath(); c.arc(p.x * sx, p.y * sy, 4, 0, 7); c.fill(); }
+  if (!p.dead) {
+    const a = isFp() ? look.yaw : p.aimA, px = p.x * sx, py = p.y * sy;
+    c.fillStyle = 'rgba(255,224,102,.45)'; c.beginPath(); c.moveTo(px, py); c.arc(px, py, 22, a - 0.45, a + 0.45); c.closePath(); c.fill();
+    c.fillStyle = '#ffe066'; c.strokeStyle = '#5b3a14'; c.lineWidth = 1.5; c.beginPath(); c.arc(px, py, 4, 0, 7); c.fill(); c.stroke();
+  }
 }
 
 function updateHud() {
