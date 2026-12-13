@@ -171,6 +171,7 @@ function drawWorld(){const st=G.st,cam=G.cam,P=G.P,def=st.def;
     else if(q.t==='cur'){ctx.fillStyle='rgba(255,255,255,.35)';const y0=q.r0*T,y1=q.r1*T;for(let k=0;k<14;k++){const wx=q.c0*T+((k*97+G.time*q.fx*3)%((q.c1-q.c0)*T)+((q.c1-q.c0)*T))%((q.c1-q.c0)*T),wy=y0+(k*41)%(y1-y0);
         ctx.fillRect(round(wx-cam.x),round(wy-cam.y),5,1);}}}
   if(G.fire)drawFire();
+  drawFG(st,cam,G.time);
   for(const p of G.parts){ctx.fillStyle=p.col;ctx.fillRect(round(p.x-cam.x),round(p.y-cam.y),1,1);}
   for(const p of G.pops){const hw=txtW(p.s)/2+2;txt(p.s,clamp(p.x-cam.x,hw,W-hw),p.y-cam.y,p.col,1,'#101420');}
   // eyeless vision
