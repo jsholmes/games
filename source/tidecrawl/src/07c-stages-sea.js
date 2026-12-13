@@ -29,7 +29,11 @@ STAGES.push(
    'The great reefs collapsed. Reefs that big did not come back for a very long time.',
    'Trilobites: all but one group died out.',
    'Who made it: sharks, ray-finned fish, lungfish and coelacanths, and the ammonoids, only just.']},
- event:{t:'The seas are dying',d:'Dead water rises as you swim. Rest on the high banks to breathe. Food hides in the deep. Air-gulpers and slow eaters keep their body; others shrink one size.'},
+ event:{t:'The seas are dying',d:'Dead water rises as you swim. Rest on the high banks to breathe. Food hides in the deep. Air-gulpers and slow eaters keep their body; others shrink one size.',
+  why:[['Is this the same dead water as on the reef?','Yes, but worse. It came back again and again over millions of years, each time spreading further over the warm shallow seas.'],
+   ['Why did it keep coming back?','Scientists think the new forests on land kept washing soil into the sea. It fed blooms of algae that rotted and used up the oxygen. The climate swung between warm and cold, too.'],
+   ['Why are the high banks safe?','Near the surface, waves keep mixing air into the water. The deep water is the first to die.'],
+   ['Why are big animals in more trouble?','A big body needs more oxygen and more food. When both run short, the big ones run out first.']]},
  clearTxt:'The reefs are gone, and most of the armoured fish with them. The survivors are small, frugal, or able to breathe air.',
  intro:'Late in the Devonian the seas lose their breath, again and again. This is one of the five great extinctions.'}
 );
