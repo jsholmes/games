@@ -2465,7 +2465,7 @@ function renderTerrain(st,r){const c=mkCanvas(st.pw,st.ph),g=c.getContext('2d'),
     g.fillStyle=P[d];g.fillRect(X,Y,T,T);
     for(let i=0;i<3;i++){const a=hash2(x*7+i*13,y*11+i*5),b=hash2(x*3+i,y*17+i*7);g.fillStyle=i===0?P[min(2,d+1)]:P[max(0,d-1)];g.fillRect(X+floor(a*7),Y+floor(b*7),1+(i&1),1);}
     if(t===3){g.fillStyle=P[2];g.fillRect(X,Y+3,T,1);if(hash2(x,y)<.3)g.fillRect(X+3,Y+5,2,1);}
-    const tx=texOf[t];if(tx)TEX[tx](g,P,X,Y,x,y,d,up);
+    const tx=texOf[t===1?'g':t===2?'r':'w'];if(tx)TEX[tx](g,P,X,Y,x,y,d,up);
     if(!up){g.fillStyle=edge[t];g.fillRect(X,Y,T,1);g.fillStyle=P[0];if(hash2(x,y+99)<.5)g.fillRect(X+floor(hash2(x,y)*6),Y+1,2,1);}
     if(!dn){g.fillStyle=dk[t];g.fillRect(X,Y+T-2,T,2);}
     if(!lf){g.fillStyle=dk[t];g.fillRect(X,Y+(up?0:1),1,T);}if(!rt){g.fillStyle=dk[t];g.fillRect(X+T-1,Y+(up?0:1),1,T);}}
