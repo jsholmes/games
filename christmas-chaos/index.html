@@ -180,7 +180,7 @@ const HATS=[['santa','Santa hat'],['elf','Elf hat'],['beanie','Pompom hat'],['mu
 const PCOL=['#e23b3b','#2fa84f'];
 const MOM={name:'Mom',kind:'grown',main:'#f2c09a',outfit:'#ff8cc6',hat:'none',hair:'long',hc:'#7a4a2a'},DAD={name:'Dad',kind:'grown',main:'#f2c09a',outfit:'#3b7be2',hat:'beanie',hair:'short',hc:'#5a3a22',glasses:true};
 const CPU={name:'Jingle',kind:'elf',main:'#f2c09a',outfit:'#2fa84f',hat:'elf',cpu:true};
-function defChar(i){return i?{name:'',kind:'penguin',main:'#2d3447',outfit:'#2fa84f',hat:'beanie'}:{name:'',kind:'elf',main:'#ffdcbf',outfit:'#e23b3b',hat:'santa'}}
+function defChar(i){if(i>1){const ks=Object.keys(KINDS);const k=ks[i%ks.length];return{name:'',kind:k,main:KINDS[k].mains[0],outfit:['#e23b3b','#2fa84f','#3b8be2','#9b59e0','#ff7ac0'][i%5],hat:'santa'}}return i?{name:'',kind:'penguin',main:'#2d3447',outfit:'#2fa84f',hat:'beanie'}:{name:'',kind:'elf',main:'#ffdcbf',outfit:'#e23b3b',hat:'santa'}}
 
 function drawChar(c,x,y,s,o){o=o||{};
  const bob=o.still?0:Math.sin(T*4+(o.ph||0))*s*.012;
@@ -364,13 +364,13 @@ function drawCookie(ck,cx,cy,r,col){
 // ---------- save ----------
 const GID='christmas-chaos',LKEY='christmas-chaos-save';
 function fixC(c){if(!c||typeof c!=='object'||!KINDS[c.kind])return null;return{name:String(c.name||'').slice(0,14),kind:c.kind,main:typeof c.main==='string'&&/^#[0-9a-f]{6}$/i.test(c.main)?c.main:KINDS[c.kind].mains[0],outfit:typeof c.outfit==='string'&&/^#[0-9a-f]{6}$/i.test(c.outfit)?c.outfit:'#e23b3b',hat:HATS.some(h=>h[0]===c.hat)?c.hat:'none'}}
-function fixS(s){if(!s||typeof s!=='object')s={};const o={};const ch=Array.isArray(s.chars)?s.chars:[];o.chars=[fixC(ch[0]),fixC(ch[1])];
- o.canes=Math.max(0,+s.canes||0);o.earned=Math.max(o.canes,+s.earned||0);o.mode=s.mode===2?2:1;o.queenWins=Math.max(0,+s.queenWins||0);o.adv=Math.min(5,Math.max(0,Math.floor(+s.adv||0)));if(!s.advV)o.adv=[0,1,3,5,5,5][o.adv];o.advV=2;o.solo=s.solo===1?1:0;
+function fixS(s){if(!s||typeof s!=='object')s={};const o={};const ch=Array.isArray(s.chars)?s.chars:[];o.chars=[];for(let i=0;i<Math.max(2,Math.min(10,ch.length));i++)o.chars.push(fixC(ch[i]));
+ o.canes=Math.max(0,+s.canes||0);o.earned=Math.max(o.canes,+s.earned||0);o.mode=s.mode===2?2:1;o.queenWins=Math.max(0,+s.queenWins||0);o.adv=Math.min(5,Math.max(0,Math.floor(+s.adv||0)));if(!s.advV)o.adv=[0,1,3,5,5,5][o.adv];o.advV=2;o.solo=Number.isInteger(s.solo)&&s.solo>=0&&s.solo<10&&o.chars[s.solo]?s.solo:0;
  o.tree=(Array.isArray(s.tree)?s.tree:[]).filter(q=>q&&ORN[q.k]&&!ORN[q.k].top&&isFinite(q.x)&&isFinite(q.y)).slice(0,150).map(q=>({k:q.k,x:+q.x,y:+q.y,c:typeof q.c==='string'?q.c:undefined}));
  o.star=!!s.star;o.lights=s.lights!==false;
  o.presents=(Array.isArray(s.presents)?s.presents:[]).filter(p=>p&&PAPERS[p.p]).slice(-20).map(p=>({p:p.p,r:RIBS.includes(p.r)?p.r:RIBS[0],b:BOWS.includes(p.b)?p.b:'loops',toy:TOYS.includes(p.toy)?p.toy:undefined,from:typeof p.from==='string'?p.from.slice(0,14):undefined,to:typeof p.to==='string'?p.to.slice(0,14):undefined}));
  o.toys=(Array.isArray(s.toys)?s.toys:[]).filter(t=>TOYS.includes(t)).slice(-40);o.opened=Math.max(0,+s.opened||0);
- o.stock=[0,1].map(i=>{const q=Array.isArray(s.stock)&&s.stock[i];return{n:q&&q.n>=0&&q.n<=5?Math.floor(q.n):5,t:q&&+q.t||0}});o.presentsN=Math.max(o.presents.length,+s.presentsN||0);
+ o.stock=[0,1,2,3,4,5,6,7,8,9].map(i=>{const q=Array.isArray(s.stock)&&s.stock[i];return{n:q&&q.n>=0&&q.n<=5?Math.floor(q.n):5,t:q&&+q.t||0}});o.presentsN=Math.max(o.presents.length,+s.presentsN||0);
  o.cookies=(Array.isArray(s.cookies)?s.cookies:[]).filter(c=>c&&SHAPES.includes(c.s)).slice(-12).map(c=>({s:c.s,c:typeof c.c==='string'?c.c:null,spr:!!c.spr,b:Math.min(2,Math.max(0,Math.floor(+c.b||0)))}));o.eaten=Math.max(0,+s.eaten||0);o.cookiesN=Math.max(o.cookies.length,+s.cookiesN||0);
  return o}
 function deviceS(){try{return JSON.parse(localStorage.getItem(LKEY)||'null')}catch(e){return null}}
@@ -1022,27 +1022,27 @@ $('mChars').onclick=()=>{$('menu').classList.remove('on');paused=false;makeChars
 $('mExit').onclick=()=>{$('menu').classList.remove('on');paused=false;showTitle()};
 function showTitle(){go('title');$('title').classList.add('on');$('chB').textContent=S.chars[0]?'🎨 Change my characters':'🎨 Make my characters'}
 function startMode(m){S.mode=m;persist();const need=(m===2?[0,1]:[S.solo]).filter(i=>!S.chars[i]);$('title').classList.remove('on');if(need.length)makeChars(need,()=>{go('hub');toast('Welcome to Christmas Chaos! 🎄 Tap a button to play!')});else go('hub')}
-function pickSolo(after){const have=[0,1].filter(i=>S.chars[i]);if(have.length<1){S.solo=0;after();return}
- const d=$('whoBtns');d.innerHTML='';have.forEach(i=>{const b=document.createElement('button');b.className='big'+(i?' g':'');b.textContent=KINDS[S.chars[i].kind].e+' '+S.chars[i].name;b.onclick=()=>{S.solo=i;$('whoOv').classList.remove('on');after()};d.append(b)});
- if(have.length<2){const b=document.createElement('button');b.className='big b';b.textContent='➕ Someone new';b.onclick=()=>{S.solo=1;$('whoOv').classList.remove('on');after()};d.append(b)}
+function pickSolo(after){const have=[0,1,2,3,4,5,6,7,8,9].filter(i=>S.chars[i]);if(have.length<1){S.solo=0;after();return}
+ const d=$('whoBtns');d.innerHTML='';have.forEach(i=>{const b=document.createElement('button');b.className='big small'+['',' g',' b',' y'][i%4];b.textContent=KINDS[S.chars[i].kind].e+' '+S.chars[i].name;b.onclick=()=>{S.solo=i;$('whoOv').classList.remove('on');after()};d.append(b)});
+ if(have.length<10){const b=document.createElement('button');b.className='big small';b.style.background='#7a6a8a';b.textContent='➕ Someone new ('+have.length+'/10)';b.onclick=()=>{S.solo=[0,1,2,3,4,5,6,7,8,9].find(i=>!S.chars[i]);$('whoOv').classList.remove('on');after()};d.append(b)}
  $('whoOv').classList.add('on')}
 $('whoBack').onclick=()=>{$('whoOv').classList.remove('on');if(scene===SCN.title)$('title').classList.add('on')};
 $('p1B').onclick=()=>{if(!saveReady)return;$('title').classList.remove('on');pickSolo(()=>startMode(1))};$('p2B').onclick=()=>{if(saveReady)startMode(2)};
 $('chB').onclick=()=>{if(!saveReady)return;$('title').classList.remove('on');makeChars(S.mode===2||S.chars[1]?[0,1]:[0],showTitle)};
 
 // ---------- character maker ----------
-let mkQ=[],mkI=0,mk=null,mkDone=null;
+let mkQ=[],mkI=0,mk=null,mkDone=null;const MKN=['Holly','Jolly','Ivy','Sparkle','Cocoa','Twinkle','Maple','Frosty','Pip','Noel'];
 function makeChars(list,done){mkQ=list;mkDone=done;openMk(0)}
-function openMk(j){mkI=j;const i=mkQ[j];mk=Object.assign({},S.chars[i]||defChar(i));$('mkT').textContent=mkQ.length>1||i===1?'Player '+(i+1)+': make your character!':'Make your character!';$('mkT').style.color=PCOL[i];$('mkGo').textContent=j<mkQ.length-1?'Next player ➜':'Let\'s go! 🎄';buildMk();$('maker').classList.add('on')}
+function openMk(j){mkI=j;const i=mkQ[j];mk=Object.assign({},S.chars[i]||defChar(i));$('mkT').textContent=mkQ.length>1?'Player '+(i+1)+': make your character!':'Make your character!';$('mkT').style.color=PCOL[Math.min(i,1)];$('mkGo').textContent=j<mkQ.length-1?'Next player ➜':'Let\'s go! 🎄';buildMk();$('maker').classList.add('on')}
 function buildMk(){const c=$('ctrls');c.innerHTML='';
- const nr=document.createElement('div');nr.className='row';nr.innerHTML='<div class="lab">Name</div>';const inp=document.createElement('input');inp.type='text';inp.maxLength=12;inp.placeholder=mkQ[mkI]?'Jolly':'Holly';inp.value=mk.name;inp.oninput=()=>mk.name=inp.value;nr.append(inp);c.append(nr);
+ const nr=document.createElement('div');nr.className='row';nr.innerHTML='<div class="lab">Name</div>';const inp=document.createElement('input');inp.type='text';inp.maxLength=12;inp.placeholder=MKN[mkQ[mkI]]||'Jolly';inp.value=mk.name;inp.oninput=()=>mk.name=inp.value;nr.append(inp);c.append(nr);
  const chips=(lab,opts,cur,set)=>{const r=document.createElement('div');r.className='row';r.innerHTML='<div class="lab">'+lab+'</div>';opts.forEach(([v,t])=>{const b=document.createElement('span');b.className='chip'+(cur===v?' sel':'');b.textContent=t;b.onclick=()=>{set(v);sfx.tap();buildMk()};r.append(b)});c.append(r)};
  const sw=(lab,list,cur,set)=>{const r=document.createElement('div');r.className='row';r.innerHTML='<div class="lab">'+lab+'</div>';list.forEach(col=>{const b=document.createElement('span');b.className='sw'+(cur===col?' sel':'');b.style.background=col;b.onclick=()=>{set(col);sfx.tap();buildMk()};r.append(b)});c.append(r)};
  chips('What are you?',Object.keys(KINDS).map(k=>[k,KINDS[k].e+' '+KINDS[k].n]),mk.kind,v=>{mk.kind=v;if(!KINDS[v].mains.includes(mk.main))mk.main=KINDS[v].mains[0]});
  sw(mk.kind==='elf'?'Skin':mk.kind==='snow'?'Snow color':'Color',KINDS[mk.kind].mains,mk.main,v=>mk.main=v);
  sw(mk.kind==='penguin'||mk.kind==='snow'?'Scarf color':mk.kind==='ginger'?'Gumdrop color':'Sweater color',OUTFITS,mk.outfit,v=>mk.outfit=v);
  chips('Hat',HATS,mk.hat,v=>mk.hat=v)}
-$('mkGo').onclick=()=>{const i=mkQ[mkI];mk.name=(mk.name||'').trim().slice(0,12)||(i?'Jolly':'Holly');S.chars[i]=fixC(mk);persist();sfx.happy();
+$('mkGo').onclick=()=>{const i=mkQ[mkI];mk.name=(mk.name||'').trim().slice(0,12)||MKN[i]||'Jolly';S.chars[i]=fixC(mk);persist();sfx.happy();
  if(mkI<mkQ.length-1)openMk(mkI+1);else{$('maker').classList.remove('on');mkDone&&mkDone()}};
 const pv=$('pv'),pctx=pv.getContext('2d');
 
