@@ -82,12 +82,13 @@ window.addEventListener('touchend',()=>audioUnlock());
 appEl.addEventListener('contextmenu',e=>e.preventDefault());
 // ---- pad button faces (drawn with the pixel font so they match the game) ----
 let padKey='';
-function btnDraw(el,label,col){const r=el._r;if(!r)return;const w=round(r.w/2),h=round(r.h/2);el.width=w;el.height=h;
+function btnDraw(el,label,col,dot){const r=el._r;if(!r)return;const w=round(r.w/2),h=round(r.h/2);el.width=w;el.height=h;
   const g=el.getContext('2d'),sp=new Spr(w,h);
   if(abs(w-h)<3)sp.ell(w/2,h/2,w/2-1,h/2-1);else{sp.rect(round(h/2),1,w-h,h-2);sp.ell(h/2,h/2,h/2-1,h/2-1);sp.ell(w-h/2,h/2,h/2-1,h/2-1);}
-  sp.fill(M(col));const s=sp.finish();g.drawImage(s.c,0,0);const o=ctx;ctx=g;txt(label,w/2,round(h/2)-3,'#ffffff',1,'#101425');ctx=o;}
+  sp.fill(M(col));const s=sp.finish();g.drawImage(s.c,0,0);const o=ctx;ctx=g;txt(label,w/2,round(h/2)-3,'#ffffff',1,'#101425');if(dot)guideDot(w-round(h/2)-1,2);ctx=o;}
 function drawPadButtons(force){if(typeof G!=='undefined')document.body.classList.toggle('menu',G.state!=='play');if(!Lay.touch)return;let a='BITE',b='DASH';
   if(inPlay()!==Lay.playPad)placePad();
   if(typeof G!=='undefined'){if(G.state!=='play'){a='OK';b='BACK';}else if(G.P&&!G.P.inWater)b='JUMP';}
-  const key=a+b+Lay.vw+'x'+Lay.vh+Lay.split+Lay.tap+Lay.playPad;if(key===padKey&&!force)return;padKey=key;
-  btnDraw($('bA'),a,'#c8453a');btnDraw($('bB'),b,'#3a78c8');btnDraw($('bE'),'EVOLVE','#2f9a5c');btnDraw($('bP'),'II','#59638a');btnDraw($('bG'),'GUIDE','#7a5cc8');}
+  const gd=typeof G!=='undefined'&&G.save&&!G.tut&&guideUnread()>0;
+  const key=a+b+Lay.vw+'x'+Lay.vh+Lay.split+Lay.tap+Lay.playPad+gd;if(key===padKey&&!force)return;padKey=key;
+  btnDraw($('bA'),a,'#c8453a');btnDraw($('bB'),b,'#3a78c8');btnDraw($('bE'),'EVOLVE','#2f9a5c');btnDraw($('bP'),'II','#59638a');btnDraw($('bG'),'GUIDE','#7a5cc8',gd);}

@@ -256,7 +256,7 @@ function drawMap(dt){
     y+=10;const L=wrapTxt(mapNote(def)||def.event.d,W-16),mx=max(1,floor((py+ph-y-2)/9));L.slice(0,mx).forEach((l,k)=>txt(l,8,y+k*9,'#c8d4f0'));}
   else txtBlock(def.intro,8,y,W-16,'#c8d4f0');
   const bw=floor((W-12)/3)-2,by=H-17;
-  const pvs=prevOf(i),show=lk&&def.needGrade&&(!pvs.length||pvs.some(k=>sv.cleared[k])),a=show?button(4,by,bw,15,'SHOW ME',true,'#8a6a1c'):button(4,by,bw,15,lk?'LOCKED':'START',true,'#2f8a5c',!!lk),b=button(6+bw,by,bw,15,Input.mode==='key'?'E: EVOLVE':'EVOLVE',false,'#8a5a2c'),c=button(8+bw*2,by,bw,15,Input.mode==='key'?'G: GUIDE':'GUIDE',false);
+  const pvs=prevOf(i),show=lk&&def.needGrade&&(!pvs.length||pvs.some(k=>sv.cleared[k])),a=show?button(4,by,bw,15,'SHOW ME',true,'#8a6a1c'):button(4,by,bw,15,lk?'LOCKED':'START',true,'#2f8a5c',!!lk),b=button(6+bw,by,bw,15,Input.mode==='key'?'E: EVOLVE':'EVOLVE',false,'#8a5a2c'),c=button(8+bw*2,by,bw,15,Input.mode==='key'?'G: GUIDE':'GUIDE',false);if(guideUnread())guideDot(8+bw*3-6,by+2);
   if((a||UI.ok)&&show){openEvolve('map');evoGoto(GRADES[def.needGrade].id);return;}
   if(a||UI.ok){if(lk)sfx('no');else{sfx('open');
     // the first time into a stage with an event, say why it is happening before you swim in
@@ -375,6 +375,8 @@ function drawEvolve(dt){uiBegin(dt);const sv=G.save,b=sv.build,ep=sv.ep;
   if(!EV.quiz&&UI.back&&EV.hist.length){evoGoto(EV.hist.pop());sfx('sel');}
   else if(!EV.quiz&&(UI.back||take('evo')||take('pause')))closeEvolve();}
 // Bonus question card. Phase 1: choose one of three answers. Phase 2: the real answer, why, and what you won.
+// the guide page holding a question's answer, once the player has found that page
+function quizPage(id){const p=QUIZ_PAGE[id],sv=G.save,e=p&&guideList().find(e=>e.id===p);return e&&(sv.seen[p]||hasForm(sv.build,e.line))?p:null;}
 function openQuiz(id){EV.quiz={id,order:quizOrder(id),sel:0,picked:-1,right:false,t:0};sfx('open');}
 function drawQuiz(dt){const sv=G.save,Q=EV.quiz,q=QUIZ[Q.id],o=optById(Q.id),x=6,w=W-12;let y=6;
   panel(x,y-2,w,H-8,'#16203c','#fff6b0');
@@ -390,6 +392,16 @@ function drawQuiz(dt){const sv=G.save,Q=EV.quiz,q=QUIZ[Q.id],o=optById(Q.id),x=6
     if(UI.ok)act=Q.sel;
     if(act>=0){Q.picked=act;Q.right=Q.order[act]===0;if(!sv.quiz)sv.quiz={};if(!sv.quizAt)sv.quizAt={};sv.quiz[Q.id]=Q.right?1:2;sv.quizAt[Q.id]=sv.total;Q.t=0;EV.pk='';
       if(Q.right){const oh=G.S.hp;refreshPlayer();if(G.S.hp>oh)G.P.hp=min(G.S.hp,G.P.hp+(G.S.hp-oh));G.P.morph=1;sfx('grade');}else sfx('no');saveGame(true);}
+  }else if(!Q.right&&!Q.peeked&&!Q.reveal&&quizPage(Q.id)){Q.t+=dt;
+    // a first miss, when a guide page holds the answer: peek at it and try again, or just see the answer
+    const pg=guideList().find(e=>e.id===quizPage(Q.id));
+    txt('Not quite!',W/2,y,'#f0a088',1);y+=12;
+    for(const l of wrapTxt('The answer is in your field guide, on the page about '+pg.n+'. Have a peek, then try again.',w-14)){txt(l,W/2,y,'#d8e0f0',1);y+=9;}y+=6;
+    if(UI.nav==='up'||UI.nav==='down'){Q.sel2=Q.sel2?0:1;sfx('sel');}
+    const bw=min(w-20,150),b1=button(W/2-bw/2,y,bw,15,(Input.mode==='key'?'G: ':'')+'PEEK IN THE GUIDE',!Q.sel2,'#7a5cc8');y+=19;
+    const b2=button(W/2-bw/2,y,bw,15,'JUST SHOW ME',!!Q.sel2,'#2c5a8c');
+    if(Q.t>.35){if(b1||take('guide')||UI.ok&&!Q.sel2){EV.quiz={id:Q.id,order:quizOrder(Q.id),sel:0,picked:-1,right:false,t:0,peeked:true};G.guideFocus=pg.id;G.focusT=G.time;openGuide('evolve');}
+      else if(b2||UI.ok||UI.back){Q.reveal=true;Q.t=0;sfx('sel');}}
   }else{Q.t+=dt;
     txt(Q.right?'Correct! Mastered.':'Not quite. The answer:',W/2,y,Q.right?'#90f090':'#f0a088',1);y+=12;
     const L=wrapTxt(q.a[0],w-28),bh=L.length*9+6;panel(x+6,y,w-12,bh,'#285c3c','#90f090');L.forEach((l,k)=>txt(l,W/2,y+3+k*9,'#ffffff',1));y+=bh+5;
@@ -405,8 +417,8 @@ const GUIDE_LINE=[
  ['g3','Bony fish','from about 425 million years ago','','Bone had begun as armour on the skin. Bony fishes grew it inside too, as a skeleton, along with an air-filled pouch off the gut. In most modern fish that pouch is a swim bladder; in others it works as a lung.'],
  ['g4','Lobe-finned fish','from about 420 million years ago','','Lobe-finned fishes have fleshy fins with one bone at the base, then a pair: the pattern of every arm and leg since. Coelacanths and lungfish are the living examples.'],
  ['g5','Fishapod','about 375 million years ago','','Part fish, part four-legged animal. A flat head with eyes on top, a neck, lungs, and front fins that could bend at a wrist and prop up the body in the shallows. Tiktaalik is the best-known example.'],
- ['g6','Early tetrapod','about 365 million years ago','','The first animals with limbs and digits, often more than five per limb, still lived mostly in water. They breathed air, but their skin and their jelly-coated eggs tied them to it.'],
- ['g7','Amphibian-grade walker','about 350 to 320 million years ago','','By the Carboniferous many four-legged animals walked well on land, with stout limbs and a strong backbone. A bone that once braced the gills now carried ground tremors to the ear. They still laid their eggs in water.'],
+ ['g6','Early tetrapod','about 365 million years ago','','The first animals with limbs and digits, often more than five per limb: Acanthostega had eight fingers on each hand, and five became the usual number later. Legs first evolved as paddles for pushing through weedy shallows, so these animals still lived mostly in water. They breathed air, but their skin and their jelly-coated eggs tied them to it.'],
+ ['g7','Amphibian-grade walker','about 350 to 320 million years ago','','By the Carboniferous many four-legged animals walked well on land, with stout limbs and a strong backbone. A bone that once braced the gills now carried ground tremors to the ear. They still laid their eggs in water: soft eggs with no shell dry out on land.'],
  ['g8','First amniote','about 312 million years ago','','Amniotes wrap the embryo in membranes inside a shelled egg: a private pond that can be laid on dry land. With waterproof scaly skin as well, they could live far from water. Reptiles, birds and mammals all descend from them.'],
  ['g9','Armoured fish','from about 430 million years ago','about 40 cm','Placoderms were jawed fishes with plates of bone over the head and chest, joined by a hinge so the head could tip back as the mouth opened. Coccosteus was a common one. A placoderm fossil called Materpiscis holds an unborn baby: the oldest known live birth. They all died out at the end of the Devonian, about 359 million years ago.'],
  ['g10','Giant armoured fish','about 372 million years ago','about 3 to 4 m','Dunkleosteus was one of the first giant hunters with a backbone. It had no real teeth: bony blades in its jaws sharpened each other as they closed, and its bite could crack armour. It died out with the rest of the placoderms.']];
@@ -433,10 +445,12 @@ function guideNew(e){const s=G.save.gseen;return s?guideBits(e)&~(s[e.id]|0):0;}
 function guideNewCount(){let n=0;for(const e of guideList())if(guideNew(e))n++;return n;}
 function guideInit(sv){sv=sv||G.save;if(sv.gseen)return;sv.gseen={};for(const e of guideList()){const b=guideBits(e,sv);if(b)sv.gseen[e.id]=b;}}
 function guideLook(e){const n=guideNew(e);if(!n)return;GD.fresh[e.id]=(GD.fresh[e.id]|0)|n;G.save.gseen[e.id]=guideBits(e);GD.dirty=true;}
-function openGuide(ret){GD.ret=ret;G.state='guide';sfx('open');G.newSeen=0;guideInit();GD.fresh={};GD.dirty=false;Input.press.next=0;
+function openGuide(ret){GD.ret=ret;G.state='guide';sfx('open');G.newSeen=0;guideInit();GD.fresh={};GD.dirty=false;Input.press.next=0;nudgeOpened();
   // open on whatever was learned most recently, or else on the first thing not looked at yet
-  const L=guideList();let i=G.lastStudy?L.findIndex(e=>e.id===G.lastStudy):-1;G.lastStudy=null;
-  if(i<0||!guideNew(L[i]))i=L.findIndex(e=>guideNew(e)>0);if(i>=0)GD.sel=i;GD.lt=-1;GD.pk='';drawPadButtons();}
+  // unless a nudge pointed at one page (a tip, a boss, a quiz answer): then that page
+  const L=guideList(),fi=G.guideFocus&&G.time-(G.focusT||0)<30?L.findIndex(e=>e.id===G.guideFocus):-1;G.guideFocus=null;
+  let i=G.lastStudy?L.findIndex(e=>e.id===G.lastStudy):-1;G.lastStudy=null;
+  if(i<0||!guideNew(L[i]))i=L.findIndex(e=>guideNew(e)>0);if(fi>=0)i=fi;if(i>=0)GD.sel=i;GD.lt=-1;GD.pk='';drawPadButtons();}
 function guideClose(){if(GD.dirty)saveGame(true);GD.dirty=false;G.state=GD.ret;sfx('sel');drawPadButtons();}
 function guideSprite(e){if(e.line!==undefined){if(!e.spr){const t={};if(e.line>=1)t.tailfold=1;e.spr=drawVert(lookOf({g:e.line,t}),0,false);}return e.spr;}const s=sprOf(e.id);return s[min(1,s.length-1)][0].w>s[0][0].w&&e.ai==='ambush'?s[1][0]:s[0][floor(G.time*3)%s[0].length];}
 // One smooth scroller for both halves of the guide. The finger moves it directly; a flick coasts and slows;
@@ -485,7 +499,7 @@ function drawGuide(dt){uiBegin(dt);const L=guideList(),sv=G.save;ctx.fillStyle='
   ctx.restore();scrollBar(LW-1,vy,vh,GD.l,maxL,total);
   const e=L[GD.sel],dx=LW+4,dw=W-dx-2;panel(dx,ly,dw,H-ly-2,'#121a34');
   if(!known(e)){txt('Not yet met.',dx+dw/2,ly+30,'#56607e',1);txt('Explore to fill the guide.',dx+dw/2,ly+42,'#56607e',1);return;}
-  guideLook(e);const fr=GD.fresh[e.id]|0;
+  guideLook(e);nudgeRead(e.id);const fr=GD.fresh[e.id]|0;
   const bh=H<200?30:min(46,floor(H*.24));ctx.fillStyle='#1c2c50';ctx.fillRect(dx+2,ly+2,dw-4,bh);const s=guideSprite(e),sc=min(1,(dw-10)/s.w,(bh-4)/s.h);
   if(sc>=1)blit(s,dx+dw/2,ly+2+bh/2);else{const w=round(s.w*sc),h=round(s.h*sc);ctx.drawImage(s.c,round(dx+dw/2-w/2),round(ly+2+bh/2-h/2),w,h);}
   if(fr&4)newTag(dx+4,ly+5);
@@ -496,7 +510,8 @@ function drawGuide(dt){uiBegin(dt);const L=guideList(),sv=G.save;ctx.fillStyle='
   if(e.line!==undefined)add(e.g,'#d8e0f0',fr&4);
   else{const st=studyOf(e.id),f=factsOf(e);add(f[0],'#d8e0f0',fr&4);
     // what you have learned comes first, the tip above all; prompts for what is still unknown come last
-    if(st&2)add('TIP: '+(TIPS[e.id]||'No tricks: just bite.'),'#b8f070',fr&2);
+    if(st&2){add('TIP: '+(TIPS[e.id]||'No tricks: just bite.'),'#b8f070',fr&2);
+      if(BOSS_HOW[e.id]){add('HOW TO WIN:','#ffd860',fr&2);BOSS_HOW[e.id].forEach((s,k)=>add((k+1)+'. '+s,'#ffe8a0',fr&2));}}
     if(st&1)add((f[1]?f[1]+' ':'')+habitOf(e),'#b8d8f0',fr&1);else add('? Stay near it for a few seconds to learn its habits.','#6c7ca0');
     if(!(st&2))add('? Bite it, or get bitten, to learn how to handle it.','#6c7ca0');}
   const ty=y,th=H-4-ty,ttot=T2.length*9,maxD=GD.dm=max(0,ttot-th);
@@ -516,7 +531,7 @@ function drawGuide(dt){uiBegin(dt);const L=guideList(),sv=G.save;ctx.fillStyle='
 const PA={sel:0,msg:'',msgT:0};
 function openPause(){G.state='pause';PA.sel=0;sfx('sel');drawPadButtons();}
 function drawPause(dt){uiBegin(dt);drawWorld();dim(.72);if(PA.msgT>0)PA.msgT-=dt;
-  const nm=G.save.name,items=['Resume','Evolve','Field guide',PA.msgT>0?PA.msg:fitTxt('Save game'+(nm?': '+nm:''),122),'Sound: '+(Snd.mute?'off':'on')];
+  const nm=G.save.name,items=['Resume','Evolve','Field guide'+(guideUnread()?' ('+guideUnread()+' new)':''),PA.msgT>0?PA.msg:fitTxt('Save game'+(nm?': '+nm:''),122),'Sound: '+(Snd.mute?'off':'on')];
   if(Lay.touch)items.push(ctlLabel());if(G.tut)items.push('Skip tutorial');items.push('Back to map');const n=items.length;if(PA.sel>=n)PA.sel=0;
   txt('PAUSED',W/2,round(H*(n>5?.06:.1)),'#fff2c0',1,'#402010',2);
   if(UI.nav==='up'){PA.sel=(PA.sel+n-1)%n;sfx('sel');}if(UI.nav==='down'){PA.sel=(PA.sel+1)%n;sfx('sel');}
@@ -532,7 +547,8 @@ function drawDead(dt){uiBegin(dt);G.deadT+=dt;drawWorld();dim(min(.7,G.deadT*.6)
   txt('Your line carries on',W/2,y,'#fff2c0',1,'#402010',W>=300?2:1);
   if(G.deadT>.6)txt('A sibling hatches at the last spawning ground.',W/2,y+24,'#d8e8ff',1);
   if(G.deadT>1)txt(G.pen>0?'Lost on the way: '+IC.ep+G.pen:'Nothing was lost.',W/2,y+36,'#ffb0a0',1);
-  if(G.deadT>1.3){if(((G.tick>>4)&1))txt(Input.mode==='touch'?'tap to go on':'press Z or ENTER',W/2,y+54,'#90f090',1);if(UI.ok||UI.click||G.deadT>6)respawn();}}
+  if(G.deadT>1.3){if(((G.tick>>4)&1))txt(Input.mode==='touch'?'tap to go on':'press Z or ENTER',W/2,y+54,'#90f090',1);
+    if(drawDeathTip(y+68)){deathToGuide();return;}if(UI.ok||UI.click||G.deadT>(G.deathTip?12:6))respawn();}}
 const CLEAR_TXT=['Seventy million years pass. The seas deepen and fill with shelled hunters.','Ice comes and goes. In the warm seas that follow, reefs grow and fish learn to bite.','Fifty million years pass. The reefs grow vast, and the fish grow armour and teeth.','The dead water spreads. The river mouths, shallow and warm, offer a way out.','',
  'Forests rise. Their roots hold the mud and their fallen trunks will one day be coal.','The coal forests spread across the world, and the air grows thick with oxygen.','The climate dries. The great rainforest breaks into islands of green.',''];
 function drawClear(dt){uiBegin(dt);G.cardT+=dt;drawWorld();dim(min(.78,G.cardT));const i=G.stageIdx,def=STAGES[i],y=round(H*.2);

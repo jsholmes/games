@@ -16,6 +16,9 @@ body.touch.split:not(.menu) #bE{opacity:.8}
 body.touch.tap:not(.menu) #stk,body.touch.tap:not(.menu) #bA,body.touch.tap:not(.menu) #bB{display:none}
 body.touch.menu #bG{display:none}
 body.touch.split:not(.menu) #bG{opacity:.8}
+/* unread field-guide pages that have waited a while: a soft, slow glow (never a blink) */
+#bG.glow{animation:gglow 2.4s ease-in-out infinite}
+@keyframes gglow{0%,100%{filter:none}50%{filter:brightness(1.35) drop-shadow(0 0 5px #ffd860)}}
 
 /* a new player's name: a real text field so phone keyboards work; sits near the top so a keyboard does not cover it */
 #nm{display:none;position:fixed;left:50%;top:max(8px,9%);transform:translateX(-50%);z-index:20;box-sizing:border-box;width:min(88vw,320px);

@@ -26,7 +26,7 @@ function hurtPlayer(dmg,sx,e){const P=G.P,S=G.S;if(P.inv>0||P.dead||G.god||tutSa
   P.vx=sgn(P.x-sx||1)*130;P.vy=P.inWater?-40:-110;P.dashT=0;
   G.cam.shake=5;sfx('hurt');pop(P.x,P.y-P.h,'-'+d,'#ff6a5a');burst(P.x,P.y,'#ffffff',6);
   if(e&&S.thorns&&!e.dead)hitEnemy(e,max(1,S.bite*S.thorns),true);
-  if(P.hp<1)killPlayer();else if(P.hp<S.hp*.4)hint('heal');return true;}
+  if(P.hp<1)killPlayer(e&&e.sp?e.id:null);else if(P.hp<S.hp*.4)hint('heal');return true;}
 // ---- tap scheme steering ----
 // The creature under a finger, with a margin so a thumb can hit small animals.
 function tapPick(wx,wy){let best=null,bd=1e9;const m=9;for(const e of G.ents){if(e.dead||e.hidden)continue;
