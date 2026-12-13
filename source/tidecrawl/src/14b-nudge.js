@@ -13,8 +13,8 @@ const NUDGE={first:150,quiet:300,gap:[120,240,480,900]};
 const QUIZ_PAGE={g1:'g1',shield:'g3',gills:'g2',g2:'g2',g3:'g3',lungs:'g3',g4:'g4',g9:'g9',g10:'g10',g5:'g5',g6:'g6',limbs:'g6',g7:'g7',waterproof:'g8',shell:'g8',g8:'g8'};
 // How to beat each boss, step by step, on its guide page once you have met its bite (or it has met yours).
 const BOSS_HOW={
- anomalo:['Watch for the shake: it is about to charge.','Swim up or down, out of its path.','Bite it while it rests after the charge. Bites hurt it more then.'],
- camero:['Its long shell shrugs off bites. Only the head end is soft.','When it flashes, get above or below it.','After the lunge it rests: bite the head end.'],
+ anomalo:['Watch for the shake: it is about to charge.','Swim up or down, out of its path.','Bite it while it rests after the charge. Bites hurt it more then.','Or slip past unseen: creep through the crack under the rock shelf.'],
+ camero:['Its long shell shrugs off bites. Only the head end is soft.','When it flashes, get above or below it.','After the lunge it rests: bite the head end.','Or slip past unseen: it hunts down low, so keep up near the surface.'],
  ptery:['Its front is armoured. Keep out of the way of its charge.','When it stops to rest, swim round behind it.','Bite from behind, then back away before it turns.'],
  dunk:['It flashes before it charges. Get above or below it.','After the charge it rests for a moment.','Bite it from behind, not on its armoured head.'],
  hyneria:['You do not have to beat it to go on.','If you fight, wait for its lunge to miss.','Strike while it rests, then get clear.'],

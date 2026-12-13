@@ -1773,40 +1773,40 @@ function masteryMods(b){const out=[];for(const id in QUIZ){if(quizState(id)!==1|
 // ai: swim | crawl | drift | ambush | walk | fly | boss.   mood: shy | calm | terr | hunt.
 const SPECIES={
  marrella:{n:'Marrella',d:'marrella',w:9,h:6,hp:2,ep:2,ai:'swim',mood:'shy',spd:26,when:'Cambrian, about 508 million years ago',size:'about 2 cm',
-  g:'The most common animal in the Burgess Shale: a tiny arthropod with long swept-back head spines and feathery limbs. It probably skimmed the sea floor for scraps of food.'},
+  g:'The most common animal in the Burgess Shale: a tiny arthropod with long swept-back head spines and feathery limbs. It probably skimmed the sea floor for scraps of food. Its kind, the marrellomorphs, lasted until the Devonian and then died out.'},
  halluci:{n:'Hallucigenia',d:'halluci',w:14,h:8,hp:3,ep:3,ai:'crawl',mood:'calm',spd:6,when:'Cambrian, about 508 million years ago',size:'up to about 5 cm',
-  g:'A worm-like walker with paired legs below and a row of tall spines on its back. Scientists first reconstructed it upside down and back to front. It is a distant relative of velvet worms.'},
+  g:'A worm-like walker with paired legs below and a row of tall spines on its back. Scientists first reconstructed it upside down and back to front. It is a distant relative of velvet worms, which still creep through damp forests today.'},
  trilo:{n:'Olenoides',d:'trilo',look:{len:14,ht:6,col:'#a8663c'},poses:2,w:14,h:7,hp:5,armor:.3,ep:4,ai:'crawl',mood:'calm',spd:10,curl:1,when:'Cambrian, about 508 million years ago',size:'up to about 9 cm',
-  g:'A trilobite: an armoured arthropod with a three-lobed shell and many jointed legs. Trilobites lasted almost 300 million years, and many kinds could roll into a ball to protect their soft underside.'},
+  g:'A trilobite: an armoured arthropod with a three-lobed shell and many jointed legs. Trilobites lasted almost 300 million years, and many kinds could roll into a ball to protect their soft underside. The very last trilobites died in the Great Dying, 252 million years ago.'},
  wiwaxia:{n:'Wiwaxia',d:'wiwaxia',w:13,h:8,hp:6,armor:.4,ep:5,ai:'crawl',mood:'calm',spd:4,when:'Cambrian, about 508 million years ago',size:'up to about 5 cm',
-  g:'A slug-like dome covered in overlapping scales, with two rows of long spines. It crept over the sea bed scraping up food with a toothed feeding band.'},
+  g:'A slug-like dome covered in overlapping scales, with two rows of long spines. It crept over the sea bed scraping up food with a toothed feeding band. Nothing like it lives today. Scientists still argue whether it was an early cousin of snails or of worms.'},
  haikou:{n:'Haikouichthys',d:'vert',look:{plan:1,len:11,ht:4,body:'#9fb8cc',tail:'fold',eye:1},w:10,h:4,hp:3,ep:4,ai:'swim',mood:'shy',spd:46,when:'Cambrian, about 518 million years ago',size:'about 2.5 cm',
-  g:'One of the first fish-like animals, found at Chengjiang in China. It had a distinct head, eyes and gills, but no jaws and no bone.'},
+  g:'One of the first fish-like animals, found at Chengjiang in China. It had a distinct head, eyes and gills, but no jaws and no bone. Every animal with a backbone, you included, comes from little swimmers like it.'},
  jelly:{n:'Jellyfish',d:'jelly',w:10,h:9,hp:4,dmg:2,ep:3,ai:'drift',spd:8,when:'Cambrian onwards',size:'a few centimetres',
-  g:'Jellyfish are older than almost everything else here: fossils of true jellyfish are known from Cambrian rocks more than 500 million years old. Stinging tentacles catch small prey.'},
+  g:'Jellyfish are older than almost everything else here: fossils of true jellyfish are known from Cambrian rocks more than 500 million years old. Stinging tentacles catch small prey. One from the Burgess Shale in Canada, Burgessomedusa, was named in 2023.'},
  opabinia:{n:'Opabinia',d:'opabinia',poses:2,w:20,h:7,hp:8,dmg:2,ep:9,ai:'swim',mood:'hunt',spd:30,aggro:58,when:'Cambrian, about 508 million years ago',size:'about 7 cm',
-  g:'Five eyes on stalks and a long flexible trunk ending in a grasping claw, which passed food back to a mouth under the head. It swam with rows of flaps along its sides.'},
+  g:'Five eyes on stalks and a long flexible trunk ending in a grasping claw, which passed food back to a mouth under the head. It swam with rows of flaps along its sides. Nothing alive looks like it. It is a distant cousin of arthropods: insects, crabs and spiders.'},
  ottoia:{n:'Ottoia',d:'ottoia',poses:2,w:8,h:14,hp:6,dmg:3,ep:8,ai:'ambush',when:'Cambrian, about 508 million years ago',size:'about 8 cm',
-  g:'A burrowing worm that shot out a spiny, toothed snout to seize passing prey. Fossil gut contents show it swallowed small shelled animals whole, and sometimes its own kind.'},
- anomalo:{n:'Anomalocaris',d:'anomalo',poses:2,fr:4,w:50,h:16,hp:60,dmg:4,ep:70,ai:'boss',spd:34,aggro:120,when:'Cambrian, about 508 million years ago',size:'up to about half a metre',
+  g:'A burrowing worm that shot out a spiny, toothed snout to seize passing prey. Fossil gut contents show it swallowed small shelled animals whole, and sometimes its own kind. Its relatives still burrow in sea mud today.'},
+ anomalo:{n:'Anomalocaris',d:'anomalo',poses:2,fr:4,w:50,h:16,hp:46,dmg:4,ep:70,ai:'boss',spd:34,aggro:120,when:'Cambrian, about 508 million years ago',size:'up to about half a metre',
   boss:{tele:.75,atkV:150,atkT:.6,rest:1.8,front:1,vert:1},
-  g:'One of the largest hunters of the Cambrian seas. It had big compound eyes on stalks, two spiny grasping limbs at the front and a ring-shaped mouth, and swam by rippling the flaps along its sides.'},
+  g:'One of the largest hunters of the Cambrian seas. It had big compound eyes on stalks, two spiny grasping limbs at the front and a ring-shaped mouth, and swam by rippling the flaps along its sides. A 2023 study found its spiny limbs were too delicate to crack trilobite shells, so it probably chased soft, fast prey in open water. Its kind died out about 400 million years ago.'},
  // ---- Ordovician ----
  conodont:{n:'Conodont animal',d:'vert',look:{plan:0,len:18,ht:3,body:'#d2ba8c',tail:'fold',eye:1,bigeye:1,myo:1},w:16,h:4,hp:5,ep:6,ai:'swim',mood:'shy',spd:52,when:'Cambrian to Triassic',size:'mostly a few centimetres',
-  g:'A small eel-like vertebrate with big eyes and a mouth full of comb-like tooth pieces. Those tooth pieces are among the most common microfossils known, but the soft body was only found in the 1980s.'},
+  g:'A small eel-like vertebrate with big eyes and a mouth full of comb-like tooth pieces. Those tooth pieces are among the most common microfossils known, but the soft body was only found in the 1980s. Conodonts lasted 300 million years and died out about 200 million years ago.'},
  astraspis:{n:'Astraspis',d:'vert',look:{plan:1,len:16,ht:7,body:'#7d8a6a',armhead:.55,arm:'#bcae80',tail:'fold',eye:1},w:14,h:7,hp:9,armor:.3,ep:8,ai:'swim',mood:'shy',spd:30,when:'Ordovician, about 450 million years ago',size:'about 15 to 20 cm',
-  g:'A jawless fish from North America whose head was covered by a shield of small bony bumps shaped like stars. Its name means "star shield".'},
+  g:'A jawless fish from North America whose head was covered by a shield of small bony bumps shaped like stars. Its name means "star shield". Its pieces are found in sandstone in Colorado, USA. Its kind did not survive the great freeze at the end of the Ordovician.'},
  sacabam:{n:'Sacabambaspis',d:'vert',look:{plan:1,len:22,ht:9,body:'#6f909c',armhead:.6,arm:'#a3b0a8',tail:'fold',eye:1,eyeFront:1},w:19,h:9,hp:12,armor:.35,ep:10,ai:'swim',mood:'calm',spd:26,when:'Ordovician, about 460 million years ago',size:'about 25 cm',
-  g:'A tadpole-shaped jawless fish named after a village in Bolivia. A broad bony shield covered its head, with the eyes set right at the front. It could not bite; it sucked or sifted its food.'},
+  g:'A tadpole-shaped jawless fish named after a village in Bolivia. A broad bony shield covered its head, with the eyes set right at the front. It could not bite; it sucked or sifted its food. It is one of the oldest fish with bone, and its kind died out before the Ordovician ended.'},
  isotelus:{n:'Isotelus',d:'trilo',look:{len:30,ht:11,col:'#6a6f84'},poses:2,w:30,h:12,hp:16,armor:.4,ep:12,ai:'crawl',mood:'calm',spd:9,curl:1,when:'Ordovician',size:'some over 70 cm',
-  g:'A smooth, shovel-headed trilobite that ploughed through sea-floor mud. One species, Isotelus rex, is the largest complete trilobite ever found, more than 70 cm long.'},
+  g:'A smooth, shovel-headed trilobite that ploughed through sea-floor mud. One species, Isotelus rex, is the largest complete trilobite ever found, more than 70 cm long. Isotelus fossils are so common in Ohio, USA, that it is that state\'s official fossil.'},
  ortho:{n:'Orthoceras',d:'nautiloid',look:{len:26,ht:7},poses:2,w:28,h:7,hp:14,dmg:4,ep:12,ai:'swim',mood:'hunt',spd:34,aggro:62,when:'Ordovician',size:'shell about a hand long',
-  g:'A straight-shelled nautiloid: a squid-like animal living in the open end of a long chambered shell. Gas in the empty chambers kept it afloat, and it moved by squirting water.'},
+  g:'A straight-shelled nautiloid: a squid-like animal living in the open end of a long chambered shell. Gas in the empty chambers kept it afloat, and it moved by squirting water. Its living cousins are the nautilus, squid and octopus: all of them are cephalopods.'},
  megalo:{n:'Megalograptus',d:'eury',look:{len:30,ht:11,kind:'mega',col:'#9a6a3c'},poses:2,w:30,h:10,hp:20,dmg:5,ep:16,ai:'swim',mood:'hunt',spd:36,aggro:70,when:'Late Ordovician, about 450 million years ago',size:'about 1 m',
-  g:'A sea scorpion from North America with huge spiny front limbs for trapping prey, and a tail ending in a pair of curved blades.'},
+  g:'A sea scorpion from North America with huge spiny front limbs for trapping prey, and a tail ending in a pair of curved blades. Sea scorpions lasted until the Great Dying, 252 million years ago.'},
  camero:{n:'Cameroceras',d:'nautiloid',look:{len:150,ht:26,col:'#e6d6a8',stripe:'#a8502e'},poses:2,fr:4,w:170,h:22,hp:150,dmg:7,ep:120,ai:'boss',spd:20,aggro:92,when:'Ordovician, about 470 to 440 million years ago',size:'shell several metres long',
   boss:{tele:.9,atkV:78,atkT:.9,rest:2.2,front:.3,vert:0,headOnly:1},
-  g:'A giant straight-shelled nautiloid. With shells several metres long, it and its relative Endoceras were among the largest animals of their time, and were probably top predators that seized prey with their arms.'},
+  g:'A giant straight-shelled nautiloid. With shells several metres long, it and its relative Endoceras were among the largest animals of their time, and were probably top predators that seized prey with their arms. Nobody has found its eyes. Its living cousin, the nautilus, has simple pinhole eyes with no lens.'},
  // ---- Silurian ----
  atele:{n:'Ateleaspis',d:'vert',look:{plan:1,len:20,ht:7,body:'#a48c5c',armhead:.4,arm:'#c8b884',tail:'hetero',dorsal:1,eye:1,eyeTop:1,pecflap:1},w:18,h:7,hp:14,armor:.3,ep:12,ai:'crawl',mood:'calm',spd:14,when:'Silurian, about 430 million years ago',size:'about 15 to 20 cm',
   g:'A jawless fish from Scotland with a flat bony head shield. Behind the shield it had a pair of flap-like fins: one of the earliest known animals with paired fins.'},
@@ -1955,15 +1955,15 @@ function studyGain(e,bit){const sv=G.save,id=e.id;if(!SPECIES[id]||G.bot)return 
 // ---- 07a-stages-ocean.js ----
 // Stage table (ocean era). Columns/rows are in 8 px tiles; ground heights are tiles from the bottom.
 const STAGES=[
-{id:'cambrian',n:'Cambrian Shallows',per:'Cambrian',ma:'520 million years ago',era:0,w:400,h:34,sea:4,seed:11,music:'tide',far:'mounds',rays:.16,
+{id:'cambrian',n:'Cambrian Shallows',per:'Cambrian',ma:'about 518 to 505 million years ago',era:0,w:400,h:34,sea:4,seed:11,music:'tide',far:'mounds',rays:.16,
  tex:{r:'layers'},fg:'sponge',mid:'strom',swim:['anomalo',4],caust:.22,pal:{sky:['#fff0c0','#fffae6'],water:['#b8f0c8','#5cc8ae','#2a8a90'],g:['#f8e8a8','#dcc080','#a88a58'],r:['#b8a890','#887a68','#5a5048'],far:'#4aa8a0'},
  ground:[[0,7],[40,6],[80,9],[120,6],[160,8],[200,5],[240,9],[285,6],[296,5],[366,5],[380,8],[400,9]],rough:1,
  feats:[['mound',30,9,3],['mound',182,12,4],['mound',196,8,3],['mound',58,10,4],['pillar',100,3,7],['arch',140,16,7,3],['mound',215,12,5],['pillar',255,4,9],['shelf',302,360,7,2]],
  deco:[['mat',.16],['stromB',.05],['archaeocy',.08],['sponge',.04],['algae',.04]],scraps:46,
  spawns:[['marrella',8,120,6],['trilo',14,140,6],['halluci',30,160,4],['haikou',60,260,6],['wiwaxia',90,280,4],['jelly',100,290,6],
-  ['opabinia',130,290,4],['ottoia',150,290,4],['trilo',180,296,5],['marrella',200,380,5],['trilo',304,358,3],['ottoia',320,345,1]],
- boss:{sp:'anomalo',c:332,r:13,a0:298,a1:366},cps:[150,286],exit:392,
- intro:'Warm shallow seas. Life has just learned to build eyes, shells and claws.'},
+  ['opabinia',130,290,4],['ottoia',150,290,4],['trilo',180,296,5],['marrella',200,380,5],['trilo',304,358,3]],
+ boss:{sp:'anomalo',c:332,r:13,a0:298,a1:366,sneak:'sneak through the crack under the rock shelf.',hole:[301,28]},guard:1,cps:[150,286],exit:392,
+ intro:'Warm shallow seas. Life has just learned to build eyes, shells and claws. These animals lived a few million years apart, in what is now Canada and China.'},
 {id:'ordovician',n:'Ordovician Open Sea',per:'Ordovician',ma:'450 million years ago',era:0,w:420,h:40,sea:4,seed:23,music:'tide',far:'lilies',
  fg:'lilies',fgGap:[90,200],fgSway:2,mid:'lilies',swim:['ortho',6],pal:{sky:['#8ab8e8','#d0e4f4'],water:['#5668d4','#2c3a9c','#141a5a'],g:['#b8b0a0','#8a8478','#5a5860'],r:['#8a90a8','#5a6080','#3a3e5a'],far:'#202a80'},
  ground:[[0,8],[50,5],[100,7],[150,4],[200,6],[236,4],[300,4],[322,12],[380,14],[420,14]],rough:1,
@@ -1971,7 +1971,7 @@ const STAGES=[
  deco:[['crinoidT',.16],['crinoid',.08],['bryo',.05],['brach',.06]],scraps:20,
  spawns:[['conodont',8,200,8],['astraspis',16,220,6],['sacabam',50,300,6],['isotelus',40,300,5],['ortho',80,300,6],['megalo',120,300,4],['jelly',40,230,5],
   ['conodont',325,410,2],['isotelus',325,410,2],['ortho',330,400,1]],
- boss:{sp:'camero',c:268,r:22,a0:232,a1:306},
+ boss:{sp:'camero',c:268,r:22,a0:232,a1:306,sneak:'sneak past up near the surface.'},guard:1,
  zones:[{t:'cold',c0:316,c1:420},{t:'cur',c0:140,c1:230,r0:6,r1:18,fx:14,fy:0}],
  cps:[140,228,312],exit:412,
  event:{t:'The seas are cooling',d:'Ice is building at the pole and the seas are falling. The last stretch is a cold, shallow shelf: food is thin there and the chill saps your energy. Eat well before you cross.',
@@ -1979,7 +1979,7 @@ const STAGES=[
    ['Why are the seas falling?','The water in all that ice came out of the sea, as rain and snow. Locked up on land, it cannot flow back, so the sea drops and the shallow seas drain away.'],
    ['Why is there less food in the cold?','Most life here is built for warm water. In the cold, fewer animals live and grow, so there is less to eat.'],
    ['How do we know?','In the Sahara Desert, which sat at the South Pole back then, the rocks are scratched by ancient glaciers.']]},
- intro:'Open blue water over meadows of sea lilies. Shelled hunters rule here.'},
+ intro:'Open blue water over meadows of sea lilies. Shelled hunters rule here. These animals come from seas that are now North America, Bolivia and Sweden.'},
 {id:'silurian',n:'Silurian Reef',per:'Silurian',ma:'430 million years ago',era:0,w:420,h:36,sea:4,seed:37,music:'ocean',far:'reef',
  tex:{r:'honey'},fg:'coral',mid:'tabulate',swim:['euryp',4],caust:.14,pal:{sky:['#f8e0b0','#fcf4d8'],water:['#74d8a4','#30a684','#176a5a'],g:['#ecd8a0','#c4a470','#94704c'],r:['#d8b880','#a8885c','#78603e'],far:'#2a9090'},
  ground:[[0,6],[60,8],[120,6],[180,9],[240,7],[296,5],[372,5],[390,8],[420,8]],rough:1,
@@ -2869,8 +2869,9 @@ function tapAxis(){const tp=Input.tap,P=G.P,S=G.S,cam=G.cam,dt=DT,o={x:0,y:0};tp
     if(d<tp.best-1){tp.best=d;tp.stall=0;}else if(climb)tp.stall=0;else{tp.stall+=dt;if(tp.stall>.8){tp.has=false;return o;}}}
   const k=min(1,d/12);o.x=dx/d*k;o.y=dy/d*k;
   // swimming into a wall towards a spot beyond it: after a moment, rise to get over it rather than stay pinned
+  // (or sink, when the spot is close by, lower, and there is room below: that is how a tap finds the mouth of a crack)
   if(P.inWater&&abs(o.x)>.5&&abs(dx)>P.w){if(abs(P.x-(tp.lastX||0))<.15)tp.blockT=(tp.blockT||0)+dt;else tp.blockT=0;tp.lastX=P.x;
-    if(tp.blockT>.25){o.y=-1;o.x*=.5;}else tp.climbY=P.y;}else{tp.blockT=0;tp.climbY=P.y;}
+    if(tp.blockT>.25){o.y=abs(dx)<40&&dy>P.h&&!solidAt(G.st,P.x,P.y+P.h/2+3)?1:-1;o.x*=.5;}else tp.climbY=P.y;}else{tp.blockT=0;tp.climbY=P.y;}
   return o;}
 function updatePlayer(){const P=G.P,S=G.S,st=G.st,dt=DT;
   const a=Lay.tap?tapAxis():axis();let ix=a.x,iy=a.y;const m=hypot(ix,iy);if(m>1){ix/=m;iy/=m;}
@@ -3071,6 +3072,7 @@ function updateBoss(e,dx,dy,dist){const sp=e.sp,B=sp.boss,P=G.P,st=G.st,dt=DT,A=
   const a0=A.a0*T+e.w*.3,a1=A.a1*T-e.w*.3;
   const inArena=P.x>A.a0*T-30&&P.x<A.a1*T+30;
   const see=inArena&&detects(e,sp.aggro);
+  if(see)G.bossSee=true;
   if(see&&!G.bossSeen){G.bossSeen=true;sfx('boss');music('boss');banner(sp.n,sp.size,2.6);}
   if(e.st==='lurk'){e.hidden=true;e.vx=e.vy=0;if(see&&dist<(sp.aggro*.62)){e.st='tele';e.t=B.tele;e.hidden=false;sfx('warn');}
     else if((G.S.hear||G.S.sense)&&dist<(G.S.sense>1?210:120)&&(G.tick%70)===0){pop(e.x,e.y-12,'!','#ffe060');if(G.S.hear){G.earT=1;G.earDir=sgn(e.x-G.P.x)||1;}}return;}
@@ -3230,7 +3232,7 @@ function zoneTop(q){if(!q.rise)return q.r0;const p0=q.p0!==undefined?q.p0:q.c0,p
 function zoneBot(q){if(!q.sink)return q.r1;const p0=q.p0!==undefined?q.p0:q.c0,p1=q.p1!==undefined?q.p1:q.c1,t=clamp(((G.far||0)-p0)/(p1-p0),0,1);return round(lerp(q.r0,q.rmax,t)*4)/4;}
 G.inDead=(x,y)=>{const zs=G.st.def.zones;if(!zs)return false;const c=x/T,r=y/T;for(const q of zs)if(q.t==='dead'&&c>=q.c0&&c<=q.c1&&r>=zoneTop(q)&&r<=q.r1)return true;return false;};
 function startStage(i,keep){const def=STAGES[i];G.stageIdx=i;G.hatch=null;G.earT=0;MUS.tier=0;const st=G.st=stageCache[def.id]||(stageCache[def.id]=buildStage(def));
-  G.far=0;G.coldT=0;G.ents=[];G.meats=[];G.parts=[];G.pops=[];G.respawns=[];G.scraps=[];G.boss=null;G.bossSeen=false;G.bossDown=false;G.fall=null;G.vic=null;G.slow=0;G.flashT=0;layReset();G.stageT=0;G.fire=null;st.tide=0;G.hintCur=null;G.gateT=0;G.watch={};G.tut=null;G.killBy={};G.clinks={};G.deathTip=null;
+  G.far=0;G.coldT=0;G.ents=[];G.meats=[];G.parts=[];G.pops=[];G.respawns=[];G.scraps=[];G.boss=null;G.bossSeen=false;G.bossDown=false;G.fall=null;G.vic=null;G.slow=0;G.flashT=0;layReset();G.stageT=0;G.fire=null;st.tide=0;G.hintCur=null;G.gateT=0;G.watch={};G.tut=null;G.killBy={};G.clinks={};G.deathTip=null;G.slip=false;G.side=null;G.crossSeen=false;G.bossSee=false;G.guardT=0;G.guardTold=false;
   for(const s of def.spawns){const sp=SPECIES[s[0]];for(let k=0;k<s[3];k++){const p=spawnPoint(st,sp,s[1],s[2]);if(p)spawnEnemy(s[0],p.x,p.y,{id:s[0],c0:s[1],c1:s[2]});}}
   if(def.boss){const b=def.boss,sp=SPECIES[b.sp];let y=b.r*T;if(sp.boss.gnd)y=groundBelow(st,b.c*T,0)-sp.h/2;G.boss=spawnEnemy(b.sp,b.c*T,y,null);G.bossDef=b;}
   for(let k=0;k<(def.scraps||0);k++)G.scraps.push(newScrap(st,true));
@@ -3294,7 +3296,8 @@ function updateWorld(){const P=G.P,st=G.st,dt=DT,def=st.def;G.stageT+=dt;G.far=m
   // checkpoints, gate, exit
   updateEggs(dt);
   if(def.gate==='land'&&P.x>(def.exit-64)*T){const need=gateNeeds();if(need.length){G.gateT-=dt;if(G.gateT<=0){G.gateT=7;if(!reachable(G.save.build,5)){hintText(plural(GRADES[G.save.build.g].n)+' never grew legs. Your lineage stays in the water: on the map, the SEA route goes on from the reef.',7);}else{G.evoGo={id:hasForm(G.save.build,5)?'lungs':'g5',at:G.time};hintText('To leave the water you need: '+need.join(' and ')+'. '+(Input.mode==='touch'?'Tap EVOLVE':'Press E')+' to see how.',7);}}}}
-  if(P.x>def.exit*T&&!G.fall){if(def.gate==='land'&&gateNeeds().length){P.x=def.exit*T;P.vx=-40;}else stageClear();}
+  guardUpdate(dt);
+  if(P.x>def.exit*T&&!G.fall){if(def.gate==='land'&&gateNeeds().length){P.x=def.exit*T;P.vx=-40;}else if(guardOn()){P.x=def.exit*T;P.vx=-40;guardHint();}else stageClear();}
   // camera
   const cam=G.cam,tx=P.x-W/2+P.face*W*.1,ty=P.y-H*(P.inWater?.5:.58);
   cam.x=clamp(lerp(cam.x,tx,.09),0,max(0,st.pw-W));cam.y=clamp(lerp(cam.y,ty,.09),0,max(0,st.ph-H));if(cam.shake>0)cam.shake=max(0,cam.shake-20*dt);
@@ -3307,7 +3310,7 @@ function affordable(){const b=G.save.build,ep=G.save.ep,o=[];for(const g of chil
 // only nag about options that became affordable since the menu was last looked at
 function anyAffordable(){const seen=G.seenOk||{};return affordable().some(id=>!seen[id]);}
 function killPlayer(by){const P=G.P,sv=G.save;nudgeDeath(by);P.dead=true;P.hp=0;G.pen=floor(sv.ep*G.S.pen);sv.ep-=G.pen;sv.deaths++;G.state='dead';G.deadT=0;sfx('die');burst(P.x,P.y,'#ffffff',16);G.cam.shake=8;saveGame();}
-function respawn(){const S=G.S;const P=G.P=newPlayer();refreshPlayer();P.hp=max(1,round(S.hp*S.rhp));P.en=S.emax*.8;P.inv=2.2;placePlayer(G.cp);
+function respawn(){const S=G.S;const P=G.P=newPlayer();refreshPlayer();P.hp=max(1,round(S.hp*S.rhp));P.en=S.emax*.8;P.inv=2.2;placePlayer(G.cp);G.side=null;G.crossSeen=false;
   G.hatch={x:P.x,y:P.y,t:1.3,k:G.clutches[G.cp]?G.clutches[G.cp].k:eggKind()};
   if(G.boss&&!G.boss.dead){const b=G.boss;b.hp=b.mhp;b.x=b.hx;b.y=b.hy;b.st=b.sp.boss.lurk?'lurk':'idle';b.hidden=!!b.sp.boss.lurk;b.vx=b.vy=0;b.t=1;}G.bossSeen=false;
   if(G.fire&&!G.fire.done){G.fire.on=false;G.fire.warned=false;}
@@ -3331,6 +3334,25 @@ function stageClear(){const sv=G.save,i=G.stageIdx;if(G.tut)tutDone();sv.cleared
   // a cold survival chapter crossed with little time in the cold earns a few points
   G.warm=sur&&coldSink(i)?(G.coldT||0)<=WARM_S:undefined;if(G.warm){sv.ep+=20;sv.total+=20;}sfx('clear');saveGame();music(null);
   G.state='clear';G.cardT=0;}
+// A guarding boss (stage flag `guard`): the first time through a stage, the way on stays shut until its boss is
+// beaten or slipped past. Slipping past means crossing its arena, left to right, without it once seeing you
+// (the Cambrian rock shelf has a crack to creep through; camouflage, keeping out of range or behind rock all
+// work). Seen on the way? Go back out of the arena to the left and it loses you, then try again. (Dec 2026:
+// the playtest found bosses could just be swum past.)
+function guardOn(){const def=G.st&&G.st.def;return !!(def&&def.guard&&def.boss&&G.boss&&!G.bossDown&&!G.slip&&!G.save.cleared[G.stageIdx]);}
+function guardUpdate(dt){if(G.guardT>0)G.guardT-=dt;const see=G.bossSee;G.bossSee=false;if(!guardOn())return;
+  const A=G.st.def.boss,x=G.P.x,n=G.boss.sp.n;
+  if(x<A.a0*T-12){G.side='L';G.crossSeen=false;}
+  else if(x<=A.a1*T+30){if(see)G.crossSeen=true;}
+  else if(G.side==='L'){G.side='R';
+    if(!G.crossSeen){G.slip=true;sfx('clear');banner('Slipped past!',n+' never saw you go by',3.2);}
+    else guardHint(1);}}
+function guardHint(seen){if(G.guardT>0)return;G.guardT=7;G.guardTold=true;const n=G.boss.sp.n,how=G.st.def.boss.sneak||'slip past without it seeing you.';
+  hintText(seen||G.side==='R'?'It saw you! Go back left, then '+how:n+' guards the way on. Beat it, or go back left and '+how,7);}
+// once the way round has been told, mark where it starts (drawn over the darkness, like the tutorial's marks)
+function guardDraw(){const h=G.st.def.boss&&G.st.def.boss.hole;if(!h||!G.guardTold||!guardOn()||G.state!=='play')return;
+  const cam=G.cam,x=h[0]*T,y=h[1]*T;for(let k=0;k<3;k++){const t=(G.time*.7+k/3)%1,bx=round(x-cam.x+sin(k*2+G.time*3)*2),by=round(y-cam.y-t*22);if(bx>0&&bx<W&&by>0&&by<H){ctx.fillStyle='rgba(255,246,176,'+(1-t).toFixed(2)+')';ctx.fillRect(bx,by,2,2);}}
+  tutMark(x,y,7,30);}
 // ---------- drawing ----------
 // cold water: faint pale streaks that drift slowly sideways and wobble, like the shimmer where cold and warm water meet
 // (not falling flakes: snow does not fall under the sea)
@@ -3346,7 +3368,7 @@ function drawWorld(){const st=G.st,cam=G.cam,P=G.P,def=st.def;
   drawBG(st,cam,G.time);drawTerrain(st,cam);drawLight(st,cam,G.time);
   // checkpoints and exit
   if(def.nest){const x=def.exit*T-cam.x;if(x>-40&&x<W+40){const s=ITEM.nest;blit(s,x+8,st.floor[def.exit]*T-cam.y-s.h/2+2);blit(ITEM.arrow,x-14+sin(G.time*4)*2,st.floor[def.exit]*T-cam.y-34);}}
-  else{const x=def.exit*T-cam.x;if(x>-20&&x<W+30){const fy=min(st.floor[min(st.w-1,def.exit)]*T,P.y+60)-cam.y;blit(ITEM.arrow,x+sin(G.time*4)*2,clamp(P.y-cam.y-24,20,fy-16));
+  else{const x=def.exit*T-cam.x;if(x>-20&&x<W+30){const fy=min(st.floor[min(st.w-1,def.exit)]*T,P.y+60)-cam.y;const ay=clamp(P.y-cam.y-24,20,fy-16);blit(ITEM.arrow,x+sin(G.time*4)*2,ay);if(guardOn())txt('GUARDED',x+4,ay-12,'#ffb0a0',1,'#401010');
     ctx.fillStyle='#fff6b0';for(let k=0;k<8;k++){const yy=((k*31+G.time*40)%max(40,fy))|0;ctx.fillRect(round(x+sin(k*2+G.time*2)*5),fy-yy,1,2);}}}
   for(const s of G.scraps){const x=s.x-cam.x,y=s.y+sin(s.ph)*2-cam.y;if(x>-6&&x<W+6&&y>-6&&y<H+6)blit(ITEM.scrap[s.k],x,y);}
   for(const m of G.meats){const x=m.x-cam.x,y=m.y-cam.y+sin(G.time*3+m.bob);if(x<-10||x>W+10)continue;if(m.t<4&&((G.tick>>2)&1))continue;blit((m.roast?ITEM.roast:ITEM.meat)[m.size],x,y);}
@@ -3454,7 +3476,7 @@ function drawHUD(){const P=G.P,S=G.S,sv=G.save,bw=min(64,round(W*.2));
   if(G.hintCur&&G.state==='play'){const h=G.hintCur,hs=HINTS[h.k]||{},s=h.s||(Lay.tap&&hs.tap)||hs[Input.mode==='touch'?'touch':'key'],L=wrapTxt(s,W-24),y=H-(G.boss&&G.bossSeen&&!G.boss.dead?40:22)-(L.length-1)*9;
     ctx.globalAlpha=clamp(h.t*2,0,1);ctx.fillStyle='rgba(8,12,28,.72)';ctx.fillRect(0,y-3,W,L.length*9+5);L.forEach((l,i)=>txt(l,W/2,y+i*9,'#fff6b0',1));ctx.globalAlpha=1;}
   if(P.hp<S.hp*.3&&((G.tick>>4)&1)){ctx.fillStyle='rgba(255,40,30,.25)';ctx.fillRect(0,0,W,2);ctx.fillRect(0,H-2,W,2);ctx.fillRect(0,0,2,H);ctx.fillRect(W-2,0,2,H);}
-  drawTut();
+  drawTut();guardDraw();
   if(Input.mode==='key'&&sv.playT<90&&!G.hintCur&&!G.tut)txt('Z bite   X '+(P.inWater?'dash':'jump')+'   E evolve   P pause',W-4,H-10,'rgba(255,255,255,.55)',2);}
 
 // ---- 13b-eggs.js ----
@@ -4163,8 +4185,8 @@ const NUDGE={first:150,quiet:300,gap:[120,240,480,900]};
 const QUIZ_PAGE={g1:'g1',shield:'g3',gills:'g2',g2:'g2',g3:'g3',lungs:'g3',g4:'g4',g9:'g9',g10:'g10',g5:'g5',g6:'g6',limbs:'g6',g7:'g7',waterproof:'g8',shell:'g8',g8:'g8'};
 // How to beat each boss, step by step, on its guide page once you have met its bite (or it has met yours).
 const BOSS_HOW={
- anomalo:['Watch for the shake: it is about to charge.','Swim up or down, out of its path.','Bite it while it rests after the charge. Bites hurt it more then.'],
- camero:['Its long shell shrugs off bites. Only the head end is soft.','When it flashes, get above or below it.','After the lunge it rests: bite the head end.'],
+ anomalo:['Watch for the shake: it is about to charge.','Swim up or down, out of its path.','Bite it while it rests after the charge. Bites hurt it more then.','Or slip past unseen: creep through the crack under the rock shelf.'],
+ camero:['Its long shell shrugs off bites. Only the head end is soft.','When it flashes, get above or below it.','After the lunge it rests: bite the head end.','Or slip past unseen: it hunts down low, so keep up near the surface.'],
  ptery:['Its front is armoured. Keep out of the way of its charge.','When it stops to rest, swim round behind it.','Bite from behind, then back away before it turns.'],
  dunk:['It flashes before it charges. Get above or below it.','After the charge it rests for a moment.','Bite it from behind, not on its armoured head.'],
  hyneria:['You do not have to beat it to go on.','If you fight, wait for its lunge to miss.','Strike while it rests, then get clear.'],
@@ -4490,6 +4512,8 @@ function botStep(){const P=G.P,S=G.S,st=G.st,B=G.botS,h=Input.held,def=st.def,si
   // lay eggs at a spawning ground on the way, as a person would
   if(!target&&!prey&&!B.rest&&!B.soak){const nx=layNext();if(nx){tx=nx.col*T;ty=layY(nx.col)-8;if(layNear(nx.col))h.bite=1;}}
   if(!ready&&P.x>limit+16&&!target){tx=limit-60;ty=null;}
+  // a guarding boss keeps the way shut: when ready, go and fight it (unless it is resting up first)
+  if(ready&&!target&&!prey&&!B.rest&&P.hp>=S.hp*.5&&guardOn()&&G.boss&&!G.boss.dead&&P.x>G.st.def.boss.a0*T-80){tx=G.boss.x;ty=G.boss.y;}
   if(wet){if(ty===null){let g=1e9;for(let k=0;k<=40;k+=8)g=min(g,groundBelow(st,P.x+B.dir*k,waterTop(st,P.x)+6));ty=max(waterTop(st,P.x)+ (st.pools.length?5:16),g-26);}
     if(G.zone.dead&&S.lung<1)ty=P.y-40;
     // obstacle avoidance: if not getting anywhere, go up for a while
@@ -4636,7 +4660,7 @@ layout();G.state='title';music('title');requestAnimationFrame(frame);
 // ---- test hook (harmless for players: nothing calls it) ----
 window.__held=o=>{Input.held=Object.assign({},o);};
 window.Input_dbg=()=>{const o={};for(const k in Input.held)if(Input.held[k])o[k]=1;return o;};
-window.__game={G,laySpot,eggKind,respawn,Input,whyCard,cardObj:()=>CARD,setCtl,survivalCards,refreshPlayer,zoneBot,reachable,lateWhy,spentOn,DIEOUT,card:()=>CARD&&{title:CARD.title,lines:CARD.lines,pics:CARD.pics&&CARD.pics.length,sel:CARD.sel,n:CARD.choices?CARD.choices.length:0},mapSel:()=>MAP.sel,nextOf,prevOf,stageLock,bottleneck,zoneTop,optOf,optState,childrenOf,applyBuy,lineOf,hasForm,traitActive,audio:()=>({ctx:Snd.ac&&Snd.ac.state,tune:Snd.tune,pos:MUS.M&&MUS.M.pos,step:MUS.M&&MUS.M.step,tier:MUS.tier,order:MUS.M&&MUS.M.order&&MUS.M.order.map(o=>o.id).join(' ')}),music,sprOf,playerSprites,DECO,RNG,ITEM,STAGES,SPECIES,TRAITS,GRADES,
+window.__game={G,guardOn,laySpot,eggKind,respawn,Input,whyCard,cardObj:()=>CARD,setCtl,survivalCards,refreshPlayer,zoneBot,reachable,lateWhy,spentOn,DIEOUT,card:()=>CARD&&{title:CARD.title,lines:CARD.lines,pics:CARD.pics&&CARD.pics.length,sel:CARD.sel,n:CARD.choices?CARD.choices.length:0},mapSel:()=>MAP.sel,nextOf,prevOf,stageLock,bottleneck,zoneTop,optOf,optState,childrenOf,applyBuy,lineOf,hasForm,traitActive,audio:()=>({ctx:Snd.ac&&Snd.ac.state,tune:Snd.tune,pos:MUS.M&&MUS.M.pos,step:MUS.M&&MUS.M.step,tier:MUS.tier,order:MUS.M&&MUS.M.order&&MUS.M.order.map(o=>o.id).join(' ')}),music,sprOf,playerSprites,DECO,RNG,ITEM,STAGES,SPECIES,TRAITS,GRADES,
   state:()=>G.state,view:()=>({W,H,SCALE,DPR,touch:Lay.touch,split:Lay.split}),
   newGame(){Store.cur=0;Store.live=true;G.save=freshSave();G.save.name='Tester';G.tut=null;G.P=newPlayer();refreshPlayer();G.state='map';MAP.sel=0;},
   Store,SL,CT,NM,TI,famEnter,famLeave,famKids,slotRows,KID0,slots(){slotScan();return Store.info;},slotNew,slotUse,slotErase,tutOn(){G.tutWant=true;startStage(0);},tutStep:()=>G.tut?TUT_STEPS[G.tut.i]:null,tutDone,openCtl,openSlots,openName,

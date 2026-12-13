@@ -52,6 +52,7 @@ buttons on phones and keyboard controls on a computer, and includes a field guid
   Front armour (Dunkleosteus, Pterygotus, Pulmonoscorpius) or shell (Cameroceras) blunts bites unless you
   have crushing plates or get behind. Every one can be passed without a fight: a tunnel under the arena
   (too tight for a giant body), swimming under or walking over a log bridge, camouflage, or line of sight.
+  In the Cambrian and Ordovician the boss guards the way on (see "Bosses guard the way on" below).
 - **Era gates**: the estuary exit needs the Fishapod form and working lungs, and says exactly which is
   missing. The Drying Uplands need the First amniote form; the map lists the missing parts.
 - **Environment events** (announced on the map before you start): cooling seas (Ordovician: thin food,
@@ -256,3 +257,36 @@ John said the maps all looked alike. A review found the six sea stages shared on
 - The fun check (a separate playtesting agent, all four screens, keys, TAP and STICK) found: two big stumps added to the Deep Swamp were too tall for an Early tetrapod or Amphibian walker to jump (jump heights: Fishapod 5.6 px, Early tetrapod 13.4, Amphibian walker 22.9, First amniote 29.9), so they were taken out; trunks hid danger animals and an egg, so the fade now covers them; hanging foreground ice in the Freeze crossed the HP bar, so it was dropped (the ice roof stays); Silurian, Ordovician and Dying Seas colours moved further from their look-alikes.
 - **Parallax up and down** (John, 13 Dec: "the distant trees seem to go up and down"). The far layers used to move up and down at 0.6 and 0.8 of the camera while moving sideways at 0.25 and 0.5, so they bobbed when you swam or jumped. Now each moves up and down at its sideways rate, anchored to where you usually are (`ref` in `drawBG`: the sea floor, or standing at the horizon on land), with the ground under the silhouettes filled in so they never float. The land sky barely moves up and down; under a sea the water colours still follow the surface.
 - **Look pass and depth** (John, 13 Dec: the Freeze "looks like it's snowing, weird underwater"; check every level's look and use parallax for delight). `src/10c-scenery.js` adds a coloured middle layer for each stage (`mid`: strom, lilies, keels hanging from the sea ice with `midTop`, tabulate, wall, deadwall, roots, archaeo, lepido and trunksD with `midTall`, buttes), drawn at 0.62 of the camera both ways and hazed toward the water or sky (`midHaze`); distant animals crossing the far layers (`swim`: anomalo, ortho, euryp, fish, fly; in the sea they keep to the upper water); clouds on land (`clouds`); and, after the level is drawn, rising bubbles (`bubbles:0` turns them off) and sunlight rippling on a shallow floor (`caust`). The falling white flakes in cold water are gone (`coldShimmer` in 13-game.js draws drifting pale streaks instead), and the Freeze lost its frosty white ground and rock caps. The Cambrian is now a warm sunlit lagoon. A fresh-eyes reviewer agent checked every stage on desk and phone: it found the Devonian wall too heavy, the Freeze too flat and grey, distant Anomalocaris reading as barcodes near food, and the swamp front trunks too dark; all were toned down or changed.
+
+## Bosses guard the way on, and the first two seas checked (13 Dec)
+
+John agreed with the Permian plan review (bosses should block the way on; animals in the wrong place or time; say
+what became of each kind) and asked for the same check on the Cambrian Shallows and Ordovician Open Sea.
+
+- **Guarding bosses** (stage flag `guard`, set on stages 0 and 1 only; `guardOn`, `guardUpdate`, `guardHint` in
+  `13-game.js`). The first time through the stage (`!sv.cleared[i]`) the exit pushes you back, shows GUARDED over its
+  arrow and explains, until the boss is beaten (`G.bossDown`) or slipped past (`G.slip`). Slipping past = crossing the
+  arena from its left side (`x < a0-12 px`) to its right (`x > a1+30 px`) without the boss once seeing you
+  (`G.bossSee`, set in `updateBoss` whenever `see` is true). Seen on the way: a line says so at once (before the long
+  swim to the exit); going back out of its reach to the left resets the try. Each boss row has a `sneak` line for
+  its way round: Cambrian, the crack under the rock shelf (rows 28-29 at col 330, LOS-blocked); Ordovician, keep up
+  near the surface (the shell hunts down low). Both are also step 4 of `BOSS_HOW`. A replay of a crossed stage is
+  open. The autopilot goes and fights a guarding boss once it is ready. Test: `test/guard.js` (desk, phone, land).
+- **After the fun check** (a separate playtester, keys, stick and tap): hatching from eggs starts a fresh try (the
+  Ordovician spawning ground at col 228 sits just inside the old reset line, so the line moved to `a0-12 px` and
+  `respawn` clears the try); Anomalocaris has 46 HP, not 60 (a new player who dodged well still could not win); the
+  Ottoia that sat inside the crack is gone; once the game has told you about the crack, its mouth gets a mark and
+  bubbles drawn over the darkness (`boss.hole`, `guardDraw`; told first, marked after, so it explains without
+  steering); the hint is two short lines; in TAP, a fish pinned against a wall sinks instead of rising when the
+  tapped spot is close by, lower, and there is room (it used to be lifted onto the shelf and seen). Left as they are: the
+  Ordovician surface route is easy, and its last spawning ground is past the arena (a long swim back to retry).
+- **Dates and places.** The Cambrian map date is now "about 518 to 505 million years ago" (Haikouichthys from
+  Chengjiang, China, about 518; the rest from the Burgess Shale, Canada, about 508), and both intros say the animals
+  come from different places (Cambrian: Canada and China; Ordovician: North America, Bolivia, Sweden). No animal
+  was swapped: neither stage names a single place, so none is "in the wrong part of the world".
+- **Guide pages say what became of each kind** (and a little more on how we know): marrellomorphs to the Devonian,
+  trilobites and sea scorpions to the Great Dying, radiodonts about 400 Ma, conodonts about 200 Ma, Astraspis and
+  the arandaspids gone in the Ordovician, velvet worms and burrowing worms alive today, Burgessomedusa (2023),
+  Isotelus as Ohio's state fossil, the 2023 study finding Anomalocaris's limbs too delicate for trilobite shells,
+  and the nautilus's pinhole eyes as a hint for Cameroceras.
+
