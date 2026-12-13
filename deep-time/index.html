@@ -2779,7 +2779,7 @@ const World = {
   depthAt(x, z) { return this.waterY - this.hAt(x, z); },     // > 0 means under water (surface mode)
   clear() {
     if (this.group) { this.scene.remove(this.group); this.group.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material.dispose) o.material.dispose(); }); }
-    if (this.hTex) { this.hTex.dispose(); this.hTex = null; }
+    if (this.tiles) for (const t of this.tiles.values()) if (t.tex) t.tex.dispose();      // water height maps: disposing a material does not free its textures
     this.group = new THREE.Group(); this.scene.add(this.group); this.obstacles = []; this.fixedObs = []; this.hazards = []; this.water = null; this.htiles = new Map(); this.tiles = new Map(); this._hk = null; this._hv = null; this.propSet = []; this.blob = null; this.marks = null; this.parts = null; this.terrainMat = null;
   },
   build(stage, mods) {
