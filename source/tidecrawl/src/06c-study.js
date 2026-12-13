@@ -67,5 +67,5 @@ function studyOf(id){const s=G.save.study;return s?(s[id]|0):0;}
 function studyGain(e,bit){const sv=G.save,id=e.id;if(!SPECIES[id]||G.bot)return false;if(!sv.study)sv.study={};const cur=sv.study[id]|0;if(cur&bit)return false;
   sv.study[id]=cur|bit;sv.seen[id]=1;const r=2+G.stageIdx;sv.ep+=r;sv.total+=r;G.newSeen=(G.newSeen||0)+1;G.newT=G.time;G.lastStudy=id;sfx('guide');
   if(bit===1)pop(e.x,e.y-e.h/2-10,'Habits learned +'+r,'#c8f4ff');
-  else{pop(e.x,e.y-e.h/2-10,'Tip learned +'+r,'#b8f070');if(TIPS[id])hintText(e.sp.n+': '+TIPS[id],7);}
+  else{pop(e.x,e.y-e.h/2-10,'Tip learned +'+r,'#b8f070');if(TIPS[id]&&!bossFight())hintText(e.sp.n+': '+TIPS[id],7);}
   return true;}

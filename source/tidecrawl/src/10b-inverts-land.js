@@ -50,5 +50,8 @@ Object.assign(DECO,{
  walchia:r=>{const h=r.i(30,52),S=new Spr(25,h+2),tx=12;S.rect(tx-1,6,2,h-4).fill(M('#6a4a30'));
   for(let y=4;y<h-6;y+=4){const ln=2+(y/h)*9;S.line(tx-ln,y+3,tx,y).line(tx,y,tx+ln,y+3);}S.fill(M('#3e6a3a'));return S.finish();},
  cordai:r=>{const h=r.i(44,70),S=new Spr(29,h+2),tx=14;S.rect(tx-1,10,3,h-8).fill(M('#7a5a3a'));
-  for(let i=0;i<9;i++){const a=-PI*.95+i*PI*.11;S.line(tx,10,tx+cos(a)*13,10+sin(a)*8+4,2);}S.fill(M('#5a7a3a'));return S.finish();}
+  for(let i=0;i<9;i++){const a=-PI*.95+i*PI*.11;S.line(tx,10,tx+cos(a)*13,10+sin(a)*8+4,2);}S.fill(M('#5a7a3a'));return S.finish();},
+ // Early Permian seed ferns (like Callipteris): low arching fronds on red mud
+ seedfern:r=>{const h=r.i(10,16),S=new Spr(23,h+2),c=r.pick(['#4a7a34','#5a8a3a','#6a8a3c']);
+  for(let i=0;i<5;i++){const a=-PI*.5+(i-2)*.42;S.line(11,h+1,11+cos(a)*h*.75,h+1-sin(-a)*h);}S.fill(M(c));S.dots('#a8c868',(x,y)=>(x*3+y)%5===0);return S.finish(true);}
 });

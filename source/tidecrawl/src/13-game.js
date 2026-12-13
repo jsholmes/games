@@ -23,6 +23,8 @@ const HINTS={
  land:{key:'In air your skin dries (H2 bar). Dip into pools to soak',touch:'In air your skin dries (H2 bar). Dip into pools to soak'}
 };
 function hint(k,force){const sv=G.save;if(G.tut)return;if(!sv||(!force&&sv.hints[k]))return;if(G.hintCur&&G.hintCur.k===k)return;if(G.hintCur&&!force&&G.hintCur.t>1.5)return;sv.hints[k]=1;G.hintCur={k,t:6.5};}
+// a boss is on screen and still fighting: hold back labels and tips that would cover it
+function bossFight(){return!!(G.boss&&G.bossSeen&&!G.boss.dead&&!G.bossDown);}
 function hintDone(k){if(G.hintCur&&G.hintCur.k===k&&G.hintCur.t>1)G.hintCur.t=1;if(G.save)G.save.hints[k]=1;}
 function hintText(s,t){if(G.tut)return;G.hintCur={k:'_',t:t||5,s};}
 function banner(a,b,t){G.ban={a,b,t:t||3.5,T:t||3.5};}
@@ -44,6 +46,7 @@ function startStage(i,keep){const def=STAGES[i];G.stageIdx=i;G.hatch=null;G.earT
   for(const b of def.bonus||[])for(let k=0;k<b[2];k++){const c=rnd.i(b[0],b[1]);G.meats.push({x:c*T,y:st.floor[c]*T-4,vx:0,vy:0,ep:6+(def.lv!==undefined?def.lv:i)*3,size:1,t:1e9,roast:false,bob:rnd()*6});}
   if(def.fire)G.fire={x:0,on:false,done:false};
   const P=G.P=newPlayer();refreshPlayer();P.hp=G.S.hp;P.en=G.S.emax*(def.startEn||1);placePlayer(-1);
+  drylandsStart(def);
   G.state='play';banner(def.n,def.per+', '+def.ma,4.5);music(def.music);G.save.stage=i;
   // a new player's first stage, or "How to play" from the title: the hands-on tutorial
   if(i===0&&!G.bot&&(G.save.tut||G.tutWant)){tutStart();G.ban=null;}G.tutWant=false;
@@ -61,7 +64,7 @@ function computeZone(){const z={cold:false,dead:false,fx:0,fy:0,fire:false,rain:
   if(zs)for(const q of zs){if(c<q.c0||c>q.c1)continue;if(q.t==='cold'){if(!q.sink||r<=zoneBot(q)){z.cold=true;hint(G.st.def.survival?'coldsv':'cold');}}else if(r>=zoneTop(q)&&r<=q.r1){
     if(q.t==='dead'&&P.inWater){z.dead=true;if(G.S.lung<1)hint('dead');}if(q.t==='cur'&&P.inWater){z.fx+=q.fx;z.fy+=q.fy;}}}
   if(G.fire&&G.fire.on&&!P.inWater&&P.x<G.fire.x&&P.x>G.fire.x-72)z.fire=true;
-  G.zone=z;}
+  heatZone(z);G.zone=z;}
 function eatMeat(m){const P=G.P,S=G.S,sv=G.save;sv.ep+=m.ep;sv.total+=m.ep;P.en=min(S.emax,P.en+m.ep*1.6+6);P.hp=min(S.hp,P.hp+max(1,m.ep*.3));
   pop(m.x,m.y-6,'+'+m.ep,'#b8f070');sfx('eat');P.biteT=max(P.biteT,.1);hintDone('eat');tutEvent('meat');tutEvent('eat');}
 function updateWorld(){const P=G.P,st=G.st,dt=DT,def=st.def;G.stageT+=dt;G.far=max(G.far||0,P.x/T);
@@ -69,7 +72,7 @@ function updateWorld(){const P=G.P,st=G.st,dt=DT,def=st.def;G.stageT+=dt;G.far=m
   computeZone();updatePlayer();if(G.state!=='play')return;
   const cx=G.cam.x;
   for(const e of G.ents){if(e.dead)continue;if(e.x<cx-W*.8&&e.sp.ai!=='boss'||e.x>cx+W*1.8&&e.sp.ai!=='boss')continue;updateEnemy(e);
-    if(!G.save.seen[e.id]&&abs(e.x-P.x)<W*.45&&abs(e.y-P.y)<H*.5&&!e.hidden){G.save.seen[e.id]=1;G.newSeen=(G.newSeen||0)+1;G.newT=G.time;G.lastStudy=e.id;pop(e.x,e.y-e.h/2-10,'New: '+e.sp.n,'#c8f4ff');sfx('guide');}
+    if(!G.save.seen[e.id]&&abs(e.x-P.x)<W*.45&&abs(e.y-P.y)<H*.5&&!e.hidden){G.save.seen[e.id]=1;G.newSeen=(G.newSeen||0)+1;G.newT=G.time;G.lastStudy=e.id;if(!bossFight())pop(e.x,e.y-e.h/2-10,'New: '+e.sp.n,'#c8f4ff');sfx('guide');}
     // watching: time spent near an animal fills in the habits part of its field-guide entry
     if(!e.dead&&!e.hidden&&!(studyOf(e.id)&1)&&abs(e.x-P.x)<84&&abs(e.y-P.y)<60){const w=G.watch;if(w['_'+e.id]!==G.tick){w['_'+e.id]=G.tick;w[e.id]=(w[e.id]||0)+dt;if(w[e.id]>=STUDY_WATCH)studyGain(e,1);}}}
   if(G.ents.length&&(G.tick%120)===0)G.ents=G.ents.filter(e=>!e.dead);
@@ -99,7 +102,7 @@ function updateWorld(){const P=G.P,st=G.st,dt=DT,def=st.def;G.stageT+=dt;G.far=m
     if(!G.save.hints.marks)for(const e of G.ents)if(!e.dead&&!e.hidden&&abs(e.x-P.x)<40&&abs(e.y-P.y)<34){hint('marks');break;}}
   if((G.tick%30)===0){G.canEvo=anyAffordable();if(G.canEvo)hint('evo');}
   // checkpoints, gate, exit
-  updateEggs(dt);
+  updateEggs(dt);drylandsUpdate(dt);
   if(def.gate==='land'&&P.x>(def.exit-64)*T){const need=gateNeeds();if(need.length){G.gateT-=dt;if(G.gateT<=0){G.gateT=7;if(!reachable(G.save.build,5)){hintText(plural(GRADES[G.save.build.g].n)+' never grew legs. Your lineage stays in the water: on the map, the SEA route goes on from the reef.',7);}else{G.evoGo={id:hasForm(G.save.build,5)?'lungs':'g5',at:G.time};hintText('To leave the water you need: '+need.join(' and ')+'. '+(Input.mode==='touch'?'Tap EVOLVE':'Press E')+' to see how.',7);}}}}
   guardUpdate(dt);
   if(P.x>def.exit*T&&!G.fall){if(def.gate==='land'&&gateNeeds().length){P.x=def.exit*T;P.vx=-40;}else if(guardOn()){P.x=def.exit*T;P.vx=-40;guardHint();}else stageClear();}
@@ -117,7 +120,7 @@ function anyAffordable(){const seen=G.seenOk||{};return affordable().some(id=>!s
 function killPlayer(by){const P=G.P,sv=G.save;nudgeDeath(by);P.dead=true;P.hp=0;G.pen=floor(sv.ep*G.S.pen);sv.ep-=G.pen;sv.deaths++;G.state='dead';G.deadT=0;sfx('die');burst(P.x,P.y,'#ffffff',16);G.cam.shake=8;saveGame();}
 function respawn(){const S=G.S;const P=G.P=newPlayer();refreshPlayer();P.hp=max(1,round(S.hp*S.rhp));P.en=S.emax*.8;P.inv=2.2;placePlayer(G.cp);G.side=null;G.crossSeen=false;
   G.hatch={x:P.x,y:P.y,t:1.3,k:G.clutches[G.cp]?G.clutches[G.cp].k:eggKind()};
-  if(G.boss&&!G.boss.dead){const b=G.boss;b.hp=b.mhp;b.x=b.hx;b.y=b.hy;b.st=b.sp.boss.lurk?'lurk':'idle';b.hidden=!!b.sp.boss.lurk;b.vx=b.vy=0;b.t=1;}G.bossSeen=false;
+  if(G.boss&&!G.boss.dead){const b=G.boss;b.hp=b.mhp;b.x=b.hx;b.y=b.hy;b.st=b.sp.boss.lurk?'lurk':'idle';b.hidden=!!b.sp.boss.lurk;b.vx=b.vy=0;b.t=1;b.heat=undefined;b.flop=0;}G.bossSeen=false;
   if(G.fire&&!G.fire.done){G.fire.on=false;G.fire.warned=false;}
   G.state='play';music(G.st.def.music);drawPadButtons();}
 // the stage graph: which stages a stage opens, and which open it
@@ -177,12 +180,13 @@ function drawWorld(){const st=G.st,cam=G.cam,P=G.P,def=st.def;
     ctx.fillStyle='#fff6b0';for(let k=0;k<8;k++){const yy=((k*31+G.time*40)%max(40,fy))|0;ctx.fillRect(round(x+sin(k*2+G.time*2)*5),fy-yy,1,2);}}}
   for(const s of G.scraps){const x=s.x-cam.x,y=s.y+sin(s.ph)*2-cam.y;if(x>-6&&x<W+6&&y>-6&&y<H+6)blit(ITEM.scrap[s.k],x,y);}
   for(const m of G.meats){const x=m.x-cam.x,y=m.y-cam.y+sin(G.time*3+m.bob);if(x<-10||x>W+10)continue;if(m.t<4&&((G.tick>>2)&1))continue;blit((m.roast?ITEM.roast:ITEM.meat)[m.size],x,y);}
+  drawPlants();
   for(const e of G.ents)if(!e.dead)drawEnemy(e);
   drawEggs();
   drawStudyBars();drawKindMarks();
-  drawPlayer();
+  drawPlayer();drawPant();
   if(Lay.tap&&G.state==='play')drawTapMarks();
-  drawPools(st,cam,G.time);
+  drawPools(st,cam,G.time);drawCaves(st,cam,G.time);
   // zones
   if(def.zones)for(const q of def.zones){const x0=q.c0*T-cam.x,x1=(q.c1+1)*T-cam.x;if(x1<0||x0>W)continue;
     if(q.t==='dead'){const y0=zoneTop(q)*T-cam.y,y1=(q.r1+1)*T-cam.y;ctx.fillStyle='rgba(120,36,140,.5)';ctx.fillRect(x0,y0,x1-x0,y1-y0);
@@ -260,13 +264,15 @@ function drawTapMarks(){const tp=Input.tap,cam=G.cam;
     ctx.fillRect(x-3,y,2,1);ctx.fillRect(x+2,y,2,1);ctx.fillRect(x,y-3,1,2);ctx.fillRect(x,y+2,1,2);
     if(tp.down&&tp.overE&&!tp.overE.dead&&tp.overT>.05){const e=tp.overE,w=max(6,e.w),bx=round(e.x-cam.x-w/2),by=round(e.y-cam.y+e.h/2+3);
       ctx.fillStyle='rgba(16,20,32,.8)';ctx.fillRect(bx-1,by-1,w+2,3);ctx.fillStyle='#ffd040';ctx.fillRect(bx,by,ceil(w*min(1,tp.overT/.28)),1);}}}
-function hbar(x,y,w,f,col,bg,lab,blink){txt(lab,x,y-1,blink&&((G.tick>>3)&1)?'#ff6050':'#ffffff',0,'#101420');const bx=x+15;
+function hbar(x,y,w,f,col,bg,lab,blink){txt(lab,x,y-1,blink&&((G.tick>>3)&1)?'#ff6050':'#ffffff',0,'#101420');const lw=max(15,txtW(lab)+3),bx=x+lw;w-=lw-15;
   ctx.fillStyle='#101420';ctx.fillRect(bx-1,y-1,w+2,7);ctx.fillStyle=bg;ctx.fillRect(bx,y,w,5);ctx.fillStyle=col;ctx.fillRect(bx,y,ceil(w*clamp(f,0,1)),5);
   ctx.fillStyle='rgba(255,255,255,.35)';ctx.fillRect(bx,y,ceil(w*clamp(f,0,1)),1);}
 function drawHUD(){const P=G.P,S=G.S,sv=G.save,bw=min(64,round(W*.2));
   hbar(4,4,bw,P.hp/S.hp,'#f0503c','#501820','HP',P.hp<S.hp*.3);hbar(4,13,bw,P.en/S.emax,'#f4cc3c','#4c3c10','EN',P.en<S.emax*.15);
   if(P.breath<99.5)hbar(4,22,bw,P.breath/100,'#7adcf4','#103c50','O2',P.breath<25);
   else if(S.land&&S.dry>0&&(P.moist<99.5||!P.inWater))hbar(4,22,bw,P.moist/100,'#5c9cf4','#102850','H2',P.moist<25);
+  // the sun building up on you in the dry season (full: you pant)
+  if(G.st.def.heat&&P.sun>.01){const y=P.breath<99.5||(S.land&&S.dry>0&&(P.moist<99.5||!P.inWater))?31:22;hbar(4,y,bw,P.sun,P.pant?'#ff7a30':'#ffc040','#4a2a10','SUN',P.pant);}
   // survival chapter: show whether your body has a lifeline, lit while it is helping you
   const sr=G.st.def.survival;if(sr){const own=sr.lifeline.filter(id=>TR[id]&&traitActive(sv.build,TR[id])).map(id=>TR[id].n),y=P.breath<99.5?31:22,
     lit=own.length&&((G.zone.dead&&S.lung>0)||(G.zone.cold&&own.length));const dd=sr.dieOut&&dieOutOf(sv.build);if(dd)txt('THE LAST '+dd.n.toUpperCase(),4,y,'#c8a0a8',0,'#101420');else txt(own.length?'LIFELINE: '+own[0]:'NO LIFELINE',4,y,own.length?(lit&&((G.tick>>3)&1)?'#ffffff':'#90f0a0'):'#c8a0a8',0,'#101420');}
@@ -274,8 +280,12 @@ function drawHUD(){const P=G.P,S=G.S,sv=G.save,bw=min(64,round(W*.2));
   if(G.canEvo&&((G.tick>>4)&1))txt(Input.mode==='touch'?'EVOLVE!':'E: EVOLVE!',ex,14,'#90f090',2,'#103010');
   drawGuideNote(ex,23);
   if(G.savedT>0){ctx.globalAlpha=clamp(G.savedT*1.5,0,1);txt(G.saveOk?'saved':'NOT SAVED: this browser blocks storage',4,H-10,G.saveOk?'#90f090':'#ff8070',0,'#101420');ctx.globalAlpha=1;}
-  if(G.boss&&G.bossSeen&&!G.boss.dead){const b=G.boss,w=min(140,W-80),x=round(W/2-w/2),y=H-12;txt(b.sp.n,W/2,y-10,'#ffd0c0',1,'#200808');
-    ctx.fillStyle='#101420';ctx.fillRect(x-1,y-1,w+2,6);ctx.fillStyle='#401018';ctx.fillRect(x,y,w,4);ctx.fillStyle='#e8402c';ctx.fillRect(x,y,ceil(w*max(0,b.hp)/b.mhp),4);}
+  if(G.boss&&G.bossSeen&&!G.boss.dead){const b=G.boss,w=min(140,W-80),x=round(W/2-w/2),y=H-12,fl=b.flop>0;
+    txt(fl?b.sp.n+' is cooling off: BITE!':b.sp.n,W/2,y-10,fl?(((G.tick>>3)&1)?'#fff070':'#ffffff'):'#ffd0c0',1,'#200808');
+    ctx.fillStyle='#101420';ctx.fillRect(x-1,y-1,w+2,6);ctx.fillStyle='#401018';ctx.fillRect(x,y,w,4);ctx.fillStyle='#e8402c';ctx.fillRect(x,y,ceil(w*max(0,b.hp)/b.mhp),4);
+    // a sun-warmed boss: how warm it is (it flops to cool off when this is full)
+    if(b.sp.boss.warm){const hy=y+5;txt('SUN',x-3,hy-2,'#ffc070',2,'#200808');ctx.fillStyle='#101420';ctx.fillRect(x-1,hy,w+2,4);ctx.fillStyle='#3a2010';ctx.fillRect(x,hy+1,w,2);
+      ctx.fillStyle=mixHex('#c8783a','#ff5a2a',b.heat||0);ctx.fillRect(x,hy+1,ceil(w*(b.heat||0)),2);}}
   if(G.ban){const b=G.ban,a=min(1,b.t*2,(b.T-b.t)*3);ctx.globalAlpha=clamp(a,0,1);const y=round(H*.26);ctx.fillStyle='rgba(8,12,28,.6)';ctx.fillRect(0,y-6,W,34);
     txt(b.a,W/2,y,'#fff6d0',1,'#201408',txtW(b.a,2)<W-10?2:1);txt(b.b,W/2,y+18,'#bfe8ff',1,'#101420');ctx.globalAlpha=1;}
   if(G.hintCur&&G.state==='play'){const h=G.hintCur,hs=HINTS[h.k]||{},s=h.s||(Lay.tap&&hs.tap)||hs[Input.mode==='touch'?'touch':'key'],L=wrapTxt(s,W-24),y=H-(G.boss&&G.bossSeen&&!G.boss.dead?40:22)-(L.length-1)*9;

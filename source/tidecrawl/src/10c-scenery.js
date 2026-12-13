@@ -48,6 +48,14 @@ const MIDK={
       q.fillStyle=((y>>2)%3===0)?'#9a5438':((y>>2)%3===1)?'#b8684a':'#a85e40';q.fillRect(round(xx-ww/2+c),MID_H-1-y,1,1);}}});}
   for(let i=0;i<12;i++){const x=r()*MID_W,h=r.i(26,50);tile(x,xx=>{const X=round(xx);q.fillStyle='#6a4a30';q.fillRect(X,MID_H-h,2,h);
     q.fillStyle='#3e6a3a';for(let y=4;y<h-6;y+=4){const ln=2+(y/h)*8;q.fillRect(X-ln,MID_H-h+y,ln*2+2,2);}});}}
+,
+ // Red Beds: seed-fern thickets and fallen logs on red mud, with a few early conifers behind
+ seedferns:(q,r)=>{for(let i=0;i<10;i++){const x=r()*MID_W,h=r.i(30,60);tile(x,xx=>{const X=round(xx);q.fillStyle='#6a4a30';q.fillRect(X,MID_H-h,2,h);
+    q.fillStyle='#4a6a34';for(let y=4;y<h-6;y+=4){const ln=2+(y/h)*7;q.fillRect(X-ln,MID_H-h+y,ln*2+2,2);}});}
+  for(let i=0;i<14;i++){const x=r()*MID_W,h=r.i(14,30),n=r.i(4,7);tile(x,xx=>{for(let j=0;j<n;j++){const a=-PI*.5+(j-(n-1)/2)*.38;q.fillStyle=j&1?'#5a8a3c':'#4a7a34';
+      for(let k=0;k<h;k++)q.fillRect(round(xx+cos(a)*k*.9),round(MID_H-1-sin(-a)*k+k*k*.02),2,1);}});}
+  for(let i=0;i<4;i++){const x=r()*MID_W,w=r.i(30,60);tile(x,xx=>{q.fillStyle='#7a5038';q.fillRect(round(xx),MID_H-6,w,5);q.fillStyle='#5a3a28';q.fillRect(round(xx),MID_H-2,w,1);q.fillRect(round(xx)+w-2,MID_H-7,3,7);});}
+  q.fillStyle='#a8583a';q.fillRect(0,MID_H-2,MID_W+MID_PAD*2,2);}
 };
 // items are drawn once on a wider canvas (MID_PAD each side), then folded so the picture tiles without seams
 const MID_PAD=200,tile=(x,fn)=>fn(x+MID_PAD);
@@ -87,17 +95,23 @@ const SWIMK={
  ortho:(x,y,s)=>{for(let i=0;i<14;i++)ctx.fillRect(x+i*s,y+round(i*.12*s),s,max(1,round((3-i*.18)*s)));ctx.fillRect(x-3*s,y+s,3*s,s);},
  euryp:(x,y,s)=>{ctx.fillRect(x,y,8*s,3*s);ctx.fillRect(x+8*s,y+s,5*s,s);ctx.fillRect(x+13*s,y,2*s,3*s);ctx.fillRect(x+2*s,y+3*s,s,2*s);ctx.fillRect(x+5*s,y+3*s,s,2*s);},
  fish:(x,y,s)=>{ctx.fillRect(x,y,10*s,3*s);ctx.fillRect(x+2*s,y-s,5*s,s);ctx.fillRect(x+10*s,y-s,2*s,5*s);},
- fly:(x,y,s,t)=>{ctx.fillRect(x,y,10*s,s);const w=(floor(t*20)&1)?-2:2;ctx.fillRect(x+2*s,y+w*s-s,6*s,s);}
+ fly:(x,y,s,t)=>{ctx.fillRect(x,y,10*s,s);const w=(floor(t*20)&1)?-2:2;ctx.fillRect(x+2*s,y+w*s-s,6*s,s);},
+ // a sail-backed plant eater walking along the far plain (Red Beds); kinds marked ground walk on the horizon
+ sail:(x,y,s,t)=>{ctx.fillRect(x,y,12*s,3*s);ctx.fillRect(x+12*s,y+s,3*s,2*s);ctx.fillRect(x-3*s,y+s,3*s,s);
+  for(let i=0;i<7;i++){const hh=round((3+sin(i/6*PI)*4)*s);ctx.fillRect(x+(2+i*1.4)*s,y-hh,s,hh);}
+  const l=(floor(t*3)&1)*s;ctx.fillRect(x+2*s,y+3*s,s,2*s+l);ctx.fillRect(x+9*s,y+3*s,s,2*s-l+s);}
 };
-function drawSwimmers(st,cam,time){const def=st.def,sw=def.swim;if(!sw||!SWIMK[sw[0]])return;const f=.4,cx=round(cam.x),cy=round(cam.y),ref=bgRef(st);
-  if(!st.swimmers){const r=RNG(def.seed*17+3);st.swimmers=[];const n=sw[1]||5;
+const SWIM_GROUND={sail:1};
+function drawSwimmers(st,cam,time){drawSwimKind(st,cam,time,st.def.swim,'swimmers',3);if(st.def.swim2)drawSwimKind(st,cam,time,st.def.swim2,'swimmers2',11);}
+function drawSwimKind(st,cam,time,sw,key,salt){const def=st.def;if(!sw||!SWIMK[sw[0]])return;const f=.4,cx=round(cam.x),cy=round(cam.y),ref=bgRef(st);
+  if(!st[key]){const r=RNG(def.seed*17+salt);st[key]=[];const n=sw[1]||5,gnd=SWIM_GROUND[sw[0]];
     for(let i=0;i<n;i++){// in the sea they keep to the upper water, well away from the food and animals near the floor
       const top=def.sea!=null?def.sea*T+16:10,bot=def.sea!=null?def.sea*T+16+(st.midBase-def.sea*T)*.4:(def.horizon||st.h-9)*T-30;
-      st.swimmers.push({x0:r()*2000,wy:top+r()*max(10,bot-top),v:(r()<.5?-1:1)*(4+r()*8),s:r()<.3?2:1,ph:r()*TAU});}}
+      st[key].push({x0:r()*2000,wy:gnd?bot+26-r()*6:top+r()*max(10,bot-top),v:(r()<.5?-1:1)*(gnd?2+r()*2:4+r()*8),s:r()<.3?2:1,ph:r()*TAU,g:gnd});}}
   ctx.save();// sea animals stay under the surface even when you swim right up to the top
   if(def.sea!=null){const sy=round(def.sea*T-cy)+4;ctx.beginPath();ctx.rect(0,sy,W,H-sy);ctx.clip();}
   ctx.fillStyle=mixHex(def.pal.far,'#000000',.35);ctx.globalAlpha=.28;const span=W+160;
-  for(const s of st.swimmers){const x=round((((s.x0+time*s.v-cx*f)%span)+span)%span-80),y=round(s.wy-ref-(cy-ref)*f+sin(time*.7+s.ph)*3);
+  for(const s of st[key]){const x=round((((s.x0+time*s.v-cx*f)%span)+span)%span-80),y=round(s.wy-ref-(cy-ref)*f+(s.g?0:sin(time*.7+s.ph)*3));
     if(y<-20||y>H+20)continue;if(s.v<0){ctx.save();ctx.translate(x*2+12*s.s,0);ctx.scale(-1,1);SWIMK[sw[0]](x,y,s.s,time);ctx.restore();}else SWIMK[sw[0]](x,y,s.s,time);}
   ctx.restore();ctx.globalAlpha=1;}
 

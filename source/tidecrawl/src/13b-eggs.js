@@ -57,7 +57,7 @@ function drawEggs(){const st=G.st,cam=G.cam,P=G.P;
 }
 // the prompt over the spawning ground you are near (drawn on top of the water)
 function drawLayPrompt(){const st=G.st,cam=G.cam,P=G.P;
-  const nx=P&&!P.dead&&G.state==='play'&&layNext();if(!nx)return;
+  const nx=P&&!P.dead&&G.state==='play'&&!bossFight()&&layNext();if(!nx)return;
   const fy=st.floor[nx.col]*T,near=layNear(nx.col),high=P.y<=fy-LAY.above;
   const s=high&&P.inWater?'Swim down to lay eggs':!near?'Go to the ring to lay eggs':Input.held.bite||G.layStill>0?'Laying...':'Stop here to lay eggs';
   // over the ring, or over your head once you are close to it (so it never covers you), kept clear of the key legend

@@ -71,10 +71,17 @@ function buildStage(def){
     else if(t==='butte'){// a flat-topped mesa in steps of one tile, so walkers can climb it
       const cx=f[1],hw=f[2]>>1,base=flat(cx-hw,cx+hw);for(let k=0;k<f[3];k++)for(let c=cx-hw+k*2;c<=cx+hw-k*2;c++)S(c,base-1-k,2);}
     else if(t==='step'){for(let c=f[1];c<=f[2];c++){for(let rr=gy[c]-f[3];rr<gy[c];rr++)S(c,rr,1);gy[c]-=f[3];}}
+    // a dried-up pond: a shallow dip floored with cracked mud (drawn after the terrain), no water
+    else if(t==='drybed'){const c0=f[1],c1=f[2];flat(c0-1,c1+1);for(let c=c0;c<=c1;c++){const d=min(f[3],c-c0+1,c1-c+1);for(let rr=gy[c];rr<gy[c]+d;rr++)S(c,rr,0);gy[c]+=d;}
+      (st.drybeds||(st.drybeds=[])).push({c0,c1});}
+    // a flooded space under the ground (rows r0 to r1), filled to the level of the pool before it: a channel
+    // from the bottom of that pool, or the spring cave it leads to. Its top rows above the water are an air pocket.
+    else if(t==='cave'){const p=st.pools[st.pools.length-1],lv=p?p.level:(f[3]+1)*T;for(let c=f[1];c<=f[2];c++){for(let rr=f[3];rr<=f[4];rr++)S(c,rr,0);st.wt[c]=min(st.wt[c],lv);}
+      (st.caves||(st.caves=[])).push({c0:f[1],c1:f[2],r0:f[3],r1:f[4],level:lv});}
   }
   for(let c=0;c<w;c++){let rr=h-1;while(rr>=0&&st.solid[rr*w+c])rr--;st.floor[c]=rr+1;}
   if(def.sea!=null)for(let c=0;c<w;c++)st.wt[c]=def.sea*T;
-  st.gy=gy;renderTerrain(st,r);makeBG(st,r);st.fg=makeFG(st);makeMid(st);return st;}
+  st.gy=gy;renderTerrain(st,r);if(typeof drylandsTerrain==='function')drylandsTerrain(st,r);makeBG(st,r);st.fg=makeFG(st);makeMid(st);return st;}
 function solidAt(st,x,y){const c=floor(x/T),r=floor(y/T);if(c<0||c>=st.w)return 1;if(r<0)return 0;if(r>=st.h)return 1;return st.solid[r*st.w+c];}
 function waterTop(st,x){const c=clamp(floor(x/T),0,st.w-1);return st.wt[c]+st.tide;}
 function isWater(st,x,y){return y>=waterTop(st,x)&&!solidAt(st,x,y);}
@@ -91,6 +98,9 @@ const TEX={
  ripple:(g,P,X,Y,x,y,d,up)=>{if(up)return;g.fillStyle=P[2];g.fillRect(X+(x*3)%4,Y+2,3,1);g.fillStyle=P[0];g.fillRect(X+(x*3+4)%8,Y+3,2,1);},
  moss:(g,P,X,Y,x,y,d,up)=>{if(up)return;g.fillStyle='#4a7a34';g.fillRect(X,Y,T,2);g.fillStyle='#6a9a44';g.fillRect(X+(x*5)%6,Y,2,1);
   if(hash2(x,y)<.45){g.fillStyle='#3a6028';g.fillRect(X+floor(hash2(x+1,y)*7),Y+2,1,2);}},
+ // Red Beds: layered red mud, the top edge baked pale and cracked
+ redmud:(g,P,X,Y,x,y,d,up)=>{if(d>=1&&(y+floor(hash2(x>>2,3)*2))%3===0){g.fillStyle=P[2];g.fillRect(X,Y+4,T,1);g.fillStyle=P[0];g.fillRect(X,Y+5,T,1);}
+  if(!up){g.fillStyle='#d89070';g.fillRect(X,Y+1,T,1);if(hash2(x,y+5)<.5){g.fillStyle=P[2];g.fillRect(X+floor(hash2(x,y)*6),Y+1,1,3);}}},
  icecrust:(g,P,X,Y,x,y,d,up)=>{if(up)return;g.fillStyle='#eef6fc';g.fillRect(X,Y,T,2);g.fillStyle='#c4dcec';g.fillRect(X,Y+2,T,1);if(hash2(x,y)<.4)g.fillRect(X+floor(hash2(x+2,y)*6),Y+3,1,1);}
 };
 function renderTerrain(st,r){const c=mkCanvas(st.pw,st.ph),g=c.getContext('2d'),pal=st.def.pal,w=st.w,h=st.h;
@@ -143,6 +153,9 @@ function makeBG(st,r){const def=st.def,pal=def.pal,ph=st.ph,sea=def.sea!=null?de
         for(const xx of[x,x-512,x+512]){q.fillRect(xx,0,tw,150);q.fillRect(xx-3,140,tw+6,10);}}}
     else if(F==='mesa'){for(let x=0;x<512;x++){const a=x/512*TAU,s=sin(a*2+L*1.3)+.6*sin(a*5+L);const hh=(L?24:44)+(s>.4?30:s>-.2?14:0);q.fillRect(x,150-hh,1,hh);}
         if(L)for(let i=0;i<10;i++){const x=floor(r()*512),hh=r.i(20,40);for(const xx of[x,x-512,x+512])for(let j=0;j<hh;j+=3){const ww=(j/hh)*6;q.fillRect(xx-ww,150-hh+j,ww*2+2,2);}}}
+    else if(F==='flood'){for(let x=0;x<512;x++){const a=x/512*TAU,hh=(L?14:22)+sin(a*2+L)*4+sin(a*7+L*2)*2;q.fillRect(x,150-hh,1,hh);}
+      for(let i=0;i<(L?16:24);i++){const x=floor(r()*512),hh=r.i(16,36)*(L?1:.7),base=150-(L?14:22);
+        for(const xx of[x,x-512,x+512]){q.fillRect(xx,base-hh,L?2:1,hh+2);for(let j=2;j<hh-2;j+=3){const ww=1+(j/hh)*(L?5:4);q.fillRect(round(xx-ww),base-hh+j,round(ww*2+1),2);}}}}
     else if(F==='trees'||F==='dry'){const n=F==='dry'?(L?5:8):(L?10:16);
       for(let i=0;i<n;i++){const x=floor(r()*512),hh=r.i(50,110)*(L?1:.7),tw=L?4:2;
         for(const xx of[x,x-512,x+512]){q.fillRect(xx,150-hh,tw,hh);
@@ -207,6 +220,9 @@ const FGK={
  reeds:(q,h,r)=>{const n=r.i(4,7);for(let i=0;i<n;i++){const x=2+i*3,hh=h*(.5+r()*.5),lean=r.i(-4,4);for(let k=0;k<hh;k++)q.fillRect(round(x+lean*k/hh),h-k,1,1);}return n*3+8;},
  rhaco:(q,h,r)=>{for(let i=0;i<9;i++){const a=-PI*.92+i*PI*.105,len=h*(.6+r()*.4);for(let k=0;k<len;k++)q.fillRect(round(16+cos(a)*k*.6),round(h+sin(a)*k),2,1);}return 34;},
  lepido:(q,h,r)=>{const tw=r.i(7,10);q.fillRect(0,0,tw,h);return tw;},
+ // Red Beds: arching seed-fern fronds
+ seedfern:(q,h,r)=>{const n=r.i(3,5);for(let i=0;i<n;i++){const a=-PI*.5+(i-(n-1)/2)*.42,len=h*(.7+r()*.3);
+   for(let k=0;k<len;k++){const x=round(16+cos(a)*k+(k*k*.004)*(a<-PI/2?-1:1)*8),y=round(h-sin(-a)*k+k*k*.006);q.fillRect(x,y,1,1);if(k>4&&k%3===0){q.fillRect(x-2,y+1,2,1);q.fillRect(x+1,y+1,2,1);}}}return 34;},
  scrub:(q,h,r)=>{const tall=r()<.4;if(tall){const hh=h,x=12;q.fillRect(x,0,2,hh);for(let y=2;y<hh-4;y+=4){const ln=2+(y/hh)*9;q.fillRect(x-ln,y+2,ln*2+2,2);}return 26;}
   for(let i=0;i<7;i++){const a=-PI*.95+i*PI*.15,len=h*.45;for(let k=0;k<len;k++)q.fillRect(round(12+cos(a)*k),round(h+sin(a)*k*.8),1,1);}return 24;},
 };

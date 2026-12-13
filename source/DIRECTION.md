@@ -169,6 +169,17 @@ only** for now. The full plan, with a diagram, is the doc "Tidecrawl: the branch
 - **Order.** "bigger and branching 1st", then new eras, released in waves "and we get a chance to
   polish as we go". Later waves are planned separately.
 
+### The Permian, one stage at a time (13 December)
+
+John agreed that the Permian Drylands ship one stage per release, each played by John and the
+children before the next is built: first the Red Beds (the mammal-or-reptile fork, grazing, the dry
+season's heat, Dimetrodon), then the Great Desert (digging, climbing, day and night), then the Karoo
+(herds, burrow nests, the smoke before the Great Dying). Games that already reached the first egg on
+dry land carry on into the Red Beds with the body they built. Dimetrodon guards the way on like the first
+two bosses (see "Bosses guard the way on" above); you can slip past it only while it lies cooling
+in the mud. The plan is the doc "Tidecrawl wave 3"
+(https://claude.ai/artifact/2ThwU6qgAaQC4cgsmH9BTk).
+
 ### How changes reach the site
 
 The games are published from this repository, at John's request, so the children can play on
