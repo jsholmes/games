@@ -2780,10 +2780,12 @@ function drawSwimmers(st,cam,time){const def=st.def,sw=def.swim;if(!sw||!SWIMK[s
     for(let i=0;i<n;i++){// in the sea they keep to the upper water, well away from the food and animals near the floor
       const top=def.sea!=null?def.sea*T+16:10,bot=def.sea!=null?def.sea*T+16+(st.midBase-def.sea*T)*.4:(def.horizon||st.h-9)*T-30;
       st.swimmers.push({x0:r()*2000,wy:top+r()*max(10,bot-top),v:(r()<.5?-1:1)*(4+r()*8),s:r()<.3?2:1,ph:r()*TAU});}}
+  ctx.save();// sea animals stay under the surface even when you swim right up to the top
+  if(def.sea!=null){const sy=round(def.sea*T-cy)+4;ctx.beginPath();ctx.rect(0,sy,W,H-sy);ctx.clip();}
   ctx.fillStyle=mixHex(def.pal.far,'#000000',.35);ctx.globalAlpha=.28;const span=W+160;
   for(const s of st.swimmers){const x=round((((s.x0+time*s.v-cx*f)%span)+span)%span-80),y=round(s.wy-ref-(cy-ref)*f+sin(time*.7+s.ph)*3);
     if(y<-20||y>H+20)continue;if(s.v<0){ctx.save();ctx.translate(x*2+12*s.s,0);ctx.scale(-1,1);SWIMK[sw[0]](x,y,s.s,time);ctx.restore();}else SWIMK[sw[0]](x,y,s.s,time);}
-  ctx.globalAlpha=1;}
+  ctx.restore();ctx.globalAlpha=1;}
 
 // ---- clouds on land (`clouds` on a stage: 'puffy' or 'wisp') ----
 function drawClouds(st,cam,time){const def=st.def;if(!def.clouds)return;
