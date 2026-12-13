@@ -74,7 +74,7 @@ function buildStage(def){
   }
   for(let c=0;c<w;c++){let rr=h-1;while(rr>=0&&st.solid[rr*w+c])rr--;st.floor[c]=rr+1;}
   if(def.sea!=null)for(let c=0;c<w;c++)st.wt[c]=def.sea*T;
-  st.gy=gy;renderTerrain(st,r);makeBG(st,r);st.fg=makeFG(st);return st;}
+  st.gy=gy;renderTerrain(st,r);makeBG(st,r);st.fg=makeFG(st);makeMid(st);return st;}
 function solidAt(st,x,y){const c=floor(x/T),r=floor(y/T);if(c<0||c>=st.w)return 1;if(r<0)return 0;if(r>=st.h)return 1;return st.solid[r*st.w+c];}
 function waterTop(st,x){const c=clamp(floor(x/T),0,st.w-1);return st.wt[c]+st.tide;}
 function isWater(st,x,y){return y>=waterTop(st,x)&&!solidAt(st,x,y);}
@@ -161,6 +161,7 @@ function drawBG(st,cam,time){
   // the sky on land is far away, so it barely moves up and down; under a sea surface the water colours follow the surface
   const sy=sea!==null?cy:round(cy*.1+max(0,st.ph-H)*.9*.5);
   ctx.save();ctx.translate(0,-sy);ctx.fillStyle=st.bgPat;ctx.fillRect(0,sy,W,H);ctx.restore();
+  drawClouds(st,cam,time);
   if(sea!==null){ctx.globalAlpha=def.rays||.07;ctx.fillStyle='#ffffff';for(let i=0;i<5;i++){const x=((i*97-cx*.15+sin(time*.4+i)*6)%(W+80)+W+80)%(W+80)-40;
       ctx.beginPath();ctx.moveTo(x,sea-cy);ctx.lineTo(x+14,sea-cy);ctx.lineTo(x-26,sea-cy+150);ctx.lineTo(x-48,sea-cy+150);ctx.fill();}ctx.globalAlpha=1;}
   for(let L=0;L<2;L++){const f=L?.5:.25,img=st.far[L],ox=-(((cx*f)%512)+512)%512;
@@ -175,15 +176,15 @@ function drawBG(st,cam,time){
     // below the silhouettes the ground they stand on carries on, so they never float when you look down from high up
     if(y+150<H){ctx.fillStyle=st.farCol[L];ctx.fillRect(0,y+149,W,H-y-149);}
     ctx.globalAlpha=1;}
+  drawSwimmers(st,cam,time);drawMid(st,cam);
   // Deep Swamp: low mist over the forest floor and a dark canopy that closes over the top of the level
   if(def.fog){ctx.fillStyle='rgba(150,190,170,.10)';for(let k=0;k<3;k++){const yy=(def.horizon*T-cy)-20+k*16+sin(time*.3+k)*3;ctx.fillRect(0,round(yy),W,10);}}
   if(def.canopy){const yy=-cy+60;// canopy edge 60 px below the top of the level
     ctx.fillStyle='#0c1c14';for(let x=-((cx*.8)%24)-24;x<W;x+=24){ctx.fillRect(round(x),0,24,max(0,yy+((x+cx*.8)/24&1)*6));ctx.fillRect(round(x)+6,max(0,yy),12,8);}}
   if(sea!==null){const y=sea-cy;if(y>-2&&y<H){ctx.fillStyle='#ffffff';ctx.globalAlpha=.55;
     for(let x=-(cx%16);x<W;x+=16){const o=((floor(time*2)+floor((x+cx)/16))&1);ctx.fillRect(x+o*4,y,7,1);ctx.fillRect(x+8-o*2,y+1,4,1);}ctx.globalAlpha=1;}
-    if(def.ice){// a sea-ice roof with a jagged underside, and marine snow
-      for(let x=-(cx%4);x<W;x+=4){const wx=x+cx,k=hash2(wx>>2,7),d=3+floor(k*6)+(hash2(wx>>5,3)<.25?9:0);ctx.fillStyle='#e8f2fa';ctx.fillRect(x,y-8,4,d+8);ctx.fillStyle='#a8c4dc';ctx.fillRect(x,y+d-2,4,2);}
-      ctx.fillStyle='#ffffff';for(let k=0;k<50;k++){const px=((k*71-cx*.6+time*(4+k%3))%W+W)%W,py=((k*37+time*(9+k%5))%H);ctx.fillRect(round(px),round(py),1,1);}}}
+    if(def.ice){// a sea-ice roof with a jagged underside
+      for(let x=-(cx%4);x<W;x+=4){const wx=x+cx,k=hash2(wx>>2,7),d=3+floor(k*6)+(hash2(wx>>5,3)<.25?9:0);ctx.fillStyle='#e8f2fa';ctx.fillRect(x,y-8,4,d+8);ctx.fillStyle='#a8c4dc';ctx.fillRect(x,y+d-2,4,2);}}}
 }
 function drawTerrain(st,cam){const cx=round(cam.x),cy=round(cam.y);ctx.drawImage(st.terrain,cx,cy,W,H,0,0,W,H);}
 // translucent water over land pools so that submerged things look submerged
@@ -205,7 +206,7 @@ const FGK={
   br(14,h,-PI/2,h*.42,3);return 30;},
  reeds:(q,h,r)=>{const n=r.i(4,7);for(let i=0;i<n;i++){const x=2+i*3,hh=h*(.5+r()*.5),lean=r.i(-4,4);for(let k=0;k<hh;k++)q.fillRect(round(x+lean*k/hh),h-k,1,1);}return n*3+8;},
  rhaco:(q,h,r)=>{for(let i=0;i<9;i++){const a=-PI*.92+i*PI*.105,len=h*(.6+r()*.4);for(let k=0;k<len;k++)q.fillRect(round(16+cos(a)*k*.6),round(h+sin(a)*k),2,1);}return 34;},
- lepido:(q,h,r)=>{const tw=r.i(9,13);q.fillRect(0,0,tw,h);return tw;},
+ lepido:(q,h,r)=>{const tw=r.i(7,10);q.fillRect(0,0,tw,h);return tw;},
  scrub:(q,h,r)=>{const tall=r()<.4;if(tall){const hh=h,x=12;q.fillRect(x,0,2,hh);for(let y=2;y<hh-4;y+=4){const ln=2+(y/hh)*9;q.fillRect(x-ln,y+2,ln*2+2,2);}return 26;}
   for(let i=0;i<7;i++){const a=-PI*.95+i*PI*.15,len=h*.45;for(let k=0;k<len;k++)q.fillRect(round(12+cos(a)*k),round(h+sin(a)*k*.8),1,1);}return 24;},
 };
@@ -222,7 +223,7 @@ function drawFG(st,cam,time){if(!st.fg)return;const sw=st.def.fgSway||0;
   for(const c of st.def.cps){const ex=c*T-cam.x;if(ex>-20&&ex<W+20)keep.push([ex,st.floor[c]*T-cam.y]);}
   for(const f of st.fg){const x=round(f.x-cam.x*1.25+(sw?sin(time*.8+f.x)*sw:0));if(x>W||x+f.w<-4)continue;
     const y=f.tall?0:H-f.h+4,h=f.tall?H:f.h;
-    const near=keep.some(([px,py])=>px>x-10&&px<x+f.w+10&&py>y-10&&py<y+h+10);ctx.globalAlpha=near?.25:f.tall?.7:.62;
+    const near=keep.some(([px,py])=>px>x-10&&px<x+f.w+10&&py>y-10&&py<y+h+10);ctx.globalAlpha=near?.2:f.tall?.42:.62;
     if(f.tall){ctx.drawImage(f.c,0,0,f.w,1,x,0,f.w,H);// bark: diamond leaf scars
       ctx.globalAlpha*=.6;ctx.fillStyle='#000000';for(let yy=((-cam.y*1.25)%6+6)%6;yy<H;yy+=6)for(let xx=1+((yy/6|0)&1)*2;xx<f.w-1;xx+=4)ctx.fillRect(x+xx,round(yy),2,1);}
     else ctx.drawImage(f.c,x,y);}
