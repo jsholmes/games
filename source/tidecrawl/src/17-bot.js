@@ -37,6 +37,8 @@ function botStep(){const P=G.P,S=G.S,st=G.st,B=G.botS,h=Input.held,def=st.def,si
   // lay eggs at a spawning ground on the way, as a person would
   if(!target&&!prey&&!B.rest&&!B.soak){const nx=layNext();if(nx){tx=nx.col*T;ty=layY(nx.col)-8;if(layNear(nx.col))h.bite=1;}}
   if(!ready&&P.x>limit+16&&!target){tx=limit-60;ty=null;}
+  // a guarding boss keeps the way shut: when ready, go and fight it (unless it is resting up first)
+  if(ready&&!target&&!prey&&!B.rest&&P.hp>=S.hp*.5&&guardOn()&&G.boss&&!G.boss.dead&&P.x>G.st.def.boss.a0*T-80){tx=G.boss.x;ty=G.boss.y;}
   if(wet){if(ty===null){let g=1e9;for(let k=0;k<=40;k+=8)g=min(g,groundBelow(st,P.x+B.dir*k,waterTop(st,P.x)+6));ty=max(waterTop(st,P.x)+ (st.pools.length?5:16),g-26);}
     if(G.zone.dead&&S.lung<1)ty=P.y-40;
     // obstacle avoidance: if not getting anywhere, go up for a while
