@@ -40,8 +40,12 @@ module.exports=async(page,{shot,name,size,errors})=>{
   const tap=async()=>{if(size.touch){await page.touchscreen.tap(size.w/2,size.h>size.w?size.h*.25:size.h/2);}else await page.keyboard.press('z');await wait(400);};
   await tap();r=await ev(()=>({st:window.__game.G.state}));
   ok('a survivors card follows',r.st==='card',r);await wait(1500);await shot(name+'-sea-survivors');
-  await tap();await wait(300);await tap();await wait(1500);await shot(name+'-sea-continued');
-  await tap();await wait(300);await tap();
+  for(let k=0;k<8;k++){const c=await ev(()=>window.__game.card());if(!c||c.title==='WHO DIED OUT')break;await tap();}
+  r=await ev(()=>window.__game.card());ok('then who died out: the placoderms',r&&r.title==='WHO DIED OUT'&&/Placoderms/.test(JSON.stringify(r)),r);
+  await wait(2500);await shot(name+'-sea-gone');
+  for(let k=0;k<8;k++){const c=await ev(()=>window.__game.card());if(!c||c.title==='TO BE CONTINUED')break;await tap();}
+  await wait(1500);await shot(name+'-sea-continued');
+  for(let k=0;k<8;k++){if(await ev(()=>window.__game.G.state)!=='card')break;await tap();}
   r=await ev(()=>{const G=window.__game.G;return{st:G.state,stage:G.save.stage,cl:G.save.cleared.length};});
   ok('then the map, pointing at the river mouth',r.st==='map'&&r.stage===4,r);
   // TAP: after the finger lifts, a fish swimming at a tall wall towards a spot beyond it climbs all the way over

@@ -126,7 +126,9 @@ function prevOf(i){const o=[];for(let k=0;k<STAGES.length;k++)if(nextOf(k).inclu
 // size smaller, with half that size step's cost given back, and keeps every other part (John, 9 Dec).
 function hasLifeline(rule){const b=G.save.build;return rule.lifeline.some(id=>TR[id]&&traitActive(b,TR[id]));}
 function bottleneck(rule){const sv=G.save,b=sv.build,out={lost:[],back:0,safe:false};
-  if(hasLifeline(rule)){out.safe=true;return out;}
+  // the lifeline parts this body had, so the cards can say which ones saved it
+  out.had=rule.lifeline.filter(id=>TR[id]&&traitActive(b,TR[id]));
+  if(out.had.length){out.safe=true;return out;}
   const drop=id=>{if(!b.t[id]||requiredBy(b,id).length)return;delete b.t[id];out.lost.push(TR[id].n);out.back+=refundOf(TR[id]);};
   drop(b.t.sizeL?'sizeL':'sizeM');
   sv.ep+=out.back;refreshPlayer();return out;}
