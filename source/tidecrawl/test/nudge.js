@@ -6,7 +6,7 @@ module.exports=async(page,{shot,name,size,errors})=>{
   const ev=(fn,arg)=>page.evaluate(fn,arg);const wait=ms=>page.waitForTimeout(ms);
   const press=k=>ev(k=>{window.__game.Input.press[k]=1;},k);
   if(size.touch){await page.touchscreen.tap(size.w/2,8);await wait(150);}else{await page.keyboard.press('ArrowUp');await wait(150);}
-  await ev(()=>{const g=window.__game;g.newGame();g.G.save.tut=0;g.G.save.hints={guide:1,move:1,blind:1,marks:1,eat:1,bite:1,evo:1,dash:1,goal:1,heal:1};g.start(0);g.god(true);});await wait(300);
+  await ev(()=>{const g=window.__game;g.newGame();g.G.save.tut=0;g.G.save.hints={guide:1,move:1,blind:1,marks:1,eat:1,bite:1,evo:1,dash:1,goal:1,heal:1,egg0:1,eggSkip:2};g.start(0);g.god(true);});await wait(300);
 
   // ---- 1. the dot and the glow ----
   await press('guide');await wait(300);await press('back');await wait(300);
@@ -22,15 +22,15 @@ module.exports=async(page,{shot,name,size,errors})=>{
 
   // ---- 2. a reminder at a spawning ground, then spaced out ----
   const cps=await ev(()=>window.__game.G.st.def.cps);
-  await ev(c=>{const g=window.__game;g.G.hintCur=null;g.tp(c+1);g.fast(2);},cps[0]);
+  await ev(c=>{const g=window.__game;g.G.hintCur=null;g.tp(c+1);g.fast(40);},cps[0]);
   s=await ev(()=>{const h=window.__game.G.hintCur;return{s:h&&h.s,n:window.__game.nudgeSv().n};});
   ok('reaching a spawning ground with unread pages gives a gentle reminder',/field guide/i.test(s.s||'')&&s.n===1,s);
   await wait(300);await shot(name+'-nudge-reminder');
-  await ev(c=>{const g=window.__game;g.G.hintCur=null;g.tp(c+1);g.fast(2);},cps[1]);
+  await ev(c=>{const g=window.__game;g.G.hintCur=null;g.tp(c+1);g.fast(40);},cps[1]);
   s=await ev(()=>{const h=window.__game.G.hintCur;return{s:h&&h.s,n:window.__game.nudgeSv().n};});
   ok('the next spawning ground soon after stays quiet',!s.s&&s.n===1,s);
   await ev(()=>{window.__game.G.save.playT+=130;});
-  await ev(()=>{const g=window.__game;g.G.cp=0;g.G.hintCur=null;g.tp(g.G.st.def.cps[1]+1);g.fast(2);});
+  await ev(()=>{const g=window.__game;g.G.cp=0;g.G.hintCur=null;g.tp(g.G.st.def.cps[1]+1);g.fast(40);});
   s=await ev(()=>{const h=window.__game.G.hintCur;return{s:h&&h.s,n:window.__game.nudgeSv().n};});
   ok('a couple of minutes later it comes back once, with the gap growing',/field guide/i.test(s.s||'')&&s.n===2,s);
 

@@ -219,7 +219,7 @@ function drawFG(st,cam,time){if(!st.fg)return;const sw=st.def.fgSway||0;
   // things that must stay easy to see: you, every living animal on screen, and the spawning-ground eggs
   const keep=[];if(G.P)keep.push([G.P.x-cam.x,G.P.y-cam.y]);
   for(const e of G.ents)if(!e.dead){const ex=e.x-cam.x;if(ex>-20&&ex<W+20)keep.push([ex,e.y-cam.y]);}
-  for(const c of st.def.cps){const ex=c*T-cam.x;if(ex>-20&&ex<W+20)keep.push([ex,st.floor[c]*T-cam.y]);}
+  for(let i=0;i<st.def.cps.length;i++){const c=G.clutches&&G.clutches[i]?G.clutches[i].col:laySpot(i),ex=c*T-cam.x;if(ex>-20&&ex<W+20)keep.push([ex,st.floor[c]*T-cam.y]);}
   for(const f of st.fg){const x=round(f.x-cam.x*1.25+(sw?sin(time*.8+f.x)*sw:0));if(x>W||x+f.w<-4)continue;
     const y=f.tall?0:H-f.h+4,h=f.tall?H:f.h;
     const near=keep.some(([px,py])=>px>x-10&&px<x+f.w+10&&py>y-10&&py<y+h+10);ctx.globalAlpha=near?.25:f.tall?.7:.62;

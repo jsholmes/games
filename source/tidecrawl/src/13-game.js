@@ -37,7 +37,7 @@ function zoneTop(q){if(!q.rise)return q.r0;const p0=q.p0!==undefined?q.p0:q.c0,p
 function zoneBot(q){if(!q.sink)return q.r1;const p0=q.p0!==undefined?q.p0:q.c0,p1=q.p1!==undefined?q.p1:q.c1,t=clamp(((G.far||0)-p0)/(p1-p0),0,1);return round(lerp(q.r0,q.rmax,t)*4)/4;}
 G.inDead=(x,y)=>{const zs=G.st.def.zones;if(!zs)return false;const c=x/T,r=y/T;for(const q of zs)if(q.t==='dead'&&c>=q.c0&&c<=q.c1&&r>=zoneTop(q)&&r<=q.r1)return true;return false;};
 function startStage(i,keep){const def=STAGES[i];G.stageIdx=i;G.hatch=null;G.earT=0;MUS.tier=0;const st=G.st=stageCache[def.id]||(stageCache[def.id]=buildStage(def));
-  G.far=0;G.coldT=0;G.ents=[];G.meats=[];G.parts=[];G.pops=[];G.respawns=[];G.scraps=[];G.boss=null;G.bossSeen=false;G.bossDown=false;G.fall=null;G.vic=null;G.slow=0;G.flashT=0;G.cp=-1;G.stageT=0;G.fire=null;st.tide=0;G.hintCur=null;G.gateT=0;G.watch={};G.tut=null;G.killBy={};G.clinks={};G.deathTip=null;
+  G.far=0;G.coldT=0;G.ents=[];G.meats=[];G.parts=[];G.pops=[];G.respawns=[];G.scraps=[];G.boss=null;G.bossSeen=false;G.bossDown=false;G.fall=null;G.vic=null;G.slow=0;G.flashT=0;layReset();G.stageT=0;G.fire=null;st.tide=0;G.hintCur=null;G.gateT=0;G.watch={};G.tut=null;G.killBy={};G.clinks={};G.deathTip=null;
   for(const s of def.spawns){const sp=SPECIES[s[0]];for(let k=0;k<s[3];k++){const p=spawnPoint(st,sp,s[1],s[2]);if(p)spawnEnemy(s[0],p.x,p.y,{id:s[0],c0:s[1],c1:s[2]});}}
   if(def.boss){const b=def.boss,sp=SPECIES[b.sp];let y=b.r*T;if(sp.boss.gnd)y=groundBelow(st,b.c*T,0)-sp.h/2;G.boss=spawnEnemy(b.sp,b.c*T,y,null);G.bossDef=b;}
   for(let k=0;k<(def.scraps||0);k++)G.scraps.push(newScrap(st,true));
@@ -52,7 +52,7 @@ function newScrap(st,any){for(let i=0;i<30;i++){const c=rnd.i(2,st.w-3),fy=st.fl
     const x=c*T+rnd.r(0,8);if(!any&&abs(x-G.P.x)<W*.7)continue;const y=rnd.r(max(wt+8,fy-90),fy-5);if(solidAt(st,x,y))continue;
     if(st.def.zones&&st.def.zones.some(q=>q.t==='cold'&&c>=q.c0)&&rnd()<.75)continue;return{x,y,ph:rnd()*TAU,k:rnd.i(0,2)};}
   return{x:-99,y:-99,ph:0,k:0};}
-function placePlayer(cp){const st=G.st,P=G.P,c=cp>=0?st.def.cps[cp]:(st.def.start||5),fy=st.floor[c]*T,wt=st.wt[c];tapReset();
+function placePlayer(cp){const st=G.st,P=G.P,c=cp>=0?(G.cpCol!=null?G.cpCol:st.def.cps[cp]):(st.def.start||5),fy=st.floor[c]*T,wt=st.wt[c];tapReset();
   P.x=c*T+4;P.y=fy>wt+18?max(wt+14,fy-38):fy-P.h/2-1;P.vx=P.vy=0;
   for(let i=0;i<30&&boxSolid(st,P.x,P.y,P.w,P.h);i++)P.y-=4;
   P.inWater=isWater(st,P.x,P.y);P.wasWater=P.inWater;G.cam.x=clamp(P.x-W/2,0,max(0,st.pw-W));G.cam.y=clamp(P.y-H/2,0,max(0,st.ph-H));}
@@ -99,7 +99,7 @@ function updateWorld(){const P=G.P,st=G.st,dt=DT,def=st.def;G.stageT+=dt;G.far=m
     if(!G.save.hints.marks)for(const e of G.ents)if(!e.dead&&!e.hidden&&abs(e.x-P.x)<40&&abs(e.y-P.y)<34){hint('marks');break;}}
   if((G.tick%30)===0){G.canEvo=anyAffordable();if(G.canEvo)hint('evo');}
   // checkpoints, gate, exit
-  def.cps.forEach((c,i)=>{if(i>G.cp&&P.x>c*T){G.cp=i;sfx('cp');pop(P.x,P.y-14,'Spawning ground reached','#c8f4ff');nudgeCheckpoint();}});
+  updateEggs(dt);
   if(def.gate==='land'&&P.x>(def.exit-64)*T){const need=gateNeeds();if(need.length){G.gateT-=dt;if(G.gateT<=0){G.gateT=7;if(!reachable(G.save.build,5)){hintText(plural(GRADES[G.save.build.g].n)+' never grew legs. Your lineage stays in the water: on the map, the SEA route goes on from the reef.',7);}else{G.evoGo={id:hasForm(G.save.build,5)?'lungs':'g5',at:G.time};hintText('To leave the water you need: '+need.join(' and ')+'. '+(Input.mode==='touch'?'Tap EVOLVE':'Press E')+' to see how.',7);}}}}
   if(P.x>def.exit*T&&!G.fall){if(def.gate==='land'&&gateNeeds().length){P.x=def.exit*T;P.vx=-40;}else stageClear();}
   // camera
@@ -115,7 +115,7 @@ function affordable(){const b=G.save.build,ep=G.save.ep,o=[];for(const g of chil
 function anyAffordable(){const seen=G.seenOk||{};return affordable().some(id=>!seen[id]);}
 function killPlayer(by){const P=G.P,sv=G.save;nudgeDeath(by);P.dead=true;P.hp=0;G.pen=floor(sv.ep*G.S.pen);sv.ep-=G.pen;sv.deaths++;G.state='dead';G.deadT=0;sfx('die');burst(P.x,P.y,'#ffffff',16);G.cam.shake=8;saveGame();}
 function respawn(){const S=G.S;const P=G.P=newPlayer();refreshPlayer();P.hp=max(1,round(S.hp*S.rhp));P.en=S.emax*.8;P.inv=2.2;placePlayer(G.cp);
-  G.hatch={x:P.x,y:P.y,t:1.3,k:G.S.landEgg?2:G.save.build.t.yolk?1:0};
+  G.hatch={x:P.x,y:P.y,t:1.3,k:G.clutches[G.cp]?G.clutches[G.cp].k:eggKind()};
   if(G.boss&&!G.boss.dead){const b=G.boss;b.hp=b.mhp;b.x=b.hx;b.y=b.hy;b.st=b.sp.boss.lurk?'lurk':'idle';b.hidden=!!b.sp.boss.lurk;b.vx=b.vy=0;b.t=1;}G.bossSeen=false;
   if(G.fire&&!G.fire.done){G.fire.on=false;G.fire.warned=false;}
   G.state='play';music(G.st.def.music);drawPadButtons();}
@@ -145,14 +145,13 @@ function drawWorld(){const st=G.st,cam=G.cam,P=G.P,def=st.def;
   const ox=cam.x,oy=cam.y;cam.x=round(cam.x)+shx;cam.y=round(cam.y)+shy;
   drawBG(st,cam,G.time);drawTerrain(st,cam);
   // checkpoints and exit
-  const eg=ITEM.eggs[G.S.landEgg?2:G.save.build.t.yolk?1:0];
-  def.cps.forEach((c,i)=>{const x=c*T-cam.x;if(x<-20||x>W+20)return;const y=st.floor[c]*T-cam.y-5;ctx.globalAlpha=i<=G.cp?1:.45;blit(eg,x,y);ctx.globalAlpha=1;});
   if(def.nest){const x=def.exit*T-cam.x;if(x>-40&&x<W+40){const s=ITEM.nest;blit(s,x+8,st.floor[def.exit]*T-cam.y-s.h/2+2);blit(ITEM.arrow,x-14+sin(G.time*4)*2,st.floor[def.exit]*T-cam.y-34);}}
   else{const x=def.exit*T-cam.x;if(x>-20&&x<W+30){const fy=min(st.floor[min(st.w-1,def.exit)]*T,P.y+60)-cam.y;blit(ITEM.arrow,x+sin(G.time*4)*2,clamp(P.y-cam.y-24,20,fy-16));
     ctx.fillStyle='#fff6b0';for(let k=0;k<8;k++){const yy=((k*31+G.time*40)%max(40,fy))|0;ctx.fillRect(round(x+sin(k*2+G.time*2)*5),fy-yy,1,2);}}}
   for(const s of G.scraps){const x=s.x-cam.x,y=s.y+sin(s.ph)*2-cam.y;if(x>-6&&x<W+6&&y>-6&&y<H+6)blit(ITEM.scrap[s.k],x,y);}
   for(const m of G.meats){const x=m.x-cam.x,y=m.y-cam.y+sin(G.time*3+m.bob);if(x<-10||x>W+10)continue;if(m.t<4&&((G.tick>>2)&1))continue;blit((m.roast?ITEM.roast:ITEM.meat)[m.size],x,y);}
   for(const e of G.ents)if(!e.dead)drawEnemy(e);
+  drawEggs();
   drawStudyBars();drawKindMarks();
   drawPlayer();
   if(Lay.tap&&G.state==='play')drawTapMarks();
@@ -173,6 +172,7 @@ function drawWorld(){const st=G.st,cam=G.cam,P=G.P,def=st.def;
   if(G.fire)drawFire();
   drawFG(st,cam,G.time);
   for(const p of G.parts){ctx.fillStyle=p.col;ctx.fillRect(round(p.x-cam.x),round(p.y-cam.y),1,1);}
+  drawLayPrompt();
   for(const p of G.pops){const hw=txtW(p.s)/2+2;txt(p.s,clamp(p.x-cam.x,hw,W-hw),p.y-cam.y,p.col,1,'#101420');}
   // eyeless vision
   if(!G.S.sight){if(!visionHole){const R=46,sz=R*2+16,c=mkCanvas(sz,sz),g=c.getContext('2d');for(let y=0;y<sz;y++)for(let x=0;x<sz;x++){const d=hypot(x-sz/2,y-sz/2);

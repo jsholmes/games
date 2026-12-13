@@ -1126,6 +1126,7 @@ const SFX={
   evolve(){[523,659,784,1047,1319].forEach((f,i)=>tone('square',f,f,.11,.13,i*.07));tone('triangle',262,523,.5,.12);},
   grade(){[392,523,659,784,1047,1319,1568].forEach((f,i)=>tone('square',f,f,.14,.13,i*.09));tone('triangle',196,392,.9,.16);},
   die(){[440,370,311,262,196].forEach((f,i)=>tone('square',f,f*.94,.16,.14,i*.13));},
+  lay(){[0,.08,.16,.24].forEach((d,i)=>tone('triangle',560-i*40,340-i*20,.05,.1,d));tone('triangle',660,990,.14,.12,.34);},
   cp(){tone('triangle',660,990,.14,.14);tone('triangle',990,1320,.18,.12,.12);},
   warn(){tone('square',110,110,.18,.16);tone('square',110,110,.18,.16,.26);},
   boss(){[196,185,175,165].forEach((f,i)=>tone('sawtooth',f,f,.22,.13,i*.2));},
@@ -2395,6 +2396,9 @@ function buildItems(){
     else{const n=k==='yolk'?4:9;for(let i=0;i<n;i++){const x=k==='yolk'?4+i*4:3+(i%5)*3.2+(i>4?1.5:0),y=k==='yolk'?7-(i&1)*2:(i>4?5:8),r=k==='yolk'?2.2:1.6;
       S.ell(x,y,r,r).fill(M(k==='yolk'?'#d8f0c8':'#c8ecf4'));S.px(x,y,k==='yolk'?'#ffc830':'#5a8898');}}
     return S.finish();});
+  // Huge clutches: a heap of tiny eggs (index 3)
+  ITEM.eggs.push((()=>{const S=new Spr(20,11),rows=[[6,2.5,8.6],[5,4,6.6],[3,7,4.6]];
+    for(const[n,x0,y]of rows)for(let i=0;i<n;i++){const x=x0+i*3;S.ell(x,y,1.1,1.1).fill(M('#d4f0f6'));S.px(x,y,'#5a8898');}return S.finish();})());
   ITEM.nest=(()=>{const S=new Spr(34,30);S.cols(2,31,x=>[2+((x*5)%4)+(x%5===0?3:0)+(abs(x-16)<7?4:0),29]).fill(M('#6a5238'));S.dots('#3e2f20',(x,y)=>x%3===0&&y>8);S.ell(16.5,21,8,8).rect(9,21,16,9).fill('#18100c');S.ell(13,27,2.4,2).ell(19,27.5,2.4,2).fill(M('#f4f0e0'));return S.finish();})();
   ITEM.arrow=(()=>{const S=new Spr(9,9);S.poly([1,3,5,3,5,1,8.5,4.5,5,8,5,6,1,6]).fill(M('#ffe070'));return S.finish();})();
 }
@@ -2621,7 +2625,7 @@ function drawFG(st,cam,time){if(!st.fg)return;const sw=st.def.fgSway||0;
   // things that must stay easy to see: you, every living animal on screen, and the spawning-ground eggs
   const keep=[];if(G.P)keep.push([G.P.x-cam.x,G.P.y-cam.y]);
   for(const e of G.ents)if(!e.dead){const ex=e.x-cam.x;if(ex>-20&&ex<W+20)keep.push([ex,e.y-cam.y]);}
-  for(const c of st.def.cps){const ex=c*T-cam.x;if(ex>-20&&ex<W+20)keep.push([ex,st.floor[c]*T-cam.y]);}
+  for(let i=0;i<st.def.cps.length;i++){const c=G.clutches&&G.clutches[i]?G.clutches[i].col:laySpot(i),ex=c*T-cam.x;if(ex>-20&&ex<W+20)keep.push([ex,st.floor[c]*T-cam.y]);}
   for(const f of st.fg){const x=round(f.x-cam.x*1.25+(sw?sin(time*.8+f.x)*sw:0));if(x>W||x+f.w<-4)continue;
     const y=f.tall?0:H-f.h+4,h=f.tall?H:f.h;
     const near=keep.some(([px,py])=>px>x-10&&px<x+f.w+10&&py>y-10&&py<y+h+10);ctx.globalAlpha=near?.25:f.tall?.7:.62;
@@ -3103,7 +3107,7 @@ function zoneTop(q){if(!q.rise)return q.r0;const p0=q.p0!==undefined?q.p0:q.c0,p
 function zoneBot(q){if(!q.sink)return q.r1;const p0=q.p0!==undefined?q.p0:q.c0,p1=q.p1!==undefined?q.p1:q.c1,t=clamp(((G.far||0)-p0)/(p1-p0),0,1);return round(lerp(q.r0,q.rmax,t)*4)/4;}
 G.inDead=(x,y)=>{const zs=G.st.def.zones;if(!zs)return false;const c=x/T,r=y/T;for(const q of zs)if(q.t==='dead'&&c>=q.c0&&c<=q.c1&&r>=zoneTop(q)&&r<=q.r1)return true;return false;};
 function startStage(i,keep){const def=STAGES[i];G.stageIdx=i;G.hatch=null;G.earT=0;MUS.tier=0;const st=G.st=stageCache[def.id]||(stageCache[def.id]=buildStage(def));
-  G.far=0;G.coldT=0;G.ents=[];G.meats=[];G.parts=[];G.pops=[];G.respawns=[];G.scraps=[];G.boss=null;G.bossSeen=false;G.bossDown=false;G.fall=null;G.vic=null;G.slow=0;G.flashT=0;G.cp=-1;G.stageT=0;G.fire=null;st.tide=0;G.hintCur=null;G.gateT=0;G.watch={};G.tut=null;G.killBy={};G.clinks={};G.deathTip=null;
+  G.far=0;G.coldT=0;G.ents=[];G.meats=[];G.parts=[];G.pops=[];G.respawns=[];G.scraps=[];G.boss=null;G.bossSeen=false;G.bossDown=false;G.fall=null;G.vic=null;G.slow=0;G.flashT=0;layReset();G.stageT=0;G.fire=null;st.tide=0;G.hintCur=null;G.gateT=0;G.watch={};G.tut=null;G.killBy={};G.clinks={};G.deathTip=null;
   for(const s of def.spawns){const sp=SPECIES[s[0]];for(let k=0;k<s[3];k++){const p=spawnPoint(st,sp,s[1],s[2]);if(p)spawnEnemy(s[0],p.x,p.y,{id:s[0],c0:s[1],c1:s[2]});}}
   if(def.boss){const b=def.boss,sp=SPECIES[b.sp];let y=b.r*T;if(sp.boss.gnd)y=groundBelow(st,b.c*T,0)-sp.h/2;G.boss=spawnEnemy(b.sp,b.c*T,y,null);G.bossDef=b;}
   for(let k=0;k<(def.scraps||0);k++)G.scraps.push(newScrap(st,true));
@@ -3118,7 +3122,7 @@ function newScrap(st,any){for(let i=0;i<30;i++){const c=rnd.i(2,st.w-3),fy=st.fl
     const x=c*T+rnd.r(0,8);if(!any&&abs(x-G.P.x)<W*.7)continue;const y=rnd.r(max(wt+8,fy-90),fy-5);if(solidAt(st,x,y))continue;
     if(st.def.zones&&st.def.zones.some(q=>q.t==='cold'&&c>=q.c0)&&rnd()<.75)continue;return{x,y,ph:rnd()*TAU,k:rnd.i(0,2)};}
   return{x:-99,y:-99,ph:0,k:0};}
-function placePlayer(cp){const st=G.st,P=G.P,c=cp>=0?st.def.cps[cp]:(st.def.start||5),fy=st.floor[c]*T,wt=st.wt[c];tapReset();
+function placePlayer(cp){const st=G.st,P=G.P,c=cp>=0?(G.cpCol!=null?G.cpCol:st.def.cps[cp]):(st.def.start||5),fy=st.floor[c]*T,wt=st.wt[c];tapReset();
   P.x=c*T+4;P.y=fy>wt+18?max(wt+14,fy-38):fy-P.h/2-1;P.vx=P.vy=0;
   for(let i=0;i<30&&boxSolid(st,P.x,P.y,P.w,P.h);i++)P.y-=4;
   P.inWater=isWater(st,P.x,P.y);P.wasWater=P.inWater;G.cam.x=clamp(P.x-W/2,0,max(0,st.pw-W));G.cam.y=clamp(P.y-H/2,0,max(0,st.ph-H));}
@@ -3165,7 +3169,7 @@ function updateWorld(){const P=G.P,st=G.st,dt=DT,def=st.def;G.stageT+=dt;G.far=m
     if(!G.save.hints.marks)for(const e of G.ents)if(!e.dead&&!e.hidden&&abs(e.x-P.x)<40&&abs(e.y-P.y)<34){hint('marks');break;}}
   if((G.tick%30)===0){G.canEvo=anyAffordable();if(G.canEvo)hint('evo');}
   // checkpoints, gate, exit
-  def.cps.forEach((c,i)=>{if(i>G.cp&&P.x>c*T){G.cp=i;sfx('cp');pop(P.x,P.y-14,'Spawning ground reached','#c8f4ff');nudgeCheckpoint();}});
+  updateEggs(dt);
   if(def.gate==='land'&&P.x>(def.exit-64)*T){const need=gateNeeds();if(need.length){G.gateT-=dt;if(G.gateT<=0){G.gateT=7;if(!reachable(G.save.build,5)){hintText(plural(GRADES[G.save.build.g].n)+' never grew legs. Your lineage stays in the water: on the map, the SEA route goes on from the reef.',7);}else{G.evoGo={id:hasForm(G.save.build,5)?'lungs':'g5',at:G.time};hintText('To leave the water you need: '+need.join(' and ')+'. '+(Input.mode==='touch'?'Tap EVOLVE':'Press E')+' to see how.',7);}}}}
   if(P.x>def.exit*T&&!G.fall){if(def.gate==='land'&&gateNeeds().length){P.x=def.exit*T;P.vx=-40;}else stageClear();}
   // camera
@@ -3181,7 +3185,7 @@ function affordable(){const b=G.save.build,ep=G.save.ep,o=[];for(const g of chil
 function anyAffordable(){const seen=G.seenOk||{};return affordable().some(id=>!seen[id]);}
 function killPlayer(by){const P=G.P,sv=G.save;nudgeDeath(by);P.dead=true;P.hp=0;G.pen=floor(sv.ep*G.S.pen);sv.ep-=G.pen;sv.deaths++;G.state='dead';G.deadT=0;sfx('die');burst(P.x,P.y,'#ffffff',16);G.cam.shake=8;saveGame();}
 function respawn(){const S=G.S;const P=G.P=newPlayer();refreshPlayer();P.hp=max(1,round(S.hp*S.rhp));P.en=S.emax*.8;P.inv=2.2;placePlayer(G.cp);
-  G.hatch={x:P.x,y:P.y,t:1.3,k:G.S.landEgg?2:G.save.build.t.yolk?1:0};
+  G.hatch={x:P.x,y:P.y,t:1.3,k:G.clutches[G.cp]?G.clutches[G.cp].k:eggKind()};
   if(G.boss&&!G.boss.dead){const b=G.boss;b.hp=b.mhp;b.x=b.hx;b.y=b.hy;b.st=b.sp.boss.lurk?'lurk':'idle';b.hidden=!!b.sp.boss.lurk;b.vx=b.vy=0;b.t=1;}G.bossSeen=false;
   if(G.fire&&!G.fire.done){G.fire.on=false;G.fire.warned=false;}
   G.state='play';music(G.st.def.music);drawPadButtons();}
@@ -3211,14 +3215,13 @@ function drawWorld(){const st=G.st,cam=G.cam,P=G.P,def=st.def;
   const ox=cam.x,oy=cam.y;cam.x=round(cam.x)+shx;cam.y=round(cam.y)+shy;
   drawBG(st,cam,G.time);drawTerrain(st,cam);
   // checkpoints and exit
-  const eg=ITEM.eggs[G.S.landEgg?2:G.save.build.t.yolk?1:0];
-  def.cps.forEach((c,i)=>{const x=c*T-cam.x;if(x<-20||x>W+20)return;const y=st.floor[c]*T-cam.y-5;ctx.globalAlpha=i<=G.cp?1:.45;blit(eg,x,y);ctx.globalAlpha=1;});
   if(def.nest){const x=def.exit*T-cam.x;if(x>-40&&x<W+40){const s=ITEM.nest;blit(s,x+8,st.floor[def.exit]*T-cam.y-s.h/2+2);blit(ITEM.arrow,x-14+sin(G.time*4)*2,st.floor[def.exit]*T-cam.y-34);}}
   else{const x=def.exit*T-cam.x;if(x>-20&&x<W+30){const fy=min(st.floor[min(st.w-1,def.exit)]*T,P.y+60)-cam.y;blit(ITEM.arrow,x+sin(G.time*4)*2,clamp(P.y-cam.y-24,20,fy-16));
     ctx.fillStyle='#fff6b0';for(let k=0;k<8;k++){const yy=((k*31+G.time*40)%max(40,fy))|0;ctx.fillRect(round(x+sin(k*2+G.time*2)*5),fy-yy,1,2);}}}
   for(const s of G.scraps){const x=s.x-cam.x,y=s.y+sin(s.ph)*2-cam.y;if(x>-6&&x<W+6&&y>-6&&y<H+6)blit(ITEM.scrap[s.k],x,y);}
   for(const m of G.meats){const x=m.x-cam.x,y=m.y-cam.y+sin(G.time*3+m.bob);if(x<-10||x>W+10)continue;if(m.t<4&&((G.tick>>2)&1))continue;blit((m.roast?ITEM.roast:ITEM.meat)[m.size],x,y);}
   for(const e of G.ents)if(!e.dead)drawEnemy(e);
+  drawEggs();
   drawStudyBars();drawKindMarks();
   drawPlayer();
   if(Lay.tap&&G.state==='play')drawTapMarks();
@@ -3239,6 +3242,7 @@ function drawWorld(){const st=G.st,cam=G.cam,P=G.P,def=st.def;
   if(G.fire)drawFire();
   drawFG(st,cam,G.time);
   for(const p of G.parts){ctx.fillStyle=p.col;ctx.fillRect(round(p.x-cam.x),round(p.y-cam.y),1,1);}
+  drawLayPrompt();
   for(const p of G.pops){const hw=txtW(p.s)/2+2;txt(p.s,clamp(p.x-cam.x,hw,W-hw),p.y-cam.y,p.col,1,'#101420');}
   // eyeless vision
   if(!G.S.sight){if(!visionHole){const R=46,sz=R*2+16,c=mkCanvas(sz,sz),g=c.getContext('2d');for(let y=0;y<sz;y++)for(let x=0;x<sz;x++){const d=hypot(x-sz/2,y-sz/2);
@@ -3322,6 +3326,63 @@ function drawHUD(){const P=G.P,S=G.S,sv=G.save,bw=min(64,round(W*.2));
   if(P.hp<S.hp*.3&&((G.tick>>4)&1)){ctx.fillStyle='rgba(255,40,30,.25)';ctx.fillRect(0,0,W,2);ctx.fillRect(0,H-2,W,2);ctx.fillRect(0,0,2,H);ctx.fillRect(W-2,0,2,H);}
   drawTut();
   if(Input.mode==='key'&&sv.playT<90&&!G.hintCur&&!G.tut)txt('Z bite   X '+(P.inWater?'dash':'jump')+'   E evolve   P pause',W-4,H-10,'rgba(255,255,255,.55)',2);}
+
+// ---- 13b-eggs.js ----
+// Spawning grounds: you lay your eggs there, and if you fall, a sibling hatches from them.
+// Stop on an empty spawning ground for a moment (or bite there) and your animal lays a clutch of its own kind of egg.
+// G.cp is the last spawning ground holding your eggs (-1: none yet, so you hatch back at the start of the stage),
+// G.cpCol the column of that clutch. Run past one without laying and your last clutch stays where you come back.
+const LAY={reach:12,above:64,still:.55,show:52};
+// 0 jelly eggs, 1 big yolky eggs, 2 shelled eggs, 3 a heap of tiny eggs (Huge clutches)
+function eggKind(){const t=G.save.build.t;return G.S.landEgg?2:t.yolk?1:t.clutch?3:0;}
+function layReset(){G.cp=-1;G.cpCol=null;G.clutches={};G.layStill=0;G.layPass={};}
+function dryCol(st,x){return x>0&&x<st.w-1&&[x-1,x,x+1].every(k=>st.floor[k]*T<st.wt[k]-4);}
+// Where this body lays at spawning ground i. Jelly eggs dry out, so the grounds sit under water;
+// shelled eggs would drown there, so they go on the nearest dry bank instead.
+function laySpot(i){const st=G.st,c=st.def.cps[i];if(!G.S.landEgg||dryCol(st,c))return c;
+  for(let d=1;d<16;d++)for(const s of[1,-1])if(dryCol(st,c+s*d))return c+s*d;return c;}
+function layY(col){return G.st.floor[col]*T-5;}
+// is the player close enough to lay at this column?
+function layNear(col){const P=G.P,fy=G.st.floor[col]*T;return abs(P.x-(col*T))<LAY.reach&&P.y>fy-LAY.above&&P.y<fy+4;}
+const LAY_TXT=[
+  'Eggs laid! Jelly eggs dry out in the air, so they go in the water. If you fall, a sibling hatches from them.',
+  'Eggs laid! A few big eggs packed with yolk: your young hatch strong. If you fall, a sibling hatches from them.',
+  'Eggs laid on dry land! Each shell holds its own little pond, so these eggs need no water. If you fall, a sibling hatches from them.',
+  'Eggs laid! Thousands of tiny eggs: most get eaten, but a few always make it. If you fall, a sibling hatches from them.'];
+function layEggs(i,col){const P=G.P,k=eggKind(),ex=col*T,ey=layY(col);
+  G.cp=i;G.cpCol=col;G.clutches[i]={col,k,t0:G.time};G.layStill=0;
+  const c=k===1?'#ffe070':k===2?'#f4f0e0':'#c8ecf4';
+  for(let n=0;n<8;n++)part(P.x-P.face*P.w*.3,P.y+P.h*.25,(ex-P.x)*2+rnd.r(-20,20),(ey-P.y)*2+rnd.r(-10,10),.45,c,0);
+  sfx('lay');pop(ex,ey-12,'Eggs laid!','#fff6c0');
+  const sv=G.save;if(!G.bot&&!sv.hints['egg'+k]){sv.hints['egg'+k]=1;hintText(LAY_TXT[k],8);}
+  nudgeCheckpoint();}
+// the spawning ground you are heading for: the first one ahead of your last clutch, close by
+function layNext(){const st=G.st,P=G.P;for(let i=G.cp+1;i<st.def.cps.length;i++){const col=laySpot(i);if(abs(P.x-col*T)<LAY.show)return{i,col};}return null;}
+function updateEggs(dt){const P=G.P,st=G.st,sv=G.save;if(P.dead)return;
+  const nx=layNext();
+  if(nx&&layNear(nx.col)&&!G.hatch){const a=axis(),still=!a.x&&!a.y&&!(Lay.tap&&Input.tap.has)&&hypot(P.vx,P.vy)<30;
+    G.layStill=still?G.layStill+dt:0;if(Input.held.bite||G.layStill>=LAY.still)layEggs(nx.i,nx.col);}
+  else G.layStill=0;
+  // ran past one without laying: say so gently, the first couple of times ever
+  for(let i=G.cp+1;i<st.def.cps.length;i++){if(G.layPass[i])continue;const col=laySpot(i);
+    if(P.x>(col+10)*T){G.layPass[i]=1;const n=sv.hints.eggSkip|0;if(n<2&&!G.bot){sv.hints.eggSkip=n+1;
+      hintText('You passed a spawning ground without laying eggs. If you fall, you hatch back '+(G.cp>=0?'at your last clutch.':'at the start.'),7);}}}}
+function drawEggs(){const st=G.st,cam=G.cam,P=G.P;
+  for(const i in G.clutches){const c=G.clutches[i],x=c.col*T-cam.x;if(x<-20||x>W+20)continue;
+    ctx.globalAlpha=clamp((G.time-c.t0)/.4,0,1);blit(ITEM.eggs[c.k],x,layY(c.col)-cam.y);ctx.globalAlpha=1;}
+  // empty spawning grounds ahead: a softly breathing ring on the ground, with sparkles rising from it
+  for(let i=G.cp+1;i<st.def.cps.length;i++){const col=laySpot(i),x=round(col*T-cam.x),y=round(layY(col)-cam.y+3);if(x<-24||x>W+24)continue;
+    const a=.75+.25*sin(G.time*2.6+i);ctx.globalAlpha=a;ctx.fillStyle='#ffe060';
+    for(let k=0;k<36;k++){const t=k/36*TAU,px=round(x+cos(t)*13),py=round(y+sin(t)*4);if(((k+(G.tick>>3))%4)!==0)ctx.fillRect(px,py,2,1);}
+    for(let j=0;j<4;j++){const u=(G.time*.7+j/4+i*.37)%1;ctx.globalAlpha=a*(1-u);ctx.fillRect(x+round(sin(G.time*2+j*2.1+i)*9),round(y-2-u*22),1,2);}
+    ctx.globalAlpha=1;}
+}
+// the prompt over the spawning ground you are near (drawn on top of the water)
+function drawLayPrompt(){const st=G.st,cam=G.cam,P=G.P;
+  const nx=P&&!P.dead&&G.state==='play'&&layNext();if(!nx)return;
+  const fy=st.floor[nx.col]*T,x=nx.col*T-cam.x,y=layY(nx.col)-cam.y;
+  const s=P.y<=fy-LAY.above&&P.inWater?'Swim down to lay eggs':Input.held.bite||G.layStill>0?'Laying...':'Stop here to lay eggs';
+  const hw=txtW(s)/2+2;txt(s,clamp(x,hw,W-hw),clamp(y-16,10,H-10),'#fff6c0',1,'#101420');}
 
 // ---- 14-ui.js ----
 // Screens: title, map, evolution menu, field guide, pause, death, stage clear, story cards.
@@ -3871,7 +3932,7 @@ function drawPause(dt){uiBegin(dt);drawWorld();dim(.72);if(PA.msgT>0)PA.msgT-=dt
   else if(s==='Back to map'){G.tut=null;saveGame();G.state='map';MAP.sel=G.stageIdx;music('title');drawPadButtons();}}
 function drawDead(dt){uiBegin(dt);G.deadT+=dt;drawWorld();dim(min(.7,G.deadT*.6));const y=round(H*.3);
   txt('Your line carries on',W/2,y,'#fff2c0',1,'#402010',W>=300?2:1);
-  if(G.deadT>.6)txt('A sibling hatches at the last spawning ground.',W/2,y+24,'#d8e8ff',1);
+  if(G.deadT>.6)txt(G.cp>=0?'A sibling hatches from your last clutch of eggs.':'A sibling hatches back where you started.',W/2,y+24,'#d8e8ff',1);
   if(G.deadT>1)txt(G.pen>0?'Lost on the way: '+IC.ep+G.pen:'Nothing was lost.',W/2,y+36,'#ffb0a0',1);
   if(G.deadT>1.3){if(((G.tick>>4)&1))txt(Input.mode==='touch'?'tap to go on':'press Z or ENTER',W/2,y+54,'#90f090',1);
     if(drawDeathTip(y+68)){deathToGuide();return;}if(UI.ok||UI.click||G.deadT>(G.deathTip?12:6))respawn();}}
@@ -4275,6 +4336,8 @@ function botStep(){const P=G.P,S=G.S,st=G.st,B=G.botS,h=Input.held,def=st.def,si
   if(S.land&&S.dry>0&&st.pools.length){if(P.moist<42)B.soak=1;if(P.moist>97)B.soak=0;if(B.rest&&!wet&&!danger)B.soak=1;
     if(B.soak){let bp=null,bd=1e9;for(const p of st.pools){const cx=(p.c0+p.c1)/2*T,d=abs(cx-P.x)-(cx>P.x===(B.dir>0)?60:0);if(d<bd){bd=d;bp=p;}}
       if(bp){tx=(bp.c0+bp.c1)/2*T;ty=bp.level+14;if(wet&&abs(tx-P.x)<30)tx=P.x;}}}
+  // lay eggs at a spawning ground on the way, as a person would
+  if(!target&&!prey&&!B.rest&&!B.soak){const nx=layNext();if(nx){tx=nx.col*T;ty=layY(nx.col)-8;if(layNear(nx.col))h.bite=1;}}
   if(!ready&&P.x>limit+16&&!target){tx=limit-60;ty=null;}
   if(wet){if(ty===null){let g=1e9;for(let k=0;k<=40;k+=8)g=min(g,groundBelow(st,P.x+B.dir*k,waterTop(st,P.x)+6));ty=max(waterTop(st,P.x)+ (st.pools.length?5:16),g-26);}
     if(G.zone.dead&&S.lung<1)ty=P.y-40;
@@ -4422,7 +4485,7 @@ layout();G.state='title';music('title');requestAnimationFrame(frame);
 // ---- test hook (harmless for players: nothing calls it) ----
 window.__held=o=>{Input.held=Object.assign({},o);};
 window.Input_dbg=()=>{const o={};for(const k in Input.held)if(Input.held[k])o[k]=1;return o;};
-window.__game={G,whyCard,cardObj:()=>CARD,setCtl,survivalCards,refreshPlayer,zoneBot,reachable,lateWhy,spentOn,DIEOUT,card:()=>CARD&&{title:CARD.title,lines:CARD.lines,sel:CARD.sel,n:CARD.choices?CARD.choices.length:0},mapSel:()=>MAP.sel,nextOf,prevOf,stageLock,bottleneck,zoneTop,optOf,optState,childrenOf,applyBuy,lineOf,hasForm,traitActive,audio:()=>({ctx:Snd.ac&&Snd.ac.state,tune:Snd.tune,pos:MUS.M&&MUS.M.pos,step:MUS.M&&MUS.M.step,tier:MUS.tier,order:MUS.M&&MUS.M.order&&MUS.M.order.map(o=>o.id).join(' ')}),music,sprOf,playerSprites,DECO,RNG,ITEM,STAGES,SPECIES,TRAITS,GRADES,
+window.__game={G,laySpot,eggKind,respawn,Input,whyCard,cardObj:()=>CARD,setCtl,survivalCards,refreshPlayer,zoneBot,reachable,lateWhy,spentOn,DIEOUT,card:()=>CARD&&{title:CARD.title,lines:CARD.lines,sel:CARD.sel,n:CARD.choices?CARD.choices.length:0},mapSel:()=>MAP.sel,nextOf,prevOf,stageLock,bottleneck,zoneTop,optOf,optState,childrenOf,applyBuy,lineOf,hasForm,traitActive,audio:()=>({ctx:Snd.ac&&Snd.ac.state,tune:Snd.tune,pos:MUS.M&&MUS.M.pos,step:MUS.M&&MUS.M.step,tier:MUS.tier,order:MUS.M&&MUS.M.order&&MUS.M.order.map(o=>o.id).join(' ')}),music,sprOf,playerSprites,DECO,RNG,ITEM,STAGES,SPECIES,TRAITS,GRADES,
   state:()=>G.state,view:()=>({W,H,SCALE,DPR,touch:Lay.touch,split:Lay.split}),
   newGame(){Store.cur=0;Store.live=true;G.save=freshSave();G.save.name='Tester';G.tut=null;G.P=newPlayer();refreshPlayer();G.state='map';MAP.sel=0;},
   Store,SL,CT,NM,TI,famEnter,famLeave,famKids,slotRows,KID0,slots(){slotScan();return Store.info;},slotNew,slotUse,slotErase,tutOn(){G.tutWant=true;startStage(0);},tutStep:()=>G.tut?TUT_STEPS[G.tut.i]:null,tutDone,openCtl,openSlots,openName,
