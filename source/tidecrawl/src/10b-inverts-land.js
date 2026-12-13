@@ -44,5 +44,11 @@ Object.assign(DECO,{
  stump:r=>{const w=r.i(12,17),h=r.i(9,14),S=new Spr(w+2,h+2);S.cols(1,w,x=>[1+((x*7)%3)+(x%4===0?2:0),h+1]).fill(M('#6a5238'));S.dots('#3e2f20',(x,y)=>x%3===0&&y>4);
   S.ell(w/2+1,h-2,w*.22,3).fill('#1c1410');return S.finish();},
  bushD:r=>{const S=new Spr(17,11);for(let i=0;i<7;i++){const a=-PI*.95+i*PI*.15;S.line(8,10,8+cos(a)*r.i(4,8),10+sin(a)*r.i(5,9));}S.fill(r.pick(['#a8884a','#8a7a4a','#b89858']));return S.finish(true);},
- crack:r=>{const S=new Spr(13,4);S.line(1,2,5,1).line(5,1,8,3).line(8,3,12,2).fill('#5a4030');return S.finish(true);}
+ crack:r=>{const S=new Spr(13,4);S.line(1,2,5,1).line(5,1,8,3).line(8,3,12,2).fill('#5a4030');return S.finish(true);},
+ // Late Devonian Rhacophyton thickets; early conifers (Walchia) and Cordaites for the drying Late Carboniferous
+ rhaco:r=>{const S=new Spr(17,14),c=r.pick(['#5a8a3a','#6a9a40']);for(let i=0;i<6;i++){const a=-PI*.9+i*PI*.16;S.line(8,13,8+cos(a)*r.i(5,8),13+sin(a)*r.i(8,12));}S.fill(c);S.dots('#a8c860',(x,y)=>(x*y)%5===0);return S.finish(true);},
+ walchia:r=>{const h=r.i(30,52),S=new Spr(25,h+2),tx=12;S.rect(tx-1,6,2,h-4).fill(M('#6a4a30'));
+  for(let y=4;y<h-6;y+=4){const ln=2+(y/h)*9;S.line(tx-ln,y+3,tx,y).line(tx,y,tx+ln,y+3);}S.fill(M('#3e6a3a'));return S.finish();},
+ cordai:r=>{const h=r.i(44,70),S=new Spr(29,h+2),tx=14;S.rect(tx-1,10,3,h-8).fill(M('#7a5a3a'));
+  for(let i=0;i<9;i++){const a=-PI*.95+i*PI*.11;S.line(tx,10,tx+cos(a)*13,10+sin(a)*8+4,2);}S.fill(M('#5a7a3a'));return S.finish();}
 });

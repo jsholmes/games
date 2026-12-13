@@ -18,6 +18,28 @@ const DECO={
   S.cols(1,w,x=>{const u=(x-1-w/2)/(w/2);return[1+h-Math.pow(max(0,1-u*u),.4)*h,h+1];}).fill(M(c));S.dots(mixHex(c,'#402030',.45),(x,y)=>(x%3===0&&y%3===0));
   S.dots(mixHex(c,'#ffffff',.5),(x,y)=>(x%3===1&&y%3===1));return S.finish();}
 };
+// Era scenery for the seas: Cambrian microbial mats, archaeocyath cups and stromatolite heads; Ordovician
+// sea-lily meadows and bryozoan fans; Silurian and Devonian reef builders (honeycomb and chain corals, layered
+// stromatoporoids, horn corals); empty ammonoid shells; frosted rocks for the Great Freeze.
+Object.assign(DECO,{
+ mat:r=>{const w=r.i(14,26),S=new Spr(w+2,5);S.cols(1,w,x=>[2+((x*5)%3===0?-1:0)+(x%7===0?1:0),4]).fill(M('#7a8a4a'));S.dots('#a8b060',(x,y)=>(x+y)%4===0);S.dots('#4a5a30',(x,y)=>y===4);return S.finish(true);},
+ archaeocy:r=>{const h=r.i(8,13),c=r.pick(['#d8b080','#c89a70','#e0c090']),S=new Spr(10,h+2);
+  S.poly([1,1,9,1,6,h+1,4,h+1]).fill(M(c));S.rect(3,1,4,2).cut();S.dots(mixHex(c,'#402010',.5),(x,y)=>y>2&&(x+y)%2===0);return S.finish();},
+ stromB:r=>{const w=r.i(16,30),h=r.i(8,14),S=new Spr(w+2,h+2);S.cols(1,w,x=>{const u=(x-1-w/2)/(w/2);return[1+h-Math.pow(max(0,1-u*u),.6)*h,h+1];}).fill(M('#a09078'));
+  S.dots('#c8bca0',(x,y)=>y%3===0);S.dots('#6a8a4a',(x,y)=>y<=3+(x%3));return S.finish();},
+ crinoidT:r=>{const h=r.i(24,40),c=r.pick(['#f0c040','#e86a8a','#f0e080','#f09050']),S=new Spr(15,h+3),tx=7;
+  S.line(7,h+2,tx+r.i(-2,2),7).fill(M(mixHex(c,'#806040',.5)));S.dots('#5a4030',(x,y)=>y%2===0);
+  for(let i=0;i<7;i++){const a=-PI/2+(i-3)*.38;S.line(tx,7,tx+cos(a)*7,7+sin(a)*7);S.line(tx+cos(a)*7,7+sin(a)*7,tx+cos(a)*6,9+sin(a)*5);}S.fill(M(c));return S.finish();},
+ bryo:r=>{const S=new Spr(13,12),c=r.pick(['#e0a070','#d08090']);for(let i=0;i<5;i++){const a=-PI*.85+i*PI*.17;S.line(6,11,6+cos(a)*6,11+sin(a)*10);}S.fill(M(c));S.dots('#fff0d0',(x,y)=>(x+y)%3===0);return S.finish();},
+ favo:r=>{const w=r.i(10,18),h=r.i(6,10),S=new Spr(w+2,h+2);S.cols(1,w,x=>{const u=(x-1-w/2)/(w/2);return[1+h-Math.pow(max(0,1-u*u),.5)*h,h+1];}).fill(M('#d8b878'));
+  S.dots('#7a5a3a',(x,y)=>(x%3===0)||(y%3===0&&x%3!==0&&((x/3|0)+(y/3|0))%2===0));return S.finish();},
+ chain:r=>{const S=new Spr(16,9);for(let i=0;i<4;i++){const x=1+i*4;S.rect(x,2+(i%2)*2,3,6-(i%2)*2);}S.fill(M('#c8a0b0'));S.dots('#6a4050',(x,y)=>x%4===2&&y>3);return S.finish();},
+ stroma:r=>{const w=r.i(16,28),h=r.i(7,12),S=new Spr(w+2,h+2);S.cols(1,w,x=>{const u=(x-1-w/2)/(w/2);return[1+h-Math.pow(max(0,1-u*u),.5)*h,h+1];}).fill(M('#b8a888'));
+  S.dots('#8a7a60',(x,y)=>y%2===0);return S.finish();},
+ rugose:r=>{const h=r.i(8,14),S=new Spr(9,h+2);S.poly([1,1,8,1,5,h+1,4,h+1]).fill(M('#d8a860'));S.dots('#8a5a30',(x,y)=>y%3===0);S.ell(4.5,1.5,3,1).fill('#5a3a20');return S.finish();},
+ shell:r=>{const S=new Spr(9,8);S.ell(4.5,4,4,3.5).fill(M('#e0c8a0'));S.dots('#8a6a4a',(x,y)=>(abs(x-4.5)+abs(y-4))%3<1);return S.finish();},
+ frost:r=>{const w=r.i(6,10),S=new Spr(w+2,6);S.ell(w/2+1,5,w/2,3.5).fill(M('#7a8494'));S.dots('#eef6ff',(x,y)=>y<=2);return S.finish();}
+});
 function buildStage(def){
   const w=def.w,h=def.h,st={def,w,h,pw:w*T,ph:h*T,solid:new Uint8Array(w*h),wt:new Float32Array(w).fill(1e9),floor:new Int16Array(w),pools:[],tide:0};
   const r=RNG(def.seed*7919+13),gy=new Int16Array(w),cp=def.ground,nz=[];
@@ -85,34 +107,58 @@ function makeBG(st,r){const def=st.def,pal=def.pal,ph=st.ph,sea=def.sea!=null?de
       col=pal.sky.length>2?(q<.5?mixHex(pal.sky[0],pal.sky[1],q*2):mixHex(pal.sky[1],pal.sky[2],(q-.5)*2)):mixHex(pal.sky[0],pal.sky[1],q);}
     g.fillStyle=col;g.fillRect(x,y,1,1);}
   st.bgStrip=strip;st.bgPat=null;
-  // far parallax silhouettes (two layers), tileable 512 wide
+  // far parallax silhouettes (two layers), tileable 512 wide. Each era has its own skyline:
+  // mounds (Cambrian stromatolites), lilies (Ordovician sea-lily forest), bergs (ice keels), wall (Devonian reef
+  // cliffs), reef (Silurian reef towers), archaeo (the first forests, Archaeopteris), trees (Coal Age scale trees
+  // and horsetails), trunks (the deep swamp's trunks, stretched out of sight in drawBG), mesa (dry red uplands
+  // with early conifers), dry (dead trunks)
   st.far=[0,1].map(L=>{const c=mkCanvas(512,150),q=c.getContext('2d');
-    const col=mixHex(pal.far,L?'#081020':pal.water?pal.water[1]:pal.sky[1],L?.25:.35);q.fillStyle=col;
-    if(def.far==='trees'||def.far==='dry'){const n=def.far==='dry'?(L?5:8):(L?10:16);
+    const col=mixHex(pal.far,L?'#081020':pal.water?pal.water[1]:pal.sky[1],L?.25:.35);q.fillStyle=col;const F=def.far;
+    if(F==='mounds'){for(let i=0;i<(L?7:11);i++){const x=r()*512,w=r.i(30,70)*(L?1:.7),h=r.i(14,34)*(L?1:.7);
+        for(const xx of[x,x-512,x+512])for(let k=-w/2;k<w/2;k++){const u=k/(w/2),hh=h*Math.pow(1-u*u,.6);q.fillRect(round(xx+k),150-hh,1,hh);}}q.fillRect(0,144,512,6);}
+    else if(F==='lilies'){q.fillRect(0,130,512,20);for(let i=0;i<(L?22:34);i++){const x=floor(r()*512),hh=r.i(40,110)*(L?1:.7);
+        for(const xx of[x,x-512,x+512]){q.fillRect(xx,150-hh,1+L,hh);for(let j=-3;j<=3;j++)q.fillRect(xx+j*2,150-hh-4+abs(j),1,6-abs(j));}}}
+    else if(F==='bergs'){for(let x=0;x<512;x++){const a=x/512*TAU,hh=(L?18:26)+sin(a*3+L)*8+sin(a*7)*4;q.fillRect(x,150-hh,1,hh);}}
+    else if(F==='wall'){for(let i=0;i<(L?4:6);i++){const x=floor(r()*512),w=r.i(60,140),hh=r.i(70,120)*(L?1:.75);
+        for(const xx of[x,x-512,x+512]){q.fillRect(xx,150-hh,w,hh);for(let k=0;k<w;k+=3)q.fillRect(xx+k,150-hh-r.i(2,8),2,8);}}}
+    else if(F==='archaeo'){for(let i=0;i<(L?9:14);i++){const x=floor(r()*512),hh=r.i(70,120)*(L?1:.7);
+        for(const xx of[x,x-512,x+512]){q.fillRect(xx,150-hh,L?3:2,hh);for(let j=0;j<6;j++){const yy=150-hh+j*7,ww=6+j*3;q.fillRect(xx-ww,yy,ww*2+2,3);}}}q.fillRect(0,140,512,10);}
+    else if(F==='trunks'){for(let i=0;i<(L?9:14);i++){const x=floor(r()*512),tw=L?r.i(8,14):r.i(4,7);
+        for(const xx of[x,x-512,x+512]){q.fillRect(xx,0,tw,150);q.fillRect(xx-3,140,tw+6,10);}}}
+    else if(F==='mesa'){for(let x=0;x<512;x++){const a=x/512*TAU,s=sin(a*2+L*1.3)+.6*sin(a*5+L);const hh=(L?24:44)+(s>.4?30:s>-.2?14:0);q.fillRect(x,150-hh,1,hh);}
+        if(L)for(let i=0;i<10;i++){const x=floor(r()*512),hh=r.i(20,40);for(const xx of[x,x-512,x+512])for(let j=0;j<hh;j+=3){const ww=(j/hh)*6;q.fillRect(xx-ww,150-hh+j,ww*2+2,2);}}}
+    else if(F==='trees'||F==='dry'){const n=F==='dry'?(L?5:8):(L?10:16);
       for(let i=0;i<n;i++){const x=floor(r()*512),hh=r.i(50,110)*(L?1:.7),tw=L?4:2;
         for(const xx of[x,x-512,x+512]){q.fillRect(xx,150-hh,tw,hh);
-          if(def.far==='dry'){q.fillRect(xx-3,150-hh,tw+6,2);}
-          else if(i%3===0){for(let j=0;j<5;j++)q.fillRect(xx-j*2-2,150-hh+j*3,tw+j*4+4,3);}// scale-tree crown
-          else if(i%3===1){for(let j=0;j<hh;j+=7)q.fillRect(xx-4,150-hh+j,tw+8,1);}// horsetail whorls
+          if(F==='dry'){q.fillRect(xx-3,150-hh,tw+6,2);}
+          else if(i%3===0){for(let j=0;j<5;j++)q.fillRect(xx-j*2-2,150-hh+j*3,tw+j*4+4,3);}
+          else if(i%3===1){for(let j=0;j<hh;j+=7)q.fillRect(xx-4,150-hh+j,tw+8,1);}
           else{q.fillRect(xx-9,150-hh-4,tw+18,7);q.fillRect(xx-5,150-hh-8,tw+10,5);}}}
       q.fillRect(0,140,512,10);}
     else{for(let x=0;x<512;x++){const a=x/512*TAU,hh=(L?30:48)+sin(a*2+L)*14+sin(a*5+L*2)*8+sin(a*11)*4+(hash2(x>>2,L)*4);q.fillRect(x,150-hh,1,hh);}
-      if(def.far==='reef')for(let i=0;i<9;i++){const x=floor(r()*500),hh=r.i(30,70)*(L?.7:1);q.fillRect(x,150-hh-20,r.i(4,9),hh);q.fillRect(x-3,150-hh-22,r.i(10,16),4);}}
+      if(F==='reef')for(let i=0;i<9;i++){const x=floor(r()*500),hh=r.i(30,70)*(L?.7:1);q.fillRect(x,150-hh-20,r.i(4,9),hh);q.fillRect(x-3,150-hh-22,r.i(10,16),4);}}
     return c;});}
 function drawBG(st,cam,time){
   if(!st.bgPat)st.bgPat=ctx.createPattern(st.bgStrip,'repeat');
-  const cx=round(cam.x),cy=round(cam.y);
+  const cx=round(cam.x),cy=round(cam.y),def=st.def;
   ctx.save();ctx.translate(0,-cy);ctx.fillStyle=st.bgPat;ctx.fillRect(0,cy,W,H);ctx.restore();
-  const sea=st.def.sea!=null?st.def.sea*T:null;
-  if(sea!==null){// light shafts under the surface
-    ctx.globalAlpha=.07;ctx.fillStyle='#ffffff';for(let i=0;i<5;i++){const x=((i*97-cx*.15+sin(time*.4+i)*6)%(W+80)+W+80)%(W+80)-40;
+  const sea=def.sea!=null?def.sea*T:null;
+  if(sea!==null){ctx.globalAlpha=def.rays||.07;ctx.fillStyle='#ffffff';for(let i=0;i<5;i++){const x=((i*97-cx*.15+sin(time*.4+i)*6)%(W+80)+W+80)%(W+80)-40;
       ctx.beginPath();ctx.moveTo(x,sea-cy);ctx.lineTo(x+14,sea-cy);ctx.lineTo(x-26,sea-cy+150);ctx.lineTo(x-48,sea-cy+150);ctx.fill();}ctx.globalAlpha=1;}
   for(let L=0;L<2;L++){const f=L?.5:.25,img=st.far[L],ox=-(((cx*f)%512)+512)%512;
-    const base=st.def.sea!=null?st.ph-(L?10:40):min(st.ph-40,(st.def.horizon||st.h-9)*T+(L?6:-8));
-    const y=round((base-cy-H)*(L?.8:.6)+H-150+(st.def.sea!=null?10:0));
-    ctx.globalAlpha=L?.6:.45;for(let x=ox;x<W;x+=512)ctx.drawImage(img,round(x),y);ctx.globalAlpha=1;}
+    const base=def.sea!=null?st.ph-(L?10:40):min(st.ph-40,(def.horizon||st.h-9)*T+(L?6:-8));
+    const y=round((base-cy-H)*(L?.8:.6)+H-150+(def.sea!=null?10:0)),tall=def.far==='trunks';
+    // trunks rise out of sight: their top row is stretched up over the rest of the screen
+    ctx.globalAlpha=L?.6:.45;for(let x=ox;x<W;x+=512){ctx.drawImage(img,round(x),y);if(tall)ctx.drawImage(img,0,0,512,10,round(x),y-H,512,H);}ctx.globalAlpha=1;}
+  // Deep Swamp: low mist over the forest floor and a dark canopy that closes over the top of the level
+  if(def.fog){ctx.fillStyle='rgba(150,190,170,.10)';for(let k=0;k<3;k++){const yy=(def.horizon*T-cy)-20+k*16+sin(time*.3+k)*3;ctx.fillRect(0,round(yy),W,10);}}
+  if(def.canopy){const yy=-cy+60;// canopy edge 60 px below the top of the level
+    ctx.fillStyle='#0c1c14';for(let x=-((cx*.8)%24)-24;x<W;x+=24){ctx.fillRect(round(x),0,24,max(0,yy+((x+cx*.8)/24&1)*6));ctx.fillRect(round(x)+6,max(0,yy),12,8);}}
   if(sea!==null){const y=sea-cy;if(y>-2&&y<H){ctx.fillStyle='#ffffff';ctx.globalAlpha=.55;
-    for(let x=-(cx%16);x<W;x+=16){const o=((floor(time*2)+floor((x+cx)/16))&1);ctx.fillRect(x+o*4,y,7,1);ctx.fillRect(x+8-o*2,y+1,4,1);}ctx.globalAlpha=1;}}
+    for(let x=-(cx%16);x<W;x+=16){const o=((floor(time*2)+floor((x+cx)/16))&1);ctx.fillRect(x+o*4,y,7,1);ctx.fillRect(x+8-o*2,y+1,4,1);}ctx.globalAlpha=1;}
+    if(def.ice){// a sea-ice roof with a jagged underside, and marine snow
+      for(let x=-(cx%4);x<W;x+=4){const wx=x+cx,k=hash2(wx>>2,7),d=3+floor(k*6)+(hash2(wx>>5,3)<.25?9:0);ctx.fillStyle='#e8f2fa';ctx.fillRect(x,y-8,4,d+8);ctx.fillStyle='#a8c4dc';ctx.fillRect(x,y+d-2,4,2);}
+      ctx.fillStyle='#ffffff';for(let k=0;k<50;k++){const px=((k*71-cx*.6+time*(4+k%3))%W+W)%W,py=((k*37+time*(9+k%5))%H);ctx.fillRect(round(px),round(py),1,1);}}}
 }
 function drawTerrain(st,cam){const cx=round(cam.x),cy=round(cam.y);ctx.drawImage(st.terrain,cx,cy,W,H,0,0,W,H);}
 // translucent water over land pools so that submerged things look submerged
