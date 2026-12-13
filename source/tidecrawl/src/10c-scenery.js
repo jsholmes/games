@@ -72,7 +72,8 @@ function makeMid(st){const def=st.def,kind=def.mid;if(!kind||!MIDK[kind])return;
 function bgRef(st){const def=st.def;return def.sea!=null?max(0,st.ph-H):clamp((def.horizon||st.h-9)*T-H*.58,0,max(0,st.ph-H));}
 function drawMid(st,cam){if(!st.mid)return;const f=.62,cx=round(cam.x),cy=round(cam.y),ref=bgRef(st),def=st.def;
   const ox=-(((cx*f)%MID_W)+MID_W)%MID_W,yb=round(st.midBase-ref-(cy-ref)*f);
-  const y=def.midTop?yb:yb-MID_H;ctx.globalAlpha=def.midAlpha||.9;
+  // hanging ice stays fixed under the sea-ice roof (it moves with the surface), so it never pokes up into the sky
+  const y=def.midTop?round(st.midBase-cy):yb-MID_H;ctx.globalAlpha=def.midAlpha||.9;
   for(let x=ox;x<W;x+=MID_W){ctx.drawImage(st.mid,round(x),y);
     // tall trunks carry on up out of sight: their top row is stretched over the rest of the screen above
     if(def.midTall&&y>0)ctx.drawImage(st.mid,0,0,MID_W,1,round(x),0,MID_W,y);}
