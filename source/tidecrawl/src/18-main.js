@@ -134,7 +134,7 @@ window.__game={G,guardOn,closeVictory,isWater,warmK,laySpot,eggKind,respawn,Inpu
   state:()=>G.state,view:()=>({W,H,SCALE,DPR,touch:Lay.touch,split:Lay.split}),
   newGame(){Store.cur=0;Store.live=true;G.save=freshSave();G.save.name='Tester';G.tut=null;G.P=newPlayer();refreshPlayer();G.state='map';MAP.sel=0;},
   Store,SL,CT,NM,TI,famEnter,famLeave,famKids,slotRows,KID0,slots(){slotScan();return Store.info;},slotNew,slotUse,slotErase,tutOn(){G.tutWant=true;startStage(0);},tutStep:()=>G.tut?TUT_STEPS[G.tut.i]:null,tutDone,openCtl,openSlots,openName,
-  start(i){startStage(i);},grant(n){G.save.ep+=n;G.save.total+=n;},
+  start(i){startStage(i);},fgFeet:()=>{const st=G.st;if(!st.fg)return[];return st.fg.filter(f=>!f.tall).map(f=>({x:round(f.x-G.cam.x*1.25),w:f.w,h:f.h,foot:fgFoot(st,f,G.cam),floor:round(f.home-G.cam.y)})).filter(f=>f.x<W&&f.x+f.w>0);},grant(n){G.save.ep+=n;G.save.total+=n;},
   buy(id){const o=optOf(id);const s=optState(G.save.build,o,G.save.ep);if(s!=='ok')return s;doBuy(o);return'ok';},
   unlock(n){for(let i=0;i<n;i++)G.save.cleared[i]=1;},
   fast(n){for(let i=0;i<n;i++)step();},

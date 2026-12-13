@@ -230,15 +230,23 @@ function makeFG(st){const def=st.def,kind=def.fg;if(!kind||!FGK[kind])return nul
   const col=def.fgCol||mixHex(def.pal.far,'#05070c',.55),tall=kind==='lepido';
   const span=st.pw*1.25+640;let x=r.i(40,200);
   while(x<span){const h=tall?400:r.i(28,58),c=mkCanvas(48,h+2),q=c.getContext('2d');q.fillStyle=col;const w=FGK[kind](q,h,r);
-    out.push({x,c,w,h,tall});x+=r.i(def.fgGap?def.fgGap[0]:170,def.fgGap?def.fgGap[1]:320);}
+    out.push({x,c,w,h,tall,dy:r.i(5,12)});x+=r.i(def.fgGap?def.fgGap[0]:170,def.fgGap?def.fgGap[1]:320);}
   return out;}
+// A foreground plant grows on the floor just in front of the level, so it belongs to a place in the world, not to the
+// screen. Its home is the stretch of floor it stands in front of when it is in the middle of the screen; it stands a few
+// pixels lower than that floor (it is nearer to you). Sideways it slides past at 1.25x the camera, so it feels close;
+// up and down it moves with the world, so it never floats above its floor or slides down over the ground below it,
+// and when you swim up it stays down on the floor.
+function fgFoot(st,f,cam){if(f.home==null||f.homeW!==W){const cx=(f.x+f.w/2-W/2)/1.25,c=clamp(floor((cx+W/2)/T),3,st.w-4),near=[];
+    for(let k=-3;k<=3;k++)near.push(st.floor[c+k]);near.sort((a,b)=>a-b);f.home=near[3]*T;f.homeW=W;}
+  return round(f.home+f.dy-cam.y);}
 function drawFG(st,cam,time){if(!st.fg)return;const sw=st.def.fgSway||0;
   // things that must stay easy to see: you, every living animal on screen, and the spawning-ground eggs
   const keep=[];if(G.P)keep.push([G.P.x-cam.x,G.P.y-cam.y]);
   for(const e of G.ents)if(!e.dead){const ex=e.x-cam.x;if(ex>-20&&ex<W+20)keep.push([ex,e.y-cam.y]);}
   for(let i=0;i<st.def.cps.length;i++){const c=G.clutches&&G.clutches[i]?G.clutches[i].col:laySpot(i),ex=c*T-cam.x;if(ex>-20&&ex<W+20)keep.push([ex,st.floor[c]*T-cam.y]);}
   for(const f of st.fg){const x=round(f.x-cam.x*1.25+(sw?sin(time*.8+f.x)*sw:0));if(x>W||x+f.w<-4)continue;
-    const y=f.tall?0:H-f.h+4,h=f.tall?H:f.h;
+    const y=f.tall?0:fgFoot(st,f,cam)-f.h,h=f.tall?H:f.h;if(y>H)continue;
     const near=keep.some(([px,py])=>px>x-10&&px<x+f.w+10&&py>y-10&&py<y+h+10);ctx.globalAlpha=near?.2:f.tall?.42:.62;
     if(f.tall){ctx.drawImage(f.c,0,0,f.w,1,x,0,f.w,H);// bark: diamond leaf scars
       ctx.globalAlpha*=.6;ctx.fillStyle='#000000';for(let yy=((-cam.y*1.25)%6+6)%6;yy<H;yy+=6)for(let xx=1+((yy/6|0)&1)*2;xx<f.w-1;xx+=4)ctx.fillRect(x+xx,round(yy),2,1);}
