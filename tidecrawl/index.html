@@ -2527,7 +2527,7 @@ function makeBG(st,r){const def=st.def,pal=def.pal,ph=st.ph,sea=def.sea!=null?de
   // and horsetails), trunks (the deep swamp's trunks, stretched out of sight in drawBG), mesa (dry red uplands
   // with early conifers), dry (dead trunks)
   st.far=[0,1].map(L=>{const c=mkCanvas(512,150),q=c.getContext('2d');
-    const col=mixHex(pal.far,L?'#081020':pal.water?pal.water[1]:pal.sky[1],L?.25:.35);q.fillStyle=col;const F=def.far;
+    const col=mixHex(pal.far,L?'#081020':pal.water?pal.water[1]:pal.sky[1],L?.25:.35);q.fillStyle=col;(st.farCol||(st.farCol=[]))[L]=col;const F=def.far;
     if(F==='mounds'){for(let i=0;i<(L?7:11);i++){const x=r()*512,w=r.i(30,70)*(L?1:.7),h=r.i(14,34)*(L?1:.7);
         for(const xx of[x,x-512,x+512])for(let k=-w/2;k<w/2;k++){const u=k/(w/2),hh=h*Math.pow(1-u*u,.6);q.fillRect(round(xx+k),150-hh,1,hh);}}q.fillRect(0,144,512,6);}
     else if(F==='lilies'){q.fillRect(0,130,512,20);for(let i=0;i<(L?22:34);i++){const x=floor(r()*512),hh=r.i(40,110)*(L?1:.7);
@@ -2555,15 +2555,24 @@ function makeBG(st,r){const def=st.def,pal=def.pal,ph=st.ph,sea=def.sea!=null?de
 function drawBG(st,cam,time){
   if(!st.bgPat)st.bgPat=ctx.createPattern(st.bgStrip,'repeat');
   const cx=round(cam.x),cy=round(cam.y),def=st.def;
-  ctx.save();ctx.translate(0,-cy);ctx.fillStyle=st.bgPat;ctx.fillRect(0,cy,W,H);ctx.restore();
   const sea=def.sea!=null?def.sea*T:null;
+  // the sky on land is far away, so it barely moves up and down; under a sea surface the water colours follow the surface
+  const sy=sea!==null?cy:round(cy*.1+max(0,st.ph-H)*.9*.5);
+  ctx.save();ctx.translate(0,-sy);ctx.fillStyle=st.bgPat;ctx.fillRect(0,sy,W,H);ctx.restore();
   if(sea!==null){ctx.globalAlpha=def.rays||.07;ctx.fillStyle='#ffffff';for(let i=0;i<5;i++){const x=((i*97-cx*.15+sin(time*.4+i)*6)%(W+80)+W+80)%(W+80)-40;
       ctx.beginPath();ctx.moveTo(x,sea-cy);ctx.lineTo(x+14,sea-cy);ctx.lineTo(x-26,sea-cy+150);ctx.lineTo(x-48,sea-cy+150);ctx.fill();}ctx.globalAlpha=1;}
   for(let L=0;L<2;L++){const f=L?.5:.25,img=st.far[L],ox=-(((cx*f)%512)+512)%512;
     const base=def.sea!=null?st.ph-(L?10:40):min(st.ph-40,(def.horizon||st.h-9)*T+(L?6:-8));
-    const y=round((base-cy-H)*(L?.8:.6)+H-150+(def.sea!=null?10:0)),tall=def.far==='trunks';
+    // Up and down, a layer moves at the same rate as it does sideways (f), so far things stay far when you
+    // swim or climb. It sits where it always did when the camera is where you usually are (ref): at the bottom of
+    // a sea, or standing at the horizon on land.
+    const ref=def.sea!=null?max(0,st.ph-H):clamp((def.horizon||st.h-9)*T-H*.58,0,max(0,st.ph-H));
+    const y=round((base-ref-H)*(L?.8:.6)+H-150+(def.sea!=null?10:0)-(cy-ref)*f),tall=def.far==='trunks';
     // trunks rise out of sight: their top row is stretched up over the rest of the screen
-    ctx.globalAlpha=L?.6:.45;for(let x=ox;x<W;x+=512){ctx.drawImage(img,round(x),y);if(tall)ctx.drawImage(img,0,0,512,10,round(x),y-H,512,H);}ctx.globalAlpha=1;}
+    ctx.globalAlpha=L?.6:.45;for(let x=ox;x<W;x+=512){ctx.drawImage(img,round(x),y);if(tall)ctx.drawImage(img,0,0,512,10,round(x),y-H,512,H);}
+    // below the silhouettes the ground they stand on carries on, so they never float when you look down from high up
+    if(y+150<H){ctx.fillStyle=st.farCol[L];ctx.fillRect(0,y+149,W,H-y-149);}
+    ctx.globalAlpha=1;}
   // Deep Swamp: low mist over the forest floor and a dark canopy that closes over the top of the level
   if(def.fog){ctx.fillStyle='rgba(150,190,170,.10)';for(let k=0;k<3;k++){const yy=(def.horizon*T-cy)-20+k*16+sin(time*.3+k)*3;ctx.fillRect(0,round(yy),W,10);}}
   if(def.canopy){const yy=-cy+60;// canopy edge 60 px below the top of the level
