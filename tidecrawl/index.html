@@ -997,7 +997,7 @@ function prof(pts,u){if(u<=pts[0][0])return pts[0][1];for(let i=1;i<pts.length;i
 const Input={mode:'',held:{},press:{},click:null,scroll:0,scrollX:0,fling:null,wheel:0,tapUp:null,drag:null,stick:{x:0,y:0,id:null,ox:0,oy:0},ptr:{},any:false};
 const KEYMAP={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',
   Space:'bite',KeyZ:'bite',KeyX:'dash',ShiftLeft:'dash',ShiftRight:'dash',KeyE:'evo',Enter:'evo',KeyP:'pause',Escape:'pause',
-  KeyM:'mute',KeyG:'guide',KeyN:'next',Backspace:'back',PageDown:'pgdn',BracketRight:'pgdn',PageUp:'pgup',BracketLeft:'pgup'};
+  KeyM:'mute',KeyG:'guide',KeyY:'why',KeyN:'next',Backspace:'back',PageDown:'pgdn',BracketRight:'pgdn',PageUp:'pgup',BracketLeft:'pgup'};
 function setMode(m){if(Input.mode===m)return;Input.mode=m;Lay.touch=(m==='touch');document.body.classList.toggle('touch',Lay.touch);layout();}
 function take(n){if(Input.press[n]){Input.press[n]=0;return true;}return false;}
 function axis(){const h=Input.held,s=Input.stick;return{x:clamp((h.right?1:0)-(h.left?1:0)+s.x,-1,1),y:clamp((h.down?1:0)-(h.up?1:0)+s.y,-1,1)};}
@@ -1969,7 +1969,11 @@ const STAGES=[
  boss:{sp:'camero',c:268,r:22,a0:232,a1:306},
  zones:[{t:'cold',c0:316,c1:420},{t:'cur',c0:140,c1:230,r0:6,r1:18,fx:14,fy:0}],
  cps:[140,228,312],exit:412,
- event:{t:'The seas are cooling',d:'Ice is building at the pole and the seas are falling. The last stretch is a cold, shallow shelf: food is thin there and the chill saps your energy. Eat well before you cross.'},
+ event:{t:'The seas are cooling',d:'Ice is building at the pole and the seas are falling. The last stretch is a cold, shallow shelf: food is thin there and the chill saps your energy. Eat well before you cross.',
+  why:[['Why is it getting cold?','The big southern continent has drifted over the South Pole. Snow piles up there year after year and turns to ice. Scientists think new mountains and the first tiny land plants also soaked up carbon dioxide, the gas in the air that keeps Earth warm.'],
+   ['Why are the seas falling?','The water in all that ice came out of the sea, as rain and snow. Locked up on land, it cannot flow back, so the sea drops and the shallow seas drain away.'],
+   ['Why is there less food in the cold?','Most life here is built for warm water. In the cold, fewer animals live and grow, so there is less to eat.'],
+   ['How do we know?','In the Sahara Desert, which sat at the South Pole back then, the rocks are scratched by ancient glaciers.']]},
  intro:'Open blue water over meadows of sea lilies. Shelled hunters rule here.'},
 {id:'silurian',n:'Silurian Reef',per:'Silurian',ma:'430 million years ago',era:0,w:420,h:36,sea:4,seed:37,music:'ocean',far:'reef',
  pal:{sky:['#f4d8a8','#fbf0d0'],water:['#52cab2','#2a9a98','#1a5f78'],g:['#e2ca92','#b89a68','#8a6a50'],r:['#e29c8c','#b8687a','#7a4460'],far:'#2a8a90'},
@@ -1988,7 +1992,11 @@ const STAGES=[
  boss:{sp:'dunk',c:376,r:14,a0:332,a1:420},
  zones:[{t:'dead',c0:88,c1:132,r0:30,r1:36},{t:'dead',c0:248,c1:292,r0:30,r1:37}],bonus:[[94,128,5],[254,288,6]],
  cps:[150,300],exit:432,
- event:{t:'Dead water is spreading',d:'In the deep hollows the water has lost its oxygen. Gills find nothing to breathe there and your breath runs down. A gut air pouch helps; working lungs make you immune. Nothing hunts in dead water, so it is full of untouched food.'},
+ event:{t:'Dead water is spreading',d:'In the deep hollows the water has lost its oxygen. Gills find nothing to breathe there and your breath runs down. A gut air pouch helps; working lungs make you immune. Nothing hunts in dead water, so it is full of untouched food.',
+  why:[['Why is the water losing its oxygen?','Plants have just spread over the land, and the first trees are breaking rock into soil with their roots. Rain washes that soil into the sea, where it feeds huge blooms of tiny algae.'],
+   ['How do algae use up the oxygen?','When the algae die they sink. The germs that rot them use up oxygen as they work. Warm water holds less oxygen to start with.'],
+   ['Why the deep hollows?','Waves mix air into the water near the top. Down in a hollow the water hardly moves, so once its oxygen is used up, it stays gone.'],
+   ['How do we know?','Rocks from this time have black layers. Dead things fell there and never rotted, and nothing dug burrows in the mud, because nothing could breathe.']]},
  intro:'The Age of Fishes. Armoured giants patrol the reef edge.'},
 {id:'estuary',n:'Devonian Estuary',per:'Late Devonian',ma:'372 million years ago',era:0,w:440,h:38,sea:7,seed:53,music:'reef',far:'reef',
  pal:{sky:['#f0c890','#f8e8c0'],water:['#6caa92','#3f7a78','#2a4f5a'],g:['#a48462','#7a5f48','#5a4438'],r:['#8c8c7a','#66665a','#444440'],far:'#3a6a68'},
@@ -1999,7 +2007,11 @@ const STAGES=[
  boss:{sp:'hyneria',c:140,r:20,a0:84,a1:200},
  zones:[{t:'dead',c0:238,c1:274,r0:27,r1:31},{t:'cur',c0:84,c1:200,r0:9,r1:22,fx:-12,fy:0}],bonus:[[242,270,5]],
  cps:[70,215,330],exit:426,gate:'land',
- event:{t:'The river runs low',d:'A muddy river meets the sea. One back-water hollow has gone stagnant and dead, and a river giant owns the deep channel. Beyond lies the shore. To cross the mud you need working lungs and the body of a fishapod.'},
+ event:{t:'The river runs low',d:'A muddy river meets the sea. One back-water hollow has gone stagnant and dead, and a river giant owns the deep channel. Beyond lies the shore. To cross the mud you need working lungs and the body of a fishapod.',
+  why:[['Why swim up a river at all?','The open sea is full of big hunters with jaws. Shallow, muddy river mouths are safer for a small fish, and food washes down from the land.'],
+   ['Why did the back-water go dead?','Shallow water heats up in the sun, and warm water holds less oxygen. Where the river stops flowing, rotting leaves use up the rest.'],
+   ['Why lungs before legs?','In warm, airless water, a fish that can gulp air at the surface keeps breathing. Fish had lungs long before any of them walked.'],
+   ['Why legs?','Strong fins with bones inside let a fish prop itself up, push through weeds and drag itself over mud to the next pool. Tiktaalik, found in the Arctic of Canada, was a fish like that, with a neck and wrist bones.']]},
  intro:'A warm river mouth. Beyond the mud bank lies a world no backbone has ever touched.'}
 ];
 
@@ -2013,7 +2025,11 @@ STAGES.push(
  deco:[['archaeo',.05],['fernS',.16],['rockS',.05]],
  spawns:[['springtail',18,390,10],['milli',18,380,8],['trigo',60,380,6],['scorp',100,380,4],['acantho',38,352,4],['cheiro',38,352,6],['ichthyo',100,340,3]],
  tide:{amp:4,per:36},cps:[88,174,258,342],exit:396,
- event:{t:'The tide is going out',d:'Out of water your skin dries: watch the H2 bar and hop from pool to pool. The pools shrink and swell with the tide. Thicker skin holds moisture twice as long.'},
+ event:{t:'The tide is going out',d:'Out of water your skin dries: watch the H2 bar and hop from pool to pool. The pools shrink and swell with the tide. Thicker skin holds moisture twice as long.',
+  why:[['What makes the tide?','The Moon pulls on the sea and lifts it into a bulge. As Earth spins, the shore passes in and out of the bulge, so the sea comes in and goes out about twice a day.'],
+   ['Why does my skin dry out?','Your skin is thin and wet, like a fish\'s, and the air soaks water out of it. Dry out too much and you cannot stay alive.'],
+   ['Why come out here at all?','No animal with a backbone has lived on land before. Bugs and worms crawl over the mud with nothing hunting them, so the first one out gets a feast.'],
+   ['Why are the pools so important?','A tide pool is a little piece of sea left behind: somewhere to soak your skin and lay your eggs, which still need water.']]},
  intro:'Mud, tide pools and the first forests. The only animals up here have six legs or more.'},
 {id:'coal',n:'Coal Swamp',per:'Carboniferous',ma:'330 million years ago',era:1,w:430,h:36,sea:null,seed:71,music:'swamp',far:'trees',walk:1,horizon:23,start:8,
  pal:{sky:['#7ab0a0','#a8d0b0','#d8ecc0'],g:['#5a6a3c','#4a4a30','#33301f'],r:['#6a6a5a','#4a4a40','#2c2c28'],far:'#2c5a48',pool:'rgba(16,36,46,.62)'},
@@ -2023,7 +2039,11 @@ STAGES.push(
  spawns:[['milli',20,300,8],['springtail',20,300,6],['trigo',20,290,7],['scorp',30,290,4],['pederpes',40,290,4],['arthro',132,170,1],['arthro',200,234,1],['crassi',238,254,1],['crassi',308,364,1]],
  boss:{sp:'pulmono',c:338,r:0,a0:314,a1:358},fire:{c0:134,c1:232,speed:34},
  cps:[60,118,186,246],exit:416,
- event:{t:'Wildfire season',d:'The air is so rich in oxygen that even damp wood burns. When lightning strikes, fire will sweep the forest floor: outrun it or shelter in a pool. It cannot kill you, and it leaves roasted food behind.'},
+ event:{t:'Wildfire season',d:'The air is so rich in oxygen that even damp wood burns. When lightning strikes, fire will sweep the forest floor: outrun it or shelter in a pool. It cannot kill you, and it leaves roasted food behind.',
+  why:[['Why is there so much oxygen?','Giant swamp forests cover the land, and plants give off oxygen. When the trees die they sink into the swamp water and do not rot, so their oxygen is never used back up. The air holds about one and a half times as much as today.'],
+   ['Why does more oxygen mean more fire?','Fire needs oxygen to burn. With this much in the air, even damp wood catches when lightning strikes.'],
+   ['Where does coal come from?','Those buried trees get squeezed for millions of years until they turn into coal. That is why this time is called the Carboniferous: the coal-making time.'],
+   ['How do we know about the fires?','Coal from this time is full of charcoal, the burnt bits left behind by ancient wildfires.']]},
  intro:'Giant club mosses and horsetails stand in black water. The air is thick and sweet with oxygen.'},
 {id:'deep',n:'Deep Swamp Forest',per:'Late Carboniferous',ma:'310 million years ago',era:1,w:440,h:36,sea:null,seed:83,music:'swamp',far:'trees',walk:1,horizon:23,start:8,
  pal:{sky:['#3c6a70','#6a9a8a','#a8c8a0'],g:['#4a5a34','#3c3c28','#28261a'],r:['#5a5a4c','#3c3c34','#24241f'],far:'#1c4038',pool:'rgba(8,22,32,.7)'},
@@ -2033,7 +2053,11 @@ STAGES.push(
  spawns:[['roach',18,400,9],['mega',40,400,5],['arthro',140,176,1],['arthro',276,308,1],['eryops',76,112,1],['eryops',206,246,1],['eryops',274,308,1],['milli',20,300,4],['pederpes',20,180,2]],
  boss:{sp:'protero',c:350,r:27,a0:313,a1:383},
  cps:[62,126,192,260],exit:428,
- event:{t:'Hunters above and below',d:'Griffinflies with wings as long as your body patrol the canopy, and something long and patient lies in the black pool ahead. A hearing bone warns you of both. A fallen trunk bridges that pool, with gaps.'},
+ event:{t:'Hunters above and below',d:'Griffinflies with wings as long as your body patrol the canopy, and something long and patient lies in the black pool ahead. A hearing bone warns you of both. A fallen trunk bridges that pool, with gaps.',
+  why:[['Why are the insects so huge?','Insects breathe through tiny tubes in their bodies, not lungs. With so much oxygen in the air, the tubes can feed a much bigger body. Griffinflies had wings as wide as a skateboard is long.'],
+   ['Who hunts the griffinflies?','Nothing else flies yet. There are no birds, no bats and no flying reptiles. Insects have the sky all to themselves.'],
+   ['What is in the black pool?','Big amphibians lie still in the swamp pools, waiting for something to come close. Some grew longer than a grown-up is tall.'],
+   ['How does a hearing bone help?','A small bone in the head carries tiny shakes from the ground and air to the ear, so you can hear a hunter coming before you see it.']]},
  intro:'The forest closes in. Trunks like scaled pillars vanish into the mist.'},
 {id:'uplands',n:'Drying Uplands',per:'Late Carboniferous',ma:'305 million years ago',era:1,w:360,h:34,sea:null,seed:97,music:'land',far:'dry',walk:1,horizon:21,start:6,needGrade:8,nest:1,
  pal:{sky:['#f0d8a0','#f8e8c0','#fbf4dc'],g:['#c8a468','#a07a4c','#7a5838'],r:['#9a8a6a','#7a6a50','#5a4c3a'],far:'#b89c6c'},
@@ -2042,7 +2066,11 @@ STAGES.push(
  deco:[['bushD',.12],['stump',.05],['crack',.1],['rockS',.06],['calam',.02],['treefern',.015]],
  spawns:[['roach',14,340,10],['hylo',30,330,5],['mega',60,330,4],['arthro',100,140,1],['milli',20,300,4]],
  cps:[110,220],exit:344,
- event:{t:'The rainforest is breaking up',d:'The climate has turned dry and the great forest has collapsed into scrub. The ponds here are cracked mud. Only an animal with waterproof skin and a shelled egg can cross this country and breed in it.'},
+ event:{t:'The rainforest is breaking up',d:'The climate has turned dry and the great forest has collapsed into scrub. The ponds here are cracked mud. Only an animal with waterproof skin and a shelled egg can cross this country and breed in it.',
+  why:[['Why did the forest die?','Ice ages came and went near the poles, and the world swung dry. The wet coal forests shrank into small islands of green, with dry scrub between them.'],
+   ['Why do I need waterproof skin?','Out here there are no puddles to soak in. Skin with a tough waterproof layer keeps the water inside your body.'],
+   ['Why a shelled egg?','Soft jelly eggs dry out without a pond. A shelled egg is like a tiny pond packed in a lunchbox: water, food and air for the baby, all inside.'],
+   ['Who did best?','The animals with shelled eggs, the first reptiles and their kin, spread across the dry land. Their great-great-grandchildren include dinosaurs, birds and you.']]},
  intro:'Dry ground, hollow stumps, and no water anywhere. Find a safe stump for your eggs.'}
 );
 
@@ -2078,7 +2106,11 @@ STAGES.push(
    'The great reefs collapsed. Reefs that big did not come back for a very long time.',
    'Trilobites: all but one group died out.',
    'Who made it: sharks, ray-finned fish, lungfish and coelacanths, and the ammonoids, only just.']},
- event:{t:'The seas are dying',d:'Dead water rises as you swim. Rest on the high banks to breathe. Food hides in the deep. Air-gulpers and slow eaters keep their body; others shrink one size.'},
+ event:{t:'The seas are dying',d:'Dead water rises as you swim. Rest on the high banks to breathe. Food hides in the deep. Air-gulpers and slow eaters keep their body; others shrink one size.',
+  why:[['Is this the same dead water as on the reef?','Yes, but worse. It came back again and again over millions of years, each time spreading further over the warm shallow seas.'],
+   ['Why did it keep coming back?','Scientists think the new forests on land kept washing soil into the sea. It fed blooms of algae that rotted and used up the oxygen. The climate swung between warm and cold, too.'],
+   ['Why are the high banks safe?','Near the surface, waves keep mixing air into the water. The deep water is the first to die.'],
+   ['Why are big animals in more trouble?','A big body needs more oxygen and more food. When both run short, the big ones run out first.']]},
  clearTxt:'The reefs are gone, and most of the armoured fish with them. The survivors are small, frugal, or able to breathe air.',
  intro:'Late in the Devonian the seas lose their breath, again and again. This is one of the five great extinctions.'}
 );
@@ -2113,7 +2145,11 @@ STAGES.push(
    'Astraspis and its star-shielded kin: gone for good.',
    'Graptolites (drifting colony animals) were almost wiped out, and many shellfish, corals and sponges died too.',
    'Who made it: conodonts, nautiloids like Orthoceras, jellyfish, and small fish with few needs, like your ancestors.']},
- event:{t:'The great freeze',d:'Ice is growing and the sea is getting cold. The cold sinks deeper as you swim on. Stay down in the deep warm water and dash over the cold banks. Animals that eat little or lay lots of eggs keep their body. Others shrink one size.'},
+ event:{t:'The great freeze',d:'Ice is growing and the sea is getting cold. The cold sinks deeper as you swim on. Stay down in the deep warm water and dash over the cold banks. Animals that eat little or lay lots of eggs keep their body. Others shrink one size.',
+  why:[['Why are so many animals dying?','As the ice grows the sea falls, and the warm shallow seas where most animals live drain away or turn cold. Their homes are simply gone.'],
+   ['Why do small eaters do better?','Food runs short. An animal that needs little food can live on scraps while big eaters starve.'],
+   ['Why do lots of eggs help?','When most babies die, a big clutch means a few still make it. Laying lots of eggs is like buying lots of raffle tickets.'],
+   ['Did it happen all at once?','No. It came in two waves: first the cold, then a second blow when the ice melted and the seas changed again.']]},
  clearTxt:'The ice melts and the seas rise again. Most of the reef builders and trilobites are gone, but the small and frugal swim on.',
  intro:'At the end of the Ordovician, ice covers the south pole and the warm shallow seas drain away. This is the first of the five great extinctions.'}
 );
@@ -3324,7 +3360,7 @@ function fossilSlab(F,cx,cy,k,t){const fw=F.w*k,fh=F.h*k,fx=round(cx-fw/2),fy=ro
   for(const [dx,dy] of [[-k,0],[k,0],[0,-k],[0,k]])ctx.drawImage(F.dark,fx+dx,fy+dy,fw,fh);
   ctx.globalAlpha=.8+.1*sin(t*1.5);ctx.drawImage(F.bone,fx,fy,fw,fh);ctx.globalAlpha=1;}
 // where the art ends and the text begins: higher on a card with a lot to read (low set)
-function cardHy(){return round(H*(CARD&&CARD.low?.4:.56));}
+function cardHy(){return round(H*(CARD&&CARD.low?(CARD.low>1?.3:.4):.56));}
 function drawCardArt(kind,t){const hy=cardHy();
   if(kind==='sea'){const g=['#0e2c4c','#124a6c','#1a6c8c','#2a94a8'];g.forEach((c,i)=>{ctx.fillStyle=c;ctx.fillRect(0,i*hy/4,W,hy/4+1);});
     ctx.fillStyle='rgba(255,255,255,.3)';for(let k=0;k<24;k++)ctx.fillRect((k*53+t*6)%W,(k*37+sin(t+k)*3)%hy,1,1);
@@ -3371,9 +3407,11 @@ function drawCard(dt){uiBegin(dt);const c=CARD;c.t+=dt;if(c.choices){drawChoiceC
   txt(c.title,W/2,hy+6,'#fff2c0',1,'#402010');
   // lines that do not fit under the art go on to a second page (a tap turns it)
   if(!c.pages||c.pagesW!==W||c.pagesH!==H){c.pagesW=W;c.pagesH=H;c.pi=0;c.tt=c.tt||0;const room=H-hy-20;c.pages=[[]];let h=0;
-    for(const l of c.lines){const rows=wrapTxt(l,W-20),need=rows.length*9+2;if(h&&h+need>room){c.pages.push([]);h=0;}c.pages[c.pages.length-1].push(rows);h+=need;}}
+    // a line can be [question, answer]: the question is drawn in gold and kept on the same page as its answer
+    const rowsOf=l=>Array.isArray(l)?wrapTxt(l[0],W-20).map(w=>[w,'#ffd860']).concat(wrapTxt(l[1],W-20).map(w=>[w,'#d8e8ff'])):wrapTxt(l,W-20).map(w=>[w,'#d8e8ff']);
+    for(const l of c.lines){const rows=rowsOf(l),need=rows.length*9+2;if(h&&h+need>room){c.pages.push([]);h=0;}c.pages[c.pages.length-1].push(rows);h+=need;}}
   c.tt=(c.tt||0)+dt;let y=hy+19,shown=floor(c.tt*38),n=0;const last=c.pi>=c.pages.length-1;
-  for(const rows of c.pages[c.pi]){for(const w of rows){if(n<shown)txt(w.slice(0,max(0,shown-n)),10,y,'#d8e8ff');n+=w.length;y+=9;}y+=2;}
+  for(const rows of c.pages[c.pi]){for(const [w,col] of rows){if(n<shown)txt(w.slice(0,max(0,shown-n)),10,y,col);n+=w.length;y+=9;}y+=2;}
   const done=shown>=n;if(done&&((G.tick>>4)&1))txt(last?(Input.mode==='touch'?'tap to go on':'press Z or ENTER'):(Input.mode==='touch'?'tap for more':'Z: more'),W-6,H-10,'#90f090',2);
   if(!last)txt((c.pi+1)+'/'+c.pages.length,6,H-10,'#8090b0');
   if(UI.ok||UI.click||UI.back){if(!done)c.tt=999;else if(!last){sfx('sel');c.pi++;c.tt=0;}else{sfx('sel');const nx=c.next;CARD=null;nx();}}}
@@ -3417,12 +3455,18 @@ function drawMap(dt){
   let y=py+4;txt(def.n,8,y,'#fff6d0');txt(sv.cleared[i]?'crossed':lk?'locked':'open',W-8,y,sv.cleared[i]?'#58c878':lk?'#a0a8c0':'#ffd860',2);y+=10;
   txt(def.per+', '+def.ma,8,y,'#9fc8f0');y+=11;
   if(lk){y+=txtBlock(IC.lock+' '+lk,8,y,W-16,'#ffb0a0');}
-  else if(def.event){txt('! '+def.event.t,8,y,'#ff9a40');y+=10;const L=wrapTxt(mapNote(def)||def.event.d,W-16),mx=max(1,floor((py+ph-y-2)/9));L.slice(0,mx).forEach((l,k)=>txt(l,8,y+k*9,'#c8d4f0'));}
+  else if(def.event){txt('! '+def.event.t,8,y,'#ff9a40');
+    if(def.event.why){const lab=Input.mode==='key'?'Y: WHY?':'WHY?',lw=txtW(lab)+6,lx=W-8-lw;if(lx>txtW('! '+def.event.t)+12){panel(lx,y-2,lw,10,'#2a4a7a');txt(lab,lx+3,y,'#ffd860');}
+      if(hit(8,y-3,W-16,py+ph-y-18)||take('why')){whyCard(i,()=>{G.state='map';MAP.sel=i;music('title');drawPadButtons();});return;}}
+    y+=10;const L=wrapTxt(mapNote(def)||def.event.d,W-16),mx=max(1,floor((py+ph-y-2)/9));L.slice(0,mx).forEach((l,k)=>txt(l,8,y+k*9,'#c8d4f0'));}
   else txtBlock(def.intro,8,y,W-16,'#c8d4f0');
   const bw=floor((W-12)/3)-2,by=H-17;
   const pvs=prevOf(i),show=lk&&def.needGrade&&(!pvs.length||pvs.some(k=>sv.cleared[k])),a=show?button(4,by,bw,15,'SHOW ME',true,'#8a6a1c'):button(4,by,bw,15,lk?'LOCKED':'START',true,'#2f8a5c',!!lk),b=button(6+bw,by,bw,15,Input.mode==='key'?'E: EVOLVE':'EVOLVE',false,'#8a5a2c'),c=button(8+bw*2,by,bw,15,Input.mode==='key'?'G: GUIDE':'GUIDE',false);
   if((a||UI.ok)&&show){openEvolve('map');evoGoto(GRADES[def.needGrade].id);return;}
-  if(a||UI.ok){if(lk)sfx('no');else{sfx('open');startStage(i);return;}}
+  if(a||UI.ok){if(lk)sfx('no');else{sfx('open');
+    // the first time into a stage with an event, say why it is happening before you swim in
+    if(def.event&&def.event.why&&!G.bot&&!(sv.why||{})[def.id]){whyCard(i,()=>startStage(i));return;}
+    startStage(i);return;}}
   if(b||take('evo')){openEvolve('map');return;}if(c||take('guide')){openGuide('map');return;}
   if(take('pause')){G.state='title';TI.sel=0;TI.scanAt=-9;drawPadButtons();}}
 // ---------------- evolution menu ----------------
@@ -3720,6 +3764,10 @@ function dieOutCards(def){const d=G.dieOut,sv=G.save,i=G.stageIdx,form=GRADES[sv
       choices:d.cousins.map(c=>{const b=bodyFor(c.g,c.t);return{c,b,n:GRADES[c.g].n,like:GRADES[c.g].like,back:max(0,spent-spentOn(b))};}),
       pick:ch=>{const back=becomeCousin(d,ch.c);saveGame();const kept=Object.keys(ch.b.t).filter(id=>ch.c.t.includes(id)).map(id=>TR[id].n);
         showCard({title:'A FRESH START',lines:['You are now a '+ch.n.toLowerCase()+', '+ch.like+'.',(kept.length?'It already has: '+kept.join(', ')+'. ':'')+(back>0?'The rest of the points you spent come back: '+IC.ep+' '+back+'.':'All your points went into this body.'),'Try other parts and see what did work. '+form.n+' is now a fossil in your story.'],art:'shore',music:'title',next:after});}});}});}
+// Why a stage's event is happening, as a few questions a curious child might ask, each with a short answer.
+function whyCard(i,next){const def=STAGES[i],sv=G.save;sv.why=sv.why||{};if(!sv.why[def.id]){sv.why[def.id]=1;saveGame();}
+  const full='WHY? '+def.event.t.toUpperCase();
+  showCard({title:txtW(full)<W-12?full:'WHY?',lines:def.event.why,art:def.era?'shore':'sea',spr:playerSprites(sv.build),low:2,music:'title',next});}
 // What the map says about a stage for this body, when the usual text would mislead.
 function mapNote(def){const b=G.save.build,d=def.survival&&def.survival.dieOut&&dieOutOf(b),k=STAGES.indexOf(def);
   if(d)return def.event.d.replace(/ Air-gulpers.*$/,'')+' The '+d.n+' will not come through this: no part can save them. What happens to your line here is history.';

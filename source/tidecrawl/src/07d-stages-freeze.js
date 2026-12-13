@@ -27,7 +27,11 @@ STAGES.push(
    'Astraspis and its star-shielded kin: gone for good.',
    'Graptolites (drifting colony animals) were almost wiped out, and many shellfish, corals and sponges died too.',
    'Who made it: conodonts, nautiloids like Orthoceras, jellyfish, and small fish with few needs, like your ancestors.']},
- event:{t:'The great freeze',d:'Ice is growing and the sea is getting cold. The cold sinks deeper as you swim on. Stay down in the deep warm water and dash over the cold banks. Animals that eat little or lay lots of eggs keep their body. Others shrink one size.'},
+ event:{t:'The great freeze',d:'Ice is growing and the sea is getting cold. The cold sinks deeper as you swim on. Stay down in the deep warm water and dash over the cold banks. Animals that eat little or lay lots of eggs keep their body. Others shrink one size.',
+  why:[['Why are so many animals dying?','As the ice grows the sea falls, and the warm shallow seas where most animals live drain away or turn cold. Their homes are simply gone.'],
+   ['Why do small eaters do better?','Food runs short. An animal that needs little food can live on scraps while big eaters starve.'],
+   ['Why do lots of eggs help?','When most babies die, a big clutch means a few still make it. Laying lots of eggs is like buying lots of raffle tickets.'],
+   ['Did it happen all at once?','No. It came in two waves: first the cold, then a second blow when the ice melted and the seas changed again.']]},
  clearTxt:'The ice melts and the seas rise again. Most of the reef builders and trilobites are gone, but the small and frugal swim on.',
  intro:'At the end of the Ordovician, ice covers the south pole and the warm shallow seas drain away. This is the first of the five great extinctions.'}
 );

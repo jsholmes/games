@@ -153,7 +153,7 @@ function fossilSlab(F,cx,cy,k,t){const fw=F.w*k,fh=F.h*k,fx=round(cx-fw/2),fy=ro
   for(const [dx,dy] of [[-k,0],[k,0],[0,-k],[0,k]])ctx.drawImage(F.dark,fx+dx,fy+dy,fw,fh);
   ctx.globalAlpha=.8+.1*sin(t*1.5);ctx.drawImage(F.bone,fx,fy,fw,fh);ctx.globalAlpha=1;}
 // where the art ends and the text begins: higher on a card with a lot to read (low set)
-function cardHy(){return round(H*(CARD&&CARD.low?.4:.56));}
+function cardHy(){return round(H*(CARD&&CARD.low?(CARD.low>1?.3:.4):.56));}
 function drawCardArt(kind,t){const hy=cardHy();
   if(kind==='sea'){const g=['#0e2c4c','#124a6c','#1a6c8c','#2a94a8'];g.forEach((c,i)=>{ctx.fillStyle=c;ctx.fillRect(0,i*hy/4,W,hy/4+1);});
     ctx.fillStyle='rgba(255,255,255,.3)';for(let k=0;k<24;k++)ctx.fillRect((k*53+t*6)%W,(k*37+sin(t+k)*3)%hy,1,1);
@@ -200,9 +200,11 @@ function drawCard(dt){uiBegin(dt);const c=CARD;c.t+=dt;if(c.choices){drawChoiceC
   txt(c.title,W/2,hy+6,'#fff2c0',1,'#402010');
   // lines that do not fit under the art go on to a second page (a tap turns it)
   if(!c.pages||c.pagesW!==W||c.pagesH!==H){c.pagesW=W;c.pagesH=H;c.pi=0;c.tt=c.tt||0;const room=H-hy-20;c.pages=[[]];let h=0;
-    for(const l of c.lines){const rows=wrapTxt(l,W-20),need=rows.length*9+2;if(h&&h+need>room){c.pages.push([]);h=0;}c.pages[c.pages.length-1].push(rows);h+=need;}}
+    // a line can be [question, answer]: the question is drawn in gold and kept on the same page as its answer
+    const rowsOf=l=>Array.isArray(l)?wrapTxt(l[0],W-20).map(w=>[w,'#ffd860']).concat(wrapTxt(l[1],W-20).map(w=>[w,'#d8e8ff'])):wrapTxt(l,W-20).map(w=>[w,'#d8e8ff']);
+    for(const l of c.lines){const rows=rowsOf(l),need=rows.length*9+2;if(h&&h+need>room){c.pages.push([]);h=0;}c.pages[c.pages.length-1].push(rows);h+=need;}}
   c.tt=(c.tt||0)+dt;let y=hy+19,shown=floor(c.tt*38),n=0;const last=c.pi>=c.pages.length-1;
-  for(const rows of c.pages[c.pi]){for(const w of rows){if(n<shown)txt(w.slice(0,max(0,shown-n)),10,y,'#d8e8ff');n+=w.length;y+=9;}y+=2;}
+  for(const rows of c.pages[c.pi]){for(const [w,col] of rows){if(n<shown)txt(w.slice(0,max(0,shown-n)),10,y,col);n+=w.length;y+=9;}y+=2;}
   const done=shown>=n;if(done&&((G.tick>>4)&1))txt(last?(Input.mode==='touch'?'tap to go on':'press Z or ENTER'):(Input.mode==='touch'?'tap for more':'Z: more'),W-6,H-10,'#90f090',2);
   if(!last)txt((c.pi+1)+'/'+c.pages.length,6,H-10,'#8090b0');
   if(UI.ok||UI.click||UI.back){if(!done)c.tt=999;else if(!last){sfx('sel');c.pi++;c.tt=0;}else{sfx('sel');const nx=c.next;CARD=null;nx();}}}
@@ -246,12 +248,18 @@ function drawMap(dt){
   let y=py+4;txt(def.n,8,y,'#fff6d0');txt(sv.cleared[i]?'crossed':lk?'locked':'open',W-8,y,sv.cleared[i]?'#58c878':lk?'#a0a8c0':'#ffd860',2);y+=10;
   txt(def.per+', '+def.ma,8,y,'#9fc8f0');y+=11;
   if(lk){y+=txtBlock(IC.lock+' '+lk,8,y,W-16,'#ffb0a0');}
-  else if(def.event){txt('! '+def.event.t,8,y,'#ff9a40');y+=10;const L=wrapTxt(mapNote(def)||def.event.d,W-16),mx=max(1,floor((py+ph-y-2)/9));L.slice(0,mx).forEach((l,k)=>txt(l,8,y+k*9,'#c8d4f0'));}
+  else if(def.event){txt('! '+def.event.t,8,y,'#ff9a40');
+    if(def.event.why){const lab=Input.mode==='key'?'Y: WHY?':'WHY?',lw=txtW(lab)+6,lx=W-8-lw;if(lx>txtW('! '+def.event.t)+12){panel(lx,y-2,lw,10,'#2a4a7a');txt(lab,lx+3,y,'#ffd860');}
+      if(hit(8,y-3,W-16,py+ph-y-18)||take('why')){whyCard(i,()=>{G.state='map';MAP.sel=i;music('title');drawPadButtons();});return;}}
+    y+=10;const L=wrapTxt(mapNote(def)||def.event.d,W-16),mx=max(1,floor((py+ph-y-2)/9));L.slice(0,mx).forEach((l,k)=>txt(l,8,y+k*9,'#c8d4f0'));}
   else txtBlock(def.intro,8,y,W-16,'#c8d4f0');
   const bw=floor((W-12)/3)-2,by=H-17;
   const pvs=prevOf(i),show=lk&&def.needGrade&&(!pvs.length||pvs.some(k=>sv.cleared[k])),a=show?button(4,by,bw,15,'SHOW ME',true,'#8a6a1c'):button(4,by,bw,15,lk?'LOCKED':'START',true,'#2f8a5c',!!lk),b=button(6+bw,by,bw,15,Input.mode==='key'?'E: EVOLVE':'EVOLVE',false,'#8a5a2c'),c=button(8+bw*2,by,bw,15,Input.mode==='key'?'G: GUIDE':'GUIDE',false);
   if((a||UI.ok)&&show){openEvolve('map');evoGoto(GRADES[def.needGrade].id);return;}
-  if(a||UI.ok){if(lk)sfx('no');else{sfx('open');startStage(i);return;}}
+  if(a||UI.ok){if(lk)sfx('no');else{sfx('open');
+    // the first time into a stage with an event, say why it is happening before you swim in
+    if(def.event&&def.event.why&&!G.bot&&!(sv.why||{})[def.id]){whyCard(i,()=>startStage(i));return;}
+    startStage(i);return;}}
   if(b||take('evo')){openEvolve('map');return;}if(c||take('guide')){openGuide('map');return;}
   if(take('pause')){G.state='title';TI.sel=0;TI.scanAt=-9;drawPadButtons();}}
 // ---------------- evolution menu ----------------
@@ -549,6 +557,10 @@ function dieOutCards(def){const d=G.dieOut,sv=G.save,i=G.stageIdx,form=GRADES[sv
       choices:d.cousins.map(c=>{const b=bodyFor(c.g,c.t);return{c,b,n:GRADES[c.g].n,like:GRADES[c.g].like,back:max(0,spent-spentOn(b))};}),
       pick:ch=>{const back=becomeCousin(d,ch.c);saveGame();const kept=Object.keys(ch.b.t).filter(id=>ch.c.t.includes(id)).map(id=>TR[id].n);
         showCard({title:'A FRESH START',lines:['You are now a '+ch.n.toLowerCase()+', '+ch.like+'.',(kept.length?'It already has: '+kept.join(', ')+'. ':'')+(back>0?'The rest of the points you spent come back: '+IC.ep+' '+back+'.':'All your points went into this body.'),'Try other parts and see what did work. '+form.n+' is now a fossil in your story.'],art:'shore',music:'title',next:after});}});}});}
+// Why a stage's event is happening, as a few questions a curious child might ask, each with a short answer.
+function whyCard(i,next){const def=STAGES[i],sv=G.save;sv.why=sv.why||{};if(!sv.why[def.id]){sv.why[def.id]=1;saveGame();}
+  const full='WHY? '+def.event.t.toUpperCase();
+  showCard({title:txtW(full)<W-12?full:'WHY?',lines:def.event.why,art:def.era?'shore':'sea',spr:playerSprites(sv.build),low:2,music:'title',next});}
 // What the map says about a stage for this body, when the usual text would mislead.
 function mapNote(def){const b=G.save.build,d=def.survival&&def.survival.dieOut&&dieOutOf(b),k=STAGES.indexOf(def);
   if(d)return def.event.d.replace(/ Air-gulpers.*$/,'')+' The '+d.n+' will not come through this: no part can save them. What happens to your line here is history.';

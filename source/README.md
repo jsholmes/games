@@ -47,6 +47,7 @@ Tidecrawl tests take a screen size and a script: `node test/shot.js <desk|phone|
 | `guide.js` | field guide NEW marks since the last look, era headings, smooth drag, flick and wheel scrolling |
 | `bot.js` | an autopilot plays to the ending (`SEED=n` changes the run) |
 | `mash.js` | pressing OK quickly after buying does not give the part back |
+| `why.js` | the "why is this happening?" card before a stage event, shown once, and WHY? on the map |
 | `sea.js` | the map fork after the Devonian Reef, the Dying Seas survival chapter and its bottleneck |
 | `tree.js` | body plans as a tree: a side branch, ruling out the other branch, parts each branch keeps |
 | `t3.js`, `t4.js`, `ui.js`, `soak.js` | smoke runs, menus at each size, a long run |
