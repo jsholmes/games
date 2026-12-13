@@ -1,0 +1,29 @@
+{
+  "name": "Slam Cam",
+  "short_name": "Slam Cam",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "background_color": "#867475",
+  "theme_color": "#867475",
+  "icons": [
+    {
+      "src": "../img/app/slam-cam-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "../img/app/slam-cam-512.webp",
+      "sizes": "512x512",
+      "type": "image/webp",
+      "purpose": "any"
+    },
+    {
+      "src": "../img/app/slam-cam-512.webp",
+      "sizes": "512x512",
+      "type": "image/webp",
+      "purpose": "maskable"
+    }
+  ]
+}
