@@ -1,6 +1,6 @@
 // "Why is this happening?": the first time into a stage with an event, a card of questions and answers comes first.
 // It shows once per player; WHY? on the map (or Y) brings it back. node test/shot.js <desk|phone|land|mini> test/why.js
-module.exports=async(page,{shot,name,size,errors})=>{
+module.exports=async(page,{shot,name,size,errors})=>{let r0;
   const out=[];const ok=(label,cond,extra)=>{out.push((cond?'PASS ':'FAIL ')+label+(extra!==undefined?'  '+JSON.stringify(extra):''));if(!cond)errors.push('check failed: '+label);};
   const ev=(fn,arg)=>page.evaluate(fn,arg);const wait=ms=>page.waitForTimeout(ms);
   const tapAt=async(gx,gy)=>{const p=await ev(([x,y])=>{const c=document.querySelector('canvas'),r=c.getBoundingClientRect();return{x:r.left+x*r.width/c.width,y:r.top+y*r.height/c.height};},[gx,gy]);
@@ -17,6 +17,8 @@ module.exports=async(page,{shot,name,size,errors})=>{
   let c=await ev(()=>({card:window.__game.card(),state:window.__game.G.state}));
   ok('starting the reef shows the why card first',c.state==='card'&&/^WHY/.test(c.card.title),c.card&&c.card.title);
   await next();await wait(200);await shot(name+'-why-card-1');
+  r0=await ev(()=>{const c=window.__game.cardObj();return{pages:c.pages.length,q:c.pageQ,art:c.art};});
+  ok('one question per page, each with its own picture',r0.pages===4&&r0.q.join()==='0,1,2,3'&&r0.art==='why',r0);
   for(let k=0;k<12;k++){c=await ev(()=>({state:window.__game.G.state,t:window.__game.card()&&window.__game.card().title}));if(c.state!=='card')break;await next();await wait(150);if(k===0){await next();await wait(150);await shot(name+'-why-card-2');}}
   c=await ev(()=>({state:window.__game.G.state,stage:window.__game.G.stageIdx,seen:window.__game.G.save.why}));
   ok('after the card the stage starts',c.state==='play'&&c.stage===3,c);

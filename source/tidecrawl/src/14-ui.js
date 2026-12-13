@@ -153,8 +153,9 @@ function fossilSlab(F,cx,cy,k,t){const fw=F.w*k,fh=F.h*k,fx=round(cx-fw/2),fy=ro
   for(const [dx,dy] of [[-k,0],[k,0],[0,-k],[0,k]])ctx.drawImage(F.dark,fx+dx,fy+dy,fw,fh);
   ctx.globalAlpha=.8+.1*sin(t*1.5);ctx.drawImage(F.bone,fx,fy,fw,fh);ctx.globalAlpha=1;}
 // where the art ends and the text begins: higher on a card with a lot to read (low set)
-function cardHy(){return round(H*(CARD&&CARD.low?(CARD.low>1?.3:.4):.56));}
+function cardHy(){return round(H*(CARD&&CARD.low?(CARD.low>1?(H>W*1.2?.5:.36):.4):.56));}
 function drawCardArt(kind,t){const hy=cardHy();
+  if(kind==='why'){const c=CARD;WHY_ART[c.stage]((c.pageQ&&c.pageQ[c.pi])||0,t,c.pt||0,hy);}
   if(kind==='sea'){const g=['#0e2c4c','#124a6c','#1a6c8c','#2a94a8'];g.forEach((c,i)=>{ctx.fillStyle=c;ctx.fillRect(0,i*hy/4,W,hy/4+1);});
     ctx.fillStyle='rgba(255,255,255,.3)';for(let k=0;k<24;k++)ctx.fillRect((k*53+t*6)%W,(k*37+sin(t+k)*3)%hy,1,1);
     if(!CARD.spr)CARD.spr=playerSprites({g:0,t:{}});blit(CARD.spr.f[floor(t*5)&3],W/2+sin(t*.8)*30,hy*.6+sin(t*1.7)*5,cos(t*.8)<0);}
@@ -196,13 +197,14 @@ function drawChoiceCard(c){if(c.selT===undefined)c.selT=0;const n=c.choices.leng
   const bw=min(120,W-20),by=H-20,dis=c.sel<0||!ready||c.t-c.selT<.8;if(button(W/2-bw/2,by,bw,15,c.sel<0?'PICK ONE ABOVE':'BECOME THIS COUSIN',!dis,'#2f8a5c',dis)&&!dis)pick=c.sel;
   if(UI.ok&&!dis)pick=c.sel;
   if(pick>=0){sfx('sel');const ch=c.choices[pick];CARD=null;c.pick(ch);}}
-function drawCard(dt){uiBegin(dt);const c=CARD;c.t+=dt;if(c.choices){drawChoiceCard(c);return;}drawCardArt(c.art,c.t);const hy=cardHy();
+function drawCard(dt){uiBegin(dt);const c=CARD;c.t+=dt;if(c.choices){drawChoiceCard(c);return;}
+  if(c.lastPi!==c.pi){c.lastPi=c.pi;c.pt=0;}c.pt=(c.pt||0)+dt;drawCardArt(c.art,c.t);const hy=cardHy();
   txt(c.title,W/2,hy+6,'#fff2c0',1,'#402010');
   // lines that do not fit under the art go on to a second page (a tap turns it)
-  if(!c.pages||c.pagesW!==W||c.pagesH!==H){c.pagesW=W;c.pagesH=H;c.pi=0;c.tt=c.tt||0;const room=H-hy-20;c.pages=[[]];let h=0;
+  if(!c.pages||c.pagesW!==W||c.pagesH!==H){c.pagesW=W;c.pagesH=H;c.pi=0;c.tt=c.tt||0;const room=H-hy-20;c.pages=[[]];c.pageQ=[0];let h=0,li=0;
     // a line can be [question, answer]: the question is drawn in gold and kept on the same page as its answer
     const rowsOf=l=>Array.isArray(l)?wrapTxt(l[0],W-20).map(w=>[w,'#ffd860']).concat(wrapTxt(l[1],W-20).map(w=>[w,'#d8e8ff'])):wrapTxt(l,W-20).map(w=>[w,'#d8e8ff']);
-    for(const l of c.lines){const rows=rowsOf(l),need=rows.length*9+2;if(h&&h+need>room){c.pages.push([]);h=0;}c.pages[c.pages.length-1].push(rows);h+=need;}}
+    for(const l of c.lines){const rows=rowsOf(l),need=rows.length*9+2;if(h&&(c.onePer||h+need>room)){c.pages.push([]);c.pageQ.push(li);h=0;}c.pages[c.pages.length-1].push(rows);h+=need;li++;}}
   c.tt=(c.tt||0)+dt;let y=hy+19,shown=floor(c.tt*38),n=0;const last=c.pi>=c.pages.length-1;
   for(const rows of c.pages[c.pi]){for(const [w,col] of rows){if(n<shown)txt(w.slice(0,max(0,shown-n)),10,y,col);n+=w.length;y+=9;}y+=2;}
   const done=shown>=n;if(done&&((G.tick>>4)&1))txt(last?(Input.mode==='touch'?'tap to go on':'press Z or ENTER'):(Input.mode==='touch'?'tap for more':'Z: more'),W-6,H-10,'#90f090',2);
@@ -576,7 +578,7 @@ function dieOutCards(def){const d=G.dieOut,sv=G.save,i=G.stageIdx,form=GRADES[sv
 // Why a stage's event is happening, as a few questions a curious child might ask, each with a short answer.
 function whyCard(i,next){const def=STAGES[i],sv=G.save;sv.why=sv.why||{};if(!sv.why[def.id]){sv.why[def.id]=1;saveGame();}
   const full='WHY? '+def.event.t.toUpperCase();
-  showCard({title:txtW(full)<W-12?full:'WHY?',lines:def.event.why,art:def.era?'shore':'sea',spr:playerSprites(sv.build),low:2,music:'title',next});}
+  showCard({title:txtW(full)<W-12?full:'WHY?',lines:def.event.why,art:WHY_ART[def.id]?'why':def.era?'shore':'sea',stage:def.id,low:2,onePer:1,music:'title',next});}
 // What the map says about a stage for this body, when the usual text would mislead.
 function mapNote(def){const b=G.save.build,d=def.survival&&def.survival.dieOut&&dieOutOf(b),k=STAGES.indexOf(def);
   if(d)return def.event.d.replace(/ Air-gulpers.*$/,'')+' The '+d.n+' will not come through this: no part can save them. What happens to your line here is history.';
