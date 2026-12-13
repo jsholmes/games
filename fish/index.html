@@ -153,6 +153,19 @@ const fog = new THREE.FogExp2(0x1a6f96, 0.03); scene.fog = fog;
 const hemi = new THREE.HemisphereLight(0xbfefff, 0x3a3020, 1.6); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff4dd, 2.2); sun.position.set(0.3, 1, 0.2); scene.add(sun);
 const uni = { uTime: { value: 0 }, uCaus: { value: null }, uCausStr: { value: 1 } };
+// smooth shading for shapes made of separate triangles: corners in the same place share one averaged normal
+function smoothNormals(g) {
+  const p = g.attributes.position, acc = new Map(), keys = [], a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), fn = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) keys.push(Math.round(p.getX(i) * 1e4) + "," + Math.round(p.getY(i) * 1e4) + "," + Math.round(p.getZ(i) * 1e4));
+  for (let i = 0; i < p.count; i += 3) {
+    a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, i + 1); c.fromBufferAttribute(p, i + 2);
+    fn.subVectors(c, b).cross(a.clone().sub(b));
+    for (let k = 0; k < 3; k++) { const key = keys[i + k], v = acc.get(key); if (v) v.add(fn); else acc.set(key, fn.clone()); }
+  }
+  const nrm = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) { const v = acc.get(keys[i]).clone().normalize(); nrm[i * 3] = v.x; nrm[i * 3 + 1] = v.y; nrm[i * 3 + 2] = v.z; }
+  g.setAttribute("normal", new THREE.BufferAttribute(nrm, 3));
+}
 
 // ---------------- textures ----------------
 function canvasTex(w, h, paint, srgb = true) {
@@ -229,6 +242,12 @@ const skyMat = new THREE.ShaderMaterial({
   side: THREE.BackSide, depthWrite: false, fog: false,
 });
 const sky = new THREE.Mesh(new THREE.SphereGeometry(1000, 32, 16), skyMat); sky.renderOrder = -10; sky.frustumCulled = false; scene.add(sky);
+// shiny fish scales reflect the bright water above and the dark water below
+const FISH_ENV = (() => {
+  skyMat.uniforms.top.value.set("#e8fbff"); skyMat.uniforms.mid.value.set("#2a8fb5"); skyMat.uniforms.bot.value.set("#0a3550");
+  const pm = new THREE.PMREMGenerator(renderer), es = new THREE.Scene(); es.add(new THREE.Mesh(new THREE.SphereGeometry(50, 32, 16), skyMat));
+  const t = pm.fromScene(es, 0.04).texture; pm.dispose(); return t;
+})();
 
 const surfMat = new THREE.ShaderMaterial({
   uniforms: { uTime: uni.uTime, uCaus: uni.uCaus, fogCol: { value: new THREE.Color() }, uVis: { value: 100 }, camPos: { value: new THREE.Vector3() } },
@@ -330,15 +349,17 @@ function placeOnGround(count, cb, zMax = -5) { const out = []; for (let i = 0; i
     const g = new THREE.IcosahedronGeometry(1, 5), p = g.attributes.position, c = [], nrm = [];
     for (let i = 0; i < p.count; i++) {
       tmpP.fromBufferAttribute(p, i); const n = tmpP.clone().normalize();
-      const d = 1 + 0.35 * (vnoise(n.x * 2.2 + v * 5, n.z * 2.2 + n.y * 1.7) - 0.5) + 0.12 * (vnoise(n.x * 7 + v, n.y * 7 + n.z * 3) - 0.5);
-      tmpP.multiplyScalar(d); p.setXYZ(i, tmpP.x, tmpP.y, tmpP.z); nrm.push(n.x, n.y, n.z);
+      // big lumps, then cracks and little chips, so it looks like real stone
+      const fine = vnoise(n.x * 16 + v, n.y * 16 + n.z * 9) - 0.5, crack = Math.abs(vnoise(n.x * 9 + v * 3, n.z * 9 + n.y * 4) - 0.5);
+      const d = 1 + 0.35 * (vnoise(n.x * 2.2 + v * 5, n.z * 2.2 + n.y * 1.7) - 0.5) + 0.12 * (vnoise(n.x * 7 + v, n.y * 7 + n.z * 3) - 0.5) + 0.05 * fine - (crack < 0.05 ? 0.035 : 0);
+      tmpP.multiplyScalar(d); p.setXYZ(i, tmpP.x, tmpP.y, tmpP.z);
       const moss = clamp(n.y * 1.4 - 0.3, 0, 1) * (0.5 + 0.5 * vnoise(n.x * 6, n.z * 6));
-      const base = 0.26 + 0.14 * vnoise(n.x * 5 + 3, n.y * 5);
-      c.push(lerp(base, 0.36, moss), lerp(base * 0.97, 0.46, moss), lerp(base * 0.92, 0.26, moss));
+      const base = (0.24 + 0.14 * vnoise(n.x * 5 + 3, n.y * 5) + 0.06 * fine) * (crack < 0.05 ? 0.6 : 1) * clamp(0.55 + (d - 0.85) * 1.6, 0.45, 1.05);
+      c.push(lerp(base, 0.3, moss) * 0.42, lerp(base * 0.97, 0.42, moss) * 0.42, lerp(base * 0.9, 0.22, moss) * 0.42);  // linear colours: real wet rock is dark
     }
-    g.setAttribute("color", new THREE.Float32BufferAttribute(c, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(nrm, 3)); return g;
+    g.setAttribute("color", new THREE.Float32BufferAttribute(c, 3)); smoothNormals(g); return g;
   });
-  const mat = patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }));
+  const mat = patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }), { causStr: "0.8" });
   variants.forEach(g => {
     const n = 70, im = new THREE.InstancedMesh(g, mat, n);
     placeOnGround(n, (x, z, y, i) => {
@@ -598,7 +619,7 @@ function assets(key) {
 function makeFishMesh(key) {
   const sp = SPECIES[key], a = assets(key);
   const f = { uPhase: { value: rand(0, 6) }, uAmp: { value: 0.06 } };
-  const bodyMat = patch(new THREE.MeshStandardMaterial({ map: a.tex, roughness: sp.shiny ? 0.3 : 0.5, metalness: sp.shiny ? 0.25 : 0.05 }), { fish: f, causStr: "0.6" });
+  const bodyMat = patch(new THREE.MeshStandardMaterial({ map: a.tex, roughness: sp.shiny ? 0.22 : 0.38, metalness: sp.shiny ? 0.3 : 0.05, envMap: FISH_ENV, envMapIntensity: sp.shiny ? 1.0 : 0.6 }), { fish: f, causStr: "0.6" });
   const finMat = patch(new THREE.MeshStandardMaterial({ map: finTex, color: sp.fin, transparent: sp.finOp < 1, opacity: sp.finOp, side: THREE.DoubleSide, roughness: 0.6 }), { fish: f, causStr: "0.4" });
   const g = new THREE.Group();
   const bodyMesh = new THREE.Mesh(a.body, bodyMat), finMesh = new THREE.Mesh(a.fins, finMat);
@@ -959,6 +980,7 @@ function update(dt) {
   sky.position.copy(camera.position);
   surfMat.uniforms.fogCol.value.copy(midC); surfMat.uniforms.uVis.value = V; surfMat.uniforms.camPos.value.copy(camera.position);
   hemi.intensity = lerp(1.8, 1.0, depth);
+
 
   // sun rays wrap around the camera
   for (const r of rays) {
