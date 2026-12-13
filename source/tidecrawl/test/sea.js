@@ -41,8 +41,11 @@ module.exports=async(page,{shot,name,size,errors})=>{
   await tap();r=await ev(()=>({st:window.__game.G.state}));
   ok('a survivors card follows',r.st==='card',r);await wait(1500);await shot(name+'-sea-survivors');
   for(let k=0;k<8;k++){const c=await ev(()=>window.__game.card());if(!c||c.title==='WHO DIED OUT')break;await tap();}
-  r=await ev(()=>window.__game.card());ok('then who died out: the placoderms',r&&r.title==='WHO DIED OUT'&&/Placoderms/.test(JSON.stringify(r)),r);
+  r=await ev(()=>window.__game.card());ok('then who died out: the placoderms',r&&r.title==='WHO DIED OUT'&&/placoderm/.test(JSON.stringify(r))&&r.pics===5,r);
   await wait(2500);await shot(name+'-sea-gone');
+  for(let k=0;k<8;k++){const c=await ev(()=>window.__game.card());if(!c||c.title==='WHO MADE IT')break;await tap();}
+  r=await ev(()=>window.__game.card());ok('then who made it: sharks and lungfish among them',r&&r.title==='WHO MADE IT'&&r.pics===5,r);
+  await wait(2500);await shot(name+'-sea-made');
   for(let k=0;k<8;k++){const c=await ev(()=>window.__game.card());if(!c||c.title==='TO BE CONTINUED')break;await tap();}
   await wait(1500);await shot(name+'-sea-continued');
   for(let k=0;k<8;k++){if(await ev(()=>window.__game.G.state)!=='card')break;await tap();}
