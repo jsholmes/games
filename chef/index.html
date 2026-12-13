@@ -220,6 +220,139 @@
 <meta name="apple-mobile-web-app-title" content="Star Chef">
 <script>if("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("../sw.js", { scope: "../", updateViaCache: "none" }).then(() => navigator.serviceWorker.ready).then((r) => r.active && r.active.postMessage({ type: "save-everything" })).catch(() => {});</script>
 <!-- /app -->
+<style>
+  /* ---------- the realistic kitchen ----------
+     The textures (oak floor, white tiles, brushed steel, marble, wicker) are painted by the script
+     below when the page opens and handed to these rules as CSS variables. */
+  body { background:
+      linear-gradient(rgba(251,246,239,.97) 0 58%, rgba(251,246,239,0) 58%),
+      linear-gradient(rgba(0,0,0,.06), rgba(0,0,0,.18)),
+      var(--oakfloor, #c8955e) 0 0/420px 280px; }
+  body::before { background:var(--tile, #fff) 0 0/96px 48px; opacity:.6; }
+  #room { background:
+      radial-gradient(ellipse 70% 60% at 50% 30%, rgba(255,244,220,.28), rgba(255,244,220,0) 70%),
+      radial-gradient(ellipse 120% 90% at 50% 50%, rgba(0,0,0,0) 55%, rgba(30,15,0,.35)),
+      var(--oakfloor, #c8955e) 0 0/420px 280px; }
+  #room .wall { background:
+      linear-gradient(rgba(255,250,240,.0), rgba(80,60,40,.18)),
+      var(--tile, #f4f1ec) 0 0/96px 48px;
+    border-bottom:10px solid #5d4a3a; box-shadow:0 6px 0 #4a3a2c, 0 16px 22px rgba(0,0,0,.28); }
+  #room .wall::after { opacity:1; background:linear-gradient(90deg, rgba(255,255,255,.18), rgba(255,255,255,0) 35%, rgba(255,255,255,0) 65%, rgba(255,255,255,.12)); }
+  .st { box-shadow:0 12px 18px rgba(0,0,0,.3), 0 2px 3px rgba(0,0,0,.35); }
+  .st .nm { box-shadow:0 2px 6px rgba(0,0,0,.25); }
+  /* brushed stainless steel */
+  .fridge, .freezer, .sink, .trash, .oven {
+    background:linear-gradient(90deg, rgba(255,255,255,.45), rgba(255,255,255,0) 28%, rgba(0,0,0,.10) 62%, rgba(255,255,255,.28) 92%, rgba(0,0,0,.08)),
+      var(--steel, #c9cdd2) 0 0/180px 180px;
+    border:3px solid #7d848b; }
+  .fridge::before { background:linear-gradient(#5d646b, #a8aeb4); height:3px; }
+  .fridge::after, .freezer::after { content:""; position:absolute; right:10px; top:14%; width:7px; height:22%; border-radius:4px;
+    background:linear-gradient(90deg,#6c7379,#eef1f3 45%,#8b9298); box-shadow:2px 3px 4px rgba(0,0,0,.35); }
+  .freezer::after { top:30%; height:40%; }
+  .sink::before { background:radial-gradient(ellipse at 50% 30%, #e8ecef, #8d969e 70%, #6d757c); box-shadow:inset 0 6px 12px rgba(0,0,0,.45); }
+  .trash { border-radius:10px 10px 16px 16px; }
+  /* oak cabinets with raised panels and nickel handles */
+  .cupboard, .drawers { background:var(--oak, #b97a45) 0 0/160px 160px; border:3px solid #5e3c1f; }
+  .cupboard i, .drawers i { background:linear-gradient(rgba(255,255,255,.12), rgba(0,0,0,.12)), var(--oak, #d9965c) 0 0/160px 160px;
+    box-shadow:inset 0 0 0 2px rgba(60,30,10,.35), inset 2px 3px 4px rgba(255,255,255,.25), inset -2px -3px 6px rgba(0,0,0,.25); }
+  .cupboard i::after, .drawers i::after { background:linear-gradient(#f2f4f5,#8d949a); box-shadow:1px 2px 2px rgba(0,0,0,.45); }
+  /* black glass stove top with burners */
+  .stove { background:radial-gradient(ellipse at 30% 20%, rgba(255,255,255,.16), rgba(255,255,255,0) 50%), linear-gradient(#24262b,#0e0f12); border:3px solid #5b6066; }
+  .stove i { border:none; background:radial-gradient(circle, #1a1b1e 0 30%, #5a5e66 31% 37%, #1a1b1e 38% 52%, #5a5e66 53% 59%, #121316 59% 72%, #4a4e55 73% 76%, #121316 77%);
+    box-shadow:0 0 6px rgba(255,90,30,.15); }
+  .oven::before { background:radial-gradient(ellipse at 50% 70%, #ffb55a, #d8601c 45%, #3a1a0c 90%); box-shadow:inset 0 0 0 5px #2a2d32, inset 0 0 14px rgba(0,0,0,.6); opacity:.92; }
+  /* wicker basket */
+  .basket { background:radial-gradient(circle at 50% 40%, rgba(255,255,255,.15), rgba(0,0,0,.25) 75%), var(--wicker, #c8a060) 0 0/48px 48px; border:5px solid #7a5428; }
+  /* marble counter top on an oak island */
+  .island { background:linear-gradient(rgba(255,255,255,.15), rgba(0,0,0,.06)), var(--marble, #eee) 0 0/360px 360px;
+    border:5px solid #d8d2ca; box-shadow:0 14px 0 #6e4a2a, 0 14px 0 2px #4a2f18, 0 26px 24px rgba(0,0,0,.35); }
+  .board { background:linear-gradient(rgba(255,255,255,.1), rgba(0,0,0,.1)), var(--oak, #f1c88e) 0 0/120px 120px; border:2px solid #8a5a30; box-shadow:2px 4px 6px rgba(0,0,0,.3); }
+  /* a real window: painted frame, sky, sun glow */
+  .window { background:radial-gradient(circle at 80% 15%, rgba(255,250,220,.9), rgba(255,250,220,0) 35%), linear-gradient(#6fb7f0, #cbe8ff 75%, #e8f4e0);
+    border:8px solid #f4f1ea; box-shadow:inset 0 0 0 2px #c9c2b6, 0 12px 18px rgba(0,0,0,.3); }
+  .chef::after { filter:blur(3px); background:rgba(0,0,0,.28); }
+  .chef .body, .chef .held { filter:drop-shadow(0 4px 3px rgba(0,0,0,.25)); }
+  /* inside the fridge, cupboards and drawers */
+  .store.fridge-in, .store.freezer-in { background:linear-gradient(#ffffff,#e7eef3); border:6px solid #8d949b; box-shadow:inset 0 10px 24px rgba(160,200,230,.45); }
+  .fridge-in .door, .freezer-in .door { background:linear-gradient(90deg, rgba(255,255,255,.45), rgba(255,255,255,0) 28%, rgba(0,0,0,.10) 62%, rgba(255,255,255,.28)), var(--steel, #c9cdd2) 0 0/180px 180px; }
+  .fridge-in .shelf, .freezer-in .shelf { border-bottom:5px solid rgba(190,220,240,.85); box-shadow:0 3px 4px rgba(0,0,0,.08); }
+  .store.cupboard-in, .store.drawers-in { background:var(--oak, #c98d55) 0 0/160px 160px; border:6px solid #5e3c1f; }
+  .cup-side { background:linear-gradient(rgba(0,0,0,.25), rgba(0,0,0,.05)), #e8d2b4; box-shadow:inset 0 6px 14px rgba(0,0,0,.35); }
+  .cup-side .door { background:linear-gradient(rgba(255,255,255,.12), rgba(0,0,0,.12)), var(--oak, #dba06a) 0 0/160px 160px; border:3px solid #5e3c1f; }
+  .drawer { background:var(--oak, #d9965c) 0 0/160px 160px; border:3px solid #5e3c1f; }
+  .drawer .front::after, .cup-side .door::after { background:linear-gradient(#f2f4f5,#8d949a); box-shadow:1px 2px 2px rgba(0,0,0,.45); }
+  .drawer .inside { background:linear-gradient(rgba(0,0,0,.2), rgba(0,0,0,0) 40%), #ead7bd; }
+  .store.basket-in { background:var(--wicker, #c8a060) 0 0/48px 48px; border:6px solid #7a5428; }
+  .item { box-shadow:0 4px 8px rgba(0,0,0,.22); }
+</style>
+<script>
+// Paint the kitchen's textures once, then hand them to the CSS above.
+(function () {
+  function rng(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function noise(S, base, oct, seed) {
+    var out = new Float32Array(S * S), r = rng(seed), amp = 1, tot = 0;
+    for (var o = 0; o < oct; o++) {
+      var C = base << o, lat = new Float32Array(C * C); for (var i = 0; i < lat.length; i++) lat[i] = r();
+      for (var y = 0; y < S; y++) { var fy = y / S * C, iy = fy | 0, ty = fy - iy, sy = ty * ty * (3 - 2 * ty), y0 = iy % C * C, y1 = (iy + 1) % C * C;
+        for (var x = 0; x < S; x++) { var fx = x / S * C, ix = fx | 0, tx = fx - ix, sx = tx * tx * (3 - 2 * tx), x0 = ix % C, x1 = (ix + 1) % C;
+          var a = lat[y0 + x0] + (lat[y0 + x1] - lat[y0 + x0]) * sx, b = lat[y1 + x0] + (lat[y1 + x1] - lat[y1 + x0]) * sx; out[y * S + x] += amp * (a + (b - a) * sy); } }
+      tot += amp; amp *= .5;
+    }
+    for (var k = 0; k < out.length; k++) out[k] /= tot; return out;
+  }
+  function tex(name, w, h, fn) {
+    try {
+      var c = document.createElement('canvas'); c.width = w; c.height = h; var g = c.getContext('2d'); fn(g, w, h);
+      document.documentElement.style.setProperty('--' + name, 'url(' + c.toDataURL('image/jpeg', .86) + ')');
+    } catch (e) {}
+  }
+  function pix(g, w, h, fn) { var im = g.createImageData(w, h), d = im.data; for (var y = 0, i = 0; y < h; y++) for (var x = 0; x < w; x++, i++) { var v = fn(x, y, i); d[i * 4] = v[0]; d[i * 4 + 1] = v[1]; d[i * 4 + 2] = v[2]; d[i * 4 + 3] = 255; } g.putImageData(im, 0, 0); }
+  var N = noise(256, 4, 5, 1), F = noise(256, 32, 2, 2);
+  // oak floor planks: long boards with grain, each board a slightly different shade
+  tex('oakfloor', 384, 256, function (g, w, h) {
+    var r = rng(5), tint = []; for (var i = 0; i < 64; i++) tint.push(.85 + r() * .3);
+    var offs = [0, 128, 64, 160, 32, 96, 176, 16];
+    pix(g, w, h, function (x, y, i) {
+      var row = y >> 5, bx = (x + offs[row]) % 384, board = row * 2 + (bx / 192 | 0), t = tint[board % 64], n = N[(y & 255) * 256 + (x & 255)], f = F[(y & 255) * 256 + (x & 255)];
+      var grain = .5 + .5 * Math.sin(y * 1.1 + n * 22 + board * 1.7), edge = (y % 32 < 1 || bx % 192 < 1) ? .55 : 1;
+      var v = (.72 + grain * .14 + f * .12) * t * edge; return [196 * v, 140 * v, 88 * v];
+    });
+  });
+  // oak for cabinets (vertical grain)
+  tex('oak', 160, 160, function (g, w, h) {
+    var n = noise(160, 4, 4, 7); pix(g, w, h, function (x, y, i) { var grain = .5 + .5 * Math.sin(x * .7 + n[i] * 26), v = .78 + grain * .14 + n[i] * .16; return [200 * v, 138 * v, 82 * v]; });
+  });
+  // glossy white subway tiles with grey grout
+  tex('tile', 96, 48, function (g, w, h) {
+    g.fillStyle = '#b9b2a8'; g.fillRect(0, 0, w, h);
+    var r = rng(9);
+    for (var row = 0; row < 2; row++) for (var col = -1; col < 3; col++) {
+      var x = col * 48 + (row ? 24 : 0) + 1.5, y = row * 24 + 1.5, v = 240 + r() * 12 | 0;
+      var gr = g.createLinearGradient(x, y, x, y + 21); gr.addColorStop(0, 'rgb(' + v + ',' + v + ',' + (v - 4) + ')'); gr.addColorStop(1, 'rgb(' + (v - 22) + ',' + (v - 22) + ',' + (v - 26) + ')');
+      g.fillStyle = gr; g.fillRect(x, y, 45, 21);
+      g.fillStyle = 'rgba(255,255,255,.7)'; g.fillRect(x + 3, y + 2, 39, 2);
+    }
+  });
+  // brushed stainless steel: fine horizontal streaks
+  tex('steel', 180, 180, function (g, w, h) {
+    var r = rng(11), streak = []; for (var y = 0; y < h; y++) streak.push(r());
+    pix(g, w, h, function (x, y, i) { var v = 190 + streak[y] * 28 + Math.sin(x * .05 + y * .01) * 4 + (r() * 10 - 5); return [v, v + 3, v + 7]; });
+  });
+  // white marble with soft grey veins
+  tex('marble', 256, 256, function (g, w, h) {
+    var n = noise(256, 4, 6, 13);
+    pix(g, w, h, function (x, y, i) { var vein = Math.abs(Math.sin((x + y * .6) * .02 + n[i] * 9)), d = Math.pow(1 - vein, 14) * 70 + Math.pow(1 - vein, 3) * 10; var v = 246 - d - F[i] * 8; return [v, v - 1, v - 4]; });
+  });
+  // woven wicker
+  tex('wicker', 48, 48, function (g, w, h) {
+    g.fillStyle = '#6a4520'; g.fillRect(0, 0, w, h);
+    for (var row = 0; row < 4; row++) for (var col = 0; col < 4; col++) {
+      var x = col * 12, y = row * 12, horiz = (row + col) % 2 === 0, gr = horiz ? g.createLinearGradient(0, y, 0, y + 12) : g.createLinearGradient(x, 0, x + 12, 0);
+      gr.addColorStop(0, '#8a5e2c'); gr.addColorStop(.5, '#e0b070'); gr.addColorStop(1, '#8a5e2c'); g.fillStyle = gr; g.fillRect(x + .5, y + .5, 11, 11);
+    }
+  });
+})();
+</script>
 </head>
 <body>
 
