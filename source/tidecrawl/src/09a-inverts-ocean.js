@@ -98,6 +98,9 @@ function buildItems(){
     else{const n=k==='yolk'?4:9;for(let i=0;i<n;i++){const x=k==='yolk'?4+i*4:3+(i%5)*3.2+(i>4?1.5:0),y=k==='yolk'?7-(i&1)*2:(i>4?5:8),r=k==='yolk'?2.2:1.6;
       S.ell(x,y,r,r).fill(M(k==='yolk'?'#d8f0c8':'#c8ecf4'));S.px(x,y,k==='yolk'?'#ffc830':'#5a8898');}}
     return S.finish();});
+  // Huge clutches: a heap of tiny eggs (index 3)
+  ITEM.eggs.push((()=>{const S=new Spr(20,11),rows=[[6,2.5,8.6],[5,4,6.6],[3,7,4.6]];
+    for(const[n,x0,y]of rows)for(let i=0;i<n;i++){const x=x0+i*3;S.ell(x,y,1.1,1.1).fill(M('#d4f0f6'));S.px(x,y,'#5a8898');}return S.finish();})());
   ITEM.nest=(()=>{const S=new Spr(34,30);S.cols(2,31,x=>[2+((x*5)%4)+(x%5===0?3:0)+(abs(x-16)<7?4:0),29]).fill(M('#6a5238'));S.dots('#3e2f20',(x,y)=>x%3===0&&y>8);S.ell(16.5,21,8,8).rect(9,21,16,9).fill('#18100c');S.ell(13,27,2.4,2).ell(19,27.5,2.4,2).fill(M('#f4f0e0'));return S.finish();})();
   ITEM.arrow=(()=>{const S=new Spr(9,9);S.poly([1,3,5,3,5,1,8.5,4.5,5,8,5,6,1,6]).fill(M('#ffe070'));return S.finish();})();
 }

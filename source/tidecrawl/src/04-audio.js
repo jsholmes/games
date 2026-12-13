@@ -32,6 +32,7 @@ const SFX={
   evolve(){[523,659,784,1047,1319].forEach((f,i)=>tone('square',f,f,.11,.13,i*.07));tone('triangle',262,523,.5,.12);},
   grade(){[392,523,659,784,1047,1319,1568].forEach((f,i)=>tone('square',f,f,.14,.13,i*.09));tone('triangle',196,392,.9,.16);},
   die(){[440,370,311,262,196].forEach((f,i)=>tone('square',f,f*.94,.16,.14,i*.13));},
+  lay(){[0,.08,.16,.24].forEach((d,i)=>tone('triangle',560-i*40,340-i*20,.05,.1,d));tone('triangle',660,990,.14,.12,.34);},
   cp(){tone('triangle',660,990,.14,.14);tone('triangle',990,1320,.18,.12,.12);},
   warn(){tone('square',110,110,.18,.16);tone('square',110,110,.18,.16,.26);},
   boss(){[196,185,175,165].forEach((f,i)=>tone('sawtooth',f,f,.22,.13,i*.2));},

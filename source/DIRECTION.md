@@ -54,6 +54,10 @@ It should be "nothing super hard", and the game should be "at least as, if not m
 - Deep Time added its own ideas in the same spirit: choosing between three slightly different
   siblings each generation (variation and selection), and predicting which body will cope with
   the coming conditions.
+- **Laying eggs at spawning grounds** (Tidecrawl, 13 Dec 2026). Players kept seeing "Spawning
+  ground reached" and asking what to do there. John: "We should like let people lay eggs, right?"
+  Now you stop there to lay a clutch of your own kind of egg, and a sibling hatches from your last
+  clutch if you fall. Shelled eggs go on dry land, which shows why the amniote egg mattered.
 
 Keep to this when adding anything educational: the lesson should be something the player does
 and is rewarded for, never a wall of text or a test that blocks play.

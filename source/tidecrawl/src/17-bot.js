@@ -34,6 +34,8 @@ function botStep(){const P=G.P,S=G.S,st=G.st,B=G.botS,h=Input.held,def=st.def,si
   if(S.land&&S.dry>0&&st.pools.length){if(P.moist<42)B.soak=1;if(P.moist>97)B.soak=0;if(B.rest&&!wet&&!danger)B.soak=1;
     if(B.soak){let bp=null,bd=1e9;for(const p of st.pools){const cx=(p.c0+p.c1)/2*T,d=abs(cx-P.x)-(cx>P.x===(B.dir>0)?60:0);if(d<bd){bd=d;bp=p;}}
       if(bp){tx=(bp.c0+bp.c1)/2*T;ty=bp.level+14;if(wet&&abs(tx-P.x)<30)tx=P.x;}}}
+  // lay eggs at a spawning ground on the way, as a person would
+  if(!target&&!prey&&!B.rest&&!B.soak){const nx=layNext();if(nx){tx=nx.col*T;ty=layY(nx.col)-8;if(layNear(nx.col))h.bite=1;}}
   if(!ready&&P.x>limit+16&&!target){tx=limit-60;ty=null;}
   if(wet){if(ty===null){let g=1e9;for(let k=0;k<=40;k+=8)g=min(g,groundBelow(st,P.x+B.dir*k,waterTop(st,P.x)+6));ty=max(waterTop(st,P.x)+ (st.pools.length?5:16),g-26);}
     if(G.zone.dead&&S.lung<1)ty=P.y-40;

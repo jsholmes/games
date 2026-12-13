@@ -557,7 +557,7 @@ function drawPause(dt){uiBegin(dt);drawWorld();dim(.72);if(PA.msgT>0)PA.msgT-=dt
   else if(s==='Back to map'){G.tut=null;saveGame();G.state='map';MAP.sel=G.stageIdx;music('title');drawPadButtons();}}
 function drawDead(dt){uiBegin(dt);G.deadT+=dt;drawWorld();dim(min(.7,G.deadT*.6));const y=round(H*.3);
   txt('Your line carries on',W/2,y,'#fff2c0',1,'#402010',W>=300?2:1);
-  if(G.deadT>.6)txt('A sibling hatches at the last spawning ground.',W/2,y+24,'#d8e8ff',1);
+  if(G.deadT>.6)txt(G.cp>=0?'A sibling hatches from your last clutch of eggs.':'A sibling hatches back where you started.',W/2,y+24,'#d8e8ff',1);
   if(G.deadT>1)txt(G.pen>0?'Lost on the way: '+IC.ep+G.pen:'Nothing was lost.',W/2,y+36,'#ffb0a0',1);
   if(G.deadT>1.3){if(((G.tick>>4)&1))txt(Input.mode==='touch'?'tap to go on':'press Z or ENTER',W/2,y+54,'#90f090',1);
     if(drawDeathTip(y+68)){deathToGuide();return;}if(UI.ok||UI.click||G.deadT>(G.deathTip?12:6))respawn();}}
