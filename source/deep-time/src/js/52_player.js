@@ -40,7 +40,6 @@ const Player = {
       const dep = World.waterY - World.hAt(nx, nz), body = st.len * 0.12;
       if (st.landBL <= 0 && dep < body * 0.9) { nx = e.x; nz = e.z; e.spd *= 0.3; if (this.hintT <= 0) { this.hintT = 6; Bus.emit('blocked', 'shore'); } }
     }
-    const lim = World.R * 0.93, rd = hyp(nx, nz); if (rd > lim) { nx *= lim / rd; nz *= lim / rd; if (this.hintT <= 0) { this.hintT = 8; Bus.emit('blocked', 'edge'); } }
     const p = Player._p || (Player._p = { x: 0, z: 0 }); p.x = nx; p.z = nz; World.collide(p, e.rad * 0.7); e.x = p.x; e.z = p.z;
     const ty = Sim.restY(e); e.y = lerp(e.y, ty, Math.min(1, dt * 5));
     const m = e.mesh; m.position.set(e.x, e.y, e.z); m.rotation.set(0, e.yaw, land ? 0 : clamp(-e.turnV * 0.09, -0.4, 0.4));

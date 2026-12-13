@@ -76,7 +76,7 @@ const Game = {
   },
   beginPlay() {
     G.state = 'play'; G.paused = false; UI.setPlayUI(true); UI.useLabel(); const s = this.stage(); Tut.onPlay();      // before anything else speaks: the tutorial holds other messages back
-    $('#b-bite').classList.toggle('nojaw', Player.stats.grade < 1);      // no skull yet: the bite button is shown dimmed
+    const nj = Player.stats.grade < 1; $('#b-bite').classList.toggle('nojaw', nj); $('#b-sprint').classList.toggle('solo', nj); $('#k-bite').classList.toggle('hidden', nj);      // no skull yet: no bite button or Space hint until there is something to bite with
     $('#h-place').textContent = s.name; $('#h-sub').textContent = `Gen ${this.gen} \u00b7 ${this.ma()} Ma \u00b7 ${GRADES[Player.stats.grade].short}`;
     const ev = this.eventAt(this.genInStage); if (ev && this.gen > 1) UI.toast(`<b>${ev.title}.</b> ${ev.short || ''}`, 5200);
     if (this.pred && !this.pred.told) { this.pred.told = 1; const pk = this.pred.pick.toLowerCase(); setTimeout(() => { if (G.state === 'play') UI.toast(`Your prediction: <em>${pk}</em> copes best. Watch how it goes.`, 5200); }, 7000); }
@@ -141,7 +141,7 @@ const Game = {
   hint(id) {
     const st = Player.stats, need = this.stage().goalReq || [];
     const T = { nojaw: 'No jaws yet: you can only gather <em>scraps</em> and <em>algae</em>. A skull comes first.', toobig: 'Too big to suck in. Jawless fish swallow only small, soft prey.', hardshell: 'Its shell is too hard for a jawless mouth.',
-      armoured: 'Your bite glances off its armour. Crushing tooth plates, or a bigger jaw, would crack it.', toostrong: 'Too tough for your bite. Grow, or evolve stronger jaws.', edge: 'Open water: nothing to eat out there. Turn back.',
+      armoured: 'Your bite glances off its armour. Crushing tooth plates, or a bigger jaw, would crack it.', toostrong: 'Too tough for your bite. Grow, or evolve stronger jaws.',
       shore: 'You cannot leave the water. ' + (st.landBL > 0 ? '' : 'Hauling out needs <b>' + ['lung', 'lobefins', 'wrists'].filter(r => !Player.genome.i[r]).map(r => INN[r].name).join('</b>, <b>') + '</b>.') };
     if (T[id]) UI.hint(id, T[id]);
   },

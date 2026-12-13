@@ -110,7 +110,6 @@ const Sim = {
     const target = e.top * e.want * (Math.abs(dy) > 1.2 ? 0.5 : 1); e.spd = lerp(e.spd, target, Math.min(1, dt * (target > e.spd ? 3 : 2)));
     let nx = e.x + Math.sin(e.yaw) * e.spd * dt, nz = e.z + Math.cos(e.yaw) * e.spd * dt;
     if (!this.canGo(e, nx, nz)) { e.t = 0; e.spd *= 0.5; nx = e.x; nz = e.z; e.dx = -e.dx; e.dz = -e.dz; }
-    const lim = World.R * 0.98, rd = hyp(nx, nz); if (rd > lim) { nx *= lim / rd; nz *= lim / rd; e.t = 0; e.hx *= 0.9; e.hz *= 0.9; }
     e.x = nx; e.z = nz; if (e.sp.medium !== 'air') { const p = Sim._p || (Sim._p = { x: 0, z: 0 }); p.x = e.x; p.z = e.z; if (World.collide(p, e.rad * 0.8)) { e.x = p.x; e.z = p.z; e.t = Math.min(e.t, 0.3); } }
     const ty = this.restY(e); e.y = lerp(e.y, ty, Math.min(1, dt * 4));
     const m = e.mesh; m.position.set(e.x, e.y, e.z); m.rotation.set(0, e.yaw, clamp(-e.turnV * 0.08, -0.35, 0.35) * (World.stage.mode === 'sea' || e.inWater ? 1 : 0));
@@ -137,7 +136,7 @@ const Sim = {
       let have = this.count(sd.sp); if (have >= target) continue;
       for (let tries = 0; tries < 6 && have < target; tries++) {
         const a = rr(0, TAU), r = initial ? rr(0.35, 2.4) * view : rr(1.3, 2.3) * view, x = pl.x + Math.cos(a) * r, z = pl.z + Math.sin(a) * r;
-        if (hyp(x, z) > World.R * 0.93) continue; const zn = World.zoneAt(x, z); if (zn < sd.zone[0] || zn > sd.zone[1]) continue;
+        const zn = World.zoneAt(x, z); if (zn < sd.zone[0] || zn > sd.zone[1]) continue;
         if (hyp(x - World.nursery.x, z - World.nursery.z) < World.ref * (sp.hunts ? 26 : 5)) continue;
         const probe = { len: sp.len, sp, medium: sp.medium }; if (!this.canGo(probe, x, z)) continue;
         const k = sp.school || 1; let lead = null;

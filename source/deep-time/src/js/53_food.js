@@ -32,7 +32,7 @@ const Foods = {
     for (let i = this.list.length - 1; i >= 0; i--) { const f = this.list[i]; if (hyp(f.x - pl.x, f.z - pl.z) > view * 3.2) this.list.splice(i, 1); }
     for (const kind in st.food) { let have = 0; for (const f of this.list) if (f.kind === kind) have++; const target = Math.min(this.MAX - 4, Math.round(st.food[kind] * Sim.foodMul * (World.mods.foodMul || 1) * clamp(Math.pow(World.viewLen / World.ref, 1.4), 1, 2.6)));
       for (let tries = 0; tries < 8 && have < target; tries++) { const a = rr(0, TAU), r = initial ? rr(0.12, 2.3) * view : rr(1.15, 2.3) * view, x = pl.x + Math.cos(a) * r, z = pl.z + Math.sin(a) * r;
-        if (hyp(x, z) > World.R * 0.92) continue; const dep = World.waterY - World.hAt(x, z);
+        const dep = World.waterY - World.hAt(x, z);
         if (!sea) { if ((kind === 'scrap' || kind === 'algae' || kind === 'egg') && dep < World.ref * 0.25) continue; if (kind === 'grub' && dep > -World.ref * 0.05) continue; }
         if (kind === 'algae') { const zn = World.zoneAt(x, z); if (zn > 0.7 && rnd() < 0.8) continue; }
         const pp = Foods._pp || (Foods._pp = { x: 0, z: 0 }); pp.x = x; pp.z = z; World.collide(pp, World.ref * 0.7); World.collide(pp, World.ref * 0.7);

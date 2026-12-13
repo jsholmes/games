@@ -59,6 +59,7 @@ Deep Time tests are run directly: `node test/<name>.js`. Deep Time needs WebGL; 
 | Script | What it covers |
 |---|---|
 | `full.js` | an autopilot plays from a new game to the ending |
+| `edge.js` | the world has no edge: swim past the old edge, jump far out in every stage |
 | `tut.js keys\|touch\|land\|small\|practice` | every tutorial step, the bite lesson, the practice game |
 | `slots.js`, `rename.js` | save slots, the move from the single save, rename, delete, blocked storage |
 | `resume_cross.js`, `rebuild.js`, `robust.js` | reload during a stage crossing, a quality change during the tutorial, missing WebGL or library, a soak run |
