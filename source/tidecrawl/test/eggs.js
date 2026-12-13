@@ -44,4 +44,8 @@ module.exports=async(page,{shot,name,size,errors})=>{
   await ev(()=>window.__game.fast(20));await wait(200);await shot(name+'-eggs-shell');
   await ev(()=>{const g=window.__game;g.kill();g.respawn();g.fast(5);});await wait(300);
   s=await st();ok('and you hatch on the bank, out of the water',Math.abs(s.px-spot*8)<12&&!s.wet,s);
+  // ---- 6. a shelled-egg animal back in an open sea stage has no dry bank: big yolky eggs in the water, never "dry land" ----
+  await fresh('silurian',['tailfold','eyes','g1','gills','g2','teeth','sizeM','g3','scales','pouch','g4','lungs','g5','g6','yolk','g7','shell']);
+  await ev(c=>{const g=window.__game;g.G.save.hints.egg1=0;g.tp(c);g.fast(50);},c0);s=await st();
+  ok('with no dry land near, a shelled-egg animal lays yolky eggs in the water',s.cp===0&&s.k.join()==='1'&&!/dry land/i.test(s.hint||''),s);
 };

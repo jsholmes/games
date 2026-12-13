@@ -3336,6 +3336,9 @@ function drawHUD(){const P=G.P,S=G.S,sv=G.save,bw=min(64,round(W*.2));
 const LAY={reach:22,above:80,still:.55,show:110};
 // 0 jelly eggs, 1 big yolky eggs, 2 shelled eggs, 3 a heap of tiny eggs (Huge clutches)
 function eggKind(){const t=G.save.build.t;return G.S.landEgg?2:t.yolk?1:t.clutch?3:0;}
+// the kind laid at a column: with no dry land anywhere near (a sea stage replayed), shelled eggs can't be laid,
+// so an animal that has them lays big yolky eggs in the water instead
+function eggKindAt(col){const k=eggKind();return k===2&&!dryCol(G.st,col)?1:k;}
 function layReset(){G.cp=-1;G.cpCol=null;G.clutches={};G.layStill=0;G.layPass={};}
 function dryCol(st,x){return x>0&&x<st.w-1&&[x-1,x,x+1].every(k=>st.floor[k]*T<st.wt[k]-4);}
 // Where this body lays at spawning ground i. Jelly eggs dry out, so the grounds sit under water;
@@ -3350,7 +3353,7 @@ const LAY_TXT=[
   'Eggs laid! A few big eggs packed with yolk: your young hatch strong. If you fall, a sibling hatches from them.',
   'Eggs laid on dry land! Each shell holds its own little pond, so these eggs need no water. If you fall, a sibling hatches from them.',
   'Eggs laid! Thousands of tiny eggs: most get eaten, but a few always make it. If you fall, a sibling hatches from them.'];
-function layEggs(i,col){const P=G.P,k=eggKind(),ex=col*T,ey=layY(col);
+function layEggs(i,col){const P=G.P,k=eggKindAt(col),ex=col*T,ey=layY(col);
   G.cp=i;G.cpCol=col;G.clutches[i]={col,k,t0:G.time};G.layStill=0;
   const c=k===1?'#ffe070':k===2?'#f4f0e0':'#c8ecf4';
   for(let n=0;n<8;n++)part(P.x-P.face*P.w*.3,P.y+P.h*.25,(ex-P.x)*2+rnd.r(-20,20),(ey-P.y)*2+rnd.r(-10,10),.45,c,0);
