@@ -365,7 +365,7 @@ function drawCookie(ck,cx,cy,r,col){
 const GID='christmas-chaos',LKEY='christmas-chaos-save';
 function fixC(c){if(!c||typeof c!=='object'||!KINDS[c.kind])return null;return{name:String(c.name||'').slice(0,14),kind:c.kind,main:typeof c.main==='string'&&/^#[0-9a-f]{6}$/i.test(c.main)?c.main:KINDS[c.kind].mains[0],outfit:typeof c.outfit==='string'&&/^#[0-9a-f]{6}$/i.test(c.outfit)?c.outfit:'#e23b3b',hat:HATS.some(h=>h[0]===c.hat)?c.hat:'none'}}
 function fixS(s){if(!s||typeof s!=='object')s={};const o={};const ch=Array.isArray(s.chars)?s.chars:[];o.chars=[];for(let i=0;i<Math.max(2,Math.min(10,ch.length));i++)o.chars.push(fixC(ch[i]));
- o.canes=Math.max(0,+s.canes||0);o.earned=Math.max(o.canes,+s.earned||0);o.mode=s.mode===2?2:1;o.queenWins=Math.max(0,+s.queenWins||0);o.adv=Math.min(5,Math.max(0,Math.floor(+s.adv||0)));if(!s.advV)o.adv=[0,1,3,5,5,5][o.adv];o.advV=2;o.solo=Number.isInteger(s.solo)&&s.solo>=0&&s.solo<10&&o.chars[s.solo]?s.solo:0;
+ o.canes=Math.max(0,+s.canes||0);o.earned=Math.max(o.canes,+s.earned||0);o.mode=s.mode===2?2:1;o.queenWins=Math.max(0,+s.queenWins||0);o.adv=Math.min(5,Math.max(0,Math.floor(+s.adv||0)));if(!s.advV)o.adv=[0,1,3,5,5,5][o.adv];o.advV=2;o.adv2=Math.min(3,Math.max(0,Math.floor(+s.adv2||0)));o.solo=Number.isInteger(s.solo)&&s.solo>=0&&s.solo<10&&o.chars[s.solo]?s.solo:0;
  o.tree=(Array.isArray(s.tree)?s.tree:[]).filter(q=>q&&ORN[q.k]&&!ORN[q.k].top&&isFinite(q.x)&&isFinite(q.y)).slice(0,150).map(q=>({k:q.k,x:+q.x,y:+q.y,c:typeof q.c==='string'?q.c:undefined}));
  o.star=!!s.star;o.lights=s.lights!==false;
  o.presents=(Array.isArray(s.presents)?s.presents:[]).filter(p=>p&&PAPERS[p.p]).slice(-20).map(p=>({p:p.p,r:RIBS.includes(p.r)?p.r:RIBS[0],b:BOWS.includes(p.b)?p.b:'loops',toy:TOYS.includes(p.toy)?p.toy:undefined,from:typeof p.from==='string'?p.from.slice(0,14):undefined,to:typeof p.to==='string'?p.to.slice(0,14):undefined}));
@@ -738,9 +738,9 @@ function drawQueen(x,y,s,o){o=o||{};ctx.save();ctx.translate(x,y);ctx.scale(s,s)
 // ----- adventure helpers -----
 function advIntro(sc,title,lines){ctx.fillStyle='rgba(10,15,40,.55)';ctx.fillRect(-600,-600,2200,1900);ctx.fillStyle='#fffaf2';rr(200,140,600,320,28);ctx.fill();
  txt(title,500,190,34,'#3b7be2');lines.forEach((l,i)=>txt(l,500,240+i*34,20,'#3a2550'));btn(350,380,300,62,'▶ Let\'s go!',()=>{sc.st='play';sc.t=0;sfx.go()},{col:'#2fa84f',fs:26})}
-function advClear(sc,lvl,title){if(sc.st!=='clear'){sc.st='clear';sc.t=0;sfx.win();const first=S.adv<lvl;S.adv=Math.max(S.adv,lvl);earn(first?5:2);persist()}}
+function advClear(sc,lvl,title){if(sc.st!=='clear'){sc.st='clear';sc.t=0;sfx.win();const key=sc.map==='adv2'?'adv2':'adv';const first=S[key]<lvl;S[key]=Math.max(S[key],lvl);earn(first?5:2);persist()}}
 function advClearDraw(sc,title){if(sc.t<.6)return;ctx.fillStyle='rgba(10,15,40,.45)';ctx.fillRect(-600,-600,2200,1900);ctx.fillStyle='#fffaf2';rr(250,180,500,250,28);ctx.fill();
- txt('⭐ Level complete! ⭐',500,235,34,'#e23b3b');txt(title,500,285,22,'#3a2550');btn(330,340,160,60,'🗺️ Map',()=>go('adv'),{col:'#4a6fd8',fs:22});btn(510,340,160,60,'🔁 Again',()=>go(sc.name),{col:'#2fa84f',fs:22})}
+ txt('⭐ Level complete! ⭐',500,235,34,'#e23b3b');txt(title,500,285,22,'#3a2550');btn(330,340,160,60,'🗺️ Map',()=>go(sc.map||'adv'),{col:'#4a6fd8',fs:22});btn(510,340,160,60,'🔁 Again',()=>go(sc.name),{col:'#2fa84f',fs:22})}
 function ctlTarget(P,mode){let t=null;PTR.forEach(p=>{if(!p.btn&&(S.mode===1||((p.sx<500?0:1)===P.i)))t=p});return t}
 function keysFor(i){const s1=S.mode===1;return{l:s1?(KEY.a||KEY.arrowleft):i?KEY.arrowleft:KEY.a,r:s1?(KEY.d||KEY.arrowright):i?KEY.arrowright:KEY.d,u:s1?(KEY.w||KEY.arrowup||KEY[' ']):i?KEY.arrowup:(KEY.w||KEY[' ']),d:s1?(KEY.s||KEY.arrowdown):i?KEY.arrowdown:KEY.s}}
 function advPlayers(){return S.mode===2?[0,1]:[0]}
@@ -763,7 +763,106 @@ SCN.adv={bg:'#2a4fa8',
   const cur=Math.min(S.adv,4),cx=ADV[cur][3],cy=ADV[cur][4];
   advPlayers().forEach((i,j)=>drawChar(chr(i),cx-70-j*44,cy+60,70,{ph:j}));
   txt(S.adv>=5?'🎉 You saved Christmas! Play any level again!':'🗺️ Save Christmas from the Ice Queen!',500,90,28,'#fff',{st:'#e23b3b',sw:7});
+  drawSnow(dt,.6);btn(760,560,225,62,'🎅 Help Santa ➜',()=>go('adv2'),{col:'#e23b3b',fs:22,sel:S.adv2<3});topHome();canePill()}};
+
+// ===== CHAPTER 2: HELP SANTA =====
+const ADV2=[['deer','🦌','Lost Reindeer',230,470],['shop','🧸','Toy Workshop',500,330],['deliver','🎁','Present Drop',780,430]];
+function drawHouse(x,by,w,h,col,smoke){ctx.fillStyle=col;ctx.fillRect(x,by-h,w,h);ctx.fillStyle='#7a2a2a';ctx.fillRect(x+w*.68,by-h-58,26,58);ctx.fillStyle='#fff';ctx.fillRect(x+w*.68-4,by-h-62,34,10);
+ ctx.fillStyle='#5a2f2f';ctx.beginPath();ctx.moveTo(x-14,by-h);ctx.lineTo(x+w/2,by-h-60);ctx.lineTo(x+w+14,by-h);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(x-14,by-h);ctx.lineTo(x+w/2,by-h-60);ctx.lineTo(x+w+14,by-h);ctx.lineTo(x+w+6,by-h+8);ctx.lineTo(x+w/2,by-h-48);ctx.lineTo(x-6,by-h+8);ctx.fill();
+ ctx.fillStyle='#ffd36a';ctx.fillRect(x+14,by-h+22,26,24);ctx.fillRect(x+w-40,by-h+22,26,24);ctx.fillStyle='#6b3a1e';ctx.fillRect(x+w/2-14,by-44,28,44);
+ if(smoke){ctx.fillStyle='rgba(200,200,210,.6)';for(let k=0;k<4;k++)circ(x+w*.68+13+Math.sin(T*3+k)*6,by-h-80-k*24-((T*30)%24),10+k*3)}}
+SCN.adv2={bg:'#2a4fa8',
+ draw(dt){const g=ctx.createLinearGradient(0,-300,0,640);g.addColorStop(0,'#2a1b5a');g.addColorStop(1,'#d88aa8');ctx.fillStyle=g;ctx.fillRect(-600,-600,2200,1900);
+  ctx.fillStyle='#fff';for(let i=0;i<40;i++){ctx.globalAlpha=.3+.4*Math.sin(T*2+i);circ((i*197)%1400-200,(i*71)%220,1.5)}ctx.globalAlpha=1;
+  ctx.fillStyle='#f0f4ff';ctx.beginPath();ctx.moveTo(-600,300);ctx.quadraticCurveTo(500,220,1600,300);ctx.lineTo(1600,1300);ctx.lineTo(-600,1300);ctx.fill();
+  drawHouse(70,330,110,70,'#c0392b');drawHouse(860,320,100,64,'#2f7a4f',true);[[300,300],[690,280],[960,560],[40,600],[520,580]].forEach(([x,y])=>drawMiniTree(x,y,60));
+  const pts=ADV2.map(a=>[a[3],a[4]]);ctx.strokeStyle='#c9a26a';ctx.lineWidth=10;ctx.setLineDash([18,14]);ctx.beginPath();pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke();ctx.setLineDash([]);
+  ADV2.forEach(([k,e,n,x,y],i)=>{const open=S.adv2>=i,done=S.adv2>i;btn(x-55,y-45,110,90,'',()=>{if(open)go(k);else toast('🔒 Finish '+ADV2[i-1][2]+' first!')},{col:open?(done?'#2fa84f':'#e23b3b'):'#8a8aa0',r:24,sel:open&&!done,draw:(cx,cy)=>{txt(open?e:'🔒',cx,cy-8,38,'#fff');if(done)txt('✓',cx+38,cy-34,24,'#ffe066',{st:'#2fa84f',sw:4})}});txt(n,x,y+64,20,'#fff',{st:'#2a1b5a',sw:5})});
+  const cur=Math.min(S.adv2,2);advPlayers().forEach((i,j)=>drawChar(chr(i),ADV2[cur][3]-70-j*44,ADV2[cur][4]+60,70,{ph:j}));
+  txt(S.adv2>=3?'🎉 Santa says THANK YOU! Christmas is saved!':'🎅 Santa needs your help to save Christmas!',500,90,28,'#fff',{st:'#e23b3b',sw:7});
+  drawSnow(dt,.6);btn(15,560,230,62,'⬅ Ice Queen map',()=>go('adv'),{col:'#4a6fd8',fs:20});topHome();canePill()}};
+
+// ----- Lost Reindeer -----
+function drawWalkDeer(x,y,s,dir,run){ctx.save();ctx.translate(x,y);ctx.scale(dir<0?-s:s,s);ctx.fillStyle='rgba(0,0,0,.12)';ell(0,0,40,9);const l=run?Math.sin(T*16)*8:0;ctx.fillStyle='#8a5a32';
+ ctx.fillRect(-28,-30,7,30+l*.2);ctx.fillRect(20,-30,7,30-l*.2);ctx.fillRect(-18,-30,7,30-l*.2);ctx.fillRect(10,-30,7,30+l*.2);ctx.fillStyle='#a8703f';ell(0,-40,38,18);ctx.fillStyle='#f3e3c8';ell(-4,-32,20,8);
+ ctx.fillStyle='#a8703f';ctx.save();ctx.translate(32,-56);ctx.rotate(-.5);ctx.fillRect(-6,-4,12,26);ctx.restore();ell(42,-74,15,12);ctx.fillStyle='#e23b3b';circ(56,-72,6);ctx.fillStyle='#2a2140';circ(44,-78,2.6);
+ ctx.strokeStyle='#6b4423';ctx.lineWidth=4;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(36,-84);ctx.lineTo(30,-104);ctx.lineTo(22,-110);ctx.moveTo(31,-100);ctx.lineTo(40,-110);ctx.moveTo(44,-85);ctx.lineTo(50,-102);ctx.lineTo(58,-108);ctx.stroke();ctx.restore()}
+const DEERN=['Dasher','Dancer','Prancer','Comet','Cupid','Blitzen'];
+SCN.deer={bg:'#eef4ff',map:'adv2',
+ enter(){this.st='intro';this.t=0;this.got=0;
+  this.trees=[];while(this.trees.length<10){const x=rnd(60,940),y=rnd(170,600);if(!this.trees.some(t=>Math.hypot(t.x-x,t.y-y)<110)&&!(x<300&&y>480))this.trees.push({x,y})}
+  this.bush=[];while(this.bush.length<5){const x=rnd(120,900),y=rnd(200,590);if(!this.trees.some(t=>Math.hypot(t.x-x,t.y-y)<90)&&!this.bush.some(b=>Math.hypot(b.x-x,b.y-y)<140)&&!(x<300&&y>460))this.bush.push({x,y})}
+  this.deer=DEERN.map((n,k)=>({n,x:rnd(420,920),y:rnd(200,590),vx:0,vy:0,got:0,dir:1,wait:rnd(0,2),run:0}));
+  this.P=advPlayers().map((i,j)=>({i,x:120+j*70,y:560,ouch:0,trail:[]}))},
+ step(dt){this.t+=dt;if(this.st!=='play')return;
+  this.P.forEach(P=>{P.ouch=Math.max(0,P.ouch-dt);const t=ctlTarget(P),k=keysFor(P.i);let tx=null,ty=null;if(t){tx=t.x;ty=t.y+25}if(k.l||k.r||k.u||k.d){tx=P.x+(k.r?60:k.l?-60:0);ty=P.y+(k.d?60:k.u?-60:0)}
+   if(tx!=null&&P.ouch<=0){const dx=tx-P.x,dy=ty-P.y,dd=Math.hypot(dx,dy);if(dd>4){P.x+=dx/dd*Math.min(dd,250*dt);P.y+=dy/dd*Math.min(dd,250*dt)}}
+   this.trees.forEach(tr=>{const dx=P.x-tr.x,dy=P.y-tr.y,dd=Math.hypot(dx,dy);if(dd<34&&dd>0){P.x=tr.x+dx/dd*34;P.y=tr.y+dy/dd*34}});P.x=clamp(P.x,40,960);P.y=clamp(P.y,150,615);
+   P.trail.unshift({x:P.x,y:P.y});if(P.trail.length>200)P.trail.length=200;
+   this.bush.forEach(b=>{if(P.ouch<=0&&Math.hypot(b.x-P.x,b.y-P.y)<46){P.ouch=.9;sfx.bonk();float('Ouch, prickly! 🌿',P.x,P.y-110,'#2fa84f',22);const mine=this.deer.filter(d=>d.got===P.i+1);if(mine.length){const d=mine[mine.length-1];d.got=0;this.got--;d.run=1.5;d.vx=(d.x<500?1:-1)*230;d.vy=rnd(-120,120);float(d.n+' got scared and ran off! 🦌',clamp(P.x,220,780),P.y-145,'#e23b3b',20)}const dx=P.x-b.x,dy=P.y-b.y,dd=Math.hypot(dx,dy)||1;P.x=b.x+dx/dd*60;P.y=b.y+dy/dd*60}});
+   this.deer.forEach(d=>{if(!d.got&&d.run<=0&&Math.hypot(d.x-P.x,d.y-P.y)<55){d.got=P.i+1;this.got++;sfx.bell();float('Found '+d.n+'! 🦌',d.x,d.y-100,'#2fa84f',24)}})});
+  this.deer.forEach(d=>{if(d.got){const P=this.P.find(q=>q.i===d.got-1),fol=this.deer.filter(q=>q.got===d.got),n=fol.indexOf(d),tp=P.trail[Math.min(P.trail.length-1,14+n*12)]||P;d.dir=tp.x>d.x?1:tp.x<d.x?-1:d.dir;d.run=Math.hypot(tp.x-d.x,tp.y-d.y)>3?.1:0;d.x=tp.x;d.y=tp.y;return}
+   d.run=Math.max(0,d.run-dt);const near=this.P.find(P=>Math.hypot(d.x-P.x,d.y-P.y)<150);
+   if(near&&d.run<=0){const dx=d.x-near.x,dy=d.y-near.y,dd=Math.hypot(dx,dy)||1;d.vx=dx/dd*150;d.vy=dy/dd*150}else if(d.run<=0){d.wait-=dt;if(d.wait<=0){d.wait=rnd(1.5,3);const a=rnd(0,7);d.vx=Math.cos(a)*50;d.vy=Math.sin(a)*50}}
+   d.x+=d.vx*dt;d.y+=d.vy*dt;if(d.x<60||d.x>940){d.vx*=-1;d.x=clamp(d.x,60,940)}if(d.y<180||d.y>600){d.vy*=-1;d.y=clamp(d.y,180,600)}if(Math.abs(d.vx)>5)d.dir=Math.sign(d.vx)});
+  if(this.got>=6)advClear(this,1)},
+ draw(dt){ctx.fillStyle='#eef4ff';ctx.fillRect(-600,-600,2200,1900);ctx.fillStyle='#dde9fb';for(let i=0;i<30;i++)ell((i*157)%1200-100,150+(i*89)%500,60,14);
+  const L=[];this.trees.forEach(t=>L.push({y:t.y,f:()=>{ctx.fillStyle='rgba(0,0,0,.1)';ell(t.x,t.y+2,34,9);drawMiniTree(t.x,t.y,90)}}));
+  this.bush.forEach(b=>L.push({y:b.y,f:()=>{ctx.fillStyle='#1f7a3a';[[-20,-14,18],[0,-24,22],[20,-14,18],[0,-8,20]].forEach(([dx,dy,r])=>circ(b.x+dx,b.y+dy,r));ctx.fillStyle='#e23b3b';[[-10,-26],[8,-34],[16,-16],[-18,-12]].forEach(([dx,dy])=>circ(b.x+dx,b.y+dy,4.5))}}));
+  this.deer.forEach(d=>L.push({y:d.y,f:()=>{drawWalkDeer(d.x,d.y,.8,d.dir,Math.hypot(d.vx,d.vy)>20||d.run>0);if(!d.got)txt(d.n,d.x,d.y-112,15,'#6b4423',{st:'#fff',sw:4})}}));
+  this.P.forEach(P=>L.push({y:P.y,f:()=>drawChar(chr(P.i),P.x,P.y,92,{ph:P.i,oh:P.ouch>0,happy:this.st==='clear'})}));
+  L.sort((a,b)=>a.y-b.y).forEach(it=>it.f());
+  pill(380,12,240,44,'🦌 '+this.got+' / 6 reindeer found');
+  if(this.st==='intro')advIntro(this,'🦌 Lost Reindeer',['Oh no! Santa\'s reindeer ran off','into the woods! Catch all 6 of them.','They\'re shy, so sneak up close.','Don\'t touch the prickly holly! 🌿']);
+  if(this.st==='clear')advClearDraw(this,'All the reindeer are back! 🦌');
   drawSnow(dt,.6);topHome();canePill()}};
+
+// ----- Toy Workshop -----
+SCN.shop={bg:'#8e3a3a',map:'adv2',
+ enter(){this.st='intro';this.t=0;this.got=0;this.items=[];this.next=.3;this.sp=130},
+ down(p){if(this.st!=='play')return;let best=null,bd=60;this.items.forEach(it=>{if(it.done)return;const d=Math.hypot(it.x-p.x,it.y-30-p.y);if(d<bd){bd=d;best=it}});if(!best)return;
+  best.done=1;best.dt=0;if(best.coal){this.got=Math.max(0,this.got-2);sfx.bonk();float('Oops, coal! -2 🎁',best.x,best.y-90,'#e23b3b',22)}else{this.got++;sfx.bell();float('Wrapped! 🎁',best.x,best.y-90,'#2fa84f',22)}},
+ step(dt){this.t+=dt;if(this.st!=='play')return;this.sp=130+this.t*2.5;this.next-=dt;
+  if(this.next<=0){this.next=rnd(.6,1.05)*(160/this.sp);this.items.push({x:-40,y:rnd(0,1)<.5?330:500,coal:Math.random()<.22,toy:pick(TOYS),pr:{p:pick(PKEYS),r:pick(RIBS),b:pick(BOWS)}})}
+  for(let k=this.items.length-1;k>=0;k--){const it=this.items[k];it.x+=this.sp*dt;if(it.done)it.dt+=dt;
+   if(it.x>910){if(!it.done&&!it.coal){this.got=Math.max(0,this.got-1);sfx.bonk();float('Missed a toy! -1',900,it.y-80,'#e23b3b',22)}this.items.splice(k,1)}}
+  if(this.got>=20)advClear(this,2)},
+ draw(dt){ctx.fillStyle='#8e3a3a';ctx.fillRect(-600,-600,2200,1900);ctx.fillStyle='rgba(0,0,0,.08)';for(let x=-600;x<1600;x+=60)ctx.fillRect(x,-600,30,1900);
+  ctx.fillStyle='#6b4423';ctx.fillRect(-600,600,2200,700);
+  [330,500].forEach(y=>{ctx.fillStyle='#3a3a4a';rr(-100,y,1010,26,13);ctx.fill();ctx.fillStyle='#5a5a6a';for(let x=-100+((T*(this.sp||130))%40);x<890;x+=40)ctx.fillRect(x,y+4,20,6);ctx.fillStyle='#2a2a36';for(let x=-80;x<900;x+=90)circ(x,y+30,8)});
+  ctx.fillStyle='#c9a26a';rr(905,290,90,300,12);ctx.fill();txt('🛷',950,350,40,'#fff');txt('Santa\'s',950,540,16,'#fff');txt('sleigh',950,560,16,'#fff');
+  this.items.forEach(it=>{const y=it.y;if(it.done&&!it.coal){const s=Math.min(1,it.dt*4);drawPresent(it.x,y,50*s+10,44*s+8,it.pr)}else if(it.coal){ctx.globalAlpha=it.done?Math.max(0,1-it.dt*3):1;ctx.fillStyle='#2a2a2a';circ(it.x-8,y-16,16);circ(it.x+10,y-14,14);circ(it.x,y-26,13);ctx.globalAlpha=1}else txt(it.toy,it.x,y-26,46,'#000')});
+  pill(370,12,260,44,'🎁 '+this.got+' / 20 toys wrapped');
+  if(this.st==='intro')advIntro(this,'🧸 Toy Workshop',['The elves need help wrapping toys','before Santa leaves! Tap each toy','to wrap it before it falls off the end.','Don\'t wrap the coal! ⚫']);
+  if(this.st==='clear')advClearDraw(this,'All the toys are wrapped! 🎁');
+  topHome();canePill()}};
+
+// ----- Present Drop -----
+SCN.deliver={bg:'#1b2a6a',map:'adv2',
+ enter(){this.st='intro';this.t=0;this.got=0;this.d=0;this.houses=[];let x=700;for(let k=0;k<6;k++){this.newHouse(x);x=this.houses[this.houses.length-1].x+rnd(280,380)}this.drops=[];
+  this.P=advPlayers().map((i,j)=>({i,y:S.mode===2?(j?250:140):170,cool:0,bob:j}))},
+ newHouse(x){const w=rnd(130,170),h=rnd(80,130);this.houses.push({x,w,h,col:pick(['#c0392b','#2f7a4f','#3b6fb8','#8a4fb8','#d68a2a']),smoke:Math.random()<.25,got:0})},
+ drop(i){const P=this.P.find(q=>q.i===i);if(!P||this.st!=='play'||P.cool>0)return;P.cool=.45;this.drops.push({i,x:230,y:P.y+10,vy:60,pr:{p:pick(PKEYS),r:pick(RIBS),b:pick(BOWS)}});sfx.whoosh()},
+ down(p){if(S.mode===2)this.drop(p.sx<500?0:1);else this.drop(this.P[0].i)},
+ key(k){if(k===' '||k==='s')this.drop(this.P[0].i);if((k==='enter'||k==='arrowdown')&&this.P[1])this.drop(this.P[1].i)},
+ step(dt){this.t+=dt;if(this.st!=='play')return;const sp=220;this.P.forEach(P=>P.cool-=dt);
+  this.houses.forEach(h=>h.x-=sp*dt);if(this.houses[0].x+this.houses[0].w<-100)this.houses.shift();const last=this.houses[this.houses.length-1];if(last.x<1100)this.newHouse(last.x+rnd(280,380));
+  for(let k=this.drops.length-1;k>=0;k--){const d=this.drops[k];d.vy+=700*dt;d.y+=d.vy*dt;let gone=d.y>640;
+   this.houses.forEach(h=>{if(gone)return;const cx=h.x+h.w*.68+13,top=600-h.h-58;if(d.y>=top&&d.y-d.vy*dt<top+6&&Math.abs(d.x-cx)<34){gone=true;if(h.smoke){this.got=Math.max(0,this.got-1);sfx.bonk();float('Hot chimney! -1 🔥',cx,top-40,'#e23b3b',22)}else{this.got++;h.got=1;sfx.bell();float('Delivered! 🎁',cx,top-40,'#2fa84f',24)}}
+    else if(d.x>h.x-14&&d.x<h.x+h.w+14&&d.y>600-h.h-30&&d.y<600-h.h+10){gone=true;sfx.splat();float('Oops, the roof!',d.x,d.y-50,'#3b7be2',20)}});
+   if(gone)this.drops.splice(k,1)}
+  if(this.got>=12)advClear(this,3)},
+ draw(dt){const g=ctx.createLinearGradient(0,-300,0,640);g.addColorStop(0,'#0e1638');g.addColorStop(1,'#3a4f9a');ctx.fillStyle=g;ctx.fillRect(-600,-600,2200,1900);
+  ctx.fillStyle='#fff';for(let i=0;i<50;i++){ctx.globalAlpha=.3+.4*Math.sin(T*2+i);circ((i*173)%1300-150,(i*61)%420,1.5)}ctx.globalAlpha=1;ctx.fillStyle='#fffde8';circ(860,90,36);
+  ctx.fillStyle='#f0f4ff';ctx.fillRect(-600,600,2200,700);
+  this.houses.forEach(h=>{drawHouse(h.x,600,h.w,h.h,h.col,h.smoke);if(h.got)txt('💖',h.x+h.w/2,600-h.h-80,22,'#fff')});
+  this.drops.forEach(d=>drawPresent(d.x,d.y+14,30,26,d.pr));
+  this.P.forEach(P=>{const y=P.y+Math.sin(T*2+P.bob)*6;ctx.save();ctx.translate(200,y);drawFlyDeer(85,-10);ctx.strokeStyle='#c9a233';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(30,0);ctx.lineTo(60,-8);ctx.stroke();
+   drawChar(chr(P.i),-5,-4,62,{noShadow:1,still:1,happy:true});ctx.fillStyle=P.i?'#2fa84f':'#c0392b';rr(-42,-26,78,30,10);ctx.fill();ctx.strokeStyle='#f2c12e';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-44,10);ctx.lineTo(36,10);ctx.quadraticCurveTo(50,10,46,-4);ctx.stroke();ctx.restore()});
+  pill(370,12,260,44,'🎁 '+this.got+' / 12 delivered');
+  if(this.st==='intro')advIntro(this,'🎁 Present Drop',['Fly Santa\'s sleigh over the town!',S.mode===2?'Tap your side to drop a present.':'Tap anywhere to drop a present.','Get them down the chimneys!','Not the smoky ones, they\'re hot! 🔥']);
+  if(this.st==='clear')advClearDraw(this,'Every house got presents! 🎅');
+  drawSnow(dt,.5);topHome();canePill()}};
 
 // ===== LEVEL 1: SNOWY WOODS =====
 SCN.woods={bg:'#eef4ff',
