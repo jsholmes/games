@@ -47,6 +47,7 @@ Tidecrawl tests take a screen size and a script: `node test/shot.js <desk|phone|
 | `guide.js` | field guide NEW marks since the last look, era headings, smooth drag, flick and wheel scrolling |
 | `bot.js` | an autopilot plays to the ending (`SEED=n` changes the run) |
 | `mash.js` | pressing OK quickly after buying does not give the part back |
+| `why.js` | the "why is this happening?" card before a stage event, shown once, and WHY? on the map |
 | `sea.js` | the map fork after the Devonian Reef, the Dying Seas survival chapter and its bottleneck |
 | `tree.js` | body plans as a tree: a side branch, ruling out the other branch, parts each branch keeps |
 | `t3.js`, `t4.js`, `ui.js`, `soak.js` | smoke runs, menus at each size, a long run |
@@ -59,6 +60,7 @@ Deep Time tests are run directly: `node test/<name>.js`. Deep Time needs WebGL; 
 | Script | What it covers |
 |---|---|
 | `full.js` | an autopilot plays from a new game to the ending |
+| `edge.js` | the world has no edge: swim past the old edge, jump far out in every stage |
 | `tut.js keys\|touch\|land\|small\|practice` | every tutorial step, the bite lesson, the practice game |
 | `slots.js`, `rename.js` | save slots, the move from the single save, rename, delete, blocked storage |
 | `resume_cross.js`, `rebuild.js`, `robust.js` | reload during a stage crossing, a quality change during the tutorial, missing WebGL or library, a soak run |

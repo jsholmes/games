@@ -201,3 +201,13 @@ Headless Chrome 158 with software WebGL (ANGLE on llvmpipe), jsDelivr requests i
 - Picking a device slot sets the family player to Just play. A Family / Family sign-in button on the title opens the family picker.
 - If another device saved newer progress for the kid playing, this device stops saving over it and says so; the title picks up the newer game.
 - Test: `node test/family.js` (pretend cloud, two devices).
+
+## No world edge, and no bite hint before a mouth (13 Dec 2026)
+
+John hit an invisible wall at the edge of the map: "either the world should be infinite and possibly procedural (preferred) or we should have some kind of obstacle that is the end of the world." He also saw "Space bite" before his animal could bite.
+
+**The world goes on for ever** (`40_world.js`). The ground is built in square tiles (the size of the old ground chunks, a quarter of the old map across) from each stage's own height function, so it carries on as far as anyone goes. The 5 by 5 tiles around the player have ground, water and scenery; the nearest 3 by 3 are built at once and the rest one per frame, and tiles more than three away are dropped. Heights for anything that asks (`hAt`) come from height tiles made on demand and dropped when far. Scenery in a tile is seeded from the tile's position, so a tile looks the same every time it comes back, and grows as thickly as the old map had it where that kind can grow (estimated per kind when the stage is built). Each water tile has its own small height map. The stage layout (nursery, pools, goal, hazards) is still around the middle. Far out, each stage's height and zone functions simply continue: the sea stages run on as shallows one way and deep water the other, the estuary's banks and dry land go on beside it, and zone 1 (the far, dangerous end) goes on for ever. Animals and food were already spawned around the player. The edge stop for the player and animals, and the "Open water: turn back" hint, are gone.
+
+**Bite** (`70_ui.js`, `90_game.js`, `main.css`). Until the lineage has a skull, the key legend leaves out "Space bite", the pause menu's controls line leaves out "Bite: Space", and the touch Bite button is hidden (it was dimmed) with Sprint moving into its corner. Pressing Space still says "No jaws yet".
+
+**Test.** `test/edge.js [w h] [swim|0..7]` swims the Cambrian player 2.7 times past the old edge, then jumps 3 and 15 map-widths out in every stage and runs there, checking ground, scenery and bounded tile counts, with screenshots.

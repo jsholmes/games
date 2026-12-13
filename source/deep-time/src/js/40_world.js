@@ -1,6 +1,6 @@
 // ---------- the world: terrain, light, water, scenery, camera ----------
 const World = {
-  scene: new THREE.Scene(), stage: null, ref: 1, R: 1, GS: 1, N: 200, grid: null, obstacles: [], obGrid: null, hazards: [], group: null,
+  scene: new THREE.Scene(), stage: null, ref: 1, R: 1, TS: 1, TN: 25, obstacles: [], obGrid: null, hazards: [], group: null,
   waterY: 0, tide: 0, mods: {},
   init() {
     const s = this.scene;
@@ -22,53 +22,46 @@ const World = {
       const rt = this.pmrem.fromScene(sc, 0.02); if (this.envRT) this.envRT.dispose(); this.envRT = rt; this.scene.environment = rt.texture; g.dispose(); m.dispose();
     } catch (e) { this.scene.environment = null; }
   },
+  // ground height: read from the height tile under (x, z), worked out the first time anything asks for it
   hAt(x, z) {
-    const N = this.N, u = clamp((x / this.GS * 0.5 + 0.5) * N, 0, N - 0.001), v = clamp((z / this.GS * 0.5 + 0.5) * N, 0, N - 0.001), i = u | 0, j = v | 0, fu = u - i, fv = v - j, W = N + 1, g = this.grid;
-    const a = g[j * W + i], b = g[j * W + i + 1], c = g[(j + 1) * W + i], d = g[(j + 1) * W + i + 1];
+    const T = this.TS, n = this.TN, S = n + 3, ti = Math.floor(x / T), tj = Math.floor(z / T), g = this.hTile(ti, tj);
+    let u = (x / T - ti) * n, v = (z / T - tj) * n; if (u < 0) u = 0; if (v < 0) v = 0; const i = Math.min(u | 0, n - 1), j = Math.min(v | 0, n - 1), fu = u - i, fv = v - j, k = (j + 1) * S + i + 1;
+    const a = g[k], b = g[k + 1], c = g[k + S], d = g[k + S + 1];
     return a + (b - a) * fu + (c - a) * fv + (a - b - c + d) * fu * fv;
+  },
+  // heights of one tile's grid points, with a one-point border all round so normals and shading match the next tile
+  hTile(ti, tj) {
+    const key = (ti + 32768) * 65536 + (tj + 32768); if (key === this._hk) return this._hv;
+    let g = this.htiles.get(key);
+    if (!g) { const T = this.TS, n = this.TN, S = n + 3, ref = this.ref, hf = this.stage.hf, c = T / n, x0 = ti * T, z0 = tj * T; g = new Float32Array(S * S);
+      for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) g[j * S + i] = hf((x0 + (i - 1) * c) / ref, (z0 + (j - 1) * c) / ref) * ref;
+      this.htiles.set(key, g); }
+    this._hk = key; this._hv = g; return g;
   },
   zoneAt(x, z) { return this.stage.zf(x / this.ref, z / this.ref); },
   depthAt(x, z) { return this.waterY - this.hAt(x, z); },     // > 0 means under water (surface mode)
   clear() {
     if (this.group) { this.scene.remove(this.group); this.group.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material.dispose) o.material.dispose(); }); }
-    if (this.hTex) { this.hTex.dispose(); this.hTex = null; }
-    this.group = new THREE.Group(); this.scene.add(this.group); this.obstacles = []; this.hazards = []; this.water = null; this.blob = null; this.marks = null; this.parts = null; this.terrainMat = null;
+    if (this.tiles) for (const t of this.tiles.values()) if (t.tex) t.tex.dispose();      // water height maps: disposing a material does not free its textures
+    this.group = new THREE.Group(); this.scene.add(this.group); this.obstacles = []; this.fixedObs = []; this.hazards = []; this.water = null; this.htiles = new Map(); this.tiles = new Map(); this._hk = null; this._hv = null; this.propSet = []; this.blob = null; this.marks = null; this.parts = null; this.terrainMat = null;
   },
   build(stage, mods) {
     this.clear(); this.stage = stage; this.mods = mods = mods || {};
-    const ref = this.ref = stage.ref, R = this.R = stage.R * ref, GS = this.GS = R * 1.25, N = this.N, W = N + 1, pal = stage.pal, sea = stage.mode === 'sea';
+    const ref = this.ref = stage.ref, R = this.R = stage.R * ref, pal = stage.pal, sea = stage.mode === 'sea';
+    // The world has no edge. The ground is made in square tiles as the player nears them and dropped again behind them,
+    // all from the stage's height function, so it goes on as far as anyone swims or walks. Tiles are the size the old
+    // ground chunks were. The stage's own layout (nursery, pools, the goal) sits around the middle, as before.
+    this.TS = R * 2.5 / 8; this.TN = 25;
     rnd = mulberry(1000 + STAGES.indexOf(stage) * 77);
+    this.seed = 1000 + STAGES.indexOf(stage) * 77;
     this.waterY = sea ? 1e6 : (mods.waterDrop || 0) * -ref; this.baseWaterY = this.waterY;
-    // --- height grid ---
-    const g = this.grid = new Float32Array(W * W); let hmin = 1e9, hmax = -1e9;
-    for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) { const x = (i / N * 2 - 1) * GS, z = (j / N * 2 - 1) * GS, h = stage.hf(x / ref, z / ref) * ref; g[j * W + i] = h; if (h < hmin) hmin = h; if (h > hmax) hmax = h; }
-    // --- terrain mesh ---
-    const geo = new THREE.BufferGeometry(), P = new Float32Array(W * W * 3), C = new Float32Array(W * W * 3), UV = new Float32Array(W * W * 2), I = new Uint32Array(N * N * 6);
-    for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) { const k = j * W + i, x = (i / N * 2 - 1) * GS, z = (j / N * 2 - 1) * GS;
-      P[k * 3] = x; P[k * 3 + 1] = g[k]; P[k * 3 + 2] = z; UV[k * 2] = x / ref * pal.nRep; UV[k * 2 + 1] = z / ref * pal.nRep;
-      const il = g[j * W + Math.max(0, i - 1)], ir = g[j * W + Math.min(N, i + 1)], iu = g[Math.max(0, j - 1) * W + i], idn = g[Math.min(N, j + 1) * W + i];
-      const cav = clamp(1 + ((il + ir + iu + idn) * 0.25 - g[k]) / ref * -0.35, 0.7, 1.2);    // hollows darker, crests lighter
-      C[k * 3] = C[k * 3 + 1] = C[k * 3 + 2] = cav; }
-    let q = 0; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = j * W + i; I[q++] = a; I[q++] = a + W; I[q++] = a + 1; I[q++] = a + 1; I[q++] = a + W; I[q++] = a + W + 1; }
-    geo.setAttribute('position', new THREE.BufferAttribute(P, 3)); geo.setAttribute('color', new THREE.BufferAttribute(C, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(UV, 2)); geo.setIndex(new THREE.BufferAttribute(I, 1)); geo.computeVertexNormals(); geo.setIndex(null);
+    // the range of heights, sampled over the stage's middle, sets the scale of the water's height maps
+    let hmin = 1e9, hmax = -1e9; for (let j = 0; j <= 40; j++) for (let i = 0; i <= 40; i++) { const h = stage.hf((i / 20 - 1) * stage.R * 1.3, (j / 20 - 1) * stage.R * 1.3) * ref; if (h < hmin) hmin = h; if (h > hmax) hmax = h; }
+    this.hRange = [hmin - ref, hmax + ref];
     const tm = this.terrainMat = litMat({ terrain: true, vcol: true, normalMap: Tex[pal.nmap], nScale: pal.nScale || 1, rough: pal.terRough });
     setC(tm.userData.u.uTerA.value, pal.terA); setC(tm.userData.u.uTerB.value, pal.terB); setC(tm.userData.u.uTerC.value, pal.terC); tm.userData.u.uTer.value.set(pal.patch, pal.patchStr, pal.wetBand || 0.5, pal.terRough);
     tm.envMapIntensity = 0.5;
-    // the ground is drawn in chunks so only what is on screen costs anything
-    const CH = 8, cs = N / CH;
-    for (let cj = 0; cj < CH; cj++) for (let ci = 0; ci < CH; ci++) { const idx = new Uint32Array(cs * cs * 6); let k = 0, lo = 1e9, hi = -1e9;
-      for (let j = cj * cs; j < (cj + 1) * cs; j++) for (let i = ci * cs; i < (ci + 1) * cs; i++) { const a = j * W + i; idx[k++] = a; idx[k++] = a + W; idx[k++] = a + 1; idx[k++] = a + 1; idx[k++] = a + W; idx[k++] = a + W + 1; if (g[a] < lo) lo = g[a]; if (g[a] > hi) hi = g[a]; }
-      const cg = new THREE.BufferGeometry(); cg.setAttribute('position', geo.attributes.position); cg.setAttribute('normal', geo.attributes.normal); cg.setAttribute('color', geo.attributes.color); cg.setAttribute('uv', geo.attributes.uv); cg.setIndex(new THREE.BufferAttribute(idx, 1));
-      const half = GS / CH; cg.boundingSphere = new THREE.Sphere(new THREE.Vector3((ci + 0.5) / CH * 2 * GS - GS, (lo + hi) / 2, (cj + 0.5) / CH * 2 * GS - GS), Math.hypot(half, half, (hi - lo) / 2 + ref));
-      const tmesh = new THREE.Mesh(cg, tm); tmesh.receiveShadow = true; this.group.add(tmesh); }
-    // --- water surface (shore, swamp, estuary) ---
-    if (!sea) {
-      const hd = new Uint8Array(W * W * 4); for (let k = 0; k < W * W; k++) { const v = (g[k] - hmin) / (hmax - hmin) * 255; hd[k * 4] = v; hd[k * 4 + 3] = 255; }
-      const ht = this.hTex = new THREE.DataTexture(hd, W, W, THREE.RGBAFormat); ht.magFilter = ht.minFilter = THREE.LinearFilter; ht.needsUpdate = true;
-      const wm = waterSurfaceMat(ht, GS * 2 * W / N); wm.uniforms.uHRange.value.set(hmin, hmax); setC(wm.uniforms.uSky.value, pal.skyRefl || pal.sky);
-      const wg = new THREE.PlaneGeometry(GS * 2, GS * 2, 1, 1); wg.rotateX(-Math.PI / 2);
-      this.water = new THREE.Mesh(wg, wm); this.water.renderOrder = 3; this.water.frustumCulled = false; this.group.add(this.water);
-    }
+    if (!sea) { this.waterG = new THREE.Group(); this.waterG.position.y = this.waterY; this.group.add(this.waterG); this.water = this.waterG; } else this.waterG = null;
     // --- light and atmosphere ---
     GU.uRef.value = ref; GU.uWater.value.set(sea ? 0 : 1, this.waterY, (pal.murk || 0.5) / ref, 0);
     this.sunDir = new THREE.Vector3().fromArray(pal.sunDir || [0.35, 1, 0.25]).normalize();
@@ -79,9 +72,9 @@ const World = {
     // --- scenery ---
     this.nursery = { x: stage.nursery[0] * ref, z: stage.nursery[1] * ref, r: 3.2 * ref };
     this.goal = stage.goal ? { x: stage.goal[0] * ref, z: stage.goal[1] * ref, r: 3.2 * ref } : null;
-    for (const pd of stage.props) this.scatter(pd);
-    this.buildMarkers();
-    this.buildObGrid();
+    this.propSet = stage.props.map(pd => this.prepProps(pd)).filter(Boolean);
+    this.stream(this.nursery.x, this.nursery.z, true);
+    this.buildMarkers(); this.buildObGrid();
     // --- particles ---
     const pn = Math.floor(700 * Gfx.tier.parts), pp = new Float32Array(pn * 3); for (let i = 0; i < pn * 3; i++) pp[i] = rnd();
     const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(pp, 3));
@@ -97,32 +90,81 @@ const World = {
     this.applyPalette(0, true);
   },
   _c: new THREE.Color(),
-  scatter(pd) {
-    const def = PROPS[pd.type]; if (!def) return;
-    const ref = this.ref, n = Math.max(1, Math.round(pd.n * (def.r && pd.solid ? 2.2 * (0.6 + 0.4 * Gfx.tier.props) : 4 * Gfx.tier.props))), geo = def.geo(pd), mat = def.mat(pd);
-    const m4 = new THREE.Matrix4(), qt = new THREE.Quaternion(), e = new THREE.Euler(), sc = new THREE.Vector3(), ps = new THREE.Vector3();
-    const CH = 9, buckets = {}; let c = 0, tries = 0; const lim = this.stage.R * 1.12;
-    while (c < n && tries < n * 30) { tries++;
-      const x = rr(-lim, lim), z = rr(-lim, lim);
-      const zn = this.stage.zf(x, z); if (zn < pd.zone[0] || zn > pd.zone[1]) continue;
-      const wx = x * ref, wz = z * ref, h = this.hAt(wx, wz), dep = (this.waterY - h) / ref;
-      if (pd.land != null && dep > -pd.land) continue; if (pd.wet != null && dep < pd.wet) continue; if (pd.shore != null && Math.abs(dep) > pd.shore) continue;
-      const s = rr(pd.sc[0], pd.sc[1]); const cr = (def.r || 0) * s * (pd.solid || 0);
-      if (hyp(wx - this.nursery.x, wz - this.nursery.z) < this.nursery.r + cr * ref + ref) continue;
-      if (this.goal && hyp(wx - this.goal.x, wz - this.goal.z) < this.goal.r + cr * ref + ref) continue;
-      if (cr > 0) { let bad = false; for (const o of this.obstacles) if (hyp(o.x - wx, o.z - wz) < o.r + cr * ref * 0.8) { bad = true; break; } if (bad) continue; this.obstacles.push({ x: wx, z: wz, r: cr * ref, h: (def.h || 1) * s * ref }); }
-      e.set(def.tilt ? rr(-def.tilt, def.tilt) : 0, rr(0, TAU), def.tilt ? rr(-def.tilt, def.tilt) : 0); qt.setFromEuler(e);
-      const sy = s * (def.ys ? rr(def.ys[0], def.ys[1]) : rr(0.85, 1.15)); sc.set(s * ref, sy * ref, s * ref); ps.set(wx, h - (def.sink || 0.04) * s * ref, wz);
-      m4.compose(ps, qt, sc); const tv = rr(0.72, 1.12), tw = rr(-0.06, 0.06);
-      const key = clamp(Math.floor((x / lim * 0.5 + 0.5) * CH), 0, CH - 1) * CH + clamp(Math.floor((z / lim * 0.5 + 0.5) * CH), 0, CH - 1);
-      (buckets[key] = buckets[key] || []).push(m4.clone(), [tv + tw, tv, tv - tw]); c++;
-    }
-    for (const k in buckets) { const L = buckets[k], cnt = L.length / 2, im = new THREE.InstancedMesh(geo, mat, cnt);
-      for (let i = 0; i < cnt; i++) { im.setMatrixAt(i, L[i * 2]); const cc = L[i * 2 + 1]; im.setColorAt(i, World._c.setRGB(cc[0], cc[1], cc[2])); }
-      im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; im.castShadow = !!def.shadow; im.receiveShadow = !def.noRecv; im.computeBoundingSphere(); if (def.h) im.boundingSphere.radius += def.h * ref * 2; this.group.add(im); }
+  // a kind of scenery: its shape and look are made once; how thickly it grows is worked out so each tile gets as many
+  // as the old, edged world had in the places where that kind can grow
+  prepProps(pd) {
+    const def = PROPS[pd.type]; if (!def) return null;
+    const n = Math.max(1, Math.round(pd.n * (def.r && pd.solid ? 2.2 * (0.6 + 0.4 * Gfx.tier.props) : 4 * Gfx.tier.props))), lim = this.stage.R * 1.12;
+    const r = mulberry(this.seed + 7 + pd.n); let ok = 0; const M = 400;
+    for (let k = 0; k < M; k++) { const x = (r() * 2 - 1) * lim, z = (r() * 2 - 1) * lim; if (this.propFits(pd, x, z)) ok++; }
+    const f = Math.max(ok / M, 1 / 30), dens = n / (4 * lim * lim * f);       // per square ref unit
+    return { pd, def, geo: def.geo(pd), mat: def.mat(pd), dens };
   },
-  buildObGrid() {     // coarse hash for obstacle queries
-    const cs = this.obCell = this.ref * 6, G = this.obGrid = new Map();
+  propFits(pd, x, z) {      // x, z in ref units
+    const zn = this.stage.zf(x, z); if (zn < pd.zone[0] || zn > pd.zone[1]) return false;
+    const dep = (this.waterY - this.hAt(x * this.ref, z * this.ref)) / this.ref;
+    return !(pd.land != null && dep > -pd.land) && !(pd.wet != null && dep < pd.wet) && !(pd.shore != null && Math.abs(dep) > pd.shore);
+  },
+  // keep the tiles around (x, z) built and drop far ones; near tiles are built at once, the rest one per frame
+  stream(x, z, all) {
+    const T = this.TS, ci = Math.floor(x / T), cj = Math.floor(z / T), RAD = 2; let changed = false, made = 0;
+    for (const [k, t] of this.tiles) if (Math.max(Math.abs(t.i - ci), Math.abs(t.j - cj)) > RAD + 1) { this.dropTile(t); this.tiles.delete(k); changed = true; }
+    for (let d = 0; d <= RAD; d++) for (let j = cj - d; j <= cj + d; j++) for (let i = ci - d; i <= ci + d; i++) {
+      if (Math.max(Math.abs(i - ci), Math.abs(j - cj)) !== d) continue; const k = (i + 32768) * 65536 + (j + 32768); if (this.tiles.has(k)) continue;
+      if (!all && d > 1 && made >= 1) continue; this.tiles.set(k, this.makeTile(i, j)); made++; changed = true; }
+    if (changed) this.buildObGrid();
+    if (this.htiles.size > 220) for (const k of this.htiles.keys()) { const i = Math.floor(k / 65536) - 32768, j = k % 65536 - 32768; if (Math.max(Math.abs(i - ci), Math.abs(j - cj)) > 6) this.htiles.delete(k); }
+    this._hk = null;
+  },
+  makeTile(ti, tj) {
+    const T = this.TS, n = this.TN, S = n + 3, W = n + 1, ref = this.ref, pal = this.stage.pal, c = T / n, x0 = ti * T, z0 = tj * T, g = this.hTile(ti, tj), t = { i: ti, j: tj, objs: [], obs: [] };
+    // ground
+    const P = new Float32Array(W * W * 3), Nn = new Float32Array(W * W * 3), C = new Float32Array(W * W * 3), UV = new Float32Array(W * W * 2), I = new Uint16Array(n * n * 6);
+    let lo = 1e9, hi = -1e9;
+    for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) { const k = j * W + i, q = (j + 1) * S + i + 1, x = x0 + i * c, z = z0 + j * c, h = g[q];
+      P[k * 3] = x; P[k * 3 + 1] = h; P[k * 3 + 2] = z; UV[k * 2] = x / ref * pal.nRep; UV[k * 2 + 1] = z / ref * pal.nRep; if (h < lo) lo = h; if (h > hi) hi = h;
+      const il = g[q - 1], ir = g[q + 1], iu = g[q - S], idn = g[q + S], nx = (il - ir) / (2 * c), nz = (iu - idn) / (2 * c), nl = Math.hypot(nx, 1, nz);
+      Nn[k * 3] = nx / nl; Nn[k * 3 + 1] = 1 / nl; Nn[k * 3 + 2] = nz / nl;
+      const cav = clamp(1 + ((il + ir + iu + idn) * 0.25 - h) / ref * -0.35, 0.7, 1.2);    // hollows darker, crests lighter
+      C[k * 3] = C[k * 3 + 1] = C[k * 3 + 2] = cav; }
+    let q = 0; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * W + i; I[q++] = a; I[q++] = a + W; I[q++] = a + 1; I[q++] = a + 1; I[q++] = a + W; I[q++] = a + W + 1; }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(Nn, 3)); geo.setAttribute('color', new THREE.BufferAttribute(C, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(UV, 2)); geo.setIndex(new THREE.BufferAttribute(I, 1));
+    geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(x0 + T / 2, (lo + hi) / 2, z0 + T / 2), Math.hypot(T / 2, T / 2, (hi - lo) / 2 + ref));
+    const tmesh = new THREE.Mesh(geo, this.terrainMat); tmesh.receiveShadow = true; this.group.add(tmesh); t.objs.push(tmesh);
+    // water surface over this tile (shore, swamp, estuary): it reads this tile's heights to find the waterline
+    if (this.waterG) { const [hmin, hmax] = this.hRange, hd = new Uint8Array(W * W * 4);
+      for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) { const k = j * W + i; hd[k * 4] = clamp((g[(j + 1) * S + i + 1] - hmin) / (hmax - hmin), 0, 1) * 255; hd[k * 4 + 3] = 255; }
+      const ht = new THREE.DataTexture(hd, W, W, THREE.RGBAFormat); ht.magFilter = ht.minFilter = THREE.LinearFilter; ht.needsUpdate = true; t.tex = ht;
+      const wm = waterSurfaceMat(ht, T * W / n); wm.uniforms.uMap.value.y = x0 + T / 2; wm.uniforms.uMap.value.z = z0 + T / 2; wm.uniforms.uHRange.value.set(hmin, hmax); setC(wm.uniforms.uSky.value, pal.skyRefl || pal.sky);
+      const wg = new THREE.PlaneGeometry(T, T, 1, 1); wg.rotateX(-Math.PI / 2); wg.translate(x0 + T / 2, 0, z0 + T / 2);
+      const wmesh = new THREE.Mesh(wg, wm); wmesh.renderOrder = 3; this.waterG.add(wmesh); t.objs.push(wmesh); }
+    // scenery, the same every time this tile is made
+    const m4 = new THREE.Matrix4(), qt = new THREE.Quaternion(), e = new THREE.Euler(), sc = new THREE.Vector3(), ps = new THREE.Vector3(), tA = (T / ref) * (T / ref);
+    this.propSet.forEach((P_, pi) => { const { pd, def, geo: pg, mat } = P_, r = mulberry(hash2(ti, tj, this.seed + pi * 131) * 4294967296), rg = (a, b) => a + (b - a) * r();
+      const want = P_.dens * tA, tries = Math.floor(want) + (r() < want % 1 ? 1 : 0), L = [];
+      for (let k = 0; k < tries; k++) {
+        const wx = x0 + r() * T, wz = z0 + r() * T, s = rg(pd.sc[0], pd.sc[1]), yaw = rg(0, TAU), t1 = r(), t2 = r(), ysr = r(), tv = rg(0.72, 1.12), tw = rg(-0.06, 0.06);
+        if (!this.propFits(pd, wx / ref, wz / ref)) continue;
+        const cr = (def.r || 0) * s * (pd.solid || 0);
+        if (hyp(wx - this.nursery.x, wz - this.nursery.z) < this.nursery.r + cr * ref + ref) continue;
+        if (this.goal && hyp(wx - this.goal.x, wz - this.goal.z) < this.goal.r + cr * ref + ref) continue;
+        if (cr > 0) { let bad = false; for (const o of t.obs) if (hyp(o.x - wx, o.z - wz) < o.r + cr * ref * 0.8) { bad = true; break; } if (bad) continue; t.obs.push({ x: wx, z: wz, r: cr * ref, h: (def.h || 1) * s * ref }); }
+        e.set(def.tilt ? (t1 * 2 - 1) * def.tilt : 0, yaw, def.tilt ? (t2 * 2 - 1) * def.tilt : 0); qt.setFromEuler(e);
+        const sy = s * (def.ys ? lerp(def.ys[0], def.ys[1], ysr) : lerp(0.85, 1.15, ysr)); sc.set(s * ref, sy * ref, s * ref); ps.set(wx, this.hAt(wx, wz) - (def.sink || 0.04) * s * ref, wz);
+        m4.compose(ps, qt, sc); L.push(m4.clone(), [tv + tw, tv, tv - tw]);
+      }
+      const cnt = L.length / 2; if (!cnt) return; const im = new THREE.InstancedMesh(pg, mat, cnt);
+      for (let i = 0; i < cnt; i++) { im.setMatrixAt(i, L[i * 2]); const cc = L[i * 2 + 1]; im.setColorAt(i, World._c.setRGB(cc[0], cc[1], cc[2])); }
+      im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; im.castShadow = !!def.shadow; im.receiveShadow = !def.noRecv; im.computeBoundingSphere(); if (def.h) im.boundingSphere.radius += def.h * ref * 2;
+      this.group.add(im); t.objs.push(im); });
+    return t;
+  },
+  dropTile(t) {      // shared shapes and looks stay; only this tile's own pieces are freed
+    for (const o of t.objs) { o.parent && o.parent.remove(o); if (o.isInstancedMesh) o.dispose(); else { o.geometry.dispose(); if (o.material !== this.terrainMat) o.material.dispose(); } }
+    if (t.tex) t.tex.dispose();
+  },
+  buildObGrid() {     // coarse hash for obstacle queries, over the tiles that are built
+    const cs = this.obCell = this.ref * 6, G = this.obGrid = new Map(); this.obstacles = this.fixedObs.slice(); for (const t of this.tiles.values()) for (const o of t.obs) this.obstacles.push(o);
     for (const o of this.obstacles) { const x0 = Math.floor((o.x - o.r) / cs), x1 = Math.floor((o.x + o.r) / cs), z0 = Math.floor((o.z - o.r) / cs), z1 = Math.floor((o.z + o.r) / cs);
       for (let i = x0; i <= x1; i++) for (let j = z0; j <= z1; j++) { const k = i * 4096 + j; let l = G.get(k); if (!l) G.set(k, l = []); l.push(o); } }
   },
@@ -141,7 +183,7 @@ const World = {
       const disc = new THREE.Mesh(dg, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.07, depthWrite: false, blending: THREE.AdditiveBlending })); disc.position.copy(ring.position); disc.renderOrder = 2; gr.add(disc); site.disc = disc;
       this.group.add(gr); return gr; };
     mk(this.nursery, 0xffe2a0); if (this.goal) mk(this.goal, 0xa0ffd8);
-    if (this.goal && this.stage.final) { const sm = new THREE.Mesh(PROPS.stump.geo({}), PROPS.stump.mat()); sm.scale.setScalar(1.7 * ref); sm.position.set(this.goal.x + 1.9 * ref, this.hAt(this.goal.x + 1.9 * ref, this.goal.z) - 0.05 * ref, this.goal.z - 1.2 * ref); sm.castShadow = true; this.group.add(sm); this.obstacles.push({ x: sm.position.x, z: sm.position.z, r: 1.2 * ref, h: ref }); }
+    if (this.goal && this.stage.final) { const sm = new THREE.Mesh(PROPS.stump.geo({}), PROPS.stump.mat()); sm.scale.setScalar(1.7 * ref); sm.position.set(this.goal.x + 1.9 * ref, this.hAt(this.goal.x + 1.9 * ref, this.goal.z) - 0.05 * ref, this.goal.z - 1.2 * ref); sm.castShadow = true; this.group.add(sm); this.fixedObs.push({ x: sm.position.x, z: sm.position.z, r: 1.2 * ref, h: ref }); }
   },
   // light and fog follow how deep the player has gone (zone 0..1)
   applyPalette(zone, snap) {
@@ -177,7 +219,8 @@ const World = {
   update(dt, t) {
     GU.uTime.value = t;
     if (this.stage.mode !== 'sea') { this.waterY = this.baseWaterY + Math.sin(t * 0.35) * (this.stage.tideAmp || 0.04) * this.ref; }
-    if (this.water) this.water.position.y = this.waterY;
+    if (this.waterG) this.waterG.position.y = this.waterY;
+    if (this.tiles) this.stream(this.focus.x, this.focus.z, false);
     for (const h of this.hazards) if (h.type === 'fire') { h.mesh.material.opacity = 0.42 + 0.14 * Math.sin(t * 9 + h.x) + 0.08 * Math.sin(t * 23 + h.z); h.mesh.scale.setScalar(1 + 0.04 * Math.sin(t * 5 + h.z)); }
     for (const s of [this.nursery, this.goal]) if (s && s.ring) { const k = s.active ? 1 : 0; s.ring.visible = s.disc.visible = k > 0; s.ring.material.opacity = k * (0.3 + 0.2 * Math.sin(t * 2.5)); s.disc.material.opacity = k * 0.045; }
   },

@@ -997,7 +997,7 @@ function prof(pts,u){if(u<=pts[0][0])return pts[0][1];for(let i=1;i<pts.length;i
 const Input={mode:'',held:{},press:{},click:null,scroll:0,scrollX:0,fling:null,wheel:0,tapUp:null,drag:null,stick:{x:0,y:0,id:null,ox:0,oy:0},ptr:{},any:false};
 const KEYMAP={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',
   Space:'bite',KeyZ:'bite',KeyX:'dash',ShiftLeft:'dash',ShiftRight:'dash',KeyE:'evo',Enter:'evo',KeyP:'pause',Escape:'pause',
-  KeyM:'mute',KeyG:'guide',KeyN:'next',Backspace:'back',PageDown:'pgdn',BracketRight:'pgdn',PageUp:'pgup',BracketLeft:'pgup'};
+  KeyM:'mute',KeyG:'guide',KeyY:'why',KeyN:'next',Backspace:'back',PageDown:'pgdn',BracketRight:'pgdn',PageUp:'pgup',BracketLeft:'pgup'};
 function setMode(m){if(Input.mode===m)return;Input.mode=m;Lay.touch=(m==='touch');document.body.classList.toggle('touch',Lay.touch);layout();}
 function take(n){if(Input.press[n]){Input.press[n]=0;return true;}return false;}
 function axis(){const h=Input.held,s=Input.stick;return{x:clamp((h.right?1:0)-(h.left?1:0)+s.x,-1,1),y:clamp((h.down?1:0)-(h.up?1:0)+s.y,-1,1)};}
@@ -1950,48 +1950,56 @@ function studyGain(e,bit){const sv=G.save,id=e.id;if(!SPECIES[id]||G.bot)return 
 // ---- 07a-stages-ocean.js ----
 // Stage table (ocean era). Columns/rows are in 8 px tiles; ground heights are tiles from the bottom.
 const STAGES=[
-{id:'cambrian',n:'Cambrian Shallows',per:'Cambrian',ma:'520 million years ago',era:0,w:400,h:34,sea:4,seed:11,music:'tide',far:'reef',
- pal:{sky:['#bfe9e0','#e8f6d8'],water:['#62d2c0','#2f9aa8','#1d5f84'],g:['#ead69c','#c9a86a','#9a7a52'],r:['#b08fa0','#7c6078','#503f5c'],far:'#2a86a0'},
+{id:'cambrian',n:'Cambrian Shallows',per:'Cambrian',ma:'520 million years ago',era:0,w:400,h:34,sea:4,seed:11,music:'tide',far:'mounds',rays:.12,
+ tex:{r:'layers'},fg:'sponge',pal:{sky:['#d8f4e8','#f4fae0'],water:['#86e6cc','#3ab4b0','#1f7088'],g:['#f0e0a8','#d0b078','#a08050'],r:['#b8a890','#887a68','#5a5048'],far:'#4aa8a0'},
  ground:[[0,7],[40,6],[80,9],[120,6],[160,8],[200,5],[240,9],[285,6],[296,5],[366,5],[380,8],[400,9]],rough:1,
- feats:[['mound',58,10,4],['pillar',100,3,7],['arch',140,16,7,3],['mound',215,12,5],['pillar',255,4,9],['shelf',302,360,7,2]],
- deco:[['sponge',.07],['strom',.04],['algae',.12],['rockS',.03]],scraps:46,
+ feats:[['mound',30,9,3],['mound',182,12,4],['mound',196,8,3],['mound',58,10,4],['pillar',100,3,7],['arch',140,16,7,3],['mound',215,12,5],['pillar',255,4,9],['shelf',302,360,7,2]],
+ deco:[['mat',.16],['stromB',.05],['archaeocy',.08],['sponge',.04],['algae',.04]],scraps:46,
  spawns:[['marrella',8,120,6],['trilo',14,140,6],['halluci',30,160,4],['haikou',60,260,6],['wiwaxia',90,280,4],['jelly',100,290,6],
   ['opabinia',130,290,4],['ottoia',150,290,4],['trilo',180,296,5],['marrella',200,380,5],['trilo',304,358,3],['ottoia',320,345,1]],
  boss:{sp:'anomalo',c:332,r:13,a0:298,a1:366},cps:[150,286],exit:392,
  intro:'Warm shallow seas. Life has just learned to build eyes, shells and claws.'},
-{id:'ordovician',n:'Ordovician Open Sea',per:'Ordovician',ma:'450 million years ago',era:0,w:420,h:40,sea:4,seed:23,music:'tide',far:'reef',
- pal:{sky:['#9fc8e8','#d8ecf4'],water:['#42a2d2','#1f6aa8','#123a74'],g:['#cac2a2','#9a9280','#6a6660'],r:['#8c96aa','#5f6a84','#3f4660'],far:'#1a5a98'},
+{id:'ordovician',n:'Ordovician Open Sea',per:'Ordovician',ma:'450 million years ago',era:0,w:420,h:40,sea:4,seed:23,music:'tide',far:'lilies',
+ fg:'lilies',fgGap:[90,200],fgSway:2,pal:{sky:['#8ab8e8','#d0e4f4'],water:['#5668d4','#2c3a9c','#141a5a'],g:['#b8b0a0','#8a8478','#5a5860'],r:['#8a90a8','#5a6080','#3a3e5a'],far:'#202a80'},
  ground:[[0,8],[50,5],[100,7],[150,4],[200,6],[236,4],[300,4],[322,12],[380,14],[420,14]],rough:1,
  feats:[['mound',36,14,5],['pillar',76,4,10],['arch',120,18,9,4],['pillar',172,3,12],['mound',205,14,6],['pillar',330,4,6]],
- deco:[['crinoid',.12],['brach',.08],['sponge',.03],['rockS',.03]],scraps:20,
+ deco:[['crinoidT',.16],['crinoid',.08],['bryo',.05],['brach',.06]],scraps:20,
  spawns:[['conodont',8,200,8],['astraspis',16,220,6],['sacabam',50,300,6],['isotelus',40,300,5],['ortho',80,300,6],['megalo',120,300,4],['jelly',40,230,5],
   ['conodont',325,410,2],['isotelus',325,410,2],['ortho',330,400,1]],
  boss:{sp:'camero',c:268,r:22,a0:232,a1:306},
  zones:[{t:'cold',c0:316,c1:420},{t:'cur',c0:140,c1:230,r0:6,r1:18,fx:14,fy:0}],
  cps:[140,228,312],exit:412,
- event:{t:'The seas are cooling',d:'Ice is building at the pole and the seas are falling. The last stretch is a cold, shallow shelf: food is thin there and the chill saps your energy. Eat well before you cross.'},
+ event:{t:'The seas are cooling',d:'Ice is building at the pole and the seas are falling. The last stretch is a cold, shallow shelf: food is thin there and the chill saps your energy. Eat well before you cross.',
+  why:[['Why is it getting cold?','The big southern continent has drifted over the South Pole. Snow piles up there year after year and turns to ice. Scientists think new mountains and the first tiny land plants also soaked up carbon dioxide, the gas in the air that keeps Earth warm.'],
+   ['Why are the seas falling?','The water in all that ice came out of the sea, as rain and snow. Locked up on land, it cannot flow back, so the sea drops and the shallow seas drain away.'],
+   ['Why is there less food in the cold?','Most life here is built for warm water. In the cold, fewer animals live and grow, so there is less to eat.'],
+   ['How do we know?','In the Sahara Desert, which sat at the South Pole back then, the rocks are scratched by ancient glaciers.']]},
  intro:'Open blue water over meadows of sea lilies. Shelled hunters rule here.'},
 {id:'silurian',n:'Silurian Reef',per:'Silurian',ma:'430 million years ago',era:0,w:420,h:36,sea:4,seed:37,music:'ocean',far:'reef',
- pal:{sky:['#f4d8a8','#fbf0d0'],water:['#52cab2','#2a9a98','#1a5f78'],g:['#e2ca92','#b89a68','#8a6a50'],r:['#e29c8c','#b8687a','#7a4460'],far:'#2a8a90'},
+ tex:{r:'honey'},fg:'coral',pal:{sky:['#f8e0b0','#fcf4d8'],water:['#74d8a4','#30a684','#176a5a'],g:['#ecd8a0','#c4a470','#94704c'],r:['#d8b880','#a8885c','#78603e'],far:'#2a9090'},
  ground:[[0,6],[60,8],[120,6],[180,9],[240,7],[296,5],[372,5],[390,8],[420,8]],rough:1,
  feats:[['pillar',30,4,8],['arch',62,16,9,4],['pillar',96,3,12],['mound',128,14,6],['pillar',150,5,14],['arch',190,20,10,4],['pillar',228,4,11],['pillar',262,3,8],['mound',280,10,5],['shelf',306,368,6,2]],
- deco:[['coralH',.1],['coralT',.08],['crinoid',.05],['sponge',.05],['algae',.05]],scraps:16,
+ deco:[['favo',.1],['chain',.08],['stroma',.05],['crinoid',.03],['algae',.03]],scraps:16,
  spawns:[['atele',10,290,8],['climatius',10,300,10],['eurypt',50,296,8],['conodont',20,240,5],['jelly',60,260,3],['atele',308,366,2]],
  boss:{sp:'ptery',c:338,r:13,a0:300,a1:374},cps:[140,286],exit:412,
  intro:'The first great reefs, built by corals and sponges. Fish have a new weapon: jaws.'},
-{id:'devreef',n:'Devonian Reef',per:'Devonian',ma:'375 million years ago',era:0,w:440,h:40,sea:4,seed:41,music:'reef',far:'reef',
- pal:{sky:['#a8c0e0','#d0e0f0'],water:['#3c9aba','#22689a','#16346a'],g:['#bab292','#8a8468','#5f5a50'],r:['#caa262','#9a7048','#6a4838'],far:'#1f5a8a'},
+{id:'devreef',n:'Devonian Reef',per:'Devonian',ma:'375 million years ago',era:0,w:440,h:40,sea:4,seed:41,music:'reef',far:'wall',
+ tex:{r:'layers'},fg:'coral',fgGap:[140,260],pal:{sky:['#88a8d8','#c4d4ec'],water:['#2a7cb4','#144c88','#081e48'],g:['#c4b088','#94805c','#645440'],r:['#c89450','#9a6a38','#6a4428'],far:'#103a70'},
  ground:[[0,10],[60,12],[84,12],[92,5],[128,5],[136,12],[220,11],[244,11],[252,4],[288,4],[296,11],[330,7],[416,7],[440,10]],rough:1,
  feats:[['pillar',30,4,9],['arch',160,18,10,4],['pillar',196,4,13],['mound',225,12,5],['pillar',312,4,10],['shelf',340,410,7,2]],
- deco:[['coralT',.1],['coralH',.08],['sponge',.06],['crinoid',.04],['algae',.04]],scraps:10,
+ deco:[['rugose',.07],['stroma',.06],['coralT',.05],['favo',.04],['shell',.04],['sponge',.03]],scraps:10,
  spawns:[['cheiro',8,320,7],['bothrio',10,320,7],['ammon',20,320,7],['dipterus',40,320,6],['cocco',70,320,5],['clado',120,320,4],['bothrio',342,408,2]],
  boss:{sp:'dunk',c:376,r:14,a0:332,a1:420},
  zones:[{t:'dead',c0:88,c1:132,r0:30,r1:36},{t:'dead',c0:248,c1:292,r0:30,r1:37}],bonus:[[94,128,5],[254,288,6]],
  cps:[150,300],exit:432,
- event:{t:'Dead water is spreading',d:'In the deep hollows the water has lost its oxygen. Gills find nothing to breathe there and your breath runs down. A gut air pouch helps; working lungs make you immune. Nothing hunts in dead water, so it is full of untouched food.'},
+ event:{t:'Dead water is spreading',d:'In the deep hollows the water has lost its oxygen. Gills find nothing to breathe there and your breath runs down. A gut air pouch helps; working lungs make you immune. Nothing hunts in dead water, so it is full of untouched food.',
+  why:[['Why is the water losing its oxygen?','Plants have just spread over the land, and the first trees are breaking rock into soil with their roots. Rain washes that soil into the sea, where it feeds huge blooms of tiny algae.'],
+   ['How do algae use up the oxygen?','When the algae die they sink. The germs that rot them use up oxygen as they work. Warm water holds less oxygen to start with.'],
+   ['Why the deep hollows?','Waves mix air into the water near the top. Down in a hollow the water hardly moves, so once its oxygen is used up, it stays gone.'],
+   ['How do we know?','Rocks from this time have black layers. Dead things fell there and never rotted, and nothing dug burrows in the mud, because nothing could breathe.']]},
  intro:'The Age of Fishes. Armoured giants patrol the reef edge.'},
 {id:'estuary',n:'Devonian Estuary',per:'Late Devonian',ma:'372 million years ago',era:0,w:440,h:38,sea:7,seed:53,music:'reef',far:'reef',
- pal:{sky:['#f0c890','#f8e8c0'],water:['#6caa92','#3f7a78','#2a4f5a'],g:['#a48462','#7a5f48','#5a4438'],r:['#8c8c7a','#66665a','#444440'],far:'#3a6a68'},
+ tex:{g:'ripple'},fg:'reeds',fgGap:[120,240],pal:{sky:['#f0c890','#f8e8c0'],water:['#6caa92','#3f7a78','#2a4f5a'],g:['#a48462','#7a5f48','#5a4438'],r:['#8c8c7a','#66665a','#444440'],far:'#3a6a68'},
  ground:[[0,8],[70,7],[84,5],[196,5],[212,11],[232,12],[240,8],[272,8],[280,14],[320,18],[352,25],[378,30],[390,32],[440,33]],rough:1,walkFrom:340,
  feats:[['pillar',40,3,8],['mound',228,10,3],['mound',312,8,3]],
  deco:[['algae',.12],['rockS',.05]],shoreDeco:[['archaeo',.07],['fernS',.14],['rockS',.04]],scraps:8,
@@ -1999,50 +2007,70 @@ const STAGES=[
  boss:{sp:'hyneria',c:140,r:20,a0:84,a1:200},
  zones:[{t:'dead',c0:238,c1:274,r0:27,r1:31},{t:'cur',c0:84,c1:200,r0:9,r1:22,fx:-12,fy:0}],bonus:[[242,270,5]],
  cps:[70,215,330],exit:426,gate:'land',
- event:{t:'The river runs low',d:'A muddy river meets the sea. One back-water hollow has gone stagnant and dead, and a river giant owns the deep channel. Beyond lies the shore. To cross the mud you need working lungs and the body of a fishapod.'},
+ event:{t:'The river runs low',d:'A muddy river meets the sea. One back-water hollow has gone stagnant and dead, and a river giant owns the deep channel. Beyond lies the shore. To cross the mud you need working lungs and the body of a fishapod.',
+  why:[['Why swim up a river at all?','The open sea is full of big hunters with jaws. Shallow, muddy river mouths are safer for a small fish, and food washes down from the land.'],
+   ['Why did the back-water go dead?','Shallow water heats up in the sun, and warm water holds less oxygen. Where the river stops flowing, rotting leaves use up the rest.'],
+   ['Why lungs before legs?','In warm, airless water, a fish that can gulp air at the surface keeps breathing. Fish had lungs long before any of them walked.'],
+   ['Why legs?','Strong fins with bones inside let a fish prop itself up, push through weeds and drag itself over mud to the next pool. Tiktaalik, found in the Arctic of Canada, was a fish like that, with a neck and wrist bones.']]},
  intro:'A warm river mouth. Beyond the mud bank lies a world no backbone has ever touched.'}
 ];
 
 // ---- 07b-stages-land.js ----
 // Stage table (land era). Pools are where amphibian-grade lineages can breed, so checkpoints sit in them.
 STAGES.push(
-{id:'flats',n:'Tidal Flats',per:'Late Devonian',ma:'365 million years ago',era:1,w:404,h:34,sea:null,seed:61,music:'land',far:'trees',walk:1,horizon:22,start:8,
- pal:{sky:['#f8c888','#f4e0b0','#d8ecd8'],g:['#9a7a5c','#7a5c46','#5a4234'],r:['#8c8c7a','#66665a','#444440'],far:'#6a8a6a',pool:'rgba(60,130,150,.45)'},
+{id:'flats',n:'Tidal Flats',per:'Late Devonian',ma:'365 million years ago',era:1,w:404,h:34,sea:null,seed:61,music:'land',far:'archaeo',walk:1,horizon:22,start:8,
+ tex:{g:'ripple'},fg:'rhaco',pal:{sky:['#f8c888','#f4e0b0','#d8ecd8'],g:['#9a7a5c','#7a5c46','#5a4234'],r:['#8c8c7a','#66665a','#444440'],far:'#6a8a6a',pool:'rgba(60,130,150,.45)'},
  ground:[[0,10],[60,11],[120,10],[200,12],[280,11],[340,13],[404,13]],rough:.6,
  feats:[['pool',2,16,4],['pool',38,56,5],['pool',80,96,4],['pool',122,140,5],['pool',166,186,6],['pool',212,226,4],['pool',250,268,5],['pool',294,310,4],['pool',336,352,5],['pool',376,388,3]],
- deco:[['archaeo',.05],['fernS',.16],['rockS',.05]],
+ deco:[['archaeo',.06],['rhaco',.12],['fernS',.06],['rockS',.05]],
  spawns:[['springtail',18,390,10],['milli',18,380,8],['trigo',60,380,6],['scorp',100,380,4],['acantho',38,352,4],['cheiro',38,352,6],['ichthyo',100,340,3]],
  tide:{amp:4,per:36},cps:[88,174,258,342],exit:396,
- event:{t:'The tide is going out',d:'Out of water your skin dries: watch the H2 bar and hop from pool to pool. The pools shrink and swell with the tide. Thicker skin holds moisture twice as long.'},
+ event:{t:'The tide is going out',d:'Out of water your skin dries: watch the H2 bar and hop from pool to pool. The pools shrink and swell with the tide. Thicker skin holds moisture twice as long.',
+  why:[['What makes the tide?','The Moon pulls on the sea and lifts it into a bulge. As Earth spins, the shore passes in and out of the bulge, so the sea comes in and goes out about twice a day.'],
+   ['Why does my skin dry out?','Your skin is thin and wet, like a fish\'s, and the air soaks water out of it. Dry out too much and you cannot stay alive.'],
+   ['Why come out here at all?','No animal with a backbone has lived on land before. Bugs and worms crawl over the mud with nothing hunting them, so the first one out gets a feast.'],
+   ['Why are the pools so important?','A tide pool is a little piece of sea left behind: somewhere to soak your skin and lay your eggs, which still need water.']]},
  intro:'Mud, tide pools and the first forests. The only animals up here have six legs or more.'},
 {id:'coal',n:'Coal Swamp',per:'Carboniferous',ma:'330 million years ago',era:1,w:430,h:36,sea:null,seed:71,music:'swamp',far:'trees',walk:1,horizon:23,start:8,
- pal:{sky:['#7ab0a0','#a8d0b0','#d8ecc0'],g:['#5a6a3c','#4a4a30','#33301f'],r:['#6a6a5a','#4a4a40','#2c2c28'],far:'#2c5a48',pool:'rgba(16,36,46,.62)'},
+ tex:{g:'moss'},fg:'lepido',fgGap:[300,460],pal:{sky:['#7ab0a0','#a8d0b0','#d8ecc0'],g:['#5a6a3c','#4a4a30','#33301f'],r:['#6a6a5a','#4a4a40','#2c2c28'],far:'#2c5a48',pool:'rgba(16,36,46,.62)'},
  ground:[[0,12],[80,13],[160,12],[240,14],[300,13],[430,13]],rough:.6,
  feats:[['pool',2,18,5],['pool',50,70,6],['pool',108,128,6],['pool',176,196,6],['pool',236,256,6],['pool',300,372,6],['bridge',313,359],['pool',392,404,5],['log',86,5,1],['log',214,6,1]],
  deco:[['lepido',.05],['calam',.08],['treefern',.05],['fernS',.14],['stump',.02]],
  spawns:[['milli',20,300,8],['springtail',20,300,6],['trigo',20,290,7],['scorp',30,290,4],['pederpes',40,290,4],['arthro',132,170,1],['arthro',200,234,1],['crassi',238,254,1],['crassi',308,364,1]],
  boss:{sp:'pulmono',c:338,r:0,a0:314,a1:358},fire:{c0:134,c1:232,speed:34},
  cps:[60,118,186,246],exit:416,
- event:{t:'Wildfire season',d:'The air is so rich in oxygen that even damp wood burns. When lightning strikes, fire will sweep the forest floor: outrun it or shelter in a pool. It cannot kill you, and it leaves roasted food behind.'},
+ event:{t:'Wildfire season',d:'The air is so rich in oxygen that even damp wood burns. When lightning strikes, fire will sweep the forest floor: outrun it or shelter in a pool. It cannot kill you, and it leaves roasted food behind.',
+  why:[['Why is there so much oxygen?','Giant swamp forests cover the land, and plants give off oxygen. When the trees die they sink into the swamp water and do not rot, so their oxygen is never used back up. The air holds about one and a half times as much as today.'],
+   ['Why does more oxygen mean more fire?','Fire needs oxygen to burn. With this much in the air, even damp wood catches when lightning strikes.'],
+   ['Where does coal come from?','Those buried trees get squeezed for millions of years until they turn into coal. That is why this time is called the Carboniferous: the coal-making time.'],
+   ['How do we know about the fires?','Coal from this time is full of charcoal, the burnt bits left behind by ancient wildfires.']]},
  intro:'Giant club mosses and horsetails stand in black water. The air is thick and sweet with oxygen.'},
-{id:'deep',n:'Deep Swamp Forest',per:'Late Carboniferous',ma:'310 million years ago',era:1,w:440,h:36,sea:null,seed:83,music:'swamp',far:'trees',walk:1,horizon:23,start:8,
- pal:{sky:['#3c6a70','#6a9a8a','#a8c8a0'],g:['#4a5a34','#3c3c28','#28261a'],r:['#5a5a4c','#3c3c34','#24241f'],far:'#1c4038',pool:'rgba(8,22,32,.7)'},
+{id:'deep',n:'Deep Swamp Forest',per:'Late Carboniferous',ma:'310 million years ago',era:1,w:440,h:36,sea:null,seed:83,music:'swamp',far:'trunks',walk:1,horizon:23,start:8,
+ canopy:1,fog:1,tex:{g:'moss'},fg:'lepido',fgGap:[180,300],pal:{sky:['#1a3434','#2c4a44','#4a6a58'],g:['#3a4a2c','#2c2c20','#1c1a14'],r:['#4a4a40','#30302a','#1c1c18'],far:'#10261f',pool:'rgba(4,12,18,.78)'},
  ground:[[0,12],[100,13],[200,12],[300,13],[440,13]],rough:.6,
  feats:[['pool',2,16,5],['pool',52,74,6],['pool',116,136,6],['pool',180,204,7],['pool',250,272,6],['pool',312,384,7],['bridge',325,339],['bridge',346,357],['bridge',364,371],['pool',404,416,5],['log',94,5,1],['log',226,6,1]],
  deco:[['lepido',.07],['calam',.1],['treefern',.07],['fernS',.14],['stump',.03]],
  spawns:[['roach',18,400,9],['mega',40,400,5],['arthro',140,176,1],['arthro',276,308,1],['eryops',76,112,1],['eryops',206,246,1],['eryops',274,308,1],['milli',20,300,4],['pederpes',20,180,2]],
  boss:{sp:'protero',c:350,r:27,a0:313,a1:383},
  cps:[62,126,192,260],exit:428,
- event:{t:'Hunters above and below',d:'Griffinflies with wings as long as your body patrol the canopy, and something long and patient lies in the black pool ahead. A hearing bone warns you of both. A fallen trunk bridges that pool, with gaps.'},
+ event:{t:'Hunters above and below',d:'Griffinflies with wings as long as your body patrol the canopy, and something long and patient lies in the black pool ahead. A hearing bone warns you of both. A fallen trunk bridges that pool, with gaps.',
+  why:[['Why are the insects so huge?','Insects breathe through tiny tubes in their bodies, not lungs. With so much oxygen in the air, the tubes can feed a much bigger body. Griffinflies had wings as wide as a skateboard is long.'],
+   ['Who hunts the griffinflies?','Nothing else flies yet. There are no birds, no bats and no flying reptiles. Insects have the sky all to themselves.'],
+   ['What is in the black pool?','Big amphibians lie still in the swamp pools, waiting for something to come close. Some grew longer than a grown-up is tall.'],
+   ['How does a hearing bone help?','A small bone in the head carries tiny shakes from the ground and air to the ear, so you can hear a hunter coming before you see it.']]},
  intro:'The forest closes in. Trunks like scaled pillars vanish into the mist.'},
-{id:'uplands',n:'Drying Uplands',per:'Late Carboniferous',ma:'305 million years ago',era:1,w:360,h:34,sea:null,seed:97,music:'land',far:'dry',walk:1,horizon:21,start:6,needGrade:8,nest:1,
- pal:{sky:['#f0d8a0','#f8e8c0','#fbf4dc'],g:['#c8a468','#a07a4c','#7a5838'],r:['#9a8a6a','#7a6a50','#5a4c3a'],far:'#b89c6c'},
+{id:'uplands',n:'Drying Uplands',per:'Late Carboniferous',ma:'305 million years ago',era:1,w:360,h:34,sea:null,seed:97,music:'land',far:'mesa',walk:1,horizon:21,start:6,needGrade:8,nest:1,
+ tex:{g:'strata',r:'strata'},fg:'scrub',pal:{sky:['#f0c090','#f8dcb0','#fbecd0'],g:['#c47a50','#9a5438','#6e3a28'],r:['#a86a4a','#7a4a34','#523224'],far:'#b06a48'},
  ground:[[0,11],[60,13],[120,11],[180,14],[240,12],[300,14],[360,14]],rough:.7,
- feats:[['trench',40,54,3],['trench',150,166,3],['trench',256,270,3],['log',90,4,2],['log',200,5,2],['log',290,4,2]],
- deco:[['bushD',.12],['stump',.05],['crack',.1],['rockS',.06],['calam',.02],['treefern',.015]],
+ feats:[['butte',75,16,3],['butte',236,14,3],['butte',318,12,2],['trench',40,54,3],['trench',150,166,3],['trench',256,270,3],['log',90,4,2],['log',200,5,2],['log',290,4,2]],
+ deco:[['walchia',.05],['cordai',.02],['bushD',.12],['crack',.1],['rockS',.06]],
  spawns:[['roach',14,340,10],['hylo',30,330,5],['mega',60,330,4],['arthro',100,140,1],['milli',20,300,4]],
  cps:[110,220],exit:344,
- event:{t:'The rainforest is breaking up',d:'The climate has turned dry and the great forest has collapsed into scrub. The ponds here are cracked mud. Only an animal with waterproof skin and a shelled egg can cross this country and breed in it.'},
+ event:{t:'The rainforest is breaking up',d:'The climate has turned dry and the great forest has collapsed into scrub. The ponds here are cracked mud. Only an animal with waterproof skin and a shelled egg can cross this country and breed in it.',
+  why:[['Why did the forest die?','Ice ages came and went near the poles, and the world swung dry. The wet coal forests shrank into small islands of green, with dry scrub between them.'],
+   ['Why do I need waterproof skin?','Out here there are no puddles to soak in. Skin with a tough waterproof layer keeps the water inside your body.'],
+   ['Why a shelled egg?','Soft jelly eggs dry out without a pond. A shelled egg is like a tiny pond packed in a lunchbox: water, food and air for the baby, all inside.'],
+   ['Who did best?','The animals with shelled eggs, the first reptiles and their kin, spread across the dry land. Their great-great-grandchildren include dinosaurs, birds and you.']]},
  intro:'Dry ground, hollow stumps, and no water anywhere. Find a safe stump for your eggs.'}
 );
 
@@ -2053,7 +2081,7 @@ STAGES[3].next=[4,STAGES.length];   // the Devonian Reef forks: river mouth (lan
 STAGES[8].next=[];
 STAGES.push(
 {id:'dying',n:'The Dying Seas',per:'Late Devonian',ma:'about 372 to 359 million years ago',era:0,route:'sea',next:[],lv:4,w:460,h:40,sea:4,seed:59,music:'reef',far:'reef',
- pal:{sky:['#9aa8b8','#c8d0d8'],water:['#4c8a8a','#2c5a66','#1a2c40'],g:['#9a9278','#6e6a5a','#4a4840'],r:['#8a7a6a','#5e544c','#3c3634'],far:'#24464e'},
+ tex:{r:'bleach',g:'bleach'},fg:'ghost',fgCol:'#3a4248',pal:{sky:['#9aa8b8','#c8d0d8'],water:['#8a8c6c','#585a48','#2c2e2a'],g:['#9a9278','#6e6a5a','#4a4840'],r:['#8a7a6a','#5e544c','#3c3634'],far:'#3e4034'},
  ground:[[0,8],[30,6],[56,26],[84,26],[92,6],[150,6],[160,27],[186,27],[196,5],[262,5],[272,28],[296,28],[306,6],[370,6],[380,28],[402,28],[412,8],[460,10]],rough:.4,
  feats:[['pillar',120,3,8],['mound',224,12,4],['pillar',336,4,9],['mound',430,10,4]],
  deco:[['crinoid',.05],['sponge',.04],['algae',.03],['rockS',.06]],scraps:0,hunger:2,startEn:.6,
@@ -2065,8 +2093,24 @@ STAGES.push(
   {t:'dead',c0:406,c1:460,r0:37,r1:40,rise:1,rmin:6,p0:40,p1:190}],bonus:[[96,146,5],[200,258,6],[310,366,6]],
  cps:[70,172,284,390],exit:452,
  survival:{dieOut:1,lifeline:['pouch','lungs','slowmet'],
-  why:'Fish that could gulp air or live on very little came through best. The biggest bodies did worst.'},
- event:{t:'The seas are dying',d:'Dead water rises as you swim. Rest on the high banks to breathe. Food hides in the deep. Air-gulpers and slow eaters keep their body; others shrink one size.'},
+  why:'Fish that could gulp air or live on very little came through best. The biggest bodies did worst.',
+  safe:'Your body came through whole. Here is why:',
+  shrink:'The water ran out of oxygen and food grew scarce. Big bodies need the most of both, so only the smaller ones of your kind lived.',
+  parts:{pouch:'when the water lost its oxygen, you could gulp air at the surface and keep breathing while gill-only fish choked.',
+   lungs:'the air above the water was still fine. You breathed it freely, so dead water could not suffocate you.',
+   slowmet:'your body needs 30% less food. When the dying seas grew empty, you got by on scraps while big eaters starved.'},
+  fossils:['bothrio','cocco'],
+  gone:['About 3 out of every 4 kinds of animal died out, in waves over millions of years.',
+   'Placoderms, the armoured fishes like Bothriolepis and Coccosteus: every one was gone by the end. Not one swims today.',
+   'Armoured jawless fishes: gone for good.',
+   'The great reefs collapsed. Reefs that big did not come back for a very long time.',
+   'Trilobites: all but one group died out.',
+   'Who made it: sharks, ray-finned fish, lungfish and coelacanths, and the ammonoids, only just.']},
+ event:{t:'The seas are dying',d:'Dead water rises as you swim. Rest on the high banks to breathe. Food hides in the deep. Air-gulpers and slow eaters keep their body; others shrink one size.',
+  why:[['Is this the same dead water as on the reef?','Yes, but worse. It came back again and again over millions of years, each time spreading further over the warm shallow seas.'],
+   ['Why did it keep coming back?','Scientists think the new forests on land kept washing soil into the sea. It fed blooms of algae that rotted and used up the oxygen. The climate swung between warm and cold, too.'],
+   ['Why are the high banks safe?','Near the surface, waves keep mixing air into the water. The deep water is the first to die.'],
+   ['Why are big animals in more trouble?','A big body needs more oxygen and more food. When both run short, the big ones run out first.']]},
  clearTxt:'The reefs are gone, and most of the armoured fish with them. The survivors are small, frugal, or able to breathe air.',
  intro:'Late in the Devonian the seas lose their breath, again and again. This is one of the five great extinctions.'}
 );
@@ -2077,20 +2121,35 @@ STAGES.push(
 // `next` links put it in its place, and `at` puts it in its place on the map.
 STAGES[1].next=[STAGES.length];
 STAGES.push(
-{id:'freeze',n:'The Great Freeze',per:'Late Ordovician',ma:'about 445 million years ago',era:0,at:1,lv:2,w:420,h:40,sea:4,seed:67,music:'tide',far:'reef',next:[2],
- pal:{sky:['#c8d8e8','#eef4f8'],water:['#7ab4d0','#3a78a8','#1a3c6a'],g:['#d8dce0','#a0a8b4','#6a7080'],r:['#9aa4b8','#6a7488','#454c60'],far:'#2a5a88'},
+{id:'freeze',n:'The Great Freeze',per:'Late Ordovician',ma:'about 445 million years ago',era:0,at:1,lv:2,w:420,h:40,sea:4,seed:67,music:'tide',far:'bergs',next:[2],
+ ice:1,rays:.03,tex:{g:'icecrust',r:'icecrust'},pal:{sky:['#a8b8c8','#dce4ec'],water:['#7a9cb4','#3e5e7c','#1a2a40'],g:['#9a9a94','#76767a','#50525c'],r:['#8a94a4','#646e80','#40485a'],far:'#2a4a68'},
  // high banks (cols 70-96, 166-196, 272-300) between deep warm basins (106-156, 206-262, 310-366)
  ground:[[0,10],[24,6],[60,6],[70,22],[96,22],[106,4],[156,4],[166,23],[196,23],[206,3],[262,3],[272,24],[300,24],[310,4],[366,4],[376,12],[420,12]],rough:.5,
  feats:[['mound',130,10,4],['pillar',232,3,8],['mound',338,10,4]],
- deco:[['brach',.06],['crinoid',.03],['rockS',.06]],scraps:0,hunger:1.5,startEn:.5,
+ deco:[['frost',.08],['brach',.03],['rockS',.04]],scraps:0,hunger:1.5,startEn:.5,
  spawns:[['conodont',10,410,7],['isotelus',20,410,4],['ortho',106,156,2],['ortho',206,262,2],['ortho',310,366,2],['astraspis',30,300,3],['jelly',40,400,3]],
  // cold water sinks from the surface as you swim (columns 20 to 300), until only the bottoms of the deep basins stay warm
  zones:[{t:'cold',c0:0,c1:420,r0:8,r1:40,sink:1,rmax:32,p0:20,p1:300}],
  bonus:[[26,58,5],[110,152,6],[210,258,6],[314,362,5]],
  cps:[66,162,268,372],exit:412,
  survival:{lifeline:['slowmet','clutch'],
-  why:'Animals that needed little food, or laid huge numbers of eggs, bounced back fastest when the ice melted.'},
- event:{t:'The great freeze',d:'Ice is growing and the sea is getting cold. The cold sinks deeper as you swim on. Stay down in the deep warm water and dash over the cold banks. Animals that eat little or lay lots of eggs keep their body. Others shrink one size.'},
+  why:'Animals that needed little food, or laid huge numbers of eggs, bounced back fastest when the ice melted.',
+  // the after-chapter cards: why you came through, part by part, and who did not
+  safe:'Your body came through whole. Here is why:',
+  shrink:'The ice drained the warm shallow seas, and food ran short. Big bodies need the most food, so only the smaller ones of your kind lived.',
+  parts:{slowmet:'your body needs 30% less food. When the ice drained the warm shallow seas and food ran short, you lived on scraps while big eaters starved.',
+   clutch:'you lay thousands of tiny eggs. Most of them died in the cold, but so many hatched that your kind bounced back fast when the ice melted.'},
+  fossils:['isotelus','astraspis'],
+  gone:['About 85 out of every 100 kinds of sea animal died out. It was the first of the five great extinctions.',
+   'Trilobites: whole families vanished, including big ones like Isotelus.',
+   'Astraspis and its star-shielded kin: gone for good.',
+   'Graptolites (drifting colony animals) were almost wiped out, and many shellfish, corals and sponges died too.',
+   'Who made it: conodonts, nautiloids like Orthoceras, jellyfish, and small fish with few needs, like your ancestors.']},
+ event:{t:'The great freeze',d:'Ice is growing and the sea is getting cold. The cold sinks deeper as you swim on. Stay down in the deep warm water and dash over the cold banks. Animals that eat little or lay lots of eggs keep their body. Others shrink one size.',
+  why:[['Why are so many animals dying?','As the ice grows the sea falls, and the warm shallow seas where most animals live drain away or turn cold. Their homes are simply gone.'],
+   ['Why do small eaters do better?','Food runs short. An animal that needs little food can live on scraps while big eaters starve.'],
+   ['Why do lots of eggs help?','When most babies die, a big clutch means a few still make it. Laying lots of eggs is like buying lots of raffle tickets.'],
+   ['Did it happen all at once?','No. It came in two waves: first the cold, then a second blow when the ice melted and the seas changed again.']]},
  clearTxt:'The ice melts and the seas rise again. Most of the reef builders and trilobites are gone, but the small and frugal swim on.',
  intro:'At the end of the Ordovician, ice covers the south pole and the warm shallow seas drain away. This is the first of the five great extinctions.'}
 );
@@ -2357,6 +2416,28 @@ const DECO={
   S.cols(1,w,x=>{const u=(x-1-w/2)/(w/2);return[1+h-Math.pow(max(0,1-u*u),.4)*h,h+1];}).fill(M(c));S.dots(mixHex(c,'#402030',.45),(x,y)=>(x%3===0&&y%3===0));
   S.dots(mixHex(c,'#ffffff',.5),(x,y)=>(x%3===1&&y%3===1));return S.finish();}
 };
+// Era scenery for the seas: Cambrian microbial mats, archaeocyath cups and stromatolite heads; Ordovician
+// sea-lily meadows and bryozoan fans; Silurian and Devonian reef builders (honeycomb and chain corals, layered
+// stromatoporoids, horn corals); empty ammonoid shells; frosted rocks for the Great Freeze.
+Object.assign(DECO,{
+ mat:r=>{const w=r.i(14,26),S=new Spr(w+2,5);S.cols(1,w,x=>[2+((x*5)%3===0?-1:0)+(x%7===0?1:0),4]).fill(M('#7a8a4a'));S.dots('#a8b060',(x,y)=>(x+y)%4===0);S.dots('#4a5a30',(x,y)=>y===4);return S.finish(true);},
+ archaeocy:r=>{const h=r.i(8,13),c=r.pick(['#d8b080','#c89a70','#e0c090']),S=new Spr(10,h+2);
+  S.poly([1,1,9,1,6,h+1,4,h+1]).fill(M(c));S.rect(3,1,4,2).cut();S.dots(mixHex(c,'#402010',.5),(x,y)=>y>2&&(x+y)%2===0);return S.finish();},
+ stromB:r=>{const w=r.i(16,30),h=r.i(8,14),S=new Spr(w+2,h+2);S.cols(1,w,x=>{const u=(x-1-w/2)/(w/2);return[1+h-Math.pow(max(0,1-u*u),.6)*h,h+1];}).fill(M('#a09078'));
+  S.dots('#c8bca0',(x,y)=>y%3===0);S.dots('#6a8a4a',(x,y)=>y<=3+(x%3));return S.finish();},
+ crinoidT:r=>{const h=r.i(24,40),c=r.pick(['#f0c040','#e86a8a','#f0e080','#f09050']),S=new Spr(15,h+3),tx=7;
+  S.line(7,h+2,tx+r.i(-2,2),7).fill(M(mixHex(c,'#806040',.5)));S.dots('#5a4030',(x,y)=>y%2===0);
+  for(let i=0;i<7;i++){const a=-PI/2+(i-3)*.38;S.line(tx,7,tx+cos(a)*7,7+sin(a)*7);S.line(tx+cos(a)*7,7+sin(a)*7,tx+cos(a)*6,9+sin(a)*5);}S.fill(M(c));return S.finish();},
+ bryo:r=>{const S=new Spr(13,12),c=r.pick(['#e0a070','#d08090']);for(let i=0;i<5;i++){const a=-PI*.85+i*PI*.17;S.line(6,11,6+cos(a)*6,11+sin(a)*10);}S.fill(M(c));S.dots('#fff0d0',(x,y)=>(x+y)%3===0);return S.finish();},
+ favo:r=>{const w=r.i(10,18),h=r.i(6,10),S=new Spr(w+2,h+2);S.cols(1,w,x=>{const u=(x-1-w/2)/(w/2);return[1+h-Math.pow(max(0,1-u*u),.5)*h,h+1];}).fill(M('#d8b878'));
+  S.dots('#7a5a3a',(x,y)=>(x%3===0)||(y%3===0&&x%3!==0&&((x/3|0)+(y/3|0))%2===0));return S.finish();},
+ chain:r=>{const S=new Spr(16,9);for(let i=0;i<4;i++){const x=1+i*4;S.rect(x,2+(i%2)*2,3,6-(i%2)*2);}S.fill(M('#c8a0b0'));S.dots('#6a4050',(x,y)=>x%4===2&&y>3);return S.finish();},
+ stroma:r=>{const w=r.i(16,28),h=r.i(7,12),S=new Spr(w+2,h+2);S.cols(1,w,x=>{const u=(x-1-w/2)/(w/2);return[1+h-Math.pow(max(0,1-u*u),.5)*h,h+1];}).fill(M('#b8a888'));
+  S.dots('#8a7a60',(x,y)=>y%2===0);return S.finish();},
+ rugose:r=>{const h=r.i(8,14),S=new Spr(9,h+2);S.poly([1,1,8,1,5,h+1,4,h+1]).fill(M('#d8a860'));S.dots('#8a5a30',(x,y)=>y%3===0);S.ell(4.5,1.5,3,1).fill('#5a3a20');return S.finish();},
+ shell:r=>{const S=new Spr(9,8);S.ell(4.5,4,4,3.5).fill(M('#e0c8a0'));S.dots('#8a6a4a',(x,y)=>(abs(x-4.5)+abs(y-4))%3<1);return S.finish();},
+ frost:r=>{const w=r.i(6,10),S=new Spr(w+2,6);S.ell(w/2+1,5,w/2,3.5).fill(M('#7a8494'));S.dots('#eef6ff',(x,y)=>y<=2);return S.finish();}
+});
 function buildStage(def){
   const w=def.w,h=def.h,st={def,w,h,pw:w*T,ph:h*T,solid:new Uint8Array(w*h),wt:new Float32Array(w).fill(1e9),floor:new Int16Array(w),pools:[],tide:0};
   const r=RNG(def.seed*7919+13),gy=new Int16Array(w),cp=def.ground,nz=[];
@@ -2385,26 +2466,42 @@ function buildStage(def){
       if(t==='pool')st.pools.push({c0,c1,level:rim*T+2,dry:f[4]||0});}
     else if(t==='bridge'){const p=st.pools.find(q=>f[1]>=q.c0&&f[1]<=q.c1);if(p){const rim=round((p.level-2)/T);for(let c=f[1];c<=f[2];c++)S(c,rim,3);}}
     else if(t==='log'){let base=h;for(let c=f[1];c<f[1]+f[2];c++)base=min(base,gy[c]);for(let c=f[1];c<f[1]+f[2];c++)for(let rr=base-(f[3]||2);rr<gy[c];rr++)S(c,rr,3);}
+    else if(t==='butte'){// a flat-topped mesa in steps of one tile, so walkers can climb it
+      const cx=f[1],hw=f[2]>>1,base=flat(cx-hw,cx+hw);for(let k=0;k<f[3];k++)for(let c=cx-hw+k*2;c<=cx+hw-k*2;c++)S(c,base-1-k,2);}
     else if(t==='step'){for(let c=f[1];c<=f[2];c++){for(let rr=gy[c]-f[3];rr<gy[c];rr++)S(c,rr,1);gy[c]-=f[3];}}
   }
   for(let c=0;c<w;c++){let rr=h-1;while(rr>=0&&st.solid[rr*w+c])rr--;st.floor[c]=rr+1;}
   if(def.sea!=null)for(let c=0;c<w;c++)st.wt[c]=def.sea*T;
-  st.gy=gy;renderTerrain(st,r);makeBG(st,r);return st;}
+  st.gy=gy;renderTerrain(st,r);makeBG(st,r);st.fg=makeFG(st);return st;}
 function solidAt(st,x,y){const c=floor(x/T),r=floor(y/T);if(c<0||c>=st.w)return 1;if(r<0)return 0;if(r>=st.h)return 1;return st.solid[r*st.w+c];}
 function waterTop(st,x){const c=clamp(floor(x/T),0,st.w-1);return st.wt[c]+st.tide;}
 function isWater(st,x,y){return y>=waterTop(st,x)&&!solidAt(st,x,y);}
 function floorY(st,x){return st.floor[clamp(floor(x/T),0,st.w-1)]*T;}
 // first solid surface at or below y in the column of x (for walkers on shelves, logs)
 function groundBelow(st,x,y){const c=clamp(floor(x/T),0,st.w-1);let r=max(0,floor(y/T));while(r<st.h&&!st.solid[r*st.w+c])r++;return r*T;}
+// Era surfaces for solid tiles: a stage's `tex` names one per tile kind ({g: ground, r: rock}).
+// Each draws over one 8x8 tile at (X,Y); x,y are its tile coordinates, d its depth below the surface (0 top, 2 deep).
+const TEX={
+ strata:(g,P,X,Y,x,y,d)=>{if(d<1)return;const k=(y+floor(hash2(x>>3,5)*2))%3;if(k)return;g.fillStyle=P[2];g.fillRect(X,Y+3,T,2);g.fillStyle=P[0];g.fillRect(X,Y+2,T,1);},
+ honey:(g,P,X,Y,x,y)=>{const o=(y&1)?4:0;g.fillStyle=P[2];g.fillRect(X+o+1,Y+1,2,2);g.fillRect(X+((o+4)&7)+1,Y+5,2,2);g.fillStyle=P[0];g.fillRect(X+o,Y,4,1);g.fillRect(X+((o+4)&7),Y+4,4,1);},
+ layers:(g,P,X,Y,x,y,d)=>{g.fillStyle=d?P[2]:P[1];for(let i=0;i<T;i++){const yy=round(sin((X+i)*.35+y)*1.2);g.fillRect(X+i,Y+2+yy,1,1);g.fillRect(X+i,Y+6+yy,1,1);}},
+ bleach:(g,P,X,Y,x,y)=>{g.fillStyle='#d8d4c8';if(hash2(x,y+7)<.6)g.fillRect(X+floor(hash2(x+3,y)*6),Y+floor(hash2(x,y+3)*6),2,1);g.fillStyle=P[2];if(hash2(x+9,y)<.5)g.fillRect(X+floor(hash2(x,y+9)*6),Y+floor(hash2(x+5,y)*6),2,2);},
+ ripple:(g,P,X,Y,x,y,d,up)=>{if(up)return;g.fillStyle=P[2];g.fillRect(X+(x*3)%4,Y+2,3,1);g.fillStyle=P[0];g.fillRect(X+(x*3+4)%8,Y+3,2,1);},
+ moss:(g,P,X,Y,x,y,d,up)=>{if(up)return;g.fillStyle='#4a7a34';g.fillRect(X,Y,T,2);g.fillStyle='#6a9a44';g.fillRect(X+(x*5)%6,Y,2,1);
+  if(hash2(x,y)<.45){g.fillStyle='#3a6028';g.fillRect(X+floor(hash2(x+1,y)*7),Y+2,1,2);}},
+ icecrust:(g,P,X,Y,x,y,d,up)=>{if(up)return;g.fillStyle='#eef6fc';g.fillRect(X,Y,T,2);g.fillStyle='#c4dcec';g.fillRect(X,Y+2,T,1);if(hash2(x,y)<.4)g.fillRect(X+floor(hash2(x+2,y)*6),Y+3,1,1);}
+};
 function renderTerrain(st,r){const c=mkCanvas(st.pw,st.ph),g=c.getContext('2d'),pal=st.def.pal,w=st.w,h=st.h;
   const cols={1:pal.g,2:pal.r,3:['#a07a4c','#7c5838','#5a3e28']};
   const edge={},dk={};for(const t in cols){edge[t]=mixHex(cols[t][0],'#ffffff',.4);dk[t]=mixHex(cols[t][2],'#0a0818',.45);}
   const at=(x,y)=>(x<0||x>=w||y>=h)?1:y<0?0:st.solid[y*w+x];
+  const texOf=st.def.tex||{};
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){const t=st.solid[y*w+x];if(!t)continue;const P=cols[t];
     const up=at(x,y-1),up2=at(x,y-2),dn=at(x,y+1),lf=at(x-1,y),rt=at(x+1,y),d=!up?0:!up2?1:2,X=x*T,Y=y*T;
     g.fillStyle=P[d];g.fillRect(X,Y,T,T);
     for(let i=0;i<3;i++){const a=hash2(x*7+i*13,y*11+i*5),b=hash2(x*3+i,y*17+i*7);g.fillStyle=i===0?P[min(2,d+1)]:P[max(0,d-1)];g.fillRect(X+floor(a*7),Y+floor(b*7),1+(i&1),1);}
     if(t===3){g.fillStyle=P[2];g.fillRect(X,Y+3,T,1);if(hash2(x,y)<.3)g.fillRect(X+3,Y+5,2,1);}
+    const tx=texOf[t===1?'g':t===2?'r':'w'];if(tx)TEX[tx](g,P,X,Y,x,y,d,up);
     if(!up){g.fillStyle=edge[t];g.fillRect(X,Y,T,1);g.fillStyle=P[0];if(hash2(x,y+99)<.5)g.fillRect(X+floor(hash2(x,y)*6),Y+1,2,1);}
     if(!dn){g.fillStyle=dk[t];g.fillRect(X,Y+T-2,T,2);}
     if(!lf){g.fillStyle=dk[t];g.fillRect(X,Y+(up?0:1),1,T);}if(!rt){g.fillStyle=dk[t];g.fillRect(X+T-1,Y+(up?0:1),1,T);}}
@@ -2424,34 +2521,58 @@ function makeBG(st,r){const def=st.def,pal=def.pal,ph=st.ph,sea=def.sea!=null?de
       col=pal.sky.length>2?(q<.5?mixHex(pal.sky[0],pal.sky[1],q*2):mixHex(pal.sky[1],pal.sky[2],(q-.5)*2)):mixHex(pal.sky[0],pal.sky[1],q);}
     g.fillStyle=col;g.fillRect(x,y,1,1);}
   st.bgStrip=strip;st.bgPat=null;
-  // far parallax silhouettes (two layers), tileable 512 wide
+  // far parallax silhouettes (two layers), tileable 512 wide. Each era has its own skyline:
+  // mounds (Cambrian stromatolites), lilies (Ordovician sea-lily forest), bergs (ice keels), wall (Devonian reef
+  // cliffs), reef (Silurian reef towers), archaeo (the first forests, Archaeopteris), trees (Coal Age scale trees
+  // and horsetails), trunks (the deep swamp's trunks, stretched out of sight in drawBG), mesa (dry red uplands
+  // with early conifers), dry (dead trunks)
   st.far=[0,1].map(L=>{const c=mkCanvas(512,150),q=c.getContext('2d');
-    const col=mixHex(pal.far,L?'#081020':pal.water?pal.water[1]:pal.sky[1],L?.25:.35);q.fillStyle=col;
-    if(def.far==='trees'||def.far==='dry'){const n=def.far==='dry'?(L?5:8):(L?10:16);
+    const col=mixHex(pal.far,L?'#081020':pal.water?pal.water[1]:pal.sky[1],L?.25:.35);q.fillStyle=col;const F=def.far;
+    if(F==='mounds'){for(let i=0;i<(L?7:11);i++){const x=r()*512,w=r.i(30,70)*(L?1:.7),h=r.i(14,34)*(L?1:.7);
+        for(const xx of[x,x-512,x+512])for(let k=-w/2;k<w/2;k++){const u=k/(w/2),hh=h*Math.pow(1-u*u,.6);q.fillRect(round(xx+k),150-hh,1,hh);}}q.fillRect(0,144,512,6);}
+    else if(F==='lilies'){q.fillRect(0,130,512,20);for(let i=0;i<(L?22:34);i++){const x=floor(r()*512),hh=r.i(40,110)*(L?1:.7);
+        for(const xx of[x,x-512,x+512]){q.fillRect(xx,150-hh,1+L,hh);for(let j=-3;j<=3;j++)q.fillRect(xx+j*2,150-hh-4+abs(j),1,6-abs(j));}}}
+    else if(F==='bergs'){for(let x=0;x<512;x++){const a=x/512*TAU,hh=(L?18:26)+sin(a*3+L)*8+sin(a*7)*4;q.fillRect(x,150-hh,1,hh);}}
+    else if(F==='wall'){for(let i=0;i<(L?4:6);i++){const x=floor(r()*512),w=r.i(60,140),hh=r.i(70,120)*(L?1:.75);
+        for(const xx of[x,x-512,x+512]){q.fillRect(xx,150-hh,w,hh);for(let k=0;k<w;k+=3)q.fillRect(xx+k,150-hh-r.i(2,8),2,8);}}}
+    else if(F==='archaeo'){for(let i=0;i<(L?9:14);i++){const x=floor(r()*512),hh=r.i(70,120)*(L?1:.7);
+        for(const xx of[x,x-512,x+512]){q.fillRect(xx,150-hh,L?3:2,hh);for(let j=0;j<6;j++){const yy=150-hh+j*7,ww=6+j*3;q.fillRect(xx-ww,yy,ww*2+2,3);}}}q.fillRect(0,140,512,10);}
+    else if(F==='trunks'){for(let i=0;i<(L?9:14);i++){const x=floor(r()*512),tw=L?r.i(8,14):r.i(4,7);
+        for(const xx of[x,x-512,x+512]){q.fillRect(xx,0,tw,150);q.fillRect(xx-3,140,tw+6,10);}}}
+    else if(F==='mesa'){for(let x=0;x<512;x++){const a=x/512*TAU,s=sin(a*2+L*1.3)+.6*sin(a*5+L);const hh=(L?24:44)+(s>.4?30:s>-.2?14:0);q.fillRect(x,150-hh,1,hh);}
+        if(L)for(let i=0;i<10;i++){const x=floor(r()*512),hh=r.i(20,40);for(const xx of[x,x-512,x+512])for(let j=0;j<hh;j+=3){const ww=(j/hh)*6;q.fillRect(xx-ww,150-hh+j,ww*2+2,2);}}}
+    else if(F==='trees'||F==='dry'){const n=F==='dry'?(L?5:8):(L?10:16);
       for(let i=0;i<n;i++){const x=floor(r()*512),hh=r.i(50,110)*(L?1:.7),tw=L?4:2;
         for(const xx of[x,x-512,x+512]){q.fillRect(xx,150-hh,tw,hh);
-          if(def.far==='dry'){q.fillRect(xx-3,150-hh,tw+6,2);}
-          else if(i%3===0){for(let j=0;j<5;j++)q.fillRect(xx-j*2-2,150-hh+j*3,tw+j*4+4,3);}// scale-tree crown
-          else if(i%3===1){for(let j=0;j<hh;j+=7)q.fillRect(xx-4,150-hh+j,tw+8,1);}// horsetail whorls
+          if(F==='dry'){q.fillRect(xx-3,150-hh,tw+6,2);}
+          else if(i%3===0){for(let j=0;j<5;j++)q.fillRect(xx-j*2-2,150-hh+j*3,tw+j*4+4,3);}
+          else if(i%3===1){for(let j=0;j<hh;j+=7)q.fillRect(xx-4,150-hh+j,tw+8,1);}
           else{q.fillRect(xx-9,150-hh-4,tw+18,7);q.fillRect(xx-5,150-hh-8,tw+10,5);}}}
       q.fillRect(0,140,512,10);}
     else{for(let x=0;x<512;x++){const a=x/512*TAU,hh=(L?30:48)+sin(a*2+L)*14+sin(a*5+L*2)*8+sin(a*11)*4+(hash2(x>>2,L)*4);q.fillRect(x,150-hh,1,hh);}
-      if(def.far==='reef')for(let i=0;i<9;i++){const x=floor(r()*500),hh=r.i(30,70)*(L?.7:1);q.fillRect(x,150-hh-20,r.i(4,9),hh);q.fillRect(x-3,150-hh-22,r.i(10,16),4);}}
+      if(F==='reef')for(let i=0;i<9;i++){const x=floor(r()*500),hh=r.i(30,70)*(L?.7:1);q.fillRect(x,150-hh-20,r.i(4,9),hh);q.fillRect(x-3,150-hh-22,r.i(10,16),4);}}
     return c;});}
 function drawBG(st,cam,time){
   if(!st.bgPat)st.bgPat=ctx.createPattern(st.bgStrip,'repeat');
-  const cx=round(cam.x),cy=round(cam.y);
+  const cx=round(cam.x),cy=round(cam.y),def=st.def;
   ctx.save();ctx.translate(0,-cy);ctx.fillStyle=st.bgPat;ctx.fillRect(0,cy,W,H);ctx.restore();
-  const sea=st.def.sea!=null?st.def.sea*T:null;
-  if(sea!==null){// light shafts under the surface
-    ctx.globalAlpha=.07;ctx.fillStyle='#ffffff';for(let i=0;i<5;i++){const x=((i*97-cx*.15+sin(time*.4+i)*6)%(W+80)+W+80)%(W+80)-40;
+  const sea=def.sea!=null?def.sea*T:null;
+  if(sea!==null){ctx.globalAlpha=def.rays||.07;ctx.fillStyle='#ffffff';for(let i=0;i<5;i++){const x=((i*97-cx*.15+sin(time*.4+i)*6)%(W+80)+W+80)%(W+80)-40;
       ctx.beginPath();ctx.moveTo(x,sea-cy);ctx.lineTo(x+14,sea-cy);ctx.lineTo(x-26,sea-cy+150);ctx.lineTo(x-48,sea-cy+150);ctx.fill();}ctx.globalAlpha=1;}
   for(let L=0;L<2;L++){const f=L?.5:.25,img=st.far[L],ox=-(((cx*f)%512)+512)%512;
-    const base=st.def.sea!=null?st.ph-(L?10:40):min(st.ph-40,(st.def.horizon||st.h-9)*T+(L?6:-8));
-    const y=round((base-cy-H)*(L?.8:.6)+H-150+(st.def.sea!=null?10:0));
-    ctx.globalAlpha=L?.6:.45;for(let x=ox;x<W;x+=512)ctx.drawImage(img,round(x),y);ctx.globalAlpha=1;}
+    const base=def.sea!=null?st.ph-(L?10:40):min(st.ph-40,(def.horizon||st.h-9)*T+(L?6:-8));
+    const y=round((base-cy-H)*(L?.8:.6)+H-150+(def.sea!=null?10:0)),tall=def.far==='trunks';
+    // trunks rise out of sight: their top row is stretched up over the rest of the screen
+    ctx.globalAlpha=L?.6:.45;for(let x=ox;x<W;x+=512){ctx.drawImage(img,round(x),y);if(tall)ctx.drawImage(img,0,0,512,10,round(x),y-H,512,H);}ctx.globalAlpha=1;}
+  // Deep Swamp: low mist over the forest floor and a dark canopy that closes over the top of the level
+  if(def.fog){ctx.fillStyle='rgba(150,190,170,.10)';for(let k=0;k<3;k++){const yy=(def.horizon*T-cy)-20+k*16+sin(time*.3+k)*3;ctx.fillRect(0,round(yy),W,10);}}
+  if(def.canopy){const yy=-cy+60;// canopy edge 60 px below the top of the level
+    ctx.fillStyle='#0c1c14';for(let x=-((cx*.8)%24)-24;x<W;x+=24){ctx.fillRect(round(x),0,24,max(0,yy+((x+cx*.8)/24&1)*6));ctx.fillRect(round(x)+6,max(0,yy),12,8);}}
   if(sea!==null){const y=sea-cy;if(y>-2&&y<H){ctx.fillStyle='#ffffff';ctx.globalAlpha=.55;
-    for(let x=-(cx%16);x<W;x+=16){const o=((floor(time*2)+floor((x+cx)/16))&1);ctx.fillRect(x+o*4,y,7,1);ctx.fillRect(x+8-o*2,y+1,4,1);}ctx.globalAlpha=1;}}
+    for(let x=-(cx%16);x<W;x+=16){const o=((floor(time*2)+floor((x+cx)/16))&1);ctx.fillRect(x+o*4,y,7,1);ctx.fillRect(x+8-o*2,y+1,4,1);}ctx.globalAlpha=1;}
+    if(def.ice){// a sea-ice roof with a jagged underside, and marine snow
+      for(let x=-(cx%4);x<W;x+=4){const wx=x+cx,k=hash2(wx>>2,7),d=3+floor(k*6)+(hash2(wx>>5,3)<.25?9:0);ctx.fillStyle='#e8f2fa';ctx.fillRect(x,y-8,4,d+8);ctx.fillStyle='#a8c4dc';ctx.fillRect(x,y+d-2,4,2);}
+      ctx.fillStyle='#ffffff';for(let k=0;k<50;k++){const px=((k*71-cx*.6+time*(4+k%3))%W+W)%W,py=((k*37+time*(9+k%5))%H);ctx.fillRect(round(px),round(py),1,1);}}}
 }
 function drawTerrain(st,cam){const cx=round(cam.x),cy=round(cam.y);ctx.drawImage(st.terrain,cx,cy,W,H,0,0,W,H);}
 // translucent water over land pools so that submerged things look submerged
@@ -2459,6 +2580,42 @@ function drawPools(st,cam,time){if(!st.pools.length)return;const cx=round(cam.x)
   for(const p of st.pools){if((p.c1+1)*T<cx||p.c0*T>cx+W)continue;const lv=round(p.level+st.tide);
     for(let c=p.c0;c<=p.c1;c++){const fy=st.floor[c]*T;if(fy<=lv)continue;ctx.fillStyle=st.def.pal.pool||'rgba(40,110,150,.45)';ctx.fillRect(c*T-cx,lv-cy,T,fy-lv);
       ctx.fillStyle='rgba(255,255,255,.5)';if(((c+floor(time*2))&3)<2)ctx.fillRect(c*T-cx,lv-cy,T,1);}}}
+
+// ---- foreground: dark shapes that drift past in front of everything, a little faster than the level ----
+// A stage's `fg` picks the kind. They are sparse and see-through, and fade further over you, any animal or an egg.
+const FGK={
+ sponge:(q,h,r)=>{const w=r.i(14,26);for(let x=0;x<w;x++){const u=(x-w/2)/(w/2),hh=h*Math.pow(max(0,1-u*u),.5);q.fillRect(x,h-hh,1,hh);}return w;},
+ lilies:(q,h,r)=>{const n=r.i(2,4);for(let i=0;i<n;i++){const x=6+i*7+r.i(-2,2),hh=h-r.i(0,h*.4);q.fillRect(x,h-hh,1,hh);for(let j=-3;j<=3;j++)q.fillRect(x+j*2,h-hh-5+abs(j),1,7-abs(j));}return n*7+12;},
+ coral:(q,h,r)=>{const br=(x,y,a,len,dep)=>{for(let k=0;k<len;k++){q.fillRect(round(x+cos(a)*k),round(y+sin(a)*k),2,2);}
+    if(dep>0){const ex=x+cos(a)*len,ey=y+sin(a)*len;br(ex,ey,a-.5,len*.7,dep-1);br(ex,ey,a+.45,len*.7,dep-1);}};
+  br(16,h,-PI/2,h*.4,3);return 34;},
+ ghost:(q,h,r)=>{const br=(x,y,a,len,dep)=>{for(let k=0;k<len;k++)q.fillRect(round(x+cos(a)*k),round(y+sin(a)*k),1,1);
+    if(dep>0){const ex=x+cos(a)*len,ey=y+sin(a)*len;br(ex,ey,a-.6,len*.65,dep-1);br(ex,ey,a+.5,len*.65,dep-1);}};
+  br(14,h,-PI/2,h*.42,3);return 30;},
+ reeds:(q,h,r)=>{const n=r.i(4,7);for(let i=0;i<n;i++){const x=2+i*3,hh=h*(.5+r()*.5),lean=r.i(-4,4);for(let k=0;k<hh;k++)q.fillRect(round(x+lean*k/hh),h-k,1,1);}return n*3+8;},
+ rhaco:(q,h,r)=>{for(let i=0;i<9;i++){const a=-PI*.92+i*PI*.105,len=h*(.6+r()*.4);for(let k=0;k<len;k++)q.fillRect(round(16+cos(a)*k*.6),round(h+sin(a)*k),2,1);}return 34;},
+ lepido:(q,h,r)=>{const tw=r.i(9,13);q.fillRect(0,0,tw,h);return tw;},
+ scrub:(q,h,r)=>{const tall=r()<.4;if(tall){const hh=h,x=12;q.fillRect(x,0,2,hh);for(let y=2;y<hh-4;y+=4){const ln=2+(y/hh)*9;q.fillRect(x-ln,y+2,ln*2+2,2);}return 26;}
+  for(let i=0;i<7;i++){const a=-PI*.95+i*PI*.15,len=h*.45;for(let k=0;k<len;k++)q.fillRect(round(12+cos(a)*k),round(h+sin(a)*k*.8),1,1);}return 24;},
+};
+function makeFG(st){const def=st.def,kind=def.fg;if(!kind||!FGK[kind])return null;const r=RNG(def.seed*31+7),out=[];
+  const col=def.fgCol||mixHex(def.pal.far,'#05070c',.55),tall=kind==='lepido';
+  const span=st.pw*1.25+640;let x=r.i(40,200);
+  while(x<span){const h=tall?400:r.i(28,58),c=mkCanvas(48,h+2),q=c.getContext('2d');q.fillStyle=col;const w=FGK[kind](q,h,r);
+    out.push({x,c,w,h,tall});x+=r.i(def.fgGap?def.fgGap[0]:170,def.fgGap?def.fgGap[1]:320);}
+  return out;}
+function drawFG(st,cam,time){if(!st.fg)return;const sw=st.def.fgSway||0;
+  // things that must stay easy to see: you, every living animal on screen, and the spawning-ground eggs
+  const keep=[];if(G.P)keep.push([G.P.x-cam.x,G.P.y-cam.y]);
+  for(const e of G.ents)if(!e.dead){const ex=e.x-cam.x;if(ex>-20&&ex<W+20)keep.push([ex,e.y-cam.y]);}
+  for(const c of st.def.cps){const ex=c*T-cam.x;if(ex>-20&&ex<W+20)keep.push([ex,st.floor[c]*T-cam.y]);}
+  for(const f of st.fg){const x=round(f.x-cam.x*1.25+(sw?sin(time*.8+f.x)*sw:0));if(x>W||x+f.w<-4)continue;
+    const y=f.tall?0:H-f.h+4,h=f.tall?H:f.h;
+    const near=keep.some(([px,py])=>px>x-10&&px<x+f.w+10&&py>y-10&&py<y+h+10);ctx.globalAlpha=near?.25:f.tall?.7:.62;
+    if(f.tall){ctx.drawImage(f.c,0,0,f.w,1,x,0,f.w,H);// bark: diamond leaf scars
+      ctx.globalAlpha*=.6;ctx.fillStyle='#000000';for(let yy=((-cam.y*1.25)%6+6)%6;yy<H;yy+=6)for(let xx=1+((yy/6|0)&1)*2;xx<f.w-1;xx+=4)ctx.fillRect(x+xx,round(yy),2,1);}
+    else ctx.drawImage(f.c,x,y);}
+  ctx.globalAlpha=1;}
 
 // ---- 10b-inverts-land.js ----
 // Invertebrate drawers (land) and land scenery.
@@ -2507,7 +2664,13 @@ Object.assign(DECO,{
  stump:r=>{const w=r.i(12,17),h=r.i(9,14),S=new Spr(w+2,h+2);S.cols(1,w,x=>[1+((x*7)%3)+(x%4===0?2:0),h+1]).fill(M('#6a5238'));S.dots('#3e2f20',(x,y)=>x%3===0&&y>4);
   S.ell(w/2+1,h-2,w*.22,3).fill('#1c1410');return S.finish();},
  bushD:r=>{const S=new Spr(17,11);for(let i=0;i<7;i++){const a=-PI*.95+i*PI*.15;S.line(8,10,8+cos(a)*r.i(4,8),10+sin(a)*r.i(5,9));}S.fill(r.pick(['#a8884a','#8a7a4a','#b89858']));return S.finish(true);},
- crack:r=>{const S=new Spr(13,4);S.line(1,2,5,1).line(5,1,8,3).line(8,3,12,2).fill('#5a4030');return S.finish(true);}
+ crack:r=>{const S=new Spr(13,4);S.line(1,2,5,1).line(5,1,8,3).line(8,3,12,2).fill('#5a4030');return S.finish(true);},
+ // Late Devonian Rhacophyton thickets; early conifers (Walchia) and Cordaites for the drying Late Carboniferous
+ rhaco:r=>{const S=new Spr(17,14),c=r.pick(['#5a8a3a','#6a9a40']);for(let i=0;i<6;i++){const a=-PI*.9+i*PI*.16;S.line(8,13,8+cos(a)*r.i(5,8),13+sin(a)*r.i(8,12));}S.fill(c);S.dots('#a8c860',(x,y)=>(x*y)%5===0);return S.finish(true);},
+ walchia:r=>{const h=r.i(30,52),S=new Spr(25,h+2),tx=12;S.rect(tx-1,6,2,h-4).fill(M('#6a4a30'));
+  for(let y=4;y<h-6;y+=4){const ln=2+(y/h)*9;S.line(tx-ln,y+3,tx,y).line(tx,y,tx+ln,y+3);}S.fill(M('#3e6a3a'));return S.finish();},
+ cordai:r=>{const h=r.i(44,70),S=new Spr(29,h+2),tx=14;S.rect(tx-1,10,3,h-8).fill(M('#7a5a3a'));
+  for(let i=0;i<9;i++){const a=-PI*.95+i*PI*.11;S.line(tx,10,tx+cos(a)*13,10+sin(a)*8+4,2);}S.fill(M('#5a7a3a'));return S.finish();}
 });
 
 // ---- 11-player.js ----
@@ -3015,7 +3178,9 @@ function prevOf(i){const o=[];for(let k=0;k<STAGES.length;k++)if(nextOf(k).inclu
 // size smaller, with half that size step's cost given back, and keeps every other part (John, 9 Dec).
 function hasLifeline(rule){const b=G.save.build;return rule.lifeline.some(id=>TR[id]&&traitActive(b,TR[id]));}
 function bottleneck(rule){const sv=G.save,b=sv.build,out={lost:[],back:0,safe:false};
-  if(hasLifeline(rule)){out.safe=true;return out;}
+  // the lifeline parts this body had, so the cards can say which ones saved it
+  out.had=rule.lifeline.filter(id=>TR[id]&&traitActive(b,TR[id]));
+  if(out.had.length){out.safe=true;return out;}
   const drop=id=>{if(!b.t[id]||requiredBy(b,id).length)return;delete b.t[id];out.lost.push(TR[id].n);out.back+=refundOf(TR[id]);};
   drop(b.t.sizeL?'sizeL':'sizeM');
   sv.ep+=out.back;refreshPlayer();return out;}
@@ -3058,6 +3223,7 @@ function drawWorld(){const st=G.st,cam=G.cam,P=G.P,def=st.def;
     else if(q.t==='cur'){ctx.fillStyle='rgba(255,255,255,.35)';const y0=q.r0*T,y1=q.r1*T;for(let k=0;k<14;k++){const wx=q.c0*T+((k*97+G.time*q.fx*3)%((q.c1-q.c0)*T)+((q.c1-q.c0)*T))%((q.c1-q.c0)*T),wy=y0+(k*41)%(y1-y0);
         ctx.fillRect(round(wx-cam.x),round(wy-cam.y),5,1);}}}
   if(G.fire)drawFire();
+  drawFG(st,cam,G.time);
   for(const p of G.parts){ctx.fillStyle=p.col;ctx.fillRect(round(p.x-cam.x),round(p.y-cam.y),1,1);}
   for(const p of G.pops){const hw=txtW(p.s)/2+2;txt(p.s,clamp(p.x-cam.x,hw,W-hw),p.y-cam.y,p.col,1,'#101420');}
   // eyeless vision
@@ -3288,7 +3454,19 @@ function dimetro(){const S=new Spr(98,54);
   S.cols(30,64,x=>{const u=(x-30)/34;return[37-Math.pow(sin(u*PI),.7)*31-(x%3===0?2:0),37];});
   S.ell(46,41,25,6).poly([24,38,1,45,24,44]).poly([64,36,80,33,92,36,93,40,84,44,66,45]).rect(32,43,4,9).rect(58,43,4,9).rect(30,51,9,2).rect(56,51,9,2).fill('#1a0c14');
   return S.finish(true);}
-function drawCardArt(kind,t){const hy=round(H*.56);
+// a sprite as a fossil: a dark imprint and a bone-coloured copy
+function fossilOf(s){const tint=col=>{const c=mkCanvas(s.w,s.h),g=c.getContext('2d');g.drawImage(s.c,0,0);g.globalCompositeOperation='source-in';g.fillStyle=col;g.fillRect(0,0,s.w,s.h);return c;};
+  const bone=mkCanvas(s.w,s.h),bg=bone.getContext('2d');bg.drawImage(s.c,0,0);const im=bg.getImageData(0,0,s.w,s.h),d=im.data;
+  for(let q=0;q<d.length;q+=4){const v=(d[q]*.3+d[q+1]*.59+d[q+2]*.11)/255,l=60+v*170;d[q]=l;d[q+1]=l*.9;d[q+2]=l*.72;}bg.putImageData(im,0,0);
+  return{dark:tint('#1e1812'),bone,w:s.w,h:s.h};}
+// a fossil drawn k times bigger on a slab of rock centred on (cx,cy)
+function fossilSlab(F,cx,cy,k,t){const fw=F.w*k,fh=F.h*k,fx=round(cx-fw/2),fy=round(cy-fh/2);
+  ctx.fillStyle='#6a5a48';ctx.fillRect(fx-10,fy-8,fw+20,fh+16);ctx.fillStyle='#584a3a';ctx.fillRect(fx-8,fy-6,fw+16,fh+12);
+  for(const [dx,dy] of [[-k,0],[k,0],[0,-k],[0,k]])ctx.drawImage(F.dark,fx+dx,fy+dy,fw,fh);
+  ctx.globalAlpha=.8+.1*sin(t*1.5);ctx.drawImage(F.bone,fx,fy,fw,fh);ctx.globalAlpha=1;}
+// where the art ends and the text begins: higher on a card with a lot to read (low set)
+function cardHy(){return round(H*(CARD&&CARD.low?(CARD.low>1?.3:.4):.56));}
+function drawCardArt(kind,t){const hy=cardHy();
   if(kind==='sea'){const g=['#0e2c4c','#124a6c','#1a6c8c','#2a94a8'];g.forEach((c,i)=>{ctx.fillStyle=c;ctx.fillRect(0,i*hy/4,W,hy/4+1);});
     ctx.fillStyle='rgba(255,255,255,.3)';for(let k=0;k<24;k++)ctx.fillRect((k*53+t*6)%W,(k*37+sin(t+k)*3)%hy,1,1);
     if(!CARD.spr)CARD.spr=playerSprites({g:0,t:{}});blit(CARD.spr.f[floor(t*5)&3],W/2+sin(t*.8)*30,hy*.6+sin(t*1.7)*5,cos(t*.8)<0);}
@@ -3299,17 +3477,13 @@ function drawCardArt(kind,t){const hy=round(H*.56);
   else if(kind==='nest'){['#e8c890','#f0d8a8','#f8ecd0'].forEach((c,i)=>{ctx.fillStyle=c;ctx.fillRect(0,i*hy/4,W,hy/4+1);});ctx.fillStyle='#a8845c';ctx.fillRect(0,hy*.75,W,hy*.25);
     {const n=ITEM.nest;ctx.drawImage(n.c,round(W/2-n.w),round(hy*.75-n.h*2+4),n.w*2,n.h*2);}
     ctx.fillStyle='#7a9a5a';for(let k=0;k<9;k++){const x=(k*47+13)%W;ctx.fillRect(x,hy*.75-3-(k%3),1,4+(k%3));ctx.fillRect(x+2,hy*.75-2,1,3);}if(!CARD.spr)CARD.spr=playerSprites(G.save.build);const s=CARD.spr.f[0];blit(s,W/2-60,hy*.75-s.h/2+1);}
-  else if(kind==='fossil'){['#2a2420','#3a3028','#4a3c30'].forEach((c,i)=>{ctx.fillStyle=c;ctx.fillRect(0,i*hy/3,W,hy/3+1);});
+  else if(kind==='fossil'||kind==='gone'){['#2a2420','#3a3028','#4a3c30'].forEach((c,i)=>{ctx.fillStyle=c;ctx.fillRect(0,i*hy/3,W,hy/3+1);});
     ctx.fillStyle='#5c4c3c';for(let k=0;k<5;k++)ctx.fillRect(0,round(hy*(.2+k*.17)),W,1);
-    if(!CARD.fos){const s=playerSprites(G.save.build).f[0],tint=col=>{const c=mkCanvas(s.w,s.h),g=c.getContext('2d');g.drawImage(s.c,0,0);g.globalCompositeOperation='source-in';g.fillStyle=col;g.fillRect(0,0,s.w,s.h);return c;};
-      const bone=mkCanvas(s.w,s.h),bg=bone.getContext('2d');bg.drawImage(s.c,0,0);const im=bg.getImageData(0,0,s.w,s.h),d=im.data;
-      for(let q=0;q<d.length;q+=4){const v=(d[q]*.3+d[q+1]*.59+d[q+2]*.11)/255,l=60+v*170;d[q]=l;d[q+1]=l*.9;d[q+2]=l*.72;}bg.putImageData(im,0,0);
-      CARD.fos={dark:tint('#1e1812'),bone,w:s.w,h:s.h};}
-    const F=CARD.fos,k=max(2,min(4,floor(W*.4/F.w))),fw=F.w*k,fh=F.h*k,fx=round(W/2-fw/2),fy=round(hy*.52-fh/2);
-    ctx.fillStyle='#6a5a48';ctx.fillRect(fx-10,fy-8,fw+20,fh+16);ctx.fillStyle='#584a3a';ctx.fillRect(fx-8,fy-6,fw+16,fh+12);
-    for(const [dx,dy] of [[-k,0],[k,0],[0,-k],[0,k]])ctx.drawImage(F.dark,fx+dx,fy+dy,fw,fh);
-    ctx.globalAlpha=.8+.1*sin(t*1.5);ctx.drawImage(F.bone,fx,fy,fw,fh);ctx.globalAlpha=1;
-    }
+    if(kind==='fossil'){if(!CARD.fos)CARD.fos=fossilOf(playerSprites(G.save.build).f[0]);const F=CARD.fos;fossilSlab(F,W/2,hy*.52,max(2,min(4,floor(W*.4/F.w))),t);}
+    else{// the animals that died out, side by side in the rock, each with its name
+      if(!CARD.fos)CARD.fos=CARD.fossils.map(id=>fossilOf(sprOf(id)[0][0]));const n=CARD.fos.length,cw=W/n;
+      const ks=CARD.fos.map(F=>max(1,min(3,floor((cw-28)/F.w),floor(hy*.42/F.h)))),cy=hy*.44,ny=round(cy+max(...CARD.fos.map((F,j)=>F.h*ks[j]))/2+11);
+      CARD.fos.forEach((F,j)=>{const cx=cw*(j+.5);fossilSlab(F,cx,cy,ks[j],t+j);txt(SPECIES[CARD.fossils[j]].n,round(cx),ny,'#d8c8a0',1,'#1a1410');});}}
   else if(kind==='permian'){['#3a1430','#7a2438','#c8443a','#f08a3c','#f8c860'].forEach((c,i)=>{ctx.fillStyle=c;ctx.fillRect(0,i*hy/5,W,hy/5+1);});
     ctx.fillStyle='#f8e8a0';ctx.beginPath();ctx.arc(W*.72,hy*.8,16,0,TAU);ctx.fill();
     ctx.fillStyle='#1a0c14';ctx.beginPath();ctx.moveTo(0,hy);ctx.lineTo(0,hy*.78);ctx.lineTo(W*.3,hy*.7);ctx.lineTo(W*.55,hy*.82);ctx.lineTo(W*.8,hy*.74);ctx.lineTo(W,hy*.84);ctx.lineTo(W,hy);ctx.fill();
@@ -3334,13 +3508,15 @@ function drawChoiceCard(c){if(c.selT===undefined)c.selT=0;const n=c.choices.leng
   const bw=min(120,W-20),by=H-20,dis=c.sel<0||!ready||c.t-c.selT<.8;if(button(W/2-bw/2,by,bw,15,c.sel<0?'PICK ONE ABOVE':'BECOME THIS COUSIN',!dis,'#2f8a5c',dis)&&!dis)pick=c.sel;
   if(UI.ok&&!dis)pick=c.sel;
   if(pick>=0){sfx('sel');const ch=c.choices[pick];CARD=null;c.pick(ch);}}
-function drawCard(dt){uiBegin(dt);const c=CARD;c.t+=dt;if(c.choices){drawChoiceCard(c);return;}drawCardArt(c.art,c.t);const hy=round(H*.56);
+function drawCard(dt){uiBegin(dt);const c=CARD;c.t+=dt;if(c.choices){drawChoiceCard(c);return;}drawCardArt(c.art,c.t);const hy=cardHy();
   txt(c.title,W/2,hy+6,'#fff2c0',1,'#402010');
   // lines that do not fit under the art go on to a second page (a tap turns it)
   if(!c.pages||c.pagesW!==W||c.pagesH!==H){c.pagesW=W;c.pagesH=H;c.pi=0;c.tt=c.tt||0;const room=H-hy-20;c.pages=[[]];let h=0;
-    for(const l of c.lines){const rows=wrapTxt(l,W-20),need=rows.length*9+2;if(h&&h+need>room){c.pages.push([]);h=0;}c.pages[c.pages.length-1].push(rows);h+=need;}}
+    // a line can be [question, answer]: the question is drawn in gold and kept on the same page as its answer
+    const rowsOf=l=>Array.isArray(l)?wrapTxt(l[0],W-20).map(w=>[w,'#ffd860']).concat(wrapTxt(l[1],W-20).map(w=>[w,'#d8e8ff'])):wrapTxt(l,W-20).map(w=>[w,'#d8e8ff']);
+    for(const l of c.lines){const rows=rowsOf(l),need=rows.length*9+2;if(h&&h+need>room){c.pages.push([]);h=0;}c.pages[c.pages.length-1].push(rows);h+=need;}}
   c.tt=(c.tt||0)+dt;let y=hy+19,shown=floor(c.tt*38),n=0;const last=c.pi>=c.pages.length-1;
-  for(const rows of c.pages[c.pi]){for(const w of rows){if(n<shown)txt(w.slice(0,max(0,shown-n)),10,y,'#d8e8ff');n+=w.length;y+=9;}y+=2;}
+  for(const rows of c.pages[c.pi]){for(const [w,col] of rows){if(n<shown)txt(w.slice(0,max(0,shown-n)),10,y,col);n+=w.length;y+=9;}y+=2;}
   const done=shown>=n;if(done&&((G.tick>>4)&1))txt(last?(Input.mode==='touch'?'tap to go on':'press Z or ENTER'):(Input.mode==='touch'?'tap for more':'Z: more'),W-6,H-10,'#90f090',2);
   if(!last)txt((c.pi+1)+'/'+c.pages.length,6,H-10,'#8090b0');
   if(UI.ok||UI.click||UI.back){if(!done)c.tt=999;else if(!last){sfx('sel');c.pi++;c.tt=0;}else{sfx('sel');const nx=c.next;CARD=null;nx();}}}
@@ -3384,12 +3560,18 @@ function drawMap(dt){
   let y=py+4;txt(def.n,8,y,'#fff6d0');txt(sv.cleared[i]?'crossed':lk?'locked':'open',W-8,y,sv.cleared[i]?'#58c878':lk?'#a0a8c0':'#ffd860',2);y+=10;
   txt(def.per+', '+def.ma,8,y,'#9fc8f0');y+=11;
   if(lk){y+=txtBlock(IC.lock+' '+lk,8,y,W-16,'#ffb0a0');}
-  else if(def.event){txt('! '+def.event.t,8,y,'#ff9a40');y+=10;const L=wrapTxt(mapNote(def)||def.event.d,W-16),mx=max(1,floor((py+ph-y-2)/9));L.slice(0,mx).forEach((l,k)=>txt(l,8,y+k*9,'#c8d4f0'));}
+  else if(def.event){txt('! '+def.event.t,8,y,'#ff9a40');
+    if(def.event.why){const lab=Input.mode==='key'?'Y: WHY?':'WHY?',lw=txtW(lab)+6,lx=W-8-lw;if(lx>txtW('! '+def.event.t)+12){panel(lx,y-2,lw,10,'#2a4a7a');txt(lab,lx+3,y,'#ffd860');}
+      if(hit(8,y-3,W-16,py+ph-y-18)||take('why')){whyCard(i,()=>{G.state='map';MAP.sel=i;music('title');drawPadButtons();});return;}}
+    y+=10;const L=wrapTxt(mapNote(def)||def.event.d,W-16),mx=max(1,floor((py+ph-y-2)/9));L.slice(0,mx).forEach((l,k)=>txt(l,8,y+k*9,'#c8d4f0'));}
   else txtBlock(def.intro,8,y,W-16,'#c8d4f0');
   const bw=floor((W-12)/3)-2,by=H-17;
   const pvs=prevOf(i),show=lk&&def.needGrade&&(!pvs.length||pvs.some(k=>sv.cleared[k])),a=show?button(4,by,bw,15,'SHOW ME',true,'#8a6a1c'):button(4,by,bw,15,lk?'LOCKED':'START',true,'#2f8a5c',!!lk),b=button(6+bw,by,bw,15,Input.mode==='key'?'E: EVOLVE':'EVOLVE',false,'#8a5a2c'),c=button(8+bw*2,by,bw,15,Input.mode==='key'?'G: GUIDE':'GUIDE',false);
   if((a||UI.ok)&&show){openEvolve('map');evoGoto(GRADES[def.needGrade].id);return;}
-  if(a||UI.ok){if(lk)sfx('no');else{sfx('open');startStage(i);return;}}
+  if(a||UI.ok){if(lk)sfx('no');else{sfx('open');
+    // the first time into a stage with an event, say why it is happening before you swim in
+    if(def.event&&def.event.why&&!G.bot&&!(sv.why||{})[def.id]){whyCard(i,()=>startStage(i));return;}
+    startStage(i);return;}}
   if(b||take('evo')){openEvolve('map');return;}if(c||take('guide')){openGuide('map');return;}
   if(take('pause')){G.state='title';TI.sel=0;TI.scanAt=-9;drawPadButtons();}}
 // ---------------- evolution menu ----------------
@@ -3687,25 +3869,36 @@ function dieOutCards(def){const d=G.dieOut,sv=G.save,i=G.stageIdx,form=GRADES[sv
       choices:d.cousins.map(c=>{const b=bodyFor(c.g,c.t);return{c,b,n:GRADES[c.g].n,like:GRADES[c.g].like,back:max(0,spent-spentOn(b))};}),
       pick:ch=>{const back=becomeCousin(d,ch.c);saveGame();const kept=Object.keys(ch.b.t).filter(id=>ch.c.t.includes(id)).map(id=>TR[id].n);
         showCard({title:'A FRESH START',lines:['You are now a '+ch.n.toLowerCase()+', '+ch.like+'.',(kept.length?'It already has: '+kept.join(', ')+'. ':'')+(back>0?'The rest of the points you spent come back: '+IC.ep+' '+back+'.':'All your points went into this body.'),'Try other parts and see what did work. '+form.n+' is now a fossil in your story.'],art:'shore',music:'title',next:after});}});}});}
+// Why a stage's event is happening, as a few questions a curious child might ask, each with a short answer.
+function whyCard(i,next){const def=STAGES[i],sv=G.save;sv.why=sv.why||{};if(!sv.why[def.id]){sv.why[def.id]=1;saveGame();}
+  const full='WHY? '+def.event.t.toUpperCase();
+  showCard({title:txtW(full)<W-12?full:'WHY?',lines:def.event.why,art:def.era?'shore':'sea',spr:playerSprites(sv.build),low:2,music:'title',next});}
 // What the map says about a stage for this body, when the usual text would mislead.
 function mapNote(def){const b=G.save.build,d=def.survival&&def.survival.dieOut&&dieOutOf(b),k=STAGES.indexOf(def);
   if(d)return def.event.d.replace(/ Air-gulpers.*$/,'')+' The '+d.n+' will not come through this: no part can save them. What happens to your line here is history.';
   if(def.route!=='sea'&&mapMain().indexOf(k)>=mapMain().indexOf(4)&&!reachable(b,5))return plural(GRADES[b.g].n)+' never grew legs, so this route ends at the river mouth for you. On the map, the SEA route goes on from the reef. '+def.event.d;
   return null;}
-// what would have kept the body: the stage's lifeline parts by name, with the reason
-function lifeTip(def){const n=def.survival.lifeline.map(id=>TR[id].n);return'A lifeline would have kept it: '+n.join(' or ')+'. '+def.survival.why;}
 // a line about how you swam it; a warm run earns a few points
 function coldLine(){const s=round(G.coldT||0);
   return G.warm?'You stayed warm: only '+s+' s in the cold water. '+IC.ep+' +20 for keeping warm.':'You spent '+s+' s in the cold water.';}
-function survivalCards(def){if(G.dieOut)return dieOutCards(def);const L=G.lost||{lost:[],back:0,safe:true},sv=G.save,i=G.stageIdx;
-  const lines=L.cousin?['Your new lineage swims on into a changed sea.',def.survival.why]:L.safe?['Your lineage came through untouched: its lifeline saw it through.',def.survival.why]
-    :L.lost.length?['Only the smaller, hardier ones survived. Your lineage is one size smaller.','Lost: '+L.lost.join(', ')+'. Half its points come back: '+IC.ep+' '+L.back,lifeTip(def)]
-    :['Your lineage was already small, so it slipped through.',lifeTip(def)];
+// After a survival chapter, two cards: why your lineage came through (or why it shrank), naming the parts that
+// did it and what each one did; then who died out, with fossils of animals from the chapter that are gone for good.
+function survivalCards(def){if(G.dieOut)return dieOutCards(def);const L=G.lost||{lost:[],back:0,safe:true},sv=G.save,i=G.stageIdx,S=def.survival;
+  const had=L.had||[],part=id=>TR[id].n+': '+S.parts[id],others=S.lifeline.filter(id=>!had.includes(id)).map(id=>TR[id].n);
+  let title,lines;
+  if(L.cousin){title='THE SURVIVORS';lines=['Your new lineage swims on into a changed sea.',S.why];}
+  else if(L.safe){title='WHY YOU CAME THROUGH';lines=[S.safe].concat(had.map(part));
+    lines.push(had.length>1?'You had '+(had.length===2?'both':'all of these')+', so your kind had more than one way to last.'
+      :'One lifeline part is enough: '+others.join(' or ')+' would have saved you too.');}
+  else if(L.lost.length){title='WHY YOU SHRANK';lines=[S.shrink,'Lost: '+L.lost.join(', ')+'. Half its points come back: '+IC.ep+' '+L.back,
+    'Any one of these would have kept your body whole:'].concat(S.lifeline.map(part));}
+  else{title='JUST SLIPPED THROUGH';lines=['Your lineage was already small, so it slipped through. Small bodies need little.','Next time, any one of these would keep your body safe:'].concat(S.lifeline.map(part));}
   if(G.warm!==undefined)lines.push(coldLine());
   const toMap=()=>{G.state='map';MAP.sel=sv.stage;music('title');drawPadButtons();};
-  showCard({title:'THE SURVIVORS',lines,art:'sea',music:'title',next:()=>{
-    if(nextOf(i).length)toMap();
-    else showCard({title:'TO BE CONTINUED',lines:['Your lineage swims on into the next age of the sea.','That part of the story comes in a later update.','Until then, the land route goes on from the river mouth.'],art:'sea',music:'title',next:()=>{sv.stage=4;MAP.sel=4;toMap();}});}});}
+  const after=()=>{if(nextOf(i).length)toMap();
+    else showCard({title:'TO BE CONTINUED',lines:['Your lineage swims on into the next age of the sea.','That part of the story comes in a later update.','Until then, the land route goes on from the river mouth.'],art:'sea',music:'title',next:()=>{sv.stage=4;MAP.sel=4;toMap();}});};
+  const gone=()=>S.gone?showCard({title:'WHO DIED OUT',lines:S.gone,art:'gone',fossils:S.fossils,low:1,music:'title',next:after}):after();
+  showCard({title,lines,art:'sea',spr:playerSprites(sv.build),low:1,music:'title',next:gone});}
 function ending(){const sv=G.save;sv.done=1;saveGame();const mins=max(1,round(sv.playT/60));
   showCard({title:'THE FIRST EGG ON DRY LAND',lines:['Inside a hollow stump, far from any pond, you lay a clutch of shelled eggs.','Each one holds its own small sea. Your young will hatch as tiny copies of you and never need the water.','It took 200 million years to get here from the Cambrian shallows.'],art:'nest',music:'land',next:()=>{
     showCard({title:'NEXT: THE PERMIAN',lines:['The swamps are drying into red plains. Something with a sail on its back is watching from the ridge.','To be continued.','Your run: about '+mins+' min, '+sv.deaths+' deaths, '+Object.keys(sv.seen).length+' species met.'],art:'permian',music:'boss',next:()=>{G.state='title';TI.sel=0;TI.scanAt=-9;music('title');drawPadButtons();}});}});}
@@ -3987,7 +4180,7 @@ layout();G.state='title';music('title');requestAnimationFrame(frame);
 // ---- test hook (harmless for players: nothing calls it) ----
 window.__held=o=>{Input.held=Object.assign({},o);};
 window.Input_dbg=()=>{const o={};for(const k in Input.held)if(Input.held[k])o[k]=1;return o;};
-window.__game={G,setCtl,zoneBot,reachable,lateWhy,spentOn,DIEOUT,card:()=>CARD&&{title:CARD.title,lines:CARD.lines,sel:CARD.sel,n:CARD.choices?CARD.choices.length:0},mapSel:()=>MAP.sel,nextOf,prevOf,stageLock,bottleneck,zoneTop,optOf,optState,childrenOf,applyBuy,lineOf,hasForm,traitActive,audio:()=>({ctx:Snd.ac&&Snd.ac.state,tune:Snd.tune,pos:MUS.M&&MUS.M.pos,step:MUS.M&&MUS.M.step,tier:MUS.tier,order:MUS.M&&MUS.M.order&&MUS.M.order.map(o=>o.id).join(' ')}),music,sprOf,playerSprites,DECO,RNG,ITEM,STAGES,SPECIES,TRAITS,GRADES,
+window.__game={G,setCtl,survivalCards,refreshPlayer,zoneBot,reachable,lateWhy,spentOn,DIEOUT,card:()=>CARD&&{title:CARD.title,lines:CARD.lines,sel:CARD.sel,n:CARD.choices?CARD.choices.length:0},mapSel:()=>MAP.sel,nextOf,prevOf,stageLock,bottleneck,zoneTop,optOf,optState,childrenOf,applyBuy,lineOf,hasForm,traitActive,audio:()=>({ctx:Snd.ac&&Snd.ac.state,tune:Snd.tune,pos:MUS.M&&MUS.M.pos,step:MUS.M&&MUS.M.step,tier:MUS.tier,order:MUS.M&&MUS.M.order&&MUS.M.order.map(o=>o.id).join(' ')}),music,sprOf,playerSprites,DECO,RNG,ITEM,STAGES,SPECIES,TRAITS,GRADES,
   state:()=>G.state,view:()=>({W,H,SCALE,DPR,touch:Lay.touch,split:Lay.split}),
   newGame(){Store.cur=0;Store.live=true;G.save=freshSave();G.save.name='Tester';G.tut=null;G.P=newPlayer();refreshPlayer();G.state='map';MAP.sel=0;},
   Store,SL,CT,NM,TI,famEnter,famLeave,famKids,slotRows,KID0,slots(){slotScan();return Store.info;},slotNew,slotUse,slotErase,tutOn(){G.tutWant=true;startStage(0);},tutStep:()=>G.tut?TUT_STEPS[G.tut.i]:null,tutDone,openCtl,openSlots,openName,
