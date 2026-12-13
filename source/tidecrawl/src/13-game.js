@@ -39,7 +39,7 @@ function zoneTop(q){if(!q.rise)return q.r0;const p0=q.p0!==undefined?q.p0:q.c0,p
 function zoneBot(q){if(!q.sink)return q.r1;const p0=q.p0!==undefined?q.p0:q.c0,p1=q.p1!==undefined?q.p1:q.c1,t=clamp(((G.far||0)-p0)/(p1-p0),0,1);return round(lerp(q.r0,q.rmax,t)*4)/4;}
 G.inDead=(x,y)=>{const zs=G.st.def.zones;if(!zs)return false;const c=x/T,r=y/T;for(const q of zs)if(q.t==='dead'&&c>=q.c0&&c<=q.c1&&r>=zoneTop(q)&&r<=q.r1)return true;return false;};
 function startStage(i,keep){const def=STAGES[i];G.stageIdx=i;G.hatch=null;G.earT=0;MUS.tier=0;const st=G.st=stageCache[def.id]||(stageCache[def.id]=buildStage(def));
-  G.far=0;G.coldT=0;G.ents=[];G.meats=[];G.parts=[];G.pops=[];G.respawns=[];G.scraps=[];G.boss=null;G.bossSeen=false;G.bossDown=false;G.fall=null;G.vic=null;G.slow=0;G.flashT=0;layReset();G.stageT=0;G.fire=null;st.tide=0;G.hintCur=null;G.gateT=0;G.watch={};G.tut=null;G.killBy={};G.clinks={};G.deathTip=null;
+  G.far=0;G.coldT=0;G.ents=[];G.meats=[];G.parts=[];G.pops=[];G.respawns=[];G.scraps=[];G.boss=null;G.bossSeen=false;G.bossDown=false;G.fall=null;G.vic=null;G.slow=0;G.flashT=0;layReset();G.stageT=0;G.fire=null;st.tide=0;G.hintCur=null;G.gateT=0;G.watch={};G.tut=null;G.killBy={};G.clinks={};G.deathTip=null;G.slip=false;G.side=null;G.crossSeen=false;G.bossSee=false;G.guardT=0;G.guardTold=false;
   for(const s of def.spawns){const sp=SPECIES[s[0]];for(let k=0;k<s[3];k++){const p=spawnPoint(st,sp,s[1],s[2]);if(p)spawnEnemy(s[0],p.x,p.y,{id:s[0],c0:s[1],c1:s[2]});}}
   if(def.boss){const b=def.boss,sp=SPECIES[b.sp];let y=b.r*T;if(sp.boss.gnd)y=groundBelow(st,b.c*T,0)-sp.h/2;G.boss=spawnEnemy(b.sp,b.c*T,y,null);G.bossDef=b;}
   for(let k=0;k<(def.scraps||0);k++)G.scraps.push(newScrap(st,true));
@@ -104,7 +104,8 @@ function updateWorld(){const P=G.P,st=G.st,dt=DT,def=st.def;G.stageT+=dt;G.far=m
   // checkpoints, gate, exit
   updateEggs(dt);drylandsUpdate(dt);
   if(def.gate==='land'&&P.x>(def.exit-64)*T){const need=gateNeeds();if(need.length){G.gateT-=dt;if(G.gateT<=0){G.gateT=7;if(!reachable(G.save.build,5)){hintText(plural(GRADES[G.save.build.g].n)+' never grew legs. Your lineage stays in the water: on the map, the SEA route goes on from the reef.',7);}else{G.evoGo={id:hasForm(G.save.build,5)?'lungs':'g5',at:G.time};hintText('To leave the water you need: '+need.join(' and ')+'. '+(Input.mode==='touch'?'Tap EVOLVE':'Press E')+' to see how.',7);}}}}
-  if(P.x>def.exit*T&&!G.fall){if(def.gate==='land'&&gateNeeds().length){P.x=def.exit*T;P.vx=-40;}else stageClear();}
+  guardUpdate(dt);
+  if(P.x>def.exit*T&&!G.fall){if(def.gate==='land'&&gateNeeds().length){P.x=def.exit*T;P.vx=-40;}else if(guardOn()){P.x=def.exit*T;P.vx=-40;guardHint();}else stageClear();}
   // camera
   const cam=G.cam,tx=P.x-W/2+P.face*W*.1,ty=P.y-H*(P.inWater?.5:.58);
   cam.x=clamp(lerp(cam.x,tx,.09),0,max(0,st.pw-W));cam.y=clamp(lerp(cam.y,ty,.09),0,max(0,st.ph-H));if(cam.shake>0)cam.shake=max(0,cam.shake-20*dt);
@@ -117,7 +118,7 @@ function affordable(){const b=G.save.build,ep=G.save.ep,o=[];for(const g of chil
 // only nag about options that became affordable since the menu was last looked at
 function anyAffordable(){const seen=G.seenOk||{};return affordable().some(id=>!seen[id]);}
 function killPlayer(by){const P=G.P,sv=G.save;nudgeDeath(by);P.dead=true;P.hp=0;G.pen=floor(sv.ep*G.S.pen);sv.ep-=G.pen;sv.deaths++;G.state='dead';G.deadT=0;sfx('die');burst(P.x,P.y,'#ffffff',16);G.cam.shake=8;saveGame();}
-function respawn(){const S=G.S;const P=G.P=newPlayer();refreshPlayer();P.hp=max(1,round(S.hp*S.rhp));P.en=S.emax*.8;P.inv=2.2;placePlayer(G.cp);
+function respawn(){const S=G.S;const P=G.P=newPlayer();refreshPlayer();P.hp=max(1,round(S.hp*S.rhp));P.en=S.emax*.8;P.inv=2.2;placePlayer(G.cp);G.side=null;G.crossSeen=false;
   G.hatch={x:P.x,y:P.y,t:1.3,k:G.clutches[G.cp]?G.clutches[G.cp].k:eggKind()};
   if(G.boss&&!G.boss.dead){const b=G.boss;b.hp=b.mhp;b.x=b.hx;b.y=b.hy;b.st=b.sp.boss.lurk?'lurk':'idle';b.hidden=!!b.sp.boss.lurk;b.vx=b.vy=0;b.t=1;b.heat=undefined;b.flop=0;}G.bossSeen=false;
   if(G.fire&&!G.fire.done){G.fire.on=false;G.fire.warned=false;}
@@ -141,6 +142,25 @@ function stageClear(){const sv=G.save,i=G.stageIdx;if(G.tut)tutDone();sv.cleared
   // a cold survival chapter crossed with little time in the cold earns a few points
   G.warm=sur&&coldSink(i)?(G.coldT||0)<=WARM_S:undefined;if(G.warm){sv.ep+=20;sv.total+=20;}sfx('clear');saveGame();music(null);
   G.state='clear';G.cardT=0;}
+// A guarding boss (stage flag `guard`): the first time through a stage, the way on stays shut until its boss is
+// beaten or slipped past. Slipping past means crossing its arena, left to right, without it once seeing you
+// (the Cambrian rock shelf has a crack to creep through; camouflage, keeping out of range or behind rock all
+// work). Seen on the way? Go back out of the arena to the left and it loses you, then try again. (Dec 2026:
+// the playtest found bosses could just be swum past.)
+function guardOn(){const def=G.st&&G.st.def;return !!(def&&def.guard&&def.boss&&G.boss&&!G.bossDown&&!G.slip&&!G.save.cleared[G.stageIdx]);}
+function guardUpdate(dt){if(G.guardT>0)G.guardT-=dt;const see=G.bossSee;G.bossSee=false;if(!guardOn())return;
+  const A=G.st.def.boss,x=G.P.x,n=G.boss.sp.n;
+  if(x<A.a0*T-12){G.side='L';G.crossSeen=false;}
+  else if(x<=A.a1*T+30){if(see)G.crossSeen=true;}
+  else if(G.side==='L'){G.side='R';
+    if(!G.crossSeen){G.slip=true;sfx('clear');banner('Slipped past!',n+' never saw you go by',3.2);}
+    else guardHint(1);}}
+function guardHint(seen){if(G.guardT>0)return;G.guardT=7;G.guardTold=true;const n=G.boss.sp.n,how=G.st.def.boss.sneak||'slip past without it seeing you.';
+  hintText(seen||G.side==='R'?'It saw you! Go back left, then '+how:n+' guards the way on. Beat it, or go back left and '+how,7);}
+// once the way round has been told, mark where it starts (drawn over the darkness, like the tutorial's marks)
+function guardDraw(){const h=G.st.def.boss&&G.st.def.boss.hole;if(!h||!G.guardTold||!guardOn()||G.state!=='play')return;
+  const cam=G.cam,x=h[0]*T,y=h[1]*T;for(let k=0;k<3;k++){const t=(G.time*.7+k/3)%1,bx=round(x-cam.x+sin(k*2+G.time*3)*2),by=round(y-cam.y-t*22);if(bx>0&&bx<W&&by>0&&by<H){ctx.fillStyle='rgba(255,246,176,'+(1-t).toFixed(2)+')';ctx.fillRect(bx,by,2,2);}}
+  tutMark(x,y,7,30);}
 // ---------- drawing ----------
 // cold water: faint pale streaks that drift slowly sideways and wobble, like the shimmer where cold and warm water meet
 // (not falling flakes: snow does not fall under the sea)
@@ -156,11 +176,11 @@ function drawWorld(){const st=G.st,cam=G.cam,P=G.P,def=st.def;
   drawBG(st,cam,G.time);drawTerrain(st,cam);drawLight(st,cam,G.time);
   // checkpoints and exit
   if(def.nest){const x=def.exit*T-cam.x;if(x>-40&&x<W+40){const s=ITEM.nest;blit(s,x+8,st.floor[def.exit]*T-cam.y-s.h/2+2);blit(ITEM.arrow,x-14+sin(G.time*4)*2,st.floor[def.exit]*T-cam.y-34);}}
-  else if(!gateShut()){const x=def.exit*T-cam.x;if(x>-20&&x<W+30){const fy=min(st.floor[min(st.w-1,def.exit)]*T,P.y+60)-cam.y;blit(ITEM.arrow,x+sin(G.time*4)*2,clamp(P.y-cam.y-24,20,fy-16));
+  else{const x=def.exit*T-cam.x;if(x>-20&&x<W+30){const fy=min(st.floor[min(st.w-1,def.exit)]*T,P.y+60)-cam.y;const ay=clamp(P.y-cam.y-24,20,fy-16);blit(ITEM.arrow,x+sin(G.time*4)*2,ay);if(guardOn())txt('GUARDED',x+4,ay-12,'#ffb0a0',1,'#401010');
     ctx.fillStyle='#fff6b0';for(let k=0;k<8;k++){const yy=((k*31+G.time*40)%max(40,fy))|0;ctx.fillRect(round(x+sin(k*2+G.time*2)*5),fy-yy,1,2);}}}
   for(const s of G.scraps){const x=s.x-cam.x,y=s.y+sin(s.ph)*2-cam.y;if(x>-6&&x<W+6&&y>-6&&y<H+6)blit(ITEM.scrap[s.k],x,y);}
   for(const m of G.meats){const x=m.x-cam.x,y=m.y-cam.y+sin(G.time*3+m.bob);if(x<-10||x>W+10)continue;if(m.t<4&&((G.tick>>2)&1))continue;blit((m.roast?ITEM.roast:ITEM.meat)[m.size],x,y);}
-  drawPlants();drawGate();
+  drawPlants();
   for(const e of G.ents)if(!e.dead)drawEnemy(e);
   drawEggs();
   drawStudyBars();drawKindMarks();
@@ -271,5 +291,5 @@ function drawHUD(){const P=G.P,S=G.S,sv=G.save,bw=min(64,round(W*.2));
   if(G.hintCur&&G.state==='play'){const h=G.hintCur,hs=HINTS[h.k]||{},s=h.s||(Lay.tap&&hs.tap)||hs[Input.mode==='touch'?'touch':'key'],L=wrapTxt(s,W-24),y=H-(G.boss&&G.bossSeen&&!G.boss.dead?40:22)-(L.length-1)*9;
     ctx.globalAlpha=clamp(h.t*2,0,1);ctx.fillStyle='rgba(8,12,28,.72)';ctx.fillRect(0,y-3,W,L.length*9+5);L.forEach((l,i)=>txt(l,W/2,y+i*9,'#fff6b0',1));ctx.globalAlpha=1;}
   if(P.hp<S.hp*.3&&((G.tick>>4)&1)){ctx.fillStyle='rgba(255,40,30,.25)';ctx.fillRect(0,0,W,2);ctx.fillRect(0,H-2,W,2);ctx.fillRect(0,0,2,H);ctx.fillRect(W-2,0,2,H);}
-  drawTut();
+  drawTut();guardDraw();
   if(Input.mode==='key'&&sv.playT<90&&!G.hintCur&&!G.tut)txt('Z bite   X '+(P.inWater?'dash':'jump')+'   E evolve   P pause',W-4,H-10,'rgba(255,255,255,.55)',2);}

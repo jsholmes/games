@@ -46,6 +46,7 @@ Tidecrawl tests take a screen size and a script: `node test/shot.js <desk|phone|
 | `learn.js` | field guide study, bonus questions, saving, food and danger marks |
 | `guide.js` | field guide NEW marks since the last look, era headings, smooth drag, flick and wheel scrolling |
 | `eggs.js` | laying eggs at spawning grounds: stop or bite there, your own kind of egg, running past, hatching from your last clutch, shelled eggs on the dry bank |
+| `guard.js` | a boss guards the way on in the first two seas: the exit stays shut until it is beaten or slipped past unseen, and a second try starts fresh |
 | `nudge.js` | gentle pushes toward the guide: dot and glow, spawning-ground reminders that back off, death-screen tips (bosses from the first loss), peek after a wrong bonus answer |
 | `bot.js` | an autopilot plays to the ending (`SEED=n` changes the run) |
 | `mash.js` | pressing OK quickly after buying does not give the part back |

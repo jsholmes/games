@@ -17,7 +17,7 @@ STAGES.push(
  spawns:[['roach',10,440,8],['milli',10,300,4],['gerobat',6,64,2],['gerobat',330,384,2],['diplo',14,30,2],['diplo',72,84,1],['diplo',344,374,2],
   ['eryops',32,70,1],['eryops',340,384,1],['edapho',60,150,2],['edapho',262,326,1],['edapho',340,388,1],['seymouria',88,140,1],['seymouria',176,256,2],['seymouria',280,330,1],
   ['captorh',40,124,2],['captorh',176,330,3],['captorh',336,384,2],['gnathor',136,144,1],['gnathor',162,168,1],['meganeuropsis',100,200,1],['meganeuropsis',250,360,2],['orthac',228,246,1]],
- boss:{sp:'dimetro',c:418,r:0,a0:394,a1:440},bossGate:1,bonus:[[346,372,5],[232,246,4],[315,317,2]],
+ boss:{sp:'dimetro',c:418,r:0,a0:394,a1:440,sneak:'run past while it lies cooling in the mud.'},guard:1,bonus:[[346,372,5],[232,246,4],[315,317,2]],
  cps:[44,176,259,382],exit:456,
  // the dry season: out in the open sun you start to pant; shade (thickets, the conifer grove) and water cool you
  heat:[[148,338]],shade:[[178,184],[228,240],[283,291],[332,338]],

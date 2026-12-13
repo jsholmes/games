@@ -68,6 +68,10 @@ and is rewarded for, never a wall of text or a test that blocks play.
 
 From a list of six, John chose: the GUIDE button glows (with a NEW dot) instead of nagging; a hint when stuck; "peek at the guide and try again" after a wrong bonus answer; and easing off after the guide is used, then gently coming back. He added: "if they lose to bosses maybe the guide on them would show you what to do", so boss pages now say how to win and the death screen points there. Not chosen: rewards for reading, and the creature "wondering" aloud.
 
+### Bosses guard the way on (13 December)
+
+The 9 December playtest found bosses could just be swum past. Reviewing the Permian plan, John agreed each boss should block the way on, and asked for "levels 1 and 2" to be checked for the same kinds of issues. Now, the first time through the Cambrian and Ordovician, the exit stays shut until the boss is beaten or slipped past without it seeing you, by that stage's own way round (a crack under a rock shelf; keeping up near the surface). Being seen is explained on the spot, and you can go back and try again. Later stages can switch it on with the same `guard` flag. The same check also made each guide page say what became of the animal's kind.
+
 ### Making the world readable
 
 John could not tell where food was or what was safe to eat: "I can't really tell which things I
@@ -171,8 +175,9 @@ John agreed that the Permian Drylands ship one stage per release, each played by
 children before the next is built: first the Red Beds (the mammal-or-reptile fork, grazing, the dry
 season's heat, Dimetrodon), then the Great Desert (digging, climbing, day and night), then the Karoo
 (herds, burrow nests, the smoke before the Great Dying). Games that already reached the first egg on
-dry land carry on into the Red Beds with the body they built. From the Permian on, a boss guards the way
-on: you cannot walk past it (`bossGate` on a stage). The plan is the doc "Tidecrawl wave 3"
+dry land carry on into the Red Beds with the body they built. Dimetrodon guards the way on like the first
+two bosses (see "Bosses guard the way on" above); you can slip past it only while it lies cooling
+in the mud. The plan is the doc "Tidecrawl wave 3"
 (https://claude.ai/artifact/2ThwU6qgAaQC4cgsmH9BTk).
 
 ### How changes reach the site

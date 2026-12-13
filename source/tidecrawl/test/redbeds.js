@@ -100,12 +100,18 @@ module.exports=async(page,{shot,name,size,errors})=>{
   ok('and swimming back left and up brings you out of the pool',!c.wet&&c.col<205,c);
   await ev(()=>{const g=window.__game;g.god(true);});
 
+  // ---- 7a. the way round: while it lies cooling in the mud it cannot see you, so you can run past ----
+  await fresh(UP.concat(['toothkinds','g11']),RB);
+  c=await ev(()=>{const g=window.__game,G=g.G,def=G.st.def,B=G.boss,h=g.Input.held;g.god(true);g.tp(def.boss.a0-16);g.fast(5);B.x=def.boss.a0*8+40;B.heat=1;B.st='idle';g.fast(2);const flop=B.flop>0;
+    h.right=1;let t=0;for(;t<60*8;t++){g.fast(1);if(G.slip||G.state!=='play')break;}h.right=0;return{flop,slip:!!G.slip,secs:+(t/60).toFixed(1),guard:g.guardOn()};});
+  ok('running past while it lies in the mud slips by unseen, and the way on opens',c.flop&&c.slip&&!c.guard,c);
   // ---- 7. Dimetrodon guards the way on, warms up, flops into the mud ----
-  c=await ev(()=>{const g=window.__game,G=g.G,b=G.st.def.boss;g.tp(b.a1+8);g.fast(30);return{x:Math.round(G.P.x/8),lim:b.a1+3,state:G.state,hint:G.hintCur&&G.hintCur.s};});
-  ok('you cannot get past Dimetrodon while it is alive',c.x<=c.lim&&c.state==='play',c);
+  await fresh(UP.concat(['toothkinds','g11']),RB);
+  c=await ev(()=>{const g=window.__game,G=g.G,def=G.st.def;G.side=null;G.slip=false;g.tp(def.exit+3);g.fast(30);return{x:Math.round(G.P.x/8),lim:def.exit,state:G.state,guard:g.guardOn(),hint:G.hintCur&&G.hintCur.s};});
+  ok('the first time through you cannot get past Dimetrodon while it is alive',c.x<=c.lim&&c.state==='play'&&c.guard,c);
   ok('and the game says why',/guards the way on/.test(c.hint||''),c.hint);
   await wait(100);await shot(name+'-rb-gate');
-  c=await ev(()=>{const g=window.__game,G=g.G,B=G.boss;const v0=B.heat;B.heat=0;const k0=g.warmK?g.warmK(B):null;B.heat=1;B.st='rest';B.t=1;g.fast(2);return{flop:B.flop>0,v0,cold:k0&&k0.v};});
+  c=await ev(()=>{const g=window.__game,G=g.G,B=G.boss;const v0=B.heat;B.heat=0;const k0=g.warmK?g.warmK(B):null;B.heat=1;B.st='idle';B.t=1;g.fast(2);return{flop:B.flop>0,v0,cold:k0&&k0.v};});
   ok('a hot Dimetrodon flops into the mud to cool off',c.flop,c);
   c=await ev(()=>{const g=window.__game,G=g.G,B=G.boss,hp=B.hp;G.P.x=B.x-B.face*(B.w/2+6);G.P.y=B.y;G.P.face=Math.sign(B.x-G.P.x)||1;g.Input.held.bite=1;g.fast(30);g.Input.held.bite=0;return{dmg:hp-B.hp,flop:B.flop>0};});
   ok('bites while it is flopped hurt it',c.dmg>0,c);

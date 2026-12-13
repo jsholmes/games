@@ -53,8 +53,9 @@ function tapAxis(){const tp=Input.tap,P=G.P,S=G.S,cam=G.cam,dt=DT,o={x:0,y:0};tp
     if(d<tp.best-1){tp.best=d;tp.stall=0;}else if(climb)tp.stall=0;else{tp.stall+=dt;if(tp.stall>.8){tp.has=false;return o;}}}
   const k=min(1,d/12);o.x=dx/d*k;o.y=dy/d*k;
   // swimming into a wall towards a spot beyond it: after a moment, rise to get over it rather than stay pinned
+  // (or sink, when the spot is close by, lower, and there is room below: that is how a tap finds the mouth of a crack)
   if(P.inWater&&abs(o.x)>.5&&abs(dx)>P.w){if(abs(P.x-(tp.lastX||0))<.15)tp.blockT=(tp.blockT||0)+dt;else tp.blockT=0;tp.lastX=P.x;
-    if(tp.blockT>.25){o.y=-1;o.x*=.5;}else tp.climbY=P.y;}else{tp.blockT=0;tp.climbY=P.y;}
+    if(tp.blockT>.25){o.y=abs(dx)<40&&dy>P.h&&!solidAt(G.st,P.x,P.y+P.h/2+3)?1:-1;o.x*=.5;}else tp.climbY=P.y;}else{tp.blockT=0;tp.climbY=P.y;}
   return o;}
 function updatePlayer(){const P=G.P,S=G.S,st=G.st,dt=DT;
   const a=Lay.tap?tapAxis():axis();let ix=a.x,iy=a.y;const m=hypot(ix,iy);if(m>1){ix/=m;iy/=m;}

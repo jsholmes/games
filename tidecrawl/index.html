@@ -1465,7 +1465,16 @@ const GRADES=[
  {id:'g10',from:9,art:3,n:'Giant armoured fish',like:'like Dunkleosteus',hp:58,bite:17,swim:64,walk:4,jump:0,up:1.05,w:27,h:11,c:360,req:['jawmus'],armor:.2,
   look:{shield:1,plates:1,crush:1,body:'#7a746c',szM:1.35},
   plus:'Huge, with bony jaw blades that sharpen themselves as they close. Little can hurt you.',
-  minus:'Needs huge amounts of food, and is far too big to hide.'}
+  minus:'Needs huge amounts of food, and is far too big to hide.'},
+ // ---- the Permian fork (wave 3): the mammal side and the reptile side split from the first amniotes ----
+ {id:'g11',from:8,art:8,land:1,n:'Early mammal cousin',like:'like Haptodus',hp:84,bite:25,swim:38,walk:82,jump:176,up:1.22,w:25,h:9,c:960,req:['toothkinds'],
+  look:{fen:1,fang:1,body:'#b8643c',len:30,ht:8},
+  plus:'A big opening behind each eye anchors strong jaw muscles, and your teeth come in kinds. The mammal side of the family.',
+  minus:'A busy body: more food. Leads to mammals, never to reptiles.'},
+ {id:'g12',from:8,art:8,land:1,n:'Early reptile',like:'like Captorhinus',hp:80,bite:22,swim:40,walk:88,jump:182,up:1.02,w:23,h:8,c:960,req:['drywater'],
+  look:{rept:1,body:'#8a7a3a',len:28,ht:7},
+  plus:'Light and quick, and thrifty with food and water. The reptile side of the family.',
+  minus:'A smaller bite. Leads to reptiles and birds, never to mammals.'}
 ];
 const REGIONS=[{id:'form',n:'FORM'},{id:'jaws',n:'JAWS'},{id:'head',n:'HEAD'},{id:'body',n:'BODY'},{id:'back',n:'BACK'},
  {id:'limbs',n:'LIMB'},{id:'tail',n:'TAIL'},{id:'skin',n:'SKIN'},{id:'guts',n:'GUTS'},{id:'eggs',n:'EGGS'}];
@@ -1551,7 +1560,14 @@ const TRAITS=[
  {id:'yolk',r:'eggs',n:'Large yolky eggs',c:60,tier:1,g:0,ex:'egg',m:{rhp:.2,hpM:1.08,up:.05},
   plus:'Well-fed hatchlings: return at full health. Health +8%.',minus:'Eggs are costly to make: more food.'},
  {id:'shell',r:'eggs',n:'Shelled egg',c:170,tier:2,g:7,req:['yolk'],m:{landEgg:1,up:.08},
-  plus:'An egg with its own pond inside. You can breed on dry land.',minus:'Each egg is a big investment: more food.'}
+  plus:'An egg with its own pond inside. You can breed on dry land.',minus:'Each egg is a big investment: more food.'},
+ // ---- Permian parts (wave 3). Tooth kinds leads to the mammal side, Water-saving insides to the reptile side. ----
+ {id:'toothkinds',r:'jaws',n:'Tooth kinds',c:120,tier:2,g:8,req:['teeth'],lose:[12],m:{bite:3,biteM:1.1,up:.06},
+  plus:'Nippers at the front, fangs, then cheek teeth: a better bite on every kind of food.',minus:'More food. Reptiles never grow it.'},
+ {id:'drywater',r:'guts',n:'Water-saving insides',c:110,tier:2,g:8,req:['waterproof'],lose:[11],m:{heatM:.4,up:.04},
+  plus:'Your body wastes almost no water, so the hot sun takes far longer to wear you out.',minus:'Making dry waste costs energy: a little more food. Mammals never grow it.'},
+ {id:'grind',r:'jaws',n:'Grinding mouth',c:70,tier:2,g:8,m:{graze:1,biteM:.92},
+  plus:'Seed ferns become food. Walk through them to eat.',minus:'Bite on animals -8%.'}
 ];
 const TR={};for(const t of TRAITS)TR[t.id]=t;
 // ---- body plans form a tree ----
@@ -1577,7 +1593,7 @@ function traitLost(b,t){for(const gi of t.lose)if(hasForm(b,gi))return true;retu
 function traitActive(b,t){return b.t[t.id]&&!traitLost(b,t);}
 function calcStats(b){const g=GRADES[b.g];
   const s={hp:g.hp,bite:g.bite,swim:g.swim,walk:g.walk,jump:g.jump,up:g.up,armor:g.armor||0,acc:1,bcd:.38,emax:100,notice:1,dashCd:.9,dashMul:1,
-    regen:1,lung:0,dry:1,thorns:0,pierce:0,pen:.15,rhp:.8,size:0,speed:1,sight:0,sense:0,hear:0,reachLand:0,biteWater:1,landEgg:0,camo:0,keen:0,reachB:0};
+    regen:1,lung:0,dry:1,thorns:0,pierce:0,pen:.15,rhp:.8,size:0,speed:1,sight:0,sense:0,hear:0,reachLand:0,biteWater:1,landEgg:0,camo:0,keen:0,reachB:0,graze:0,heat:1};
   for(const t of TRAITS){if(!traitActive(b,t))continue;for(const k in t.m){
     if(k[k.length-1]==='M')s[k.slice(0,-1)]*=t.m[k];else s[k]+=t.m[k];}}
   // mastered innovations (bonus questions answered correctly, 05b-quiz.js)
@@ -1752,7 +1768,28 @@ const QUIZ={
  g8:{q:'Which animals alive today descend from the first amniotes, people included?',
   a:['Reptiles, birds and mammals','Frogs and newts','Sharks and rays'],
   why:'Every reptile, bird and mammal, people included, descends from those small egg-layers.',
-  m:{hpM:1.1,biteM:1.1},bonus:'Fully adapted: health and bite +10%.'}
+  m:{hpM:1.1,biteM:1.1},bonus:'Fully adapted: health and bite +10%.'},
+ // the Permian fork: the mammal side and the reptile side of the family
+ g11:{q:'Dimetrodon had a sail on its back. Was it a dinosaur?',
+  a:['No: it is on the mammal side of the family, closer to you than to any dinosaur','Yes: an early kind of dinosaur','No: it was a big lizard'],
+  why:'Dimetrodon lived 40 million years before the first dinosaurs. The opening behind its eye and its teeth of different kinds put it on the line that leads to mammals.',
+  m:{biteM:1.1},bonus:'Strong jaw muscles: bite +10%.'},
+ toothkinds:{q:'Your teeth come in kinds: cutting teeth at the front, pointed fangs, and wide grinders at the back. Why is that useful?',
+  a:['Each kind does a different job: biting, stabbing, chewing','They grow back faster','They keep the mouth cool'],
+  why:'Most fish and reptile teeth are all alike. Teeth of different kinds let mammals and their cousins cut and chew food, so they get more out of each meal.',
+  m:{up:-.04},bonus:'Good chewing: you use 4% less food.'},
+ g12:{q:'Which animals alive today come from the reptile side of the family?',
+  a:['Lizards, snakes, turtles, crocodiles and birds','Frogs and salamanders','Cats, dogs and people'],
+  why:'Birds are reptiles too: they come from dinosaurs, which come from this side. Frogs are amphibians, and cats, dogs and people are on the mammal side.',
+  m:{walkM:1.08},bonus:'Quick legs: walking +8%.'},
+ drywater:{q:'How do reptiles and birds save water when they get rid of waste?',
+  a:['They make it into a white paste instead of watery pee','They never get rid of waste','They sweat it out'],
+  why:'Kidneys that turn waste into a paste, called uric acid, lose very little water. That is the white part of bird droppings.',
+  m:{heatM:.85},bonus:'Cool head: the sun builds up 15% more slowly.'},
+ grind:{q:'Plants are hard to eat. What helps a plant-eater get food out of leaves?',
+  a:['Teeth that grind, and a long gut where tiny microbes break the leaves down','Sharp fangs','A sticky tongue'],
+  why:'Leaves are tough and slow to digest. Plant-eaters chew or grind them, and microbes in a big gut do the rest. Edaphosaurus had rows of crushing teeth on its palate.',
+  m:{emaxM:1.1},bonus:'Big belly: energy reserve +10%.'}
 };
 function optById(id){return optOf(id);}
 function quizState(id){try{return(G.save.quiz&&G.save.quiz[id])|0;}catch(e){return 0;}}
@@ -1773,40 +1810,40 @@ function masteryMods(b){const out=[];for(const id in QUIZ){if(quizState(id)!==1|
 // ai: swim | crawl | drift | ambush | walk | fly | boss.   mood: shy | calm | terr | hunt.
 const SPECIES={
  marrella:{n:'Marrella',d:'marrella',w:9,h:6,hp:2,ep:2,ai:'swim',mood:'shy',spd:26,when:'Cambrian, about 508 million years ago',size:'about 2 cm',
-  g:'The most common animal in the Burgess Shale: a tiny arthropod with long swept-back head spines and feathery limbs. It probably skimmed the sea floor for scraps of food.'},
+  g:'The most common animal in the Burgess Shale: a tiny arthropod with long swept-back head spines and feathery limbs. It probably skimmed the sea floor for scraps of food. Its kind, the marrellomorphs, lasted until the Devonian and then died out.'},
  halluci:{n:'Hallucigenia',d:'halluci',w:14,h:8,hp:3,ep:3,ai:'crawl',mood:'calm',spd:6,when:'Cambrian, about 508 million years ago',size:'up to about 5 cm',
-  g:'A worm-like walker with paired legs below and a row of tall spines on its back. Scientists first reconstructed it upside down and back to front. It is a distant relative of velvet worms.'},
+  g:'A worm-like walker with paired legs below and a row of tall spines on its back. Scientists first reconstructed it upside down and back to front. It is a distant relative of velvet worms, which still creep through damp forests today.'},
  trilo:{n:'Olenoides',d:'trilo',look:{len:14,ht:6,col:'#a8663c'},poses:2,w:14,h:7,hp:5,armor:.3,ep:4,ai:'crawl',mood:'calm',spd:10,curl:1,when:'Cambrian, about 508 million years ago',size:'up to about 9 cm',
-  g:'A trilobite: an armoured arthropod with a three-lobed shell and many jointed legs. Trilobites lasted almost 300 million years, and many kinds could roll into a ball to protect their soft underside.'},
+  g:'A trilobite: an armoured arthropod with a three-lobed shell and many jointed legs. Trilobites lasted almost 300 million years, and many kinds could roll into a ball to protect their soft underside. The very last trilobites died in the Great Dying, 252 million years ago.'},
  wiwaxia:{n:'Wiwaxia',d:'wiwaxia',w:13,h:8,hp:6,armor:.4,ep:5,ai:'crawl',mood:'calm',spd:4,when:'Cambrian, about 508 million years ago',size:'up to about 5 cm',
-  g:'A slug-like dome covered in overlapping scales, with two rows of long spines. It crept over the sea bed scraping up food with a toothed feeding band.'},
+  g:'A slug-like dome covered in overlapping scales, with two rows of long spines. It crept over the sea bed scraping up food with a toothed feeding band. Nothing like it lives today. Scientists still argue whether it was an early cousin of snails or of worms.'},
  haikou:{n:'Haikouichthys',d:'vert',look:{plan:1,len:11,ht:4,body:'#9fb8cc',tail:'fold',eye:1},w:10,h:4,hp:3,ep:4,ai:'swim',mood:'shy',spd:46,when:'Cambrian, about 518 million years ago',size:'about 2.5 cm',
-  g:'One of the first fish-like animals, found at Chengjiang in China. It had a distinct head, eyes and gills, but no jaws and no bone.'},
+  g:'One of the first fish-like animals, found at Chengjiang in China. It had a distinct head, eyes and gills, but no jaws and no bone. Every animal with a backbone, you included, comes from little swimmers like it.'},
  jelly:{n:'Jellyfish',d:'jelly',w:10,h:9,hp:4,dmg:2,ep:3,ai:'drift',spd:8,when:'Cambrian onwards',size:'a few centimetres',
-  g:'Jellyfish are older than almost everything else here: fossils of true jellyfish are known from Cambrian rocks more than 500 million years old. Stinging tentacles catch small prey.'},
+  g:'Jellyfish are older than almost everything else here: fossils of true jellyfish are known from Cambrian rocks more than 500 million years old. Stinging tentacles catch small prey. One from the Burgess Shale in Canada, Burgessomedusa, was named in 2023.'},
  opabinia:{n:'Opabinia',d:'opabinia',poses:2,w:20,h:7,hp:8,dmg:2,ep:9,ai:'swim',mood:'hunt',spd:30,aggro:58,when:'Cambrian, about 508 million years ago',size:'about 7 cm',
-  g:'Five eyes on stalks and a long flexible trunk ending in a grasping claw, which passed food back to a mouth under the head. It swam with rows of flaps along its sides.'},
+  g:'Five eyes on stalks and a long flexible trunk ending in a grasping claw, which passed food back to a mouth under the head. It swam with rows of flaps along its sides. Nothing alive looks like it. It is a distant cousin of arthropods: insects, crabs and spiders.'},
  ottoia:{n:'Ottoia',d:'ottoia',poses:2,w:8,h:14,hp:6,dmg:3,ep:8,ai:'ambush',when:'Cambrian, about 508 million years ago',size:'about 8 cm',
-  g:'A burrowing worm that shot out a spiny, toothed snout to seize passing prey. Fossil gut contents show it swallowed small shelled animals whole, and sometimes its own kind.'},
- anomalo:{n:'Anomalocaris',d:'anomalo',poses:2,fr:4,w:50,h:16,hp:60,dmg:4,ep:70,ai:'boss',spd:34,aggro:120,when:'Cambrian, about 508 million years ago',size:'up to about half a metre',
+  g:'A burrowing worm that shot out a spiny, toothed snout to seize passing prey. Fossil gut contents show it swallowed small shelled animals whole, and sometimes its own kind. Its relatives still burrow in sea mud today.'},
+ anomalo:{n:'Anomalocaris',d:'anomalo',poses:2,fr:4,w:50,h:16,hp:46,dmg:4,ep:70,ai:'boss',spd:34,aggro:120,when:'Cambrian, about 508 million years ago',size:'up to about half a metre',
   boss:{tele:.75,atkV:150,atkT:.6,rest:1.8,front:1,vert:1},
-  g:'One of the largest hunters of the Cambrian seas. It had big compound eyes on stalks, two spiny grasping limbs at the front and a ring-shaped mouth, and swam by rippling the flaps along its sides.'},
+  g:'One of the largest hunters of the Cambrian seas. It had big compound eyes on stalks, two spiny grasping limbs at the front and a ring-shaped mouth, and swam by rippling the flaps along its sides. A 2023 study found its spiny limbs were too delicate to crack trilobite shells, so it probably chased soft, fast prey in open water. Its kind died out about 400 million years ago.'},
  // ---- Ordovician ----
  conodont:{n:'Conodont animal',d:'vert',look:{plan:0,len:18,ht:3,body:'#d2ba8c',tail:'fold',eye:1,bigeye:1,myo:1},w:16,h:4,hp:5,ep:6,ai:'swim',mood:'shy',spd:52,when:'Cambrian to Triassic',size:'mostly a few centimetres',
-  g:'A small eel-like vertebrate with big eyes and a mouth full of comb-like tooth pieces. Those tooth pieces are among the most common microfossils known, but the soft body was only found in the 1980s.'},
+  g:'A small eel-like vertebrate with big eyes and a mouth full of comb-like tooth pieces. Those tooth pieces are among the most common microfossils known, but the soft body was only found in the 1980s. Conodonts lasted 300 million years and died out about 200 million years ago.'},
  astraspis:{n:'Astraspis',d:'vert',look:{plan:1,len:16,ht:7,body:'#7d8a6a',armhead:.55,arm:'#bcae80',tail:'fold',eye:1},w:14,h:7,hp:9,armor:.3,ep:8,ai:'swim',mood:'shy',spd:30,when:'Ordovician, about 450 million years ago',size:'about 15 to 20 cm',
-  g:'A jawless fish from North America whose head was covered by a shield of small bony bumps shaped like stars. Its name means "star shield".'},
+  g:'A jawless fish from North America whose head was covered by a shield of small bony bumps shaped like stars. Its name means "star shield". Its pieces are found in sandstone in Colorado, USA. Its kind did not survive the great freeze at the end of the Ordovician.'},
  sacabam:{n:'Sacabambaspis',d:'vert',look:{plan:1,len:22,ht:9,body:'#6f909c',armhead:.6,arm:'#a3b0a8',tail:'fold',eye:1,eyeFront:1},w:19,h:9,hp:12,armor:.35,ep:10,ai:'swim',mood:'calm',spd:26,when:'Ordovician, about 460 million years ago',size:'about 25 cm',
-  g:'A tadpole-shaped jawless fish named after a village in Bolivia. A broad bony shield covered its head, with the eyes set right at the front. It could not bite; it sucked or sifted its food.'},
+  g:'A tadpole-shaped jawless fish named after a village in Bolivia. A broad bony shield covered its head, with the eyes set right at the front. It could not bite; it sucked or sifted its food. It is one of the oldest fish with bone, and its kind died out before the Ordovician ended.'},
  isotelus:{n:'Isotelus',d:'trilo',look:{len:30,ht:11,col:'#6a6f84'},poses:2,w:30,h:12,hp:16,armor:.4,ep:12,ai:'crawl',mood:'calm',spd:9,curl:1,when:'Ordovician',size:'some over 70 cm',
-  g:'A smooth, shovel-headed trilobite that ploughed through sea-floor mud. One species, Isotelus rex, is the largest complete trilobite ever found, more than 70 cm long.'},
+  g:'A smooth, shovel-headed trilobite that ploughed through sea-floor mud. One species, Isotelus rex, is the largest complete trilobite ever found, more than 70 cm long. Isotelus fossils are so common in Ohio, USA, that it is that state\'s official fossil.'},
  ortho:{n:'Orthoceras',d:'nautiloid',look:{len:26,ht:7},poses:2,w:28,h:7,hp:14,dmg:4,ep:12,ai:'swim',mood:'hunt',spd:34,aggro:62,when:'Ordovician',size:'shell about a hand long',
-  g:'A straight-shelled nautiloid: a squid-like animal living in the open end of a long chambered shell. Gas in the empty chambers kept it afloat, and it moved by squirting water.'},
+  g:'A straight-shelled nautiloid: a squid-like animal living in the open end of a long chambered shell. Gas in the empty chambers kept it afloat, and it moved by squirting water. Its living cousins are the nautilus, squid and octopus: all of them are cephalopods.'},
  megalo:{n:'Megalograptus',d:'eury',look:{len:30,ht:11,kind:'mega',col:'#9a6a3c'},poses:2,w:30,h:10,hp:20,dmg:5,ep:16,ai:'swim',mood:'hunt',spd:36,aggro:70,when:'Late Ordovician, about 450 million years ago',size:'about 1 m',
-  g:'A sea scorpion from North America with huge spiny front limbs for trapping prey, and a tail ending in a pair of curved blades.'},
+  g:'A sea scorpion from North America with huge spiny front limbs for trapping prey, and a tail ending in a pair of curved blades. Sea scorpions lasted until the Great Dying, 252 million years ago.'},
  camero:{n:'Cameroceras',d:'nautiloid',look:{len:150,ht:26,col:'#e6d6a8',stripe:'#a8502e'},poses:2,fr:4,w:170,h:22,hp:150,dmg:7,ep:120,ai:'boss',spd:20,aggro:92,when:'Ordovician, about 470 to 440 million years ago',size:'shell several metres long',
   boss:{tele:.9,atkV:78,atkT:.9,rest:2.2,front:.3,vert:0,headOnly:1},
-  g:'A giant straight-shelled nautiloid. With shells several metres long, it and its relative Endoceras were among the largest animals of their time, and were probably top predators that seized prey with their arms.'},
+  g:'A giant straight-shelled nautiloid. With shells several metres long, it and its relative Endoceras were among the largest animals of their time, and were probably top predators that seized prey with their arms. Nobody has found its eyes. Its living cousin, the nautilus, has simple pinhole eyes with no lens.'},
  // ---- Silurian ----
  atele:{n:'Ateleaspis',d:'vert',look:{plan:1,len:20,ht:7,body:'#a48c5c',armhead:.4,arm:'#c8b884',tail:'hetero',dorsal:1,eye:1,eyeTop:1,pecflap:1},w:18,h:7,hp:14,armor:.3,ep:12,ai:'crawl',mood:'calm',spd:14,when:'Silurian, about 430 million years ago',size:'about 15 to 20 cm',
   g:'A jawless fish from Scotland with a flat bony head shield. Behind the shield it had a pair of flap-like fins: one of the earliest known animals with paired fins.'},
@@ -1949,21 +1986,65 @@ function studyOf(id){const s=G.save.study;return s?(s[id]|0):0;}
 function studyGain(e,bit){const sv=G.save,id=e.id;if(!SPECIES[id]||G.bot)return false;if(!sv.study)sv.study={};const cur=sv.study[id]|0;if(cur&bit)return false;
   sv.study[id]=cur|bit;sv.seen[id]=1;const r=2+G.stageIdx;sv.ep+=r;sv.total+=r;G.newSeen=(G.newSeen||0)+1;G.newT=G.time;G.lastStudy=id;sfx('guide');
   if(bit===1)pop(e.x,e.y-e.h/2-10,'Habits learned +'+r,'#c8f4ff');
-  else{pop(e.x,e.y-e.h/2-10,'Tip learned +'+r,'#b8f070');if(TIPS[id])hintText(e.sp.n+': '+TIPS[id],7);}
+  else{pop(e.x,e.y-e.h/2-10,'Tip learned +'+r,'#b8f070');if(TIPS[id]&&!bossFight())hintText(e.sp.n+': '+TIPS[id],7);}
   return true;}
+
+// ---- 06d-species-permian.js ----
+// Species table (Permian, wave 3). The Red Beds of Texas, about 290 million years ago: the first big plant eaters,
+// the sail-backed hunter Dimetrodon, giant amphibians at the ponds and a freshwater shark in a hidden spring.
+Object.assign(SPECIES,{
+ dimetro:{n:'Dimetrodon',d:'vert',look:{plan:8,len:70,ht:13,body:'#7a5236',belly:'#d8b890',sail:1.7,sailCol:'#a8583a',eye:1,teeth:1,fen:1,bighead:1,leg:6},poses:2,
+  w:64,h:14,hp:1000,dmg:15,ep:420,ai:'boss',spd:34,aggro:120,when:'Early Permian, about 295 to 272 million years ago',size:'up to about 3.5 m',
+  boss:{tele:.6,atkV:170,atkT:.45,rest:1.5,front:.7,gnd:1,warm:1},
+  g:'Not a dinosaur and not a reptile. Dimetrodon is on our side of the family tree, closer to people than to any lizard, and it lived more than 40 million years before the first dinosaur. Its teeth came in different sizes, and the big opening behind its eye anchored strong jaw muscles. Nobody is sure what the sail was for: showing off to rivals and mates is the leading idea. Warming up in the sun is another.'},
+ edapho:{n:'Edaphosaurus',d:'vert',look:{plan:8,len:54,ht:13,body:'#6a7448',belly:'#c8c898',sail:1.3,sailBars:1,sailCol:'#9aa868',eye:1,fen:1,leg:5},
+  w:50,h:13,hp:150,armor:.1,dmg:6,ep:110,ai:'walk',mood:'terr',spd:13,aggro:50,range:90,when:'Late Carboniferous to Early Permian',size:'up to about 3 m',
+  g:'One of the first big animals to live on plants. Its small head had plates of blunt teeth for grinding tough leaves, and its sail had knobby crossbars on the spines. The sail evolved separately from Dimetrodon\'s: two kinds of animal hit on the same idea.'},
+ diplo:{n:'Diplocaulus',d:'vert',look:{plan:6,len:30,ht:6,body:'#7a8a5a',belly:'#d8dcb0',boomer:1,eye:1,leg:2},
+  w:26,h:7,hp:34,ep:28,ai:'swim',mood:'shy',spd:24,amph:1,when:'Late Carboniferous to Permian',size:'about 1 m',
+  g:'An amphibian with a head shaped like a boomerang. It lived at the bottom of ponds and streams. Nobody is sure what the head was for: it may have helped it glide through the water like a wing, or made it too wide for a hunter to swallow.'},
+ seymouria:{n:'Seymouria',d:'vert',look:{plan:7,len:26,ht:8,body:'#8a6a46',belly:'#d8c8a0',eye:1,teeth:1},
+  w:24,h:8,hp:52,dmg:7,ep:36,ai:'walk',mood:'terr',spd:22,aggro:56,when:'Early Permian, about 280 million years ago',size:'about 60 cm',
+  g:'Built like a sturdy reptile, with strong legs for walking on dry ground. Yet its close relatives had young with gills that grew up in water. It is a reminder that the line between amphibians and reptiles was blurry.'},
+ gerobat:{n:'Gerobatrachus',d:'vert',look:{plan:7,len:12,ht:4,body:'#6a8a46',belly:'#e0e8b0',eye:1,bigeye:1},
+  w:12,h:4,hp:8,ep:12,ai:'walk',mood:'shy',spd:32,hop:1,when:'Early Permian, about 290 million years ago',size:'about 11 cm',
+  g:'Nicknamed the "frogamander": a small amphibian from Texas with a wide, frog-like head and a salamander\'s body. It sits close to where the frog and salamander families begin.'},
+ captorh:{n:'Captorhinus',d:'vert',look:{plan:8,len:22,ht:5,body:'#9a7a46',eye:1,rept:1,waterproof:1},
+  w:20,h:6,hp:22,ep:22,ai:'walk',mood:'shy',spd:44,when:'Early Permian, about 290 million years ago',size:'about 20 cm',
+  g:'A small early reptile with several rows of teeth in its jaws, good for crushing insects, snails and tough plants. It is the kind of animal the reptile side of the family started from.'},
+ gnathor:{n:'Gnathorhiza',d:'vert',look:{plan:4,len:18,ht:5,body:'#6a5a48',belly:'#bca890',eye:1,tail:'diphy'},
+  w:16,h:5,hp:14,ep:22,ai:'crawl',mood:'calm',spd:3,range:10,landOnly:1,when:'Early Permian',size:'about 30 cm',
+  g:'A lungfish. When its pond dried up in the dry season, it dug into the mud, curled up and breathed air until the rain came back. Fossils of it have been found still curled up inside their burrows.'},
+ meganeuropsis:{n:'Meganeuropsis',d:'mega',fr:2,low:1,w:34,h:8,hp:22,dmg:8,ep:40,ai:'fly',spd:54,aggro:120,when:'Early Permian, about 280 million years ago',size:'wingspan about 70 cm',
+  g:'The largest insect known: a griffinfly from Kansas and Oklahoma, a giant relative of dragonflies that hunted other insects on the wing. Giant insects fade out as the Permian goes on.'},
+ orthac:{n:'Orthacanthus',d:'vert',look:{plan:2,len:46,ht:7,body:'#566468',belly:'#c8d0c8',tail:'diphy',tl:10,tfin:1,hspine:1,eye:1,teeth:1},
+  w:44,h:8,hp:80,dmg:11,ep:80,ai:'swim',mood:'hunt',spd:42,aggro:70,when:'Late Carboniferous to Early Permian',size:'up to about 3 m',
+  g:'A freshwater shark. It had a long fin all down its back and a spine sticking back from its head, and it hunted amphibians and other fish in rivers and pools. Texas ponds and rivers really held sharks like this.'}
+});
+Object.assign(TIPS,{
+ dimetro:'Jump its charge and bite while it rests. As its sail glows red it gets faster, until it flops into the mud to cool off: bites hurt it twice as much then.',
+ edapho:'A calm plant eater, but it shoves hard if you bite it. Lots of meat for a patient hunter.',
+ diplo:'It hides at the bottom of ponds and darts away. Corner it in a small pool.',
+ seymouria:'It stands its ground. Bite, then back off before it bites back.',
+ gerobat:'Tiny and jumpy. A quick snack if you can catch it.',
+ captorh:'Fast and shy. Come at it from behind a log, or let it run into you.',
+ gnathor:'Asleep in the mud of a dried pond. Free food for anyone who finds it.',
+ meganeuropsis:'It swoops from above. A hearing bone warns you; step aside, then bite as it climbs away.',
+ orthac:'It hunts anything in its pool. Fight it near the air pocket, or slip past along the far wall.'
+});
 
 // ---- 07a-stages-ocean.js ----
 // Stage table (ocean era). Columns/rows are in 8 px tiles; ground heights are tiles from the bottom.
 const STAGES=[
-{id:'cambrian',n:'Cambrian Shallows',per:'Cambrian',ma:'520 million years ago',era:0,w:400,h:34,sea:4,seed:11,music:'tide',far:'mounds',rays:.16,
+{id:'cambrian',n:'Cambrian Shallows',per:'Cambrian',ma:'about 518 to 505 million years ago',era:0,w:400,h:34,sea:4,seed:11,music:'tide',far:'mounds',rays:.16,
  tex:{r:'layers'},fg:'sponge',mid:'strom',swim:['anomalo',4],caust:.22,pal:{sky:['#fff0c0','#fffae6'],water:['#b8f0c8','#5cc8ae','#2a8a90'],g:['#f8e8a8','#dcc080','#a88a58'],r:['#b8a890','#887a68','#5a5048'],far:'#4aa8a0'},
  ground:[[0,7],[40,6],[80,9],[120,6],[160,8],[200,5],[240,9],[285,6],[296,5],[366,5],[380,8],[400,9]],rough:1,
  feats:[['mound',30,9,3],['mound',182,12,4],['mound',196,8,3],['mound',58,10,4],['pillar',100,3,7],['arch',140,16,7,3],['mound',215,12,5],['pillar',255,4,9],['shelf',302,360,7,2]],
  deco:[['mat',.16],['stromB',.05],['archaeocy',.08],['sponge',.04],['algae',.04]],scraps:46,
  spawns:[['marrella',8,120,6],['trilo',14,140,6],['halluci',30,160,4],['haikou',60,260,6],['wiwaxia',90,280,4],['jelly',100,290,6],
-  ['opabinia',130,290,4],['ottoia',150,290,4],['trilo',180,296,5],['marrella',200,380,5],['trilo',304,358,3],['ottoia',320,345,1]],
- boss:{sp:'anomalo',c:332,r:13,a0:298,a1:366},cps:[150,286],exit:392,
- intro:'Warm shallow seas. Life has just learned to build eyes, shells and claws.'},
+  ['opabinia',130,290,4],['ottoia',150,290,4],['trilo',180,296,5],['marrella',200,380,5],['trilo',304,358,3]],
+ boss:{sp:'anomalo',c:332,r:13,a0:298,a1:366,sneak:'sneak through the crack under the rock shelf.',hole:[301,28]},guard:1,cps:[150,286],exit:392,
+ intro:'Warm shallow seas. Life has just learned to build eyes, shells and claws. These animals lived a few million years apart, in what is now Canada and China.'},
 {id:'ordovician',n:'Ordovician Open Sea',per:'Ordovician',ma:'450 million years ago',era:0,w:420,h:40,sea:4,seed:23,music:'tide',far:'lilies',
  fg:'lilies',fgGap:[90,200],fgSway:2,mid:'lilies',swim:['ortho',6],pal:{sky:['#8ab8e8','#d0e4f4'],water:['#5668d4','#2c3a9c','#141a5a'],g:['#b8b0a0','#8a8478','#5a5860'],r:['#8a90a8','#5a6080','#3a3e5a'],far:'#202a80'},
  ground:[[0,8],[50,5],[100,7],[150,4],[200,6],[236,4],[300,4],[322,12],[380,14],[420,14]],rough:1,
@@ -1971,7 +2052,7 @@ const STAGES=[
  deco:[['crinoidT',.16],['crinoid',.08],['bryo',.05],['brach',.06]],scraps:20,
  spawns:[['conodont',8,200,8],['astraspis',16,220,6],['sacabam',50,300,6],['isotelus',40,300,5],['ortho',80,300,6],['megalo',120,300,4],['jelly',40,230,5],
   ['conodont',325,410,2],['isotelus',325,410,2],['ortho',330,400,1]],
- boss:{sp:'camero',c:268,r:22,a0:232,a1:306},
+ boss:{sp:'camero',c:268,r:22,a0:232,a1:306,sneak:'sneak past up near the surface.'},guard:1,
  zones:[{t:'cold',c0:316,c1:420},{t:'cur',c0:140,c1:230,r0:6,r1:18,fx:14,fy:0}],
  cps:[140,228,312],exit:412,
  event:{t:'The seas are cooling',d:'Ice is building at the pole and the seas are falling. The last stretch is a cold, shallow shelf: food is thin there and the chill saps your energy. Eat well before you cross.',
@@ -1979,7 +2060,7 @@ const STAGES=[
    ['Why are the seas falling?','The water in all that ice came out of the sea, as rain and snow. Locked up on land, it cannot flow back, so the sea drops and the shallow seas drain away.'],
    ['Why is there less food in the cold?','Most life here is built for warm water. In the cold, fewer animals live and grow, so there is less to eat.'],
    ['How do we know?','In the Sahara Desert, which sat at the South Pole back then, the rocks are scratched by ancient glaciers.']]},
- intro:'Open blue water over meadows of sea lilies. Shelled hunters rule here.'},
+ intro:'Open blue water over meadows of sea lilies. Shelled hunters rule here. These animals come from seas that are now North America, Bolivia and Sweden.'},
 {id:'silurian',n:'Silurian Reef',per:'Silurian',ma:'430 million years ago',era:0,w:420,h:36,sea:4,seed:37,music:'ocean',far:'reef',
  tex:{r:'honey'},fg:'coral',mid:'tabulate',swim:['euryp',4],caust:.14,pal:{sky:['#f8e0b0','#fcf4d8'],water:['#74d8a4','#30a684','#176a5a'],g:['#ecd8a0','#c4a470','#94704c'],r:['#d8b880','#a8885c','#78603e'],far:'#2a9090'},
  ground:[[0,6],[60,8],[120,6],[180,9],[240,7],[296,5],[372,5],[390,8],[420,8]],rough:1,
@@ -2156,6 +2237,42 @@ STAGES.push(
  intro:'At the end of the Ordovician, ice covers the south pole and the warm shallow seas drain away. This is the first of the five great extinctions.'}
 );
 
+// ---- 07e-stages-permian.js ----
+// Stage table (Permian, wave 3). Built one stage at a time, each played by John and the kids before the next is
+// built. The Red Beds follow the Drying Uplands on the land route. New stages go on the end of STAGES so older
+// stage numbers, and saved games, never move: a finished game opens on the map with the Red Beds unlocked.
+STAGES[8].next=[STAGES.length];
+STAGES.push(
+{id:'redbeds',n:'Red Beds',per:'Early Permian',ma:'about 290 million years ago',era:1,lv:6,w:470,h:36,sea:null,seed:113,music:'land',far:'flood',walk:1,horizon:22,start:6,needGrade:8,
+ tex:{g:'redmud',r:'strata'},fg:'seedfern',fgGap:[220,380],mid:'seedferns',midHaze:.38,swim:['sail',4],swim2:['fly',3],clouds:'puffy',
+ pal:{sky:['#9cc4ec','#cce2f2','#f2ead4'],g:['#c4643e','#9a4a30','#6c3424'],r:['#b06a4a','#82483a','#56302a'],far:'#6e8a56',pool:'rgba(120,92,52,.5)'},
+ ground:[[0,11],[206,11],[218,15],[250,15],[262,11],[470,11]],rough:.5,
+ feats:[['pool',14,30,5],['pool',72,84,4],['pool',112,118,3],['drybed',134,146,2],['drybed',160,170,2],
+  // the last deep pool: a channel at its bottom runs under the bank to a spring cave that never dries
+  ['pool',192,204,7],['cave',198,226,29,31],['cave',226,248,24,32],
+  // a ledge to jump up onto, with shade on top, and a red-rock butte with food on it
+  ['step',278,294,2],['butte',316,14,3],
+  ['log',176,6,1],['log',300,5,1],['pool',344,374,5]],
+ deco:[['walchia',.05],['seedfern',.12],['fernS',.05],['crack',.08],['rockS',.04],['cordai',.015]],
+ spawns:[['roach',10,440,8],['milli',10,300,4],['gerobat',6,64,2],['gerobat',330,384,2],['diplo',14,30,2],['diplo',72,84,1],['diplo',344,374,2],
+  ['eryops',32,70,1],['eryops',340,384,1],['edapho',60,150,2],['edapho',262,326,1],['edapho',340,388,1],['seymouria',88,140,1],['seymouria',176,256,2],['seymouria',280,330,1],
+  ['captorh',40,124,2],['captorh',176,330,3],['captorh',336,384,2],['gnathor',136,144,1],['gnathor',162,168,1],['meganeuropsis',100,200,1],['meganeuropsis',250,360,2],['orthac',228,246,1]],
+ boss:{sp:'dimetro',c:418,r:0,a0:394,a1:440,sneak:'run past while it lies cooling in the mud.'},guard:1,bonus:[[346,372,5],[232,246,4],[315,317,2]],
+ cps:[44,176,259,382],exit:456,
+ // the dry season: out in the open sun you start to pant; shade (thickets, the conifer grove) and water cool you
+ heat:[[148,338]],shade:[[178,184],[228,240],[283,291],[332,338]],
+ // seed ferns to walk through: food for a grinding mouth
+ plants:[[6,70,8],[86,190,10],[206,336,9],[376,392,3]],
+ event:{t:'The dry season',d:'The further you go, the drier it gets. Ponds shrink to cracked mud, and out in the open sun you start to pant: rest in shade or water. Food gathers at the last waterhole, and so does everything that hunts.',
+  why:[['Why do the ponds dry up?','The land has crowded together into one giant continent, Pangaea. Its weather swings with the seasons: a few months of heavy rain, then months with almost none. In the dry months the sun dries the ponds out.'],
+   ['Why is the mud red?','The mud holds iron. When it dries in the air, the iron rusts, just like an old nail, and rust is red. Red rocks like these tell scientists the land was dry for part of every year.'],
+   ['Where did the coal swamps go?','The world grew drier, and the great wet forests broke into patches and shrank. Plants with seeds, like early conifers, did better: a seed can wait in dry ground until it rains.'],
+   ['How do animals get through the dry months?','Some gather at the last water, where hunters wait for them. The lungfish Gnathorhiza dug into the mud and slept until the rain came back. Scientists have found them curled up in their fossil burrows.']]},
+ intro:'Red mud plains under a wide sky. The ponds are shrinking, and something with a sail is basking on the far bank.',
+ clearTxt:'The dry seasons grow longer. Over millions of years the plains turn to desert, and the animals that can live with the sun take over.',
+ cont:{title:'TO BE CONTINUED',lines:['Your lineage walks on into a drier world.','The next part of the Permian comes in a later update.','Until then, the Red Beds are yours to explore. Not every pool is as shallow as it looks.']}}
+);
+
 // ---- 08-vert.js ----
 // Vertebrate drawer: one parametric function draws the player at every grade and every
 // backboned species in the game. A "look" object lists proportions, colours and parts,
@@ -2178,7 +2295,9 @@ function drawVert(L,f,open){
   const legLen=land?max(2,round((L.leg||LEGLEN[plan])*(L.limbs?1.25:1)*(sz>1.3?1.25:sz>1.1?1.1:1))):0;
   const finD=(plan>=2&&plan<=4&&!L.nofins)?round(ht*.42*(L.pecs?1.5:1))+1:0;
   const dh=round(ht*.5*(L.dfk||1))+1;
-  const top=((L.dorsal||L.spines)?dh+1:0)+((tt==='fork'||tt==='hetero'||tt==='paddle')?max(0,round(ht*.3)):0)+2;
+  // a back sail (Dimetrodon, Edaphosaurus): tall spines with skin between them, L.sail times the body height
+  const sailH=L.sail?round(ht*L.sail):0,hsp=L.hspine?round(ht*.7)+1:0;
+  const top=max(((L.dorsal||L.spines)?dh+1:0)+((tt==='fork'||tt==='hetero'||tt==='paddle')?max(0,round(ht*.3)):0),sailH+1,hsp)+2+(L.boomer?1:0);
   const bot=max(legLen,finD,L.armfins?3:0)+2;
   const S=new Spr(len+tl+5,ht+top+bot+1);
   const x0=tl+2,x1=x0+len-1,cy=top+ht/2,P=L.prof||PROFS[plan],ph=f*PI/2;
@@ -2230,6 +2349,16 @@ function drawVert(L,f,open){
     S.ell(ex,ey,r,ry).fill(L.eggs==='clutch'?'#ffe8c8':L.eggs==='yolk'?'#ffd23a':'#fbf8ee');
     if(L.eggs==='clutch')S.dots('#ff8a3a',(x,y)=>(x+y)%2===0);else S.px(ex,ey,L.eggs==='yolk'?'#ff8a1a':'#cfc6b2');}
   if(L.backbone)for(let x=round(X(.38));x<X(.8);x+=2)S.px(x,topY(U(x))-1,L.body);
+  // back sail: an arc of spines from the hips to the shoulders, skin between them, crossbars on Edaphosaurus
+  if(sailH){const u0=.3,u1=.76,sc=M(L.sailCol||mixHex(L.body,'#e86a3a',.45)),sp=L.sailSp||'#f2e2c0';
+    S.cols(X(u0),X(u1),x=>{const u=(U(x)-u0)/(u1-u0),hgt=round(sailH*Math.sin(min(1,u*1.15)*PI)*(u<.5?1:.92));return[topY(U(x))-hgt,topY(U(x))];}).fill(sc);
+    for(let x=round(X(u0))+1;x<X(u1);x+=2){const u=(U(x)-u0)/(u1-u0),hgt=round(sailH*Math.sin(min(1,u*1.15)*PI)*(u<.5?1:.92));for(let y=topY(U(x))-hgt;y<topY(U(x));y++)S.px(x,y,sp);
+      if(L.sailBars&&hgt>3)for(let y=topY(U(x))-hgt+2;y<topY(U(x))-1;y+=3){S.px(x-1,y,sp);S.px(x+1,y,sp);}}}
+  // Diplocaulus: a boomerang-shaped head, its horns sweeping back from the sides of the skull
+  if(L.boomer){const hx=round(X(.86)),hy=mid(hx),bw=max(4,round(len*.22));S.poly([hx+2,hy-2,hx-bw,hy-round(ht*.9)-1,hx-bw+3,hy-round(ht*.9)+1,hx+3,hy+1]).fill(body);
+    S.poly([hx+2,hy,hx-bw,hy+round(ht*.6)+2,hx-bw+3,hy+round(ht*.6)+3,hx+3,hy+2]).fill(darkM);}
+  // Orthacanthus: one long spine sticking back from the top of the head
+  if(L.hspine){const hx=round(X(.86)),hy=topY(.86);S.line(hx,hy,hx-hsp-2,hy-round(hsp*.8),1).fill('#efe6c8');}
   // --- armour ---
   if(L.plates){S.cols(X(.36),X(.72),x=>[topY(U(x)),mid(x)+1]).fill(bone);S.dots(mixHex(bone.hex,'#201828',.5),(x,y)=>(x-x0)%4===0||y===mid(x)+1);}
   const ah=L.armhead||(L.shield?.3:0);
@@ -2257,7 +2386,11 @@ function drawVert(L,f,open){
     if(r===0)S.px(ex,ey,'#141018');
     else{for(let j=0;j<=r;j++)for(let i=0;i<=r;i++)S.px(ex-i,ey+j,(i===r&&j===0)?'#ffffff':'#141018');
       if(r>=2)S.px(ex-r+1,ey+1,'#ffffff');}
-    if(L.ears){const kx=ex-r-3;S.px(kx,ey,ink);S.px(kx-1,ey,ink);S.px(kx,ey+1,ink);S.px(kx-1,ey+1,'#e8c8a8');}}
+    if(L.ears){const kx=ex-r-3;S.px(kx,ey,ink);S.px(kx-1,ey,ink);S.px(kx,ey+1,ink);S.px(kx-1,ey+1,'#e8c8a8');}
+    // the mammal side: one big opening in the skull behind the eye, where jaw muscles anchor
+    if(L.fen){const fx=ex-r-(L.ears?6:3);S.ell(fx,ey+1.5,1.6,1.3).fill(darkM);}
+    // the reptile side: a pale ring round a big eye
+    if(L.rept){S.px(ex+1,ey,'#f4ecc0');S.px(ex-r-1,ey+r,'#f4ecc0');}}
   // --- mouth ---
   const my=round(yc(.97)+hh(.95)*.4),ml=max(2,round(len*.13*(L.jawmus?1.25:1)*(L.bighead?1.5:1)));
   if(plan===0){if(open){S.px(x1+1,my-1,L.body);S.px(x1+1,my+1,L.body);}}
@@ -2269,7 +2402,11 @@ function drawVert(L,f,open){
     if(L.teeth)for(let x=x1-1;x>x1-ml;x-=2){S.px(x,my-o-(open?1:0),'#ffffff');if(open)S.px(x-1,my+o+1,'#ffffff');}
     if(L.crush){S.px(x1-1,my-o-(open?1:0),'#e8e0c0');S.px(x1-2,my-o-(open?1:0),'#e8e0c0');S.px(x1-1,my+o+1,'#e8e0c0');S.px(x1-2,my+o+1,'#e8e0c0');}
     if(L.blades){const bl=max(2,round(ht*.12));S.poly([x1,my-o-1,x1-bl,my-o-1,x1-1,my-o+bl]).fill('#efe8cc');S.poly([x1-1,my+o+1,x1-bl-1,my+o+1,x1-2,my+o-bl+1]).fill('#efe8cc');}
-    if(L.tongue){if(open)S.line(x1-1,my,x1+4,my,1).fill('#ff8fa0');else S.px(x1,my+1,'#ff8fa0');}}
+    if(L.tongue){if(open)S.line(x1-1,my,x1+4,my,1).fill('#ff8fa0');else S.px(x1,my+1,'#ff8fa0');}
+    // tooth kinds: a long fang near the front, top and bottom
+    if(L.fang){S.px(x1-2,my-o+1,'#ffffff');S.px(x1-2,my-o+2,'#ffffff');if(open)S.px(x1-3,my+o,'#ffffff');}
+    // a grinding mouth: a blunt, leaf-stained snout tip
+    if(L.grind){S.px(x1,my-1,'#9ad86a');S.px(x1+1,my,'#6aa84a');}}
   const out=S.finish();out.feet=land?(top+ht/2+hh(.6)+legLen)-(S.h/2):0;return out;}
 // The player's look, derived from the current build.
 const P_DIMS=[[15,5],[17,7],[17,8],[19,9],[21,9],[25,7],[27,8],[28,9],[29,7]];
@@ -2288,6 +2425,7 @@ function lookOf(b){const g=GRADES[b.g].art,t={};for(const tr of TRAITS)if(traitA
   L.scales=t.scales||(g===8);L.camo=t.camo;L.thick=t.thickskin&&!t.waterproof;L.waterproof=t.waterproof||g===8;
   L.gills=t.gills;L.pouch=t.pouch;L.lungs=t.lungs;L.latline=t.latline;L.backbone=t.backbone;L.limbs=t.limbs;L.webbed=t.webbed;L.fattail=t.fattail;
   L.eggs=t.shell?'shell':t.yolk?'yolk':t.clutch?'clutch':null;
+  L.fang=t.toothkinds;L.grind=t.grind;if(t.drywater)L.belly='#f6eecc';
   const gl=GRADES[b.g].look;if(gl){for(const k in gl)if(k!=='body'&&k!=='szM')L[k]=gl[k];if(gl.body)L.body=mixHex(gl.body,L.body,.15);if(gl.szM)L.sz*=gl.szM;}
   return L;}
 function playerSprites(b){const L=lookOf(b),out={f:[],o:[]};for(let f=0;f<4;f++){out.f.push(drawVert(L,f,false));out.o.push(drawVert(L,f,true));}return out;}
@@ -2474,10 +2612,17 @@ function buildStage(def){
     else if(t==='butte'){// a flat-topped mesa in steps of one tile, so walkers can climb it
       const cx=f[1],hw=f[2]>>1,base=flat(cx-hw,cx+hw);for(let k=0;k<f[3];k++)for(let c=cx-hw+k*2;c<=cx+hw-k*2;c++)S(c,base-1-k,2);}
     else if(t==='step'){for(let c=f[1];c<=f[2];c++){for(let rr=gy[c]-f[3];rr<gy[c];rr++)S(c,rr,1);gy[c]-=f[3];}}
+    // a dried-up pond: a shallow dip floored with cracked mud (drawn after the terrain), no water
+    else if(t==='drybed'){const c0=f[1],c1=f[2];flat(c0-1,c1+1);for(let c=c0;c<=c1;c++){const d=min(f[3],c-c0+1,c1-c+1);for(let rr=gy[c];rr<gy[c]+d;rr++)S(c,rr,0);gy[c]+=d;}
+      (st.drybeds||(st.drybeds=[])).push({c0,c1});}
+    // a flooded space under the ground (rows r0 to r1), filled to the level of the pool before it: a channel
+    // from the bottom of that pool, or the spring cave it leads to. Its top rows above the water are an air pocket.
+    else if(t==='cave'){const p=st.pools[st.pools.length-1],lv=p?p.level:(f[3]+1)*T;for(let c=f[1];c<=f[2];c++){for(let rr=f[3];rr<=f[4];rr++)S(c,rr,0);st.wt[c]=min(st.wt[c],lv);}
+      (st.caves||(st.caves=[])).push({c0:f[1],c1:f[2],r0:f[3],r1:f[4],level:lv});}
   }
   for(let c=0;c<w;c++){let rr=h-1;while(rr>=0&&st.solid[rr*w+c])rr--;st.floor[c]=rr+1;}
   if(def.sea!=null)for(let c=0;c<w;c++)st.wt[c]=def.sea*T;
-  st.gy=gy;renderTerrain(st,r);makeBG(st,r);st.fg=makeFG(st);makeMid(st);return st;}
+  st.gy=gy;renderTerrain(st,r);if(typeof drylandsTerrain==='function')drylandsTerrain(st,r);makeBG(st,r);st.fg=makeFG(st);makeMid(st);return st;}
 function solidAt(st,x,y){const c=floor(x/T),r=floor(y/T);if(c<0||c>=st.w)return 1;if(r<0)return 0;if(r>=st.h)return 1;return st.solid[r*st.w+c];}
 function waterTop(st,x){const c=clamp(floor(x/T),0,st.w-1);return st.wt[c]+st.tide;}
 function isWater(st,x,y){return y>=waterTop(st,x)&&!solidAt(st,x,y);}
@@ -2494,6 +2639,9 @@ const TEX={
  ripple:(g,P,X,Y,x,y,d,up)=>{if(up)return;g.fillStyle=P[2];g.fillRect(X+(x*3)%4,Y+2,3,1);g.fillStyle=P[0];g.fillRect(X+(x*3+4)%8,Y+3,2,1);},
  moss:(g,P,X,Y,x,y,d,up)=>{if(up)return;g.fillStyle='#4a7a34';g.fillRect(X,Y,T,2);g.fillStyle='#6a9a44';g.fillRect(X+(x*5)%6,Y,2,1);
   if(hash2(x,y)<.45){g.fillStyle='#3a6028';g.fillRect(X+floor(hash2(x+1,y)*7),Y+2,1,2);}},
+ // Red Beds: layered red mud, the top edge baked pale and cracked
+ redmud:(g,P,X,Y,x,y,d,up)=>{if(d>=1&&(y+floor(hash2(x>>2,3)*2))%3===0){g.fillStyle=P[2];g.fillRect(X,Y+4,T,1);g.fillStyle=P[0];g.fillRect(X,Y+5,T,1);}
+  if(!up){g.fillStyle='#d89070';g.fillRect(X,Y+1,T,1);if(hash2(x,y+5)<.5){g.fillStyle=P[2];g.fillRect(X+floor(hash2(x,y)*6),Y+1,1,3);}}},
  icecrust:(g,P,X,Y,x,y,d,up)=>{if(up)return;g.fillStyle='#eef6fc';g.fillRect(X,Y,T,2);g.fillStyle='#c4dcec';g.fillRect(X,Y+2,T,1);if(hash2(x,y)<.4)g.fillRect(X+floor(hash2(x+2,y)*6),Y+3,1,1);}
 };
 function renderTerrain(st,r){const c=mkCanvas(st.pw,st.ph),g=c.getContext('2d'),pal=st.def.pal,w=st.w,h=st.h;
@@ -2546,6 +2694,9 @@ function makeBG(st,r){const def=st.def,pal=def.pal,ph=st.ph,sea=def.sea!=null?de
         for(const xx of[x,x-512,x+512]){q.fillRect(xx,0,tw,150);q.fillRect(xx-3,140,tw+6,10);}}}
     else if(F==='mesa'){for(let x=0;x<512;x++){const a=x/512*TAU,s=sin(a*2+L*1.3)+.6*sin(a*5+L);const hh=(L?24:44)+(s>.4?30:s>-.2?14:0);q.fillRect(x,150-hh,1,hh);}
         if(L)for(let i=0;i<10;i++){const x=floor(r()*512),hh=r.i(20,40);for(const xx of[x,x-512,x+512])for(let j=0;j<hh;j+=3){const ww=(j/hh)*6;q.fillRect(xx-ww,150-hh+j,ww*2+2,2);}}}
+    else if(F==='flood'){for(let x=0;x<512;x++){const a=x/512*TAU,hh=(L?14:22)+sin(a*2+L)*4+sin(a*7+L*2)*2;q.fillRect(x,150-hh,1,hh);}
+      for(let i=0;i<(L?16:24);i++){const x=floor(r()*512),hh=r.i(16,36)*(L?1:.7),base=150-(L?14:22);
+        for(const xx of[x,x-512,x+512]){q.fillRect(xx,base-hh,L?2:1,hh+2);for(let j=2;j<hh-2;j+=3){const ww=1+(j/hh)*(L?5:4);q.fillRect(round(xx-ww),base-hh+j,round(ww*2+1),2);}}}}
     else if(F==='trees'||F==='dry'){const n=F==='dry'?(L?5:8):(L?10:16);
       for(let i=0;i<n;i++){const x=floor(r()*512),hh=r.i(50,110)*(L?1:.7),tw=L?4:2;
         for(const xx of[x,x-512,x+512]){q.fillRect(xx,150-hh,tw,hh);
@@ -2610,6 +2761,9 @@ const FGK={
  reeds:(q,h,r)=>{const n=r.i(4,7);for(let i=0;i<n;i++){const x=2+i*3,hh=h*(.5+r()*.5),lean=r.i(-4,4);for(let k=0;k<hh;k++)q.fillRect(round(x+lean*k/hh),h-k,1,1);}return n*3+8;},
  rhaco:(q,h,r)=>{for(let i=0;i<9;i++){const a=-PI*.92+i*PI*.105,len=h*(.6+r()*.4);for(let k=0;k<len;k++)q.fillRect(round(16+cos(a)*k*.6),round(h+sin(a)*k),2,1);}return 34;},
  lepido:(q,h,r)=>{const tw=r.i(7,10);q.fillRect(0,0,tw,h);return tw;},
+ // Red Beds: arching seed-fern fronds
+ seedfern:(q,h,r)=>{const n=r.i(3,5);for(let i=0;i<n;i++){const a=-PI*.5+(i-(n-1)/2)*.42,len=h*(.7+r()*.3);
+   for(let k=0;k<len;k++){const x=round(16+cos(a)*k+(k*k*.004)*(a<-PI/2?-1:1)*8),y=round(h-sin(-a)*k+k*k*.006);q.fillRect(x,y,1,1);if(k>4&&k%3===0){q.fillRect(x-2,y+1,2,1);q.fillRect(x+1,y+1,2,1);}}}return 34;},
  scrub:(q,h,r)=>{const tall=r()<.4;if(tall){const hh=h,x=12;q.fillRect(x,0,2,hh);for(let y=2;y<hh-4;y+=4){const ln=2+(y/hh)*9;q.fillRect(x-ln,y+2,ln*2+2,2);}return 26;}
   for(let i=0;i<7;i++){const a=-PI*.95+i*PI*.15,len=h*.45;for(let k=0;k<len;k++)q.fillRect(round(12+cos(a)*k),round(h+sin(a)*k*.8),1,1);}return 24;},
 };
@@ -2685,7 +2839,10 @@ Object.assign(DECO,{
  walchia:r=>{const h=r.i(30,52),S=new Spr(25,h+2),tx=12;S.rect(tx-1,6,2,h-4).fill(M('#6a4a30'));
   for(let y=4;y<h-6;y+=4){const ln=2+(y/h)*9;S.line(tx-ln,y+3,tx,y).line(tx,y,tx+ln,y+3);}S.fill(M('#3e6a3a'));return S.finish();},
  cordai:r=>{const h=r.i(44,70),S=new Spr(29,h+2),tx=14;S.rect(tx-1,10,3,h-8).fill(M('#7a5a3a'));
-  for(let i=0;i<9;i++){const a=-PI*.95+i*PI*.11;S.line(tx,10,tx+cos(a)*13,10+sin(a)*8+4,2);}S.fill(M('#5a7a3a'));return S.finish();}
+  for(let i=0;i<9;i++){const a=-PI*.95+i*PI*.11;S.line(tx,10,tx+cos(a)*13,10+sin(a)*8+4,2);}S.fill(M('#5a7a3a'));return S.finish();},
+ // Early Permian seed ferns (like Callipteris): low arching fronds on red mud
+ seedfern:r=>{const h=r.i(10,16),S=new Spr(23,h+2),c=r.pick(['#4a7a34','#5a8a3a','#6a8a3c']);
+  for(let i=0;i<5;i++){const a=-PI*.5+(i-2)*.42;S.line(11,h+1,11+cos(a)*h*.75,h+1-sin(-a)*h);}S.fill(M(c));S.dots('#a8c868',(x,y)=>(x*3+y)%5===0);return S.finish(true);}
 });
 
 // ---- 10c-scenery.js ----
@@ -2739,6 +2896,14 @@ const MIDK={
       q.fillStyle=((y>>2)%3===0)?'#9a5438':((y>>2)%3===1)?'#b8684a':'#a85e40';q.fillRect(round(xx-ww/2+c),MID_H-1-y,1,1);}}});}
   for(let i=0;i<12;i++){const x=r()*MID_W,h=r.i(26,50);tile(x,xx=>{const X=round(xx);q.fillStyle='#6a4a30';q.fillRect(X,MID_H-h,2,h);
     q.fillStyle='#3e6a3a';for(let y=4;y<h-6;y+=4){const ln=2+(y/h)*8;q.fillRect(X-ln,MID_H-h+y,ln*2+2,2);}});}}
+,
+ // Red Beds: seed-fern thickets and fallen logs on red mud, with a few early conifers behind
+ seedferns:(q,r)=>{for(let i=0;i<10;i++){const x=r()*MID_W,h=r.i(30,60);tile(x,xx=>{const X=round(xx);q.fillStyle='#6a4a30';q.fillRect(X,MID_H-h,2,h);
+    q.fillStyle='#4a6a34';for(let y=4;y<h-6;y+=4){const ln=2+(y/h)*7;q.fillRect(X-ln,MID_H-h+y,ln*2+2,2);}});}
+  for(let i=0;i<14;i++){const x=r()*MID_W,h=r.i(14,30),n=r.i(4,7);tile(x,xx=>{for(let j=0;j<n;j++){const a=-PI*.5+(j-(n-1)/2)*.38;q.fillStyle=j&1?'#5a8a3c':'#4a7a34';
+      for(let k=0;k<h;k++)q.fillRect(round(xx+cos(a)*k*.9),round(MID_H-1-sin(-a)*k+k*k*.02),2,1);}});}
+  for(let i=0;i<4;i++){const x=r()*MID_W,w=r.i(30,60);tile(x,xx=>{q.fillStyle='#7a5038';q.fillRect(round(xx),MID_H-6,w,5);q.fillStyle='#5a3a28';q.fillRect(round(xx),MID_H-2,w,1);q.fillRect(round(xx)+w-2,MID_H-7,3,7);});}
+  q.fillStyle='#a8583a';q.fillRect(0,MID_H-2,MID_W+MID_PAD*2,2);}
 };
 // items are drawn once on a wider canvas (MID_PAD each side), then folded so the picture tiles without seams
 const MID_PAD=200,tile=(x,fn)=>fn(x+MID_PAD);
@@ -2778,17 +2943,23 @@ const SWIMK={
  ortho:(x,y,s)=>{for(let i=0;i<14;i++)ctx.fillRect(x+i*s,y+round(i*.12*s),s,max(1,round((3-i*.18)*s)));ctx.fillRect(x-3*s,y+s,3*s,s);},
  euryp:(x,y,s)=>{ctx.fillRect(x,y,8*s,3*s);ctx.fillRect(x+8*s,y+s,5*s,s);ctx.fillRect(x+13*s,y,2*s,3*s);ctx.fillRect(x+2*s,y+3*s,s,2*s);ctx.fillRect(x+5*s,y+3*s,s,2*s);},
  fish:(x,y,s)=>{ctx.fillRect(x,y,10*s,3*s);ctx.fillRect(x+2*s,y-s,5*s,s);ctx.fillRect(x+10*s,y-s,2*s,5*s);},
- fly:(x,y,s,t)=>{ctx.fillRect(x,y,10*s,s);const w=(floor(t*20)&1)?-2:2;ctx.fillRect(x+2*s,y+w*s-s,6*s,s);}
+ fly:(x,y,s,t)=>{ctx.fillRect(x,y,10*s,s);const w=(floor(t*20)&1)?-2:2;ctx.fillRect(x+2*s,y+w*s-s,6*s,s);},
+ // a sail-backed plant eater walking along the far plain (Red Beds); kinds marked ground walk on the horizon
+ sail:(x,y,s,t)=>{ctx.fillRect(x,y,12*s,3*s);ctx.fillRect(x+12*s,y+s,3*s,2*s);ctx.fillRect(x-3*s,y+s,3*s,s);
+  for(let i=0;i<7;i++){const hh=round((3+sin(i/6*PI)*4)*s);ctx.fillRect(x+(2+i*1.4)*s,y-hh,s,hh);}
+  const l=(floor(t*3)&1)*s;ctx.fillRect(x+2*s,y+3*s,s,2*s+l);ctx.fillRect(x+9*s,y+3*s,s,2*s-l+s);}
 };
-function drawSwimmers(st,cam,time){const def=st.def,sw=def.swim;if(!sw||!SWIMK[sw[0]])return;const f=.4,cx=round(cam.x),cy=round(cam.y),ref=bgRef(st);
-  if(!st.swimmers){const r=RNG(def.seed*17+3);st.swimmers=[];const n=sw[1]||5;
+const SWIM_GROUND={sail:1};
+function drawSwimmers(st,cam,time){drawSwimKind(st,cam,time,st.def.swim,'swimmers',3);if(st.def.swim2)drawSwimKind(st,cam,time,st.def.swim2,'swimmers2',11);}
+function drawSwimKind(st,cam,time,sw,key,salt){const def=st.def;if(!sw||!SWIMK[sw[0]])return;const f=.4,cx=round(cam.x),cy=round(cam.y),ref=bgRef(st);
+  if(!st[key]){const r=RNG(def.seed*17+salt);st[key]=[];const n=sw[1]||5,gnd=SWIM_GROUND[sw[0]];
     for(let i=0;i<n;i++){// in the sea they keep to the upper water, well away from the food and animals near the floor
       const top=def.sea!=null?def.sea*T+16:10,bot=def.sea!=null?def.sea*T+16+(st.midBase-def.sea*T)*.4:(def.horizon||st.h-9)*T-30;
-      st.swimmers.push({x0:r()*2000,wy:top+r()*max(10,bot-top),v:(r()<.5?-1:1)*(4+r()*8),s:r()<.3?2:1,ph:r()*TAU});}}
+      st[key].push({x0:r()*2000,wy:gnd?bot+26-r()*6:top+r()*max(10,bot-top),v:(r()<.5?-1:1)*(gnd?2+r()*2:4+r()*8),s:r()<.3?2:1,ph:r()*TAU,g:gnd});}}
   ctx.save();// sea animals stay under the surface even when you swim right up to the top
   if(def.sea!=null){const sy=round(def.sea*T-cy)+4;ctx.beginPath();ctx.rect(0,sy,W,H-sy);ctx.clip();}
   ctx.fillStyle=mixHex(def.pal.far,'#000000',.35);ctx.globalAlpha=.28;const span=W+160;
-  for(const s of st.swimmers){const x=round((((s.x0+time*s.v-cx*f)%span)+span)%span-80),y=round(s.wy-ref-(cy-ref)*f+sin(time*.7+s.ph)*3);
+  for(const s of st[key]){const x=round((((s.x0+time*s.v-cx*f)%span)+span)%span-80),y=round(s.wy-ref-(cy-ref)*f+(s.g?0:sin(time*.7+s.ph)*3));
     if(y<-20||y>H+20)continue;if(s.v<0){ctx.save();ctx.translate(x*2+12*s.s,0);ctx.scale(-1,1);SWIMK[sw[0]](x,y,s.s,time);ctx.restore();}else SWIMK[sw[0]](x,y,s.s,time);}
   ctx.restore();ctx.globalAlpha=1;}
 
@@ -2869,8 +3040,9 @@ function tapAxis(){const tp=Input.tap,P=G.P,S=G.S,cam=G.cam,dt=DT,o={x:0,y:0};tp
     if(d<tp.best-1){tp.best=d;tp.stall=0;}else if(climb)tp.stall=0;else{tp.stall+=dt;if(tp.stall>.8){tp.has=false;return o;}}}
   const k=min(1,d/12);o.x=dx/d*k;o.y=dy/d*k;
   // swimming into a wall towards a spot beyond it: after a moment, rise to get over it rather than stay pinned
+  // (or sink, when the spot is close by, lower, and there is room below: that is how a tap finds the mouth of a crack)
   if(P.inWater&&abs(o.x)>.5&&abs(dx)>P.w){if(abs(P.x-(tp.lastX||0))<.15)tp.blockT=(tp.blockT||0)+dt;else tp.blockT=0;tp.lastX=P.x;
-    if(tp.blockT>.25){o.y=-1;o.x*=.5;}else tp.climbY=P.y;}else{tp.blockT=0;tp.climbY=P.y;}
+    if(tp.blockT>.25){o.y=abs(dx)<40&&dy>P.h&&!solidAt(G.st,P.x,P.y+P.h/2+3)?1:-1;o.x*=.5;}else tp.climbY=P.y;}else{tp.blockT=0;tp.climbY=P.y;}
   return o;}
 function updatePlayer(){const P=G.P,S=G.S,st=G.st,dt=DT;
   const a=Lay.tap?tapAxis():axis();let ix=a.x,iy=a.y;const m=hypot(ix,iy);if(m>1){ix/=m;iy/=m;}
@@ -2883,7 +3055,7 @@ function updatePlayer(){const P=G.P,S=G.S,st=G.st,dt=DT;
   const z=G.zone;let slow=1;
   // in a survival chapter the cold bites harder: more energy used, a little slower, and starving there can kill
   const svc=z.cold&&st.def.survival;if(svc){slow*=.9;G.coldT=(G.coldT||0)+dt;}
-  P.en=max(0,P.en-S.up*dt*(z.cold?(svc?2.2:1.6):1)*(st.def.hunger||1));
+  P.en=max(0,P.en-S.up*dt*(z.cold?(svc?2.2:1.6):1)*(st.def.hunger||1)*heatDrain());
   const starving=P.en<=0;if(starving){slow*=.8;if(P.hp>S.hp*.25)envDamage(.6*dt);else if(svc){P.hp-=S.hp*.04*dt;P.noDmg=0;P.hurtFlash=max(P.hurtFlash,.05);if(P.hp<1&&!G.god)killPlayer();}hint(svc?'coldsv':'starve');}
   P.noDmg+=dt;if(!starving&&P.noDmg>3&&P.hp<S.hp)P.hp=min(S.hp,P.hp+S.hp*.012*S.regen*dt);
   const needAir=(z.dead&&P.inWater)||(land&&S.lung<1);
@@ -2906,7 +3078,7 @@ function updatePlayer(){const P=G.P,S=G.S,st=G.st,dt=DT;
         for(let i=0;i<5;i++)part(P.x-dx*6,P.y-dy*6+rnd.r(-3,3),-dx*30+rnd.r(-10,10),-dy*30+rnd.r(-10,10),.4,'#e8fbff');hintDone('dash');tutEvent('dash');}}
     if(z.fx)moveBox(st,P,z.fx*dt,0,false);
     step=true;
-  }else{P.dashT=0;P.vy=min(P.vy+GRAV*dt,300);const wsp=S.walk*slow;
+  }else{P.dashT=0;P.vy=min(P.vy+GRAV*dt,300);const wsp=S.walk*slow*(z.hot?HEAT.slow:1);
     if(P.onGround){P.vx=approach(P.vx,ix*wsp,700*dt);
       if(wsp<12&&abs(ix)>.3){P.flop-=dt;if(P.flop<=0){P.flop=.5;P.vy=-75;P.vx=ix*22;}}
       if(take('dash')||hop){if(S.jump>0){P.vy=-S.jump*(slow<1?.85:1);P.onGround=false;sfx('jump');hintDone('jump');}}
@@ -2978,7 +3150,7 @@ function spawnPoint(st,sp,c0,c1){// find a fitting spot for a species between tw
     const ai=sp.ai,wet=fy>wt+10;
     if(ai==='crawl'||ai==='ambush'){if(sp.landOnly&&wet)continue;if(sp.waterOnly&&!wet)continue;return{x,y:fy-sp.h/2};}
     if(ai==='walk'){if(wet)continue;return{x,y:fy-sp.h/2};}
-    if(ai==='fly')return{x,y:min(fy,wt)-rnd.r(56,92)};
+    if(ai==='fly')return{x,y:min(fy,wt)-(sp.low?rnd.r(34,56):rnd.r(56,92))};
     if(!wet||fy-wt<sp.h+14)continue;const y=rnd.r(wt+sp.h/2+6,fy-sp.h/2-6);if(!solidAt(st,x,y)&&!solidAt(st,x-sp.w/2,y)&&!solidAt(st,x+sp.w/2,y))return{x,y};}
   return null;}
 function los(st,x0,y0,x1,y1){const d=hypot(x1-x0,y1-y0),n=ceil(d/8);for(let i=1;i<n;i++){const t=i/n;if(solidAt(st,x0+(x1-x0)*t,y0+(y1-y0)*t))return false;}return true;}
@@ -2993,7 +3165,8 @@ function hitEnemy(e,dmg,thorn){const P=G.P,S=G.S,sp=e.sp;if(e.dead)return;if(!th
   if(sp.boss&&!thorn){const B=sp.boss,front=sgn(P.x-e.x)===e.face;
     if(B.headOnly&&(P.x-e.x)*e.face<e.w*.18){d*=.15+S.pierce*.2;clink=true;}
     else if(B.front<1&&front&&e.st!=='rest'){d*=B.front+(1-B.front)*S.pierce*.6;clink=true;}
-    if(e.st==='rest')d*=1.4;}
+    // a sun-warmed boss is hurt most while it lies cooling in the mud; others while they rest after a charge
+    if(B.warm){if(e.flop>0)d*=2;}else if(e.st==='rest')d*=1.4;}
   if(clink&&!thorn&&!sp.boss&&arm>=.3)nudgeClink(e);
   d=max(1,round(d));e.hp-=d;e.flash=.12;e.mad=8;
   if(!thorn){G.hitstop=.045;G.cam.shake=max(G.cam.shake,2);sfx(clink?'clink':'hit');}
@@ -3071,22 +3244,27 @@ function updateBoss(e,dx,dy,dist){const sp=e.sp,B=sp.boss,P=G.P,st=G.st,dt=DT,A=
   const a0=A.a0*T+e.w*.3,a1=A.a1*T-e.w*.3;
   const inArena=P.x>A.a0*T-30&&P.x<A.a1*T+30;
   const see=inArena&&detects(e,sp.aggro);
+  // (lying in the mud to cool off, a sun-warmed boss has its eyes shut: you can slip past then)
+  if(see&&!(e.flop>0))G.bossSee=true;
   if(see&&!G.bossSeen){G.bossSeen=true;sfx('boss');music('boss');banner(sp.n,sp.size,2.6);}
   if(e.st==='lurk'){e.hidden=true;e.vx=e.vy=0;if(see&&dist<(sp.aggro*.62)){e.st='tele';e.t=B.tele;e.hidden=false;sfx('warn');}
     else if((G.S.hear||G.S.sense)&&dist<(G.S.sense>1?210:120)&&(G.tick%70)===0){pop(e.x,e.y-12,'!','#ffe060');if(G.S.hear){G.earT=1;G.earDir=sgn(e.x-G.P.x)||1;}}return;}
-  if(e.st==='idle'){e.pose=0;e.t-=dt;
+  // a cold-blooded boss (Dimetrodon) is slow until it warms up, and flops into the mud when it gets too hot
+  let kv=1,kt=1,kr=1;if(B.warm){const K=warmK(e);kv=K.v;kt=K.tele;kr=K.rest;bossWarm(e,see,dt);}
+  if(e.flop>0){e.pose=0;e.vx*=.85;e.vy*=.85;}
+  else if(e.st==='idle'){e.pose=0;e.t-=dt;
     if(e.t<=0||abs(e.tx-e.x)<8){e.t=rnd.r(2,4);e.tx=rnd.r(a0,a1);e.ty=e.hy+rnd.r(-26,26);}
     if(see){e.tx=P.x-sgn(dx)*((e.w+P.w)/2+30);e.ty=P.y;}
-    const d=hypot(e.tx-e.x,e.ty-e.y)||1;e.vx=approach(e.vx,(e.tx-e.x)/d*sp.spd*(see?1.3:.7),120*dt);e.vy=B.gnd?0:approach(e.vy,(e.ty-e.y)/d*sp.spd*(see?1:.5),90*dt);
+    const d=hypot(e.tx-e.x,e.ty-e.y)||1;e.vx=approach(e.vx,(e.tx-e.x)/d*sp.spd*kv*(see?1.3:.7),120*dt);e.vy=B.gnd?0:approach(e.vy,(e.ty-e.y)/d*sp.spd*(see?1:.5),90*dt);
     if(abs(e.vx)>3)e.face=sgn(e.vx);
-    if(see&&e.cd<=0&&dist<(B.range||sp.aggro*.85)&&(B.vert||abs(dy)<e.h*.5+26)){e.st='tele';e.t=B.tele;e.face=sgn(dx)||1;sfx('warn');}
+    if(see&&e.cd<=0&&dist<(B.range||sp.aggro*.85)&&(B.vert||abs(dy)<e.h*.5+26)){e.st='tele';e.t=B.tele*kt;e.face=sgn(dx)||1;sfx('warn');}
     if(B.lurk&&!see){e.lt=(e.lt||0)+dt;if(e.lt>4){e.st='lurk';e.lt=0;}}else e.lt=0;}
   else if(e.st==='tele'){e.t-=dt;e.vx*=.86;e.vy*=.86;e.face=sgn(dx)||e.face;e.pose=sp.poses>1?1:0;e.flash=((G.tick>>2)&1)?.02:0;
     if(e.t<=0){let ux=dx/(dist||1),uy=dy/(dist||1);if(!B.vert){uy=clamp(uy,-.3,.3);ux=sgn(dx||e.face)*Math.sqrt(1-uy*uy);}if(B.gnd)uy=0,ux=sgn(dx)||e.face;
-      e.vx=ux*B.atkV;e.vy=uy*B.atkV;e.st='atk';e.t=B.atkT;e.hit=false;sfx('dash');}}
+      e.vx=ux*B.atkV*kv;e.vy=uy*B.atkV*kv;e.st='atk';e.t=B.atkT;e.hit=false;sfx('dash');}}
   else if(e.st==='atk'){e.t-=dt;e.pose=sp.poses>1?1:0;
     if(!e.hit&&touching(e,B.headOnly?4:0)&&hurtPlayer(sp.dmg,e.x,e))e.hit=true;
-    if(e.t<=0){e.st='rest';e.t=B.rest;}}
+    if(e.t<=0){e.st='rest';e.t=B.rest*kr;}}
   else if(e.st==='rest'){e.t-=dt;e.pose=0;e.vx*=.9;e.vy*=.9;if(e.t<=0){e.st='idle';e.t=.4;e.cd=.5;}}
   // move, staying in water / on ground and inside the arena
   let nx=e.x+e.vx*dt,ny=e.y+e.vy*dt;
@@ -3096,15 +3274,19 @@ function updateBoss(e,dx,dy,dist){const sp=e.sp,B=sp.boss,P=G.P,st=G.st,dt=DT,A=
     if(solidAt(st,nx+sgn(e.vx)*e.w*.45,e.y)){nx=e.x;e.vx=0;if(e.st==='atk')e.t=min(e.t,.05);}
     if(solidAt(st,nx,ny+e.h*.5)||solidAt(st,nx,ny-e.h*.5)){ny=e.y;e.vy=0;}}
   e.x=nx;e.y=ny;
-  if(e.st!=='atk'&&e.st!=='lurk'&&e.cd<=0&&touching(e,-4)){if(hurtPlayer(max(1,round(sp.dmg*.5)),e.x,e))e.cd=1;}
+  if(e.st!=='atk'&&e.st!=='lurk'&&!(e.flop>0)&&e.cd<=0&&touching(e,-4)){if(hurtPlayer(max(1,round(sp.dmg*.5)),e.x,e))e.cd=1;}
 }
 function drawEnemy(e){const cam=G.cam,sx=e.x-cam.x,sy=e.y-cam.y;if(sx<-120||sx>W+120||sy<-80||sy>H+80)return;
-  const set=sprOf(e.id),fr=set[min(e.pose,set.length-1)],s=fr[floor(e.anim)%fr.length];
+  const set=sprOf(e.sp.boss&&e.sp.boss.warm?warmSprId(e):e.id),fr=set[min(e.pose,set.length-1)],s=fr[floor(e.anim)%fr.length];
   if(e.st==='lurk'){ctx.fillStyle='#e8e060';ctx.fillRect(round(sx+e.face*e.w*.36),round(sy-e.h*.3),2,1);ctx.fillRect(round(sx+e.face*e.w*.36)-4,round(sy-e.h*.3),2,1);return;}
   let y=sy;const ai=e.sp.ai;if(ai==='crawl'||ai==='walk'||ai==='ambush'||(e.sp.boss&&e.sp.boss.gnd))y=sy+e.h/2-s.h/2+1+(s.feet?s.h/2-s.feet-e.h/2+e.h/2:0);
   if(s.feet&&(ai==='walk'||(e.sp.boss&&e.sp.boss.gnd)))y=sy+e.h/2-s.feet;
   let ox=0;if(e.st==='tele'&&e.sp.boss)ox=((G.tick>>1)&1)?1:-1;
+  // flopped in the mud: half sunk, with mud splashed round it
+  if(e.flop>0){y+=4;}
   blit(s,sx+ox,y,e.face<0,e.flash>0);
+  if(e.flop>0){ctx.fillStyle='#7a3c28';for(let k=-4;k<=4;k++)ctx.fillRect(round(sx+k*e.w/9),round(sy+e.h/2-1-(k&1)),round(e.w/9)+1,3);
+    if(((G.tick>>3)&1)){ctx.fillStyle='#e8f4ff';ctx.fillRect(round(sx-e.face*e.w*.1),round(sy-e.h*1.2-((G.time*12)%8)),1,2);}}
   if(e.hidden&&ai==='ambush'&&G.S.sense&&G.P.inWater&&abs(e.x-G.P.x)<(G.S.sense>1?200:110)){txt('!',sx,sy-e.h/2-2+sin(G.time*6)*1.5,'#ffe060',1,'#402000');
     // lateral line: ripple rings spreading from the hidden animal
     for(let j=0;j<2;j++){const rr=5+(G.time*12+j*9)%18;ctx.fillStyle='rgba(255,224,96,'+(.95-(rr-5)/20).toFixed(2)+')';for(let k=0;k<20;k++){const a=k/20*PI*2;ctx.fillRect(round(sx+cos(a)*rr),round(sy+sin(a)*rr*.55),1,1);}}}}
@@ -3122,7 +3304,8 @@ const VICTORY={
  dunk:'You beat the armoured giant of the Devonian seas!',
  hyneria:'You beat the great river hunter of the Devonian!',
  pulmono:'You beat a scorpion longer than your arm!',
- protero:'You beat the big lurking hunter of the coal swamps!'};
+ protero:'You beat the big lurking hunter of the coal swamps!',
+ dimetro:'You beat the sail-back! It was no dinosaur: it is closer to people than to lizards.'};
 const FALL_T=2.3,FEAST_AT=1.75,VIC_WAIT=1.2;
 let TROPHY=null;
 function trophySpr(){if(TROPHY)return TROPHY;const S=new Spr(26,28),gold=M('#f0c040');
@@ -3216,6 +3399,8 @@ const HINTS={
  land:{key:'In air your skin dries (H2 bar). Dip into pools to soak',touch:'In air your skin dries (H2 bar). Dip into pools to soak'}
 };
 function hint(k,force){const sv=G.save;if(G.tut)return;if(!sv||(!force&&sv.hints[k]))return;if(G.hintCur&&G.hintCur.k===k)return;if(G.hintCur&&!force&&G.hintCur.t>1.5)return;sv.hints[k]=1;G.hintCur={k,t:6.5};}
+// a boss is on screen and still fighting: hold back labels and tips that would cover it
+function bossFight(){return!!(G.boss&&G.bossSeen&&!G.boss.dead&&!G.bossDown);}
 function hintDone(k){if(G.hintCur&&G.hintCur.k===k&&G.hintCur.t>1)G.hintCur.t=1;if(G.save)G.save.hints[k]=1;}
 function hintText(s,t){if(G.tut)return;G.hintCur={k:'_',t:t||5,s};}
 function banner(a,b,t){G.ban={a,b,t:t||3.5,T:t||3.5};}
@@ -3230,13 +3415,14 @@ function zoneTop(q){if(!q.rise)return q.r0;const p0=q.p0!==undefined?q.p0:q.c0,p
 function zoneBot(q){if(!q.sink)return q.r1;const p0=q.p0!==undefined?q.p0:q.c0,p1=q.p1!==undefined?q.p1:q.c1,t=clamp(((G.far||0)-p0)/(p1-p0),0,1);return round(lerp(q.r0,q.rmax,t)*4)/4;}
 G.inDead=(x,y)=>{const zs=G.st.def.zones;if(!zs)return false;const c=x/T,r=y/T;for(const q of zs)if(q.t==='dead'&&c>=q.c0&&c<=q.c1&&r>=zoneTop(q)&&r<=q.r1)return true;return false;};
 function startStage(i,keep){const def=STAGES[i];G.stageIdx=i;G.hatch=null;G.earT=0;MUS.tier=0;const st=G.st=stageCache[def.id]||(stageCache[def.id]=buildStage(def));
-  G.far=0;G.coldT=0;G.ents=[];G.meats=[];G.parts=[];G.pops=[];G.respawns=[];G.scraps=[];G.boss=null;G.bossSeen=false;G.bossDown=false;G.fall=null;G.vic=null;G.slow=0;G.flashT=0;layReset();G.stageT=0;G.fire=null;st.tide=0;G.hintCur=null;G.gateT=0;G.watch={};G.tut=null;G.killBy={};G.clinks={};G.deathTip=null;
+  G.far=0;G.coldT=0;G.ents=[];G.meats=[];G.parts=[];G.pops=[];G.respawns=[];G.scraps=[];G.boss=null;G.bossSeen=false;G.bossDown=false;G.fall=null;G.vic=null;G.slow=0;G.flashT=0;layReset();G.stageT=0;G.fire=null;st.tide=0;G.hintCur=null;G.gateT=0;G.watch={};G.tut=null;G.killBy={};G.clinks={};G.deathTip=null;G.slip=false;G.side=null;G.crossSeen=false;G.bossSee=false;G.guardT=0;G.guardTold=false;
   for(const s of def.spawns){const sp=SPECIES[s[0]];for(let k=0;k<s[3];k++){const p=spawnPoint(st,sp,s[1],s[2]);if(p)spawnEnemy(s[0],p.x,p.y,{id:s[0],c0:s[1],c1:s[2]});}}
   if(def.boss){const b=def.boss,sp=SPECIES[b.sp];let y=b.r*T;if(sp.boss.gnd)y=groundBelow(st,b.c*T,0)-sp.h/2;G.boss=spawnEnemy(b.sp,b.c*T,y,null);G.bossDef=b;}
   for(let k=0;k<(def.scraps||0);k++)G.scraps.push(newScrap(st,true));
   for(const b of def.bonus||[])for(let k=0;k<b[2];k++){const c=rnd.i(b[0],b[1]);G.meats.push({x:c*T,y:st.floor[c]*T-4,vx:0,vy:0,ep:6+(def.lv!==undefined?def.lv:i)*3,size:1,t:1e9,roast:false,bob:rnd()*6});}
   if(def.fire)G.fire={x:0,on:false,done:false};
   const P=G.P=newPlayer();refreshPlayer();P.hp=G.S.hp;P.en=G.S.emax*(def.startEn||1);placePlayer(-1);
+  drylandsStart(def);
   G.state='play';banner(def.n,def.per+', '+def.ma,4.5);music(def.music);G.save.stage=i;
   // a new player's first stage, or "How to play" from the title: the hands-on tutorial
   if(i===0&&!G.bot&&(G.save.tut||G.tutWant)){tutStart();G.ban=null;}G.tutWant=false;
@@ -3254,7 +3440,7 @@ function computeZone(){const z={cold:false,dead:false,fx:0,fy:0,fire:false,rain:
   if(zs)for(const q of zs){if(c<q.c0||c>q.c1)continue;if(q.t==='cold'){if(!q.sink||r<=zoneBot(q)){z.cold=true;hint(G.st.def.survival?'coldsv':'cold');}}else if(r>=zoneTop(q)&&r<=q.r1){
     if(q.t==='dead'&&P.inWater){z.dead=true;if(G.S.lung<1)hint('dead');}if(q.t==='cur'&&P.inWater){z.fx+=q.fx;z.fy+=q.fy;}}}
   if(G.fire&&G.fire.on&&!P.inWater&&P.x<G.fire.x&&P.x>G.fire.x-72)z.fire=true;
-  G.zone=z;}
+  heatZone(z);G.zone=z;}
 function eatMeat(m){const P=G.P,S=G.S,sv=G.save;sv.ep+=m.ep;sv.total+=m.ep;P.en=min(S.emax,P.en+m.ep*1.6+6);P.hp=min(S.hp,P.hp+max(1,m.ep*.3));
   pop(m.x,m.y-6,'+'+m.ep,'#b8f070');sfx('eat');P.biteT=max(P.biteT,.1);hintDone('eat');tutEvent('meat');tutEvent('eat');}
 function updateWorld(){const P=G.P,st=G.st,dt=DT,def=st.def;G.stageT+=dt;G.far=max(G.far||0,P.x/T);
@@ -3262,7 +3448,7 @@ function updateWorld(){const P=G.P,st=G.st,dt=DT,def=st.def;G.stageT+=dt;G.far=m
   computeZone();updatePlayer();if(G.state!=='play')return;
   const cx=G.cam.x;
   for(const e of G.ents){if(e.dead)continue;if(e.x<cx-W*.8&&e.sp.ai!=='boss'||e.x>cx+W*1.8&&e.sp.ai!=='boss')continue;updateEnemy(e);
-    if(!G.save.seen[e.id]&&abs(e.x-P.x)<W*.45&&abs(e.y-P.y)<H*.5&&!e.hidden){G.save.seen[e.id]=1;G.newSeen=(G.newSeen||0)+1;G.newT=G.time;G.lastStudy=e.id;pop(e.x,e.y-e.h/2-10,'New: '+e.sp.n,'#c8f4ff');sfx('guide');}
+    if(!G.save.seen[e.id]&&abs(e.x-P.x)<W*.45&&abs(e.y-P.y)<H*.5&&!e.hidden){G.save.seen[e.id]=1;G.newSeen=(G.newSeen||0)+1;G.newT=G.time;G.lastStudy=e.id;if(!bossFight())pop(e.x,e.y-e.h/2-10,'New: '+e.sp.n,'#c8f4ff');sfx('guide');}
     // watching: time spent near an animal fills in the habits part of its field-guide entry
     if(!e.dead&&!e.hidden&&!(studyOf(e.id)&1)&&abs(e.x-P.x)<84&&abs(e.y-P.y)<60){const w=G.watch;if(w['_'+e.id]!==G.tick){w['_'+e.id]=G.tick;w[e.id]=(w[e.id]||0)+dt;if(w[e.id]>=STUDY_WATCH)studyGain(e,1);}}}
   if(G.ents.length&&(G.tick%120)===0)G.ents=G.ents.filter(e=>!e.dead);
@@ -3292,9 +3478,10 @@ function updateWorld(){const P=G.P,st=G.st,dt=DT,def=st.def;G.stageT+=dt;G.far=m
     if(!G.save.hints.marks)for(const e of G.ents)if(!e.dead&&!e.hidden&&abs(e.x-P.x)<40&&abs(e.y-P.y)<34){hint('marks');break;}}
   if((G.tick%30)===0){G.canEvo=anyAffordable();if(G.canEvo)hint('evo');}
   // checkpoints, gate, exit
-  updateEggs(dt);
+  updateEggs(dt);drylandsUpdate(dt);
   if(def.gate==='land'&&P.x>(def.exit-64)*T){const need=gateNeeds();if(need.length){G.gateT-=dt;if(G.gateT<=0){G.gateT=7;if(!reachable(G.save.build,5)){hintText(plural(GRADES[G.save.build.g].n)+' never grew legs. Your lineage stays in the water: on the map, the SEA route goes on from the reef.',7);}else{G.evoGo={id:hasForm(G.save.build,5)?'lungs':'g5',at:G.time};hintText('To leave the water you need: '+need.join(' and ')+'. '+(Input.mode==='touch'?'Tap EVOLVE':'Press E')+' to see how.',7);}}}}
-  if(P.x>def.exit*T&&!G.fall){if(def.gate==='land'&&gateNeeds().length){P.x=def.exit*T;P.vx=-40;}else stageClear();}
+  guardUpdate(dt);
+  if(P.x>def.exit*T&&!G.fall){if(def.gate==='land'&&gateNeeds().length){P.x=def.exit*T;P.vx=-40;}else if(guardOn()){P.x=def.exit*T;P.vx=-40;guardHint();}else stageClear();}
   // camera
   const cam=G.cam,tx=P.x-W/2+P.face*W*.1,ty=P.y-H*(P.inWater?.5:.58);
   cam.x=clamp(lerp(cam.x,tx,.09),0,max(0,st.pw-W));cam.y=clamp(lerp(cam.y,ty,.09),0,max(0,st.ph-H));if(cam.shake>0)cam.shake=max(0,cam.shake-20*dt);
@@ -3307,9 +3494,9 @@ function affordable(){const b=G.save.build,ep=G.save.ep,o=[];for(const g of chil
 // only nag about options that became affordable since the menu was last looked at
 function anyAffordable(){const seen=G.seenOk||{};return affordable().some(id=>!seen[id]);}
 function killPlayer(by){const P=G.P,sv=G.save;nudgeDeath(by);P.dead=true;P.hp=0;G.pen=floor(sv.ep*G.S.pen);sv.ep-=G.pen;sv.deaths++;G.state='dead';G.deadT=0;sfx('die');burst(P.x,P.y,'#ffffff',16);G.cam.shake=8;saveGame();}
-function respawn(){const S=G.S;const P=G.P=newPlayer();refreshPlayer();P.hp=max(1,round(S.hp*S.rhp));P.en=S.emax*.8;P.inv=2.2;placePlayer(G.cp);
+function respawn(){const S=G.S;const P=G.P=newPlayer();refreshPlayer();P.hp=max(1,round(S.hp*S.rhp));P.en=S.emax*.8;P.inv=2.2;placePlayer(G.cp);G.side=null;G.crossSeen=false;
   G.hatch={x:P.x,y:P.y,t:1.3,k:G.clutches[G.cp]?G.clutches[G.cp].k:eggKind()};
-  if(G.boss&&!G.boss.dead){const b=G.boss;b.hp=b.mhp;b.x=b.hx;b.y=b.hy;b.st=b.sp.boss.lurk?'lurk':'idle';b.hidden=!!b.sp.boss.lurk;b.vx=b.vy=0;b.t=1;}G.bossSeen=false;
+  if(G.boss&&!G.boss.dead){const b=G.boss;b.hp=b.mhp;b.x=b.hx;b.y=b.hy;b.st=b.sp.boss.lurk?'lurk':'idle';b.hidden=!!b.sp.boss.lurk;b.vx=b.vy=0;b.t=1;b.heat=undefined;b.flop=0;}G.bossSeen=false;
   if(G.fire&&!G.fire.done){G.fire.on=false;G.fire.warned=false;}
   G.state='play';music(G.st.def.music);drawPadButtons();}
 // the stage graph: which stages a stage opens, and which open it
@@ -3331,6 +3518,25 @@ function stageClear(){const sv=G.save,i=G.stageIdx;if(G.tut)tutDone();sv.cleared
   // a cold survival chapter crossed with little time in the cold earns a few points
   G.warm=sur&&coldSink(i)?(G.coldT||0)<=WARM_S:undefined;if(G.warm){sv.ep+=20;sv.total+=20;}sfx('clear');saveGame();music(null);
   G.state='clear';G.cardT=0;}
+// A guarding boss (stage flag `guard`): the first time through a stage, the way on stays shut until its boss is
+// beaten or slipped past. Slipping past means crossing its arena, left to right, without it once seeing you
+// (the Cambrian rock shelf has a crack to creep through; camouflage, keeping out of range or behind rock all
+// work). Seen on the way? Go back out of the arena to the left and it loses you, then try again. (Dec 2026:
+// the playtest found bosses could just be swum past.)
+function guardOn(){const def=G.st&&G.st.def;return !!(def&&def.guard&&def.boss&&G.boss&&!G.bossDown&&!G.slip&&!G.save.cleared[G.stageIdx]);}
+function guardUpdate(dt){if(G.guardT>0)G.guardT-=dt;const see=G.bossSee;G.bossSee=false;if(!guardOn())return;
+  const A=G.st.def.boss,x=G.P.x,n=G.boss.sp.n;
+  if(x<A.a0*T-12){G.side='L';G.crossSeen=false;}
+  else if(x<=A.a1*T+30){if(see)G.crossSeen=true;}
+  else if(G.side==='L'){G.side='R';
+    if(!G.crossSeen){G.slip=true;sfx('clear');banner('Slipped past!',n+' never saw you go by',3.2);}
+    else guardHint(1);}}
+function guardHint(seen){if(G.guardT>0)return;G.guardT=7;G.guardTold=true;const n=G.boss.sp.n,how=G.st.def.boss.sneak||'slip past without it seeing you.';
+  hintText(seen||G.side==='R'?'It saw you! Go back left, then '+how:n+' guards the way on. Beat it, or go back left and '+how,7);}
+// once the way round has been told, mark where it starts (drawn over the darkness, like the tutorial's marks)
+function guardDraw(){const h=G.st.def.boss&&G.st.def.boss.hole;if(!h||!G.guardTold||!guardOn()||G.state!=='play')return;
+  const cam=G.cam,x=h[0]*T,y=h[1]*T;for(let k=0;k<3;k++){const t=(G.time*.7+k/3)%1,bx=round(x-cam.x+sin(k*2+G.time*3)*2),by=round(y-cam.y-t*22);if(bx>0&&bx<W&&by>0&&by<H){ctx.fillStyle='rgba(255,246,176,'+(1-t).toFixed(2)+')';ctx.fillRect(bx,by,2,2);}}
+  tutMark(x,y,7,30);}
 // ---------- drawing ----------
 // cold water: faint pale streaks that drift slowly sideways and wobble, like the shimmer where cold and warm water meet
 // (not falling flakes: snow does not fall under the sea)
@@ -3346,16 +3552,17 @@ function drawWorld(){const st=G.st,cam=G.cam,P=G.P,def=st.def;
   drawBG(st,cam,G.time);drawTerrain(st,cam);drawLight(st,cam,G.time);
   // checkpoints and exit
   if(def.nest){const x=def.exit*T-cam.x;if(x>-40&&x<W+40){const s=ITEM.nest;blit(s,x+8,st.floor[def.exit]*T-cam.y-s.h/2+2);blit(ITEM.arrow,x-14+sin(G.time*4)*2,st.floor[def.exit]*T-cam.y-34);}}
-  else{const x=def.exit*T-cam.x;if(x>-20&&x<W+30){const fy=min(st.floor[min(st.w-1,def.exit)]*T,P.y+60)-cam.y;blit(ITEM.arrow,x+sin(G.time*4)*2,clamp(P.y-cam.y-24,20,fy-16));
+  else{const x=def.exit*T-cam.x;if(x>-20&&x<W+30){const fy=min(st.floor[min(st.w-1,def.exit)]*T,P.y+60)-cam.y;const ay=clamp(P.y-cam.y-24,20,fy-16);blit(ITEM.arrow,x+sin(G.time*4)*2,ay);if(guardOn())txt('GUARDED',x+4,ay-12,'#ffb0a0',1,'#401010');
     ctx.fillStyle='#fff6b0';for(let k=0;k<8;k++){const yy=((k*31+G.time*40)%max(40,fy))|0;ctx.fillRect(round(x+sin(k*2+G.time*2)*5),fy-yy,1,2);}}}
   for(const s of G.scraps){const x=s.x-cam.x,y=s.y+sin(s.ph)*2-cam.y;if(x>-6&&x<W+6&&y>-6&&y<H+6)blit(ITEM.scrap[s.k],x,y);}
   for(const m of G.meats){const x=m.x-cam.x,y=m.y-cam.y+sin(G.time*3+m.bob);if(x<-10||x>W+10)continue;if(m.t<4&&((G.tick>>2)&1))continue;blit((m.roast?ITEM.roast:ITEM.meat)[m.size],x,y);}
+  drawPlants();
   for(const e of G.ents)if(!e.dead)drawEnemy(e);
   drawEggs();
   drawStudyBars();drawKindMarks();
-  drawPlayer();
+  drawPlayer();drawPant();
   if(Lay.tap&&G.state==='play')drawTapMarks();
-  drawPools(st,cam,G.time);
+  drawPools(st,cam,G.time);drawCaves(st,cam,G.time);
   // zones
   if(def.zones)for(const q of def.zones){const x0=q.c0*T-cam.x,x1=(q.c1+1)*T-cam.x;if(x1<0||x0>W)continue;
     if(q.t==='dead'){const y0=zoneTop(q)*T-cam.y,y1=(q.r1+1)*T-cam.y;ctx.fillStyle='rgba(120,36,140,.5)';ctx.fillRect(x0,y0,x1-x0,y1-y0);
@@ -3433,13 +3640,15 @@ function drawTapMarks(){const tp=Input.tap,cam=G.cam;
     ctx.fillRect(x-3,y,2,1);ctx.fillRect(x+2,y,2,1);ctx.fillRect(x,y-3,1,2);ctx.fillRect(x,y+2,1,2);
     if(tp.down&&tp.overE&&!tp.overE.dead&&tp.overT>.05){const e=tp.overE,w=max(6,e.w),bx=round(e.x-cam.x-w/2),by=round(e.y-cam.y+e.h/2+3);
       ctx.fillStyle='rgba(16,20,32,.8)';ctx.fillRect(bx-1,by-1,w+2,3);ctx.fillStyle='#ffd040';ctx.fillRect(bx,by,ceil(w*min(1,tp.overT/.28)),1);}}}
-function hbar(x,y,w,f,col,bg,lab,blink){txt(lab,x,y-1,blink&&((G.tick>>3)&1)?'#ff6050':'#ffffff',0,'#101420');const bx=x+15;
+function hbar(x,y,w,f,col,bg,lab,blink){txt(lab,x,y-1,blink&&((G.tick>>3)&1)?'#ff6050':'#ffffff',0,'#101420');const lw=max(15,txtW(lab)+3),bx=x+lw;w-=lw-15;
   ctx.fillStyle='#101420';ctx.fillRect(bx-1,y-1,w+2,7);ctx.fillStyle=bg;ctx.fillRect(bx,y,w,5);ctx.fillStyle=col;ctx.fillRect(bx,y,ceil(w*clamp(f,0,1)),5);
   ctx.fillStyle='rgba(255,255,255,.35)';ctx.fillRect(bx,y,ceil(w*clamp(f,0,1)),1);}
 function drawHUD(){const P=G.P,S=G.S,sv=G.save,bw=min(64,round(W*.2));
   hbar(4,4,bw,P.hp/S.hp,'#f0503c','#501820','HP',P.hp<S.hp*.3);hbar(4,13,bw,P.en/S.emax,'#f4cc3c','#4c3c10','EN',P.en<S.emax*.15);
   if(P.breath<99.5)hbar(4,22,bw,P.breath/100,'#7adcf4','#103c50','O2',P.breath<25);
   else if(S.land&&S.dry>0&&(P.moist<99.5||!P.inWater))hbar(4,22,bw,P.moist/100,'#5c9cf4','#102850','H2',P.moist<25);
+  // the sun building up on you in the dry season (full: you pant)
+  if(G.st.def.heat&&P.sun>.01){const y=P.breath<99.5||(S.land&&S.dry>0&&(P.moist<99.5||!P.inWater))?31:22;hbar(4,y,bw,P.sun,P.pant?'#ff7a30':'#ffc040','#4a2a10','SUN',P.pant);}
   // survival chapter: show whether your body has a lifeline, lit while it is helping you
   const sr=G.st.def.survival;if(sr){const own=sr.lifeline.filter(id=>TR[id]&&traitActive(sv.build,TR[id])).map(id=>TR[id].n),y=P.breath<99.5?31:22,
     lit=own.length&&((G.zone.dead&&S.lung>0)||(G.zone.cold&&own.length));const dd=sr.dieOut&&dieOutOf(sv.build);if(dd)txt('THE LAST '+dd.n.toUpperCase(),4,y,'#c8a0a8',0,'#101420');else txt(own.length?'LIFELINE: '+own[0]:'NO LIFELINE',4,y,own.length?(lit&&((G.tick>>3)&1)?'#ffffff':'#90f0a0'):'#c8a0a8',0,'#101420');}
@@ -3447,14 +3656,18 @@ function drawHUD(){const P=G.P,S=G.S,sv=G.save,bw=min(64,round(W*.2));
   if(G.canEvo&&((G.tick>>4)&1))txt(Input.mode==='touch'?'EVOLVE!':'E: EVOLVE!',ex,14,'#90f090',2,'#103010');
   drawGuideNote(ex,23);
   if(G.savedT>0){ctx.globalAlpha=clamp(G.savedT*1.5,0,1);txt(G.saveOk?'saved':'NOT SAVED: this browser blocks storage',4,H-10,G.saveOk?'#90f090':'#ff8070',0,'#101420');ctx.globalAlpha=1;}
-  if(G.boss&&G.bossSeen&&!G.boss.dead){const b=G.boss,w=min(140,W-80),x=round(W/2-w/2),y=H-12;txt(b.sp.n,W/2,y-10,'#ffd0c0',1,'#200808');
-    ctx.fillStyle='#101420';ctx.fillRect(x-1,y-1,w+2,6);ctx.fillStyle='#401018';ctx.fillRect(x,y,w,4);ctx.fillStyle='#e8402c';ctx.fillRect(x,y,ceil(w*max(0,b.hp)/b.mhp),4);}
+  if(G.boss&&G.bossSeen&&!G.boss.dead){const b=G.boss,w=min(140,W-80),x=round(W/2-w/2),y=H-12,fl=b.flop>0;
+    txt(fl?b.sp.n+' is cooling off: BITE!':b.sp.n,W/2,y-10,fl?(((G.tick>>3)&1)?'#fff070':'#ffffff'):'#ffd0c0',1,'#200808');
+    ctx.fillStyle='#101420';ctx.fillRect(x-1,y-1,w+2,6);ctx.fillStyle='#401018';ctx.fillRect(x,y,w,4);ctx.fillStyle='#e8402c';ctx.fillRect(x,y,ceil(w*max(0,b.hp)/b.mhp),4);
+    // a sun-warmed boss: how warm it is (it flops to cool off when this is full)
+    if(b.sp.boss.warm){const hy=y+5;txt('SUN',x-3,hy-2,'#ffc070',2,'#200808');ctx.fillStyle='#101420';ctx.fillRect(x-1,hy,w+2,4);ctx.fillStyle='#3a2010';ctx.fillRect(x,hy+1,w,2);
+      ctx.fillStyle=mixHex('#c8783a','#ff5a2a',b.heat||0);ctx.fillRect(x,hy+1,ceil(w*(b.heat||0)),2);}}
   if(G.ban){const b=G.ban,a=min(1,b.t*2,(b.T-b.t)*3);ctx.globalAlpha=clamp(a,0,1);const y=round(H*.26);ctx.fillStyle='rgba(8,12,28,.6)';ctx.fillRect(0,y-6,W,34);
     txt(b.a,W/2,y,'#fff6d0',1,'#201408',txtW(b.a,2)<W-10?2:1);txt(b.b,W/2,y+18,'#bfe8ff',1,'#101420');ctx.globalAlpha=1;}
   if(G.hintCur&&G.state==='play'){const h=G.hintCur,hs=HINTS[h.k]||{},s=h.s||(Lay.tap&&hs.tap)||hs[Input.mode==='touch'?'touch':'key'],L=wrapTxt(s,W-24),y=H-(G.boss&&G.bossSeen&&!G.boss.dead?40:22)-(L.length-1)*9;
     ctx.globalAlpha=clamp(h.t*2,0,1);ctx.fillStyle='rgba(8,12,28,.72)';ctx.fillRect(0,y-3,W,L.length*9+5);L.forEach((l,i)=>txt(l,W/2,y+i*9,'#fff6b0',1));ctx.globalAlpha=1;}
   if(P.hp<S.hp*.3&&((G.tick>>4)&1)){ctx.fillStyle='rgba(255,40,30,.25)';ctx.fillRect(0,0,W,2);ctx.fillRect(0,H-2,W,2);ctx.fillRect(0,0,2,H);ctx.fillRect(W-2,0,2,H);}
-  drawTut();
+  drawTut();guardDraw();
   if(Input.mode==='key'&&sv.playT<90&&!G.hintCur&&!G.tut)txt('Z bite   X '+(P.inWater?'dash':'jump')+'   E evolve   P pause',W-4,H-10,'rgba(255,255,255,.55)',2);}
 
 // ---- 13b-eggs.js ----
@@ -3517,12 +3730,123 @@ function drawEggs(){const st=G.st,cam=G.cam,P=G.P;
 }
 // the prompt over the spawning ground you are near (drawn on top of the water)
 function drawLayPrompt(){const st=G.st,cam=G.cam,P=G.P;
-  const nx=P&&!P.dead&&G.state==='play'&&layNext();if(!nx)return;
+  const nx=P&&!P.dead&&G.state==='play'&&!bossFight()&&layNext();if(!nx)return;
   const fy=st.floor[nx.col]*T,near=layNear(nx.col),high=P.y<=fy-LAY.above;
   const s=high&&P.inWater?'Swim down to lay eggs':!near?'Go to the ring to lay eggs':Input.held.bite||G.layStill>0?'Laying...':'Stop here to lay eggs';
   // over the ring, or over your head once you are close to it (so it never covers you), kept clear of the key legend
   let x=nx.col*T-cam.x,y=layY(nx.col)-cam.y-26;if(abs(P.y-cam.y-y)<26||high){x=P.x-cam.x;y=P.y-cam.y-P.h/2-14;}
   const hw=txtW(s)/2+2;txt(s,clamp(x,hw,W-hw),clamp(y,12,H-34),'#fff6c0',1,'#101420');}
+
+// ---- 13c-drylands.js ----
+// The Permian Drylands (wave 3): the dry season's sun, grazing, the spring cave, and a boss that guards the way on.
+// HEAT. In a stage's `heat` columns, out of `shade` and out of water, the sun builds up on you (P.sun, 0 to 1).
+// When it is full you pant: energy drains faster and you walk slower. Shade cools you in about two seconds, water
+// faster. Heat never hurts you. Water-saving insides (S.heat .4) make the sun build up far more slowly
+// and panting cost less.
+const HEAT={build:1/2.6,cool:1/2.2,drain:2,slow:.8};
+Object.assign(HINTS,{
+ hot:{key:'Too hot! You are panting. Rest in shade or water to cool off',touch:'Too hot! You are panting. Rest in shade or water to cool off'},
+ graze:{key:'Walk through ferns to eat them',touch:'Walk through ferns to eat them'},
+ fern:{key:'Seed ferns: food for an animal with a grinding mouth',touch:'Seed ferns: food for an animal with a grinding mouth'}});
+function spanHas(list,c){return!!list&&list.some(s=>c>=s[0]&&c<=s[1]);}
+function heatZone(z){const P=G.P,def=G.st.def,S=G.S;if(!def.heat){P.sun=0;P.pant=0;return;}const c=P.x/T,dt=DT;
+  const sun=spanHas(def.heat,c)&&!spanHas(def.shade,c)&&!P.inWater;
+  if(sun)P.sun=min(1,(P.sun||0)+HEAT.build*S.heat*dt);else P.sun=max(0,(P.sun||0)-HEAT.cool*dt*(P.inWater?2:1));
+  if(P.sun>=1&&!P.pant){P.pant=1;// the first few times, this hint goes ahead of any other
+    const n=nudgeSv();n.hot=(n.hot|0)+1;if(n.hot<=3&&!G.bot)hint('hot',true);}
+  else if(P.sun<.45)P.pant=0;
+  z.hot=!!P.pant;z.shade=spanHas(def.shade,c);}
+// how much faster energy drains while panting
+function heatDrain(){return G.zone.hot?1+HEAT.drain*G.S.heat:1;}
+// ---- grazing: seed ferns along the ground. With a grinding mouth, walking through one eats it. ----
+const PLANT_REGROW=45;
+function plantsInit(def){G.plants=[];G.graze={n:0,t:0};if(!def.plants)return;const st=G.st,r=RNG(def.seed*91+5);
+  if(!G.plantSpr)G.plantSpr=[0,1,2,3].map(k=>foodFern(RNG(77+k*13)));
+  const used={};
+  for(const sp of def.plants)for(let k=0;k<sp[2];k++)for(let tries=0;tries<24;tries++){const c=r.i(sp[0],sp[1]);if(c<2||c>=st.w-2)continue;const fy=st.gy[c]*T;
+    if(st.wt[c]<=fy+2||used[c]||used[c-1]||used[c+1]||used[c-2]||used[c+2])continue;
+    if(st.drybeds&&st.drybeds.some(b=>c>=b.c0-1&&c<=b.c1+1))continue;
+    used[c]=1;G.plants.push({x:c*T+4,y:fy,ep:3,t:0,k:k&3});break;}}
+function plantsUpdate(dt){const P=G.P,S=G.S,g=G.graze;if(!G.plants||!G.plants.length)return;if(g.t>0){g.t-=dt;if(g.t<=0)g.n=0;}
+  for(const p of G.plants){if(p.t>0){p.t-=dt;continue;}
+    const over=!P.inWater&&abs(P.x-p.x)<P.w/2+5&&P.y>p.y-26&&P.y<p.y+4;if(!over)continue;
+    if(S.graze>0){p.t=PLANT_REGROW;g.n++;g.t=3.5;const sv=G.save,bonus=g.n%5===0?5:0,ep=p.ep+bonus;sv.ep+=ep;sv.total+=ep;
+      P.en=min(S.emax,P.en+ep*2.2+4);P.hp=min(S.hp,P.hp+1);pop(p.x,p.y-14,'+'+ep+(g.n>1?'  x'+g.n:''),bonus?'#fff070':'#b8f070');sfx('eat');
+      for(let i=0;i<7;i++)part(p.x+rnd.r(-4,4),p.y-6,rnd.r(-45,45),rnd.r(-80,-20),.6,rnd()<.5?'#6aaa4a':'#b8e070',260);hintDone('graze');tutEvent('eat');}
+    else if(!G.bot&&G.stageT>6)hint('fern');}
+  if(S.graze>0&&!G.save.hints.graze&&!G.bot&&G.plants.some(p=>p.t<=0&&abs(p.x-P.x)<70))hint('graze');}
+function drawPlants(){if(!G.plants||!G.plants.length)return;const cam=G.cam,food=G.S.graze>0;
+  for(const p of G.plants){const x=round(p.x-cam.x),y=round(p.y-cam.y);if(x<-16||x>W+16)continue;
+    if(p.t>0){// grazed down to stubs; they grow back
+      const g=1-p.t/PLANT_REGROW;ctx.fillStyle='#5a7a34';for(let k=-2;k<=2;k+=2)ctx.fillRect(x+k,y-1-round(g*4),1,1+round(g*4));continue;}
+    const s=G.plantSpr[p.k];blit(s,x,y-s.h/2+1);
+    // with a grinding mouth the ferns are food, and say so with a green leaf over each, like the food marks over animals
+    if(food){const b=round(sin(G.time*3+p.x*.1)),ly=y-s.h-6+b;ctx.fillStyle='#103010';ctx.fillRect(x-3,ly-1,7,5);ctx.fillStyle='#b8f070';ctx.fillRect(x-2,ly,5,3);ctx.fillRect(x-1,ly-1,3,5);ctx.fillStyle='#3a8a2a';ctx.fillRect(x,ly,1,3);}}}
+// a seed fern you can eat: a fan of bright fronds with pale seeds on them, unlike the grass and the scenery ferns
+function foodFern(r){const h=r.i(13,17),S=new Spr(19,h+2);
+  for(let j=0;j<5;j++){const a=-PI/2+(j-2)*.42,L=h-abs(j-2)*2;for(let k=0;k<L;k++){const x=round(9+cos(a)*k),y=round(h+sin(a)*k+k*k*.012*abs(j-2));S.px(x,y,k>L-4?'#a8e060':'#5aa83a');if(k>3&&(k&1))S.px(x+(j<2?-1:1),y+1,'#4a8a30');}}
+  for(let k=0;k<6;k++)S.px(4+r.i(0,10),r.i(2,h-5),'#f0e090');
+  return S.finish(true);}
+// ---- the spring cave and dry pond beds (drawn into the terrain once), shade thickets and nest stumps ----
+function drylandsTerrain(st,r){const def=st.def,g=st.terrain.getContext('2d');
+  // cave walls: a dark backdrop behind the flooded channel and spring cave
+  for(const cv of st.caves||[])for(let c=cv.c0;c<=cv.c1;c++)for(let rr=cv.r0;rr<=cv.r1;rr++){if(st.solid[rr*st.w+c])continue;
+    g.fillStyle='#3e2822';g.fillRect(c*T,rr*T,T,T);
+    for(let k=0;k<3;k++){const h=hash2(c*3+k,rr*5-k);g.fillStyle=h<.5?'#4a3028':'#30201a';g.fillRect(c*T+floor(hash2(rr+k,c)*7),rr*T+floor(hash2(c+k,rr+3)*7),h<.25?3:2,1);}}
+  // dried-up ponds: pale, cracked mud
+  for(const b of st.drybeds||[])for(let c=b.c0;c<=b.c1;c++){const y=st.gy[c]*T;g.fillStyle='#e0aa84';g.fillRect(c*T,y,T,4);g.fillStyle='#c88a68';g.fillRect(c*T,y+4,T,1);
+    // cracks: dried mud breaks into plates
+    g.fillStyle='#7a4030';const k=floor(hash2(c,9)*5);g.fillRect(c*T+k,y,1,4);if(hash2(c,8)<.6)g.fillRect(c*T+((k+4)&7),y+1,1,2);g.fillRect(c*T,y+(hash2(c,4)<.5?2:1),k+1,1);}
+  // shade: thickets of seed ferns arching over the ground, and a grove of early conifers
+  const rr=RNG(def.seed*13+1);
+  for(const sh of def.shade||[]){const grove=sh[1]-sh[0]>9;
+    for(let c=sh[0];c<=sh[1];c++){const y=st.gy[c]*T;g.fillStyle='rgba(40,16,8,.38)';g.fillRect(c*T,y,T,3);if(c===sh[0]||c===sh[1]){g.fillStyle='rgba(40,16,8,.2)';g.fillRect(c*T+(c===sh[0]?-4:8),y,4,3);}}
+    for(let c=sh[0]+(grove?2:0);c<=sh[1]-(grove?2:0);c+=grove?4:2){const y=st.gy[c]*T;
+      if(grove){const s=DECO.walchia(rr);g.drawImage(s.c,c*T-(s.w>>1)+4,y-s.h+2);}
+      else if(c===sh[0])shadeBush(g,rr,sh[0]*T-3,(sh[1]+1)*T+3,st.gy[sh[0]]*T);}}
+  // a hollow stump or log at each spawning ground: a sheltered place for a nest of shelled eggs
+  if(def.id==='redbeds')for(const c of def.cps){const s=DECO.stump(RNG(c*7+3)),y=st.gy[c]*T;g.drawImage(s.c,c*T-(s.w>>1)+14,y-s.h+2);}}
+// a shade thicket: a dense, dark canopy of seed-fern fronds on a few stems, as wide as the shade under it
+function shadeBush(g,r,x0,x1,y){const w=x1-x0,top=y-26,mid=(x0+x1)/2;
+  g.fillStyle='#5a3c24';for(let k=0;k<3;k++){const sx=round(x0+w*(.25+k*.25));for(let yy=top+8;yy<y;yy++)g.fillRect(sx+round((yy-top)*(k-1)*.12),yy,2,1);}
+  for(let x=x0;x<x1;x++){const u=(x-mid)/(w/2),hh=round(9*Math.sqrt(max(0,1-u*u)))+3;g.fillStyle='#24401e';g.fillRect(x,top+9-hh,1,hh+4);
+    // fronds hanging from the rim
+    if(((x-x0)%3)===0){const d=3+((x*7)%5);g.fillRect(x,top+12,1,d);}}
+  g.fillStyle='#3a6a2c';for(let k=0;k<w*.8;k++){const x=x0+r.i(2,w-3),u=(x-mid)/(w/2),hh=round(9*Math.sqrt(max(0,1-u*u)));g.fillRect(x,top+9-hh+r.i(1,3),2,1);}
+  g.fillStyle='#6a9a40';for(let k=0;k<w*.25;k++){const x=x0+r.i(3,w-4),u=(x-mid)/(w/2),hh=round(9*Math.sqrt(max(0,1-u*u)));g.fillRect(x,top+9-hh,1,1);}}
+// translucent water in the spring cave and its channel, and bubbles rising from the channel mouth
+function drawCaves(st,cam,time){if(!st.caves)return;const cx=round(cam.x),cy=round(cam.y);
+  for(const cv of st.caves){if((cv.c1+1)*T<cx||cv.c0*T>cx+W)continue;
+    for(let c=cv.c0;c<=cv.c1;c++)for(let rr=cv.r0;rr<=cv.r1;rr++){if(st.solid[rr*st.w+c])continue;const y0=max(rr*T,cv.level),y1=(rr+1)*T;if(y1<=y0)continue;
+      ctx.fillStyle='rgba(70,120,140,.55)';ctx.fillRect(c*T-cx,y0-cy,T,y1-y0);if(y0===cv.level&&((c+floor(time*2))&3)<2){ctx.fillStyle='rgba(255,255,255,.45)';ctx.fillRect(c*T-cx,y0-cy,T,1);}}}
+  // the channel mouth breathes bubbles: a sign that the pool goes somewhere
+  const ch=st.caves[0];if(ch){const mx=ch.c0*T+4-cx,my=ch.r0*T-cy,top=ch.level-cy;for(let k=0;k<4;k++){const p=(time*.5+k*.25)%1;ctx.fillStyle='#e8f8ff';ctx.fillRect(round(mx+sin(time*3+k*2)*3+k*2),round(my-p*(my-top-2)),1,1);}}}
+// panting: little heat wiggles over your back, and a drip from the open mouth
+function drawPant(){const P=G.P;if(!P||!P.sun||P.dead)return;const cam=G.cam,x=round(P.x-cam.x),y=round(P.y-cam.y-P.h/2-4);
+  // heat shimmer rising off your back as the sun builds up
+  const n=P.pant?4:P.sun>.5?2:0;ctx.fillStyle=P.pant?'rgba(255,236,190,.85)':'rgba(255,236,190,.45)';
+  for(let k=0;k<n;k++){const p=(G.time*1.3+k/n)%1,yy=y-p*14,xx=x-6+k*4+round(sin(G.time*7+k*2)*1.5);ctx.fillRect(xx,round(yy),1,3);ctx.fillRect(xx+1,round(yy)-2,1,2);}
+  if(!P.pant)return;
+  // an open mouth with the tongue out, and puffs of breath
+  const mx=round(x+P.face*(P.w/2+1)),my=round(y+P.h/2+3);ctx.fillStyle='#ff8fa0';ctx.fillRect(P.face>0?mx:mx-2,my+((G.tick>>3)&1),3,1);
+  for(let k=0;k<2;k++){const p=(G.time*2+k*.5)%1;ctx.fillStyle='rgba(255,255,255,'+(.8-p*.8).toFixed(2)+')';ctx.fillRect(round(mx+P.face*(3+p*8)),round(my-2-p*4),2+round(p*2),2);}}
+// ---- Dimetrodon warms up: slow and stiff while it is cool from basking, faster as its sail soaks up the sun.
+// When it is hot it flops into the mud to cool off, and lies there long enough to bite it. ----
+function warmK(e){const h=e.heat||0;return{v:lerp(.55,1.25,h),tele:lerp(1.5,.75,h),rest:lerp(1.4,.8,h)};}
+function bossWarm(e,see,dt){if(e.heat===undefined)e.heat=.6;
+  if(e.flop>0){e.flop-=dt;e.heat=max(.4,e.heat-dt*.25);if(e.flop<=0){e.flop=0;e.st='idle';e.t=.6;e.cd=.8;}return true;}
+  // the sun warms it whether or not it has seen you, so its warm-up and flop make a pattern you can watch
+  e.heat=min(1,e.heat+dt/24);
+  // cool off: once it is hot, it flops into the mud as soon as it is not charging
+  if((e.st==='rest'||e.st==='idle')&&e.heat>=.98&&!e.flopNow){e.flopNow=1;e.flop=4.5;e.st='rest';e.t=4.5;pop(e.x,e.y-e.h,'It flops into the mud to cool off!','#ffe8a0');sfx('splash');burst(e.x,e.y+e.h/2,'#9a4a30',10);return true;}
+  if(e.st!=='rest')e.flopNow=0;return false;}
+function warmSprId(e){const h=e.heat||0;return h>.66?e.id+'_h':h>.33?e.id+'_w':e.id;}
+// the sail glows redder as Dimetrodon warms up: two extra colourings of its sprite
+SPECIES.dimetro_w=Object.assign({},SPECIES.dimetro,{look:Object.assign({},SPECIES.dimetro.look,{sailCol:'#d8603a'})});
+SPECIES.dimetro_h=Object.assign({},SPECIES.dimetro,{look:Object.assign({},SPECIES.dimetro.look,{sailCol:'#ff5a2a',sailSp:'#ffe0a0'})});
+// ---- things the drylands add to a stage's start and to each frame ----
+function drylandsStart(def){plantsInit(def);const P=G.P;if(P){P.sun=0;P.pant=0;}if(G.boss){G.boss.heat=undefined;G.boss.flop=0;}}
+function drylandsUpdate(dt){plantsUpdate(dt);}
 
 // ---- 14-ui.js ----
 // Screens: title, map, evolution menu, field guide, pause, death, stage clear, story cards.
@@ -3781,6 +4105,8 @@ function drawMap(dt){
     ctx.fillStyle='#0a0e1c';ctx.fillRect(x-5,y-5,10,10);const sea=!!STAGES[i].route;ctx.fillStyle=lk?'#59607a':cl?'#58c878':sea?'#7ad0ff':'#ffd860';ctx.fillRect(x-4,y-4,8,8);if(sea)txt('SEA',x,y+6,'#9fe0ff',1,'#081830');else if(y===ty+8)txt('RIVER',x-8,y-4,'#ffe8a0',2,'#201808');
     if(cl)txt(IC.ok,x-2,y-3,'#0a3018');else if(lk)txt(IC.lock,x-2,y-3,'#1c2030');else{const num=String(ord.indexOf(i)+1-ord.slice(0,ord.indexOf(i)).filter(k=>STAGES[k].route).length-(STAGES[i].route?1:0));txt(num,x-(num==='1'?1:2),y-3,'#402800');}
     if(STAGES[i].event&&!lk)txt('!',x+5,y-9,'#ff9a40',0,'#200800');
+    // after the first story ends, a stage added since and not yet tried says NEW
+    if(sv.done&&!lk&&!cl&&!(sv.why||{})[STAGES[i].id]&&((G.tick>>4)&1))txt('NEW',x,y-17,'#90f090',1,'#102010');
     if(i===MAP.sel){ctx.fillStyle='#ffffff';const b=(G.tick>>3)&1;ctx.fillRect(x-7-b,y-7-b,3,1);ctx.fillRect(x-7-b,y-7-b,1,3);ctx.fillRect(x+5+b,y-7-b,3,1);ctx.fillRect(x+7+b,y-7-b,1,3);
       ctx.fillRect(x-7-b,y+7+b,3,1);ctx.fillRect(x-7-b,y+5+b,1,3);ctx.fillRect(x+5+b,y+7+b,3,1);ctx.fillRect(x+7+b,y+5+b,1,3);
       if(G.spr){const s=G.spr.f[floor(G.time*4)&3],twin=y!==ty+5&&y!==ty-5;blit(s,clamp(x,s.w/2+2,W-s.w/2-2),twin?(STAGES[i].route?y-9-s.h/2:y+7+s.h/2):y+12+s.h/2);}}
@@ -3960,7 +4286,9 @@ const GUIDE_LINE=[
  ['g7','Amphibian-grade walker','about 350 to 320 million years ago','','By the Carboniferous many four-legged animals walked well on land, with stout limbs and a strong backbone. A bone that once braced the gills now carried ground tremors to the ear. They still laid their eggs in water: soft eggs with no shell dry out on land.'],
  ['g8','First amniote','about 312 million years ago','','Amniotes wrap the embryo in membranes inside a shelled egg: a private pond that can be laid on dry land. With waterproof scaly skin as well, they could live far from water. Reptiles, birds and mammals all descend from them.'],
  ['g9','Armoured fish','from about 430 million years ago','about 40 cm','Placoderms were jawed fishes with plates of bone over the head and chest, joined by a hinge so the head could tip back as the mouth opened. Coccosteus was a common one. A placoderm fossil called Materpiscis holds an unborn baby: the oldest known live birth. They all died out at the end of the Devonian, about 359 million years ago.'],
- ['g10','Giant armoured fish','about 372 million years ago','about 3 to 4 m','Dunkleosteus was one of the first giant hunters with a backbone. It had no real teeth: bony blades in its jaws sharpened each other as they closed, and its bite could crack armour. It died out with the rest of the placoderms.']];
+ ['g10','Giant armoured fish','about 372 million years ago','about 3 to 4 m','Dunkleosteus was one of the first giant hunters with a backbone. It had no real teeth: bony blades in its jaws sharpened each other as they closed, and its bite could crack armour. It died out with the rest of the placoderms.'],
+ ['g11','Early mammal cousin','from about 310 million years ago','','Soon after the first amniotes, the family split in two. On one side were the synapsids: one opening behind each eye anchored strong jaw muscles, and their teeth began to come in kinds. Haptodus still looked like a lizard, but it was on the line to mammals, not reptiles. Dimetrodon was one too.'],
+ ['g12','Early reptile','from about 310 million years ago','','The other side of the split: the reptiles. Captorhinus was a small, quick one with rows of crushing teeth. Living reptiles and birds save water by getting rid of waste as a white paste. Lizards, snakes, turtles, crocodiles and birds all come from this side.']];
 let GUIDE_LIST=null;const GD={sel:0,ret:'map',pk:'',l:0,lt:0,lv:0,d:0,dt:0,dv:0,fresh:{},dirty:false};
 // The list is grouped: your body plans first, then the animals by the period of the first stage they live in,
 // oldest first, each group under a heading. GUIDE_ROWS holds the drawn rows (headings and entries) with their y.
@@ -4095,7 +4423,10 @@ function drawClear(dt){uiBegin(dt);G.cardT+=dt;drawWorld();dim(min(.78,G.cardT))
   if(G.cardT>.8){txtBlock(def.clearTxt||CLEAR_TXT[i]||'',16,y+38,W-32,'#d8e8ff');txt('Points: '+IC.ep+G.save.ep+'     Species met: '+Object.keys(G.save.seen).length,W/2,H-34,'#ffe070',1);}
   if(G.cardT>1.4){if(((G.tick>>4)&1))txt(Input.mode==='touch'?'tap to go on':'press Z or ENTER',W/2,H-18,'#90f090',1);
     if(UI.ok||UI.click){if(i===4&&!G.save.landCard){G.save.landCard=1;saveGame();showCard({title:'OUT OF THE WATER',lines:['You haul yourself onto the mud and breathe.','The land is quiet. There are no footprints here but those of insects and their kin.','Your skin still dries in the sun, and your eggs still need a pond. The shore is only the beginning.'],art:'shore',music:'land',next:()=>{G.state='map';MAP.sel=5;}});}
-      else if(def.nest)ending();else if(def.survival)survivalCards(def);else{G.state='map';MAP.sel=G.save.stage;music('title');drawPadButtons();}}}}
+      else if(def.nest)ending();else if(def.survival)survivalCards(def);
+      // the newest stage so far: say plainly that the story goes on in a later update
+      else if(def.cont&&!nextOf(i).length)showCard({title:def.cont.title,lines:def.cont.lines,art:'permian',music:'land',next:toMap});
+      else{G.state='map';MAP.sel=G.save.stage;music('title');drawPadButtons();}}}}
 // Pixels of b that differ from a (both drawn centred), as a bright overlay. Null when nothing small changed.
 function diffSpr(a,b){try{const ga=a.c.getContext('2d').getImageData(0,0,a.w,a.h).data,gb=b.c.getContext('2d').getImageData(0,0,b.w,b.h).data;
   const ox=(b.w-a.w)>>1,oy=(b.h-a.h)>>1,c=mkCanvas(b.w,b.h),g=c.getContext('2d'),id=g.createImageData(b.w,b.h),o=id.data;let n=0,all=0;
@@ -4145,7 +4476,9 @@ function survivalCards(def){if(G.dieOut)return dieOutCards(def);const L=G.lost||
   showCard({title,lines,art:'sea',spr:playerSprites(sv.build),low:1,music:'title',next:gone});}
 function ending(){const sv=G.save;sv.done=1;saveGame();const mins=max(1,round(sv.playT/60));
   showCard({title:'THE FIRST EGG ON DRY LAND',lines:['Inside a hollow stump, far from any pond, you lay a clutch of shelled eggs.','Each one holds its own small sea. Your young will hatch as tiny copies of you and never need the water.','It took 200 million years to get here from the Cambrian shallows.'],art:'nest',music:'land',next:()=>{
-    showCard({title:'NEXT: THE PERMIAN',lines:['The swamps are drying into red plains. Something with a sail on its back is watching from the ridge.','To be continued.','Your run: about '+mins+' min, '+sv.deaths+' deaths, '+Object.keys(sv.seen).length+' species met.'],art:'permian',music:'boss',next:()=>{G.state='title';TI.sel=0;TI.scanAt=-9;music('title');drawPadButtons();}});}});}
+    // the story goes on: the Permian opens on the map, with this save's body and parts
+    const nx=nextOf(G.stageIdx).find(k=>!sv.cleared[k]);if(nx===undefined){toMap();return;}sv.stage=nx;saveGame(true);
+    showCard({title:'NEXT: THE PERMIAN',lines:['The swamps are drying into red plains. Something with a sail on its back is watching from the ridge.','The '+STAGES[nx].n+' are open on the map. Your story goes on from here.','Your run so far: about '+mins+' min, '+sv.deaths+' deaths, '+Object.keys(sv.seen).length+' species met.'],art:'permian',music:'boss',next:toMap});}});}
 
 // ---- 14b-nudge.js ----
 // Nudges toward the field guide (John, Dec 2026). A player who never opens the guide misses the tips that would help
@@ -4160,16 +4493,18 @@ function ending(){const sv=G.save;sv.done=1;saveGame();const mins=max(1,round(sv
 const NUDGE={first:150,quiet:300,gap:[120,240,480,900]};
 // Wrong answer to a bonus question: the guide page whose text holds the answer. Questions not listed here (or
 // whose page is not found yet) keep the old ending, which shows the answer.
-const QUIZ_PAGE={g1:'g1',shield:'g3',gills:'g2',g2:'g2',g3:'g3',lungs:'g3',g4:'g4',g9:'g9',g10:'g10',g5:'g5',g6:'g6',limbs:'g6',g7:'g7',waterproof:'g8',shell:'g8',g8:'g8'};
+const QUIZ_PAGE={g1:'g1',shield:'g3',gills:'g2',g2:'g2',g3:'g3',lungs:'g3',g4:'g4',g9:'g9',g10:'g10',g5:'g5',g6:'g6',limbs:'g6',g7:'g7',waterproof:'g8',shell:'g8',g8:'g8',
+ g11:'g11',toothkinds:'g11',g12:'g12',drywater:'g12',grind:'edapho'};
 // How to beat each boss, step by step, on its guide page once you have met its bite (or it has met yours).
 const BOSS_HOW={
- anomalo:['Watch for the shake: it is about to charge.','Swim up or down, out of its path.','Bite it while it rests after the charge. Bites hurt it more then.'],
- camero:['Its long shell shrugs off bites. Only the head end is soft.','When it flashes, get above or below it.','After the lunge it rests: bite the head end.'],
+ anomalo:['Watch for the shake: it is about to charge.','Swim up or down, out of its path.','Bite it while it rests after the charge. Bites hurt it more then.','Or slip past unseen: creep through the crack under the rock shelf.'],
+ camero:['Its long shell shrugs off bites. Only the head end is soft.','When it flashes, get above or below it.','After the lunge it rests: bite the head end.','Or slip past unseen: it hunts down low, so keep up near the surface.'],
  ptery:['Its front is armoured. Keep out of the way of its charge.','When it stops to rest, swim round behind it.','Bite from behind, then back away before it turns.'],
  dunk:['It flashes before it charges. Get above or below it.','After the charge it rests for a moment.','Bite it from behind, not on its armoured head.'],
  hyneria:['You do not have to beat it to go on.','If you fight, wait for its lunge to miss.','Strike while it rests, then get clear.'],
  pulmono:['It flashes, then charges along the ground.','Jump right over the charge.','Land behind it and bite while it rests.'],
- protero:['It hides in the water until you are close. A hearing bone or a lateral line warns you with a !','When it bursts out, get clear of the lunge.','Strike while it rests.']};
+ protero:['It hides in the water until you are close. A hearing bone or a lateral line warns you with a !','When it bursts out, get clear of the lunge.','Strike while it rests.'],
+ dimetro:['It flashes, then charges. Jump over it, and bite while it rests.','Watch its sail: as it glows red, Dimetrodon gets faster.','When it is too hot it flops into the mud to cool off. Bites hurt it twice as much then.']};
 function nudgeSv(){const sv=G.save;if(!sv.nudge)sv.nudge={};return sv.nudge;}
 function guideUnread(){if(!G.save||!G.save.gseen)return 0;if(G.gnT!==G.tick){G.gnT=G.tick;G.gn=guideNewCount();}return G.gn;}
 // play time since the guide was last opened, and how long counts as "a while"
@@ -4356,6 +4691,40 @@ const WHY_ART={
     WA.label('shelled eggs spread over the land',W/2,3,'#603010',1);}},
 };
 
+// ---- 14d-why-permian.js ----
+// "Why is this happening?" scenes for the Permian stages (see 14c-why-art.js for how WHY_ART works).
+// a small early conifer, like Walchia: a straight trunk with tiers of drooping branches
+WA.conifer=(x,base,h)=>{WA.R(x,base-h,2,h,'#6a4a30');for(let k=0;k<4;k++){const y=base-h+2+k*h/5,w=3+k*2;WA.R(x+1-w,y,w*2,2,'#2f5a34');WA.R(x+1-w,y+2,1,1,'#2f5a34');WA.R(x+w,y+2,1,1,'#2f5a34');}};
+WHY_ART.redbeds=function(q,t,u,hy){const R=WA.R;
+  if(q===0){// the year swings: a few rainy months fill the pond, then the long dry months empty it
+    const p=(t%8)/8,wet=p<.35,lvl=wet?p/.35:1-(p-.35)/.65,top=hy*.62;
+    WA.bands(wet?['#7a8a9a','#a0b0bc']:['#9cc4ec','#f2ead4'],0,top);R(0,top,W,hy-top,'#b0603c');R(0,hy-5,W,5,'#8a4430');
+    const pw=W*.5,pd=hy*.26,ph=round(pd*(.15+.85*lvl));R(W*.25,top,pw,pd,'#c88a68');R(W*.25,top+pd-ph,pw,ph,'#5a8aa0');R(W*.25,top+pd-ph,pw,1,'rgba(255,255,255,.5)');
+    if(wet){for(let k=0;k<3;k++)R(W*(.15+k*.3)-12,6+k%2*3,26,6,'#5a6a7a');WA.rain(0,W,12,top,t,26);WA.label('wet months',W/2,hy-9,'#e8f4ff',1);}
+    else{WA.sun(W*.82,hy*.2);WA.label('dry months',W/2,hy-9,'#fff0c0',1);
+      for(let k=0;k<4;k++){const r=(t*.5+k/4)%1;R(W*.3+hash2(k,2)*W*.4,top+pd-ph-2-r*hy*.3,1,2,'rgba(200,230,255,'+(1-r).toFixed(2)+')');}}
+    WA.label('one year',W-4,hy*.5,'#fff6d0',2);}
+  else if(q===1){// iron in the mud rusts red, just like a nail left out in the rain
+    const g=min(1,u/4),top=hy*.5;WA.bands(['#9cc4ec','#f2ead4'],0,top);
+    for(let k=0;k<4;k++)R(0,top+k*(hy-top)/4,W,(hy-top)/4+1,mixHex(['#8a8a7a','#7a7a6a','#6a6a5a','#5a5a4a'][k],['#c4643e','#9a4a30','#b06a4a','#6c3424'][k],g));
+    const nx=W*.2,ny=top-hy*.36;R(nx-6,ny,13,3,mixHex('#b8c0c8','#a8582c',g));R(nx-1,ny+3,3,hy*.3,mixHex('#b8c0c8','#a8582c',g));
+    if(g>.3)for(let k=0;k<5;k++)R(nx-1+hash2(k,4)*3,ny+6+hash2(k,9)*hy*.24,1,1,'#7a3418');
+    WA.label('iron + air + water = rust',W*.62,top-hy*.3,'#603010',1);WA.label('red rock',W*.62,hy-10,'#fff0d0',1);}
+  else if(q===2){// wet scale-tree forests shrink; seed plants that can wait out a dry spell spread
+    const g=min(1,u/6),top=hy*.68;WA.bands(['#a8c4d0','#e8e4cc'],0,top);R(0,top,W,hy-top,mixHex('#4a5a30','#b0603c',g));
+    for(let k=0;k<10;k++){const x=8+k*(W-16)/10;if(hash2(k,3)>g)WA.lyco(x,top+1,hy*.42);else if(k%2)WA.conifer(x,top+1,hy*.34);else R(x,top-2,3,2,'#6a5a3a');}
+    // a seed waiting in dry ground, then sprouting
+    const sx=W*.5,s=(t%5)/5;R(sx,hy-8,3,2,'#e8d090');if(s>.6){const h=round((s-.6)*20);R(sx+1,hy-8-h,1,h,'#5a9a3c');R(sx-1,hy-8-h,2,1,'#7aba4c');R(sx+2,hy-9-h,2,1,'#7aba4c');}
+    WA.label('a seed can wait for rain',W/2,3,'#304020',1);}
+  else{// at the last water the hunters wait; under the dry mud, lungfish sleep in burrows
+    const top=hy*.45;WA.bands(['#9cc4ec','#f2ead4'],0,top);R(0,top,W,hy-top,'#b0603c');R(W*.06,top,W*.3,hy*.12,'#5a8aa0');
+    WA.spr('diplo',W*.18,top+hy*.05,t);WA.spr('dimetro',W*.5,top-7,t*.5,true);
+    // the burrows: a dark chamber with a curled-up lungfish, breathing slowly
+    for(let k=0;k<2;k++){const bx=W*(.66+k*.2),by=top+hy*(.28+k*.08);R(bx-1,top,2,by-top,'#7a3424');ctx.fillStyle='#4a2018';ctx.beginPath();ctx.ellipse(bx,by,10,6,0,0,TAU);ctx.fill();
+      const b=1+sin(t*1.2+k)*.6;ctx.fillStyle='#8a8a6a';ctx.beginPath();ctx.ellipse(bx,by,6+b*.5,3.2,0,0,TAU);ctx.fill();R(bx+3,by-1,1,1,'#202010');
+      const z=(t*.6+k*.5)%1;WA.label('z',bx+6+z*4,by-8-z*8,'rgba(255,255,255,'+(1-z).toFixed(2)+')');}
+    WA.label('the last water',W*.2,3,'#203040',1);WA.label('asleep in the mud',W*.76,hy-9,'#fff0d0',1);}};
+
 // ---- 15-tutorial.js ----
 // Hands-on tutorial: the first minutes of a new player's game in the Cambrian shallows.
 // Every step waits until the player has done the thing with their own hands, in whichever controls they are using.
@@ -4453,8 +4822,8 @@ function drawFire(){const f=G.fire,cam=G.cam,st=G.st;
 // ---- 17-bot.js ----
 // Autopilot used only by the test hook (window.__game.bot / run). It plays with the same
 // inputs a person has: it steers, bites, eats, buys evolutions and crosses every stage.
-const BOT_ORDER=['tailfold','eyes','g1','gills','g2','teeth','sizeM','g3','scales','pouch','g4','lungs','g5','jawmus','thickskin','g6','g7','yolk','waterproof','shell','g8','limbs','backbone','sizeL'];
-const BOT_GOAL=[1,2,3,4,5,6,7,8,8,4,2];   // by stage index; 9 = The Dying Seas, 10 = The Great Freeze
+const BOT_ORDER=['tailfold','eyes','g1','gills','g2','teeth','sizeM','g3','scales','pouch','g4','lungs','g5','jawmus','thickskin','g6','g7','yolk','waterproof','shell','g8','limbs','backbone','sizeL','toothkinds','g11'];
+const BOT_GOAL=[1,2,3,4,5,6,7,8,8,4,2,9];   // by stage index; 9 = The Dying Seas, 10 = The Great Freeze, 11 = Red Beds
 function botBuy(){const sv=G.save,b=sv.build;for(const id of BOT_ORDER){const o=optOf(id),s=optState(b,o,sv.ep);
   if(s==='ok'){doBuy(o);return;}if(s==='poor')return;}}
 function botStep(){const P=G.P,S=G.S,st=G.st,B=G.botS,h=Input.held,def=st.def,si=G.stageIdx;
@@ -4490,6 +4859,8 @@ function botStep(){const P=G.P,S=G.S,st=G.st,B=G.botS,h=Input.held,def=st.def,si
   // lay eggs at a spawning ground on the way, as a person would
   if(!target&&!prey&&!B.rest&&!B.soak){const nx=layNext();if(nx){tx=nx.col*T;ty=layY(nx.col)-8;if(layNear(nx.col))h.bite=1;}}
   if(!ready&&P.x>limit+16&&!target){tx=limit-60;ty=null;}
+  // a guarding boss keeps the way shut: when ready, go and fight it (unless it is resting up first)
+  if(ready&&!target&&!prey&&!B.rest&&P.hp>=S.hp*.5&&guardOn()&&G.boss&&!G.boss.dead&&P.x>G.st.def.boss.a0*T-80){tx=G.boss.x;ty=G.boss.y;}
   if(wet){if(ty===null){let g=1e9;for(let k=0;k<=40;k+=8)g=min(g,groundBelow(st,P.x+B.dir*k,waterTop(st,P.x)+6));ty=max(waterTop(st,P.x)+ (st.pools.length?5:16),g-26);}
     if(G.zone.dead&&S.lung<1)ty=P.y-40;
     // obstacle avoidance: if not getting anywhere, go up for a while
@@ -4503,7 +4874,8 @@ function botAdvance(){switch(G.state){
   case'dead':respawn();break;
   case'clear':(G.botLog=G.botLog||[]).push('S'+(G.stageIdx+1)+' cleared at '+(G.save.playT/60).toFixed(1)+'m g'+G.save.build.g+' deaths '+G.save.deaths+' total '+G.save.total);if(STAGES[G.stageIdx].nest)ending();else G.state='map';break;
   case'card':{const nx=CARD.next;CARD=null;nx();break;}
-  case'map':{let i=0;while(nextOf(i).length&&G.save.cleared[i])i=nextOf(i)[0];if(stageLock(i))i=prevOf(i)[0]||0;startStage(i);if(G.botS)G.botS.dir=1;break;}
+  // the newest stage crossed: the bot's run is over (it stays on the map)
+  case'map':{let i=0;while(nextOf(i).length&&G.save.cleared[i])i=nextOf(i)[0];if(G.save.cleared[i]){G.botEnd=1;break;}if(stageLock(i))i=prevOf(i)[0]||0;startStage(i);if(G.botS)G.botS.dir=1;break;}
   case'victory':closeVictory();break;case'evolve':closeEvolve();break;case'pause':case'guide':G.state='play';break;}}
 
 // ---- 18-main.js ----
@@ -4523,7 +4895,10 @@ function lsDel(k){try{window.localStorage.removeItem(k);}catch(e){}}
 function freshSave(){return{v:1,name:'',build:newBuild(),ep:0,total:0,cleared:[],seen:{g0:1},kills:{},beaten:{},deaths:0,playT:0,done:0,mute:false,hints:{},stage:0,ctl:'pad',study:{},gseen:{},nudge:{},quiz:{},quizAt:{},tut:0,seed:(Date.now()&0xffff)|1};}
 function parseSave(s){try{if(!s)return null;const o=JSON.parse(s);
     if(!o||o.v!==1||!o.build||!(o.build.g>=0&&o.build.g<GRADES.length))return null;
-    for(const k in o.build.t)if(!TR[k])delete o.build.t[k];const sv=Object.assign(freshSave(),o);if(!o.gseen){sv.gseen=null;guideInit(sv);}return sv;}catch(e){return null;}}
+    for(const k in o.build.t)if(!TR[k])delete o.build.t[k];const sv=Object.assign(freshSave(),o);if(!o.gseen){sv.gseen=null;guideInit(sv);}
+    // a game finished before the Permian existed (it stopped at the first egg): it goes on from the Red Beds
+    if(sv.done&&sv.cleared[8]&&sv.stage===8){const nx=nextOf(8).find(k=>!sv.cleared[k]);if(nx!==undefined)sv.stage=nx;}
+    return sv;}catch(e){return null;}}
 // Names are drawn with the pixel font, which has plain ASCII only.
 function cleanName(s,i){s=String(s||'').replace(/[^\x20-\x7e]/g,'').replace(/\s+/g,' ').trim().slice(0,10);return s||('Player '+(i+1));}
 function saveMeta(){return lsSet(META_KEY,JSON.stringify({v:1,cur:Store.cur,moved:Store.pend?0:1,mute:Store.mute}));}
@@ -4636,7 +5011,7 @@ layout();G.state='title';music('title');requestAnimationFrame(frame);
 // ---- test hook (harmless for players: nothing calls it) ----
 window.__held=o=>{Input.held=Object.assign({},o);};
 window.Input_dbg=()=>{const o={};for(const k in Input.held)if(Input.held[k])o[k]=1;return o;};
-window.__game={G,laySpot,eggKind,respawn,Input,whyCard,cardObj:()=>CARD,setCtl,survivalCards,refreshPlayer,zoneBot,reachable,lateWhy,spentOn,DIEOUT,card:()=>CARD&&{title:CARD.title,lines:CARD.lines,pics:CARD.pics&&CARD.pics.length,sel:CARD.sel,n:CARD.choices?CARD.choices.length:0},mapSel:()=>MAP.sel,nextOf,prevOf,stageLock,bottleneck,zoneTop,optOf,optState,childrenOf,applyBuy,lineOf,hasForm,traitActive,audio:()=>({ctx:Snd.ac&&Snd.ac.state,tune:Snd.tune,pos:MUS.M&&MUS.M.pos,step:MUS.M&&MUS.M.step,tier:MUS.tier,order:MUS.M&&MUS.M.order&&MUS.M.order.map(o=>o.id).join(' ')}),music,sprOf,playerSprites,DECO,RNG,ITEM,STAGES,SPECIES,TRAITS,GRADES,
+window.__game={G,guardOn,closeVictory,isWater,warmK,laySpot,eggKind,respawn,Input,whyCard,cardObj:()=>CARD,setCtl,survivalCards,refreshPlayer,zoneBot,reachable,lateWhy,spentOn,DIEOUT,card:()=>CARD&&{title:CARD.title,lines:CARD.lines,pics:CARD.pics&&CARD.pics.length,sel:CARD.sel,n:CARD.choices?CARD.choices.length:0},mapSel:()=>MAP.sel,nextOf,prevOf,stageLock,bottleneck,zoneTop,optOf,optState,childrenOf,applyBuy,lineOf,hasForm,traitActive,audio:()=>({ctx:Snd.ac&&Snd.ac.state,tune:Snd.tune,pos:MUS.M&&MUS.M.pos,step:MUS.M&&MUS.M.step,tier:MUS.tier,order:MUS.M&&MUS.M.order&&MUS.M.order.map(o=>o.id).join(' ')}),music,sprOf,playerSprites,DECO,RNG,ITEM,STAGES,SPECIES,TRAITS,GRADES,
   state:()=>G.state,view:()=>({W,H,SCALE,DPR,touch:Lay.touch,split:Lay.split}),
   newGame(){Store.cur=0;Store.live=true;G.save=freshSave();G.save.name='Tester';G.tut=null;G.P=newPlayer();refreshPlayer();G.state='map';MAP.sel=0;},
   Store,SL,CT,NM,TI,famEnter,famLeave,famKids,slotRows,KID0,slots(){slotScan();return Store.info;},slotNew,slotUse,slotErase,tutOn(){G.tutWant=true;startStage(0);},tutStep:()=>G.tut?TUT_STEPS[G.tut.i]:null,tutDone,openCtl,openSlots,openName,
@@ -4649,9 +5024,9 @@ window.__game={G,laySpot,eggKind,respawn,Input,whyCard,cardObj:()=>CARD,setCtl,s
   god(v){G.god=v;},bossKill(){const b=G.boss;if(b&&!b.dead){b.hp=0;killEnemy(b);}},vic:()=>G.vic,fall:()=>G.fall,kill(){G.god=false;G.P.inv=0;hurtPlayer(9999,G.P.x-5,null);},clear(){stageClear();},end(){ending();},
   map(sel){G.state='map';MAP.sel=sel||0;},guide(sel){openGuide('map');GD.sel=sel||0;},evo(tab,sel){openEvolve(G.state==='play'?'play':'map');EV.tab=tab;EV.sel=sel;},seeAll(){for(const k in SPECIES)G.save.seen[k]=1;},
 seed(v){rnd.seed(v);},scale(v){G.timeScale=v;},perf(){const p=G.perf,o={frames:p.n,avgMs:p.sum/max(1,p.n),maxMs:p.max,cpuAvg:p.cpu/max(1,p.n),cpuMax:p.cpuMax};G.perf={n:0,sum:0,max:0,cpu:0,cpuMax:0};return o;},
-  run(n){let k=0;for(;k<n;k++){if(G.state==='play'){step();}else{if(G.state==='title'&&G.save.done)break;G.tick++;botAdvance();}}
-    const sv=G.save;return{steps:k,log:G.botLog,state:G.state,stage:G.stageIdx,grade:sv.build.g,ep:sv.ep,total:sv.total,deaths:sv.deaths,mins:+(sv.playT/60).toFixed(1),done:sv.done,x:G.P?round(G.P.x/T):0,hp:G.P?round(G.P.hp):0,traits:Object.keys(sv.build.t).join(',')};},
-  bot(v){G.bot=v;if(v)G.botS={t:0,stuck:0,lx:0,mode:''};},openEvolve(){openEvolve(G.state==='play'?'play':'map');},setMode,Input,Lay,EV,GD,guideNewCount,guideUnread,nudgeGlow,nudgeSv,quizPage,openQuiz,guideList,guideRows,parseSave,QUIZ,TIPS,kindOf,saveGame,
+  run(n){let k=0;for(;k<n;k++){if(G.state==='play'){step();}else{if(G.state==='title'&&G.save.done||G.botEnd)break;G.tick++;botAdvance();}}
+    const sv=G.save;return{steps:k,log:G.botLog,state:G.state,stage:G.stageIdx,grade:sv.build.g,ep:sv.ep,total:sv.total,deaths:sv.deaths,mins:+(sv.playT/60).toFixed(1),done:sv.done,x:G.P?round(G.P.x/T):0,hp:G.P?round(G.P.hp):0,traits:Object.keys(sv.build.t).join(','),end:!!G.botEnd};},
+  bot(v){G.bot=v;G.botEnd=0;if(v)G.botS={t:0,stuck:0,lx:0,mode:''};},openEvolve(){openEvolve(G.state==='play'?'play':'map');},setMode,Input,Lay,EV,GD,guideNewCount,guideUnread,nudgeGlow,nudgeSv,quizPage,openQuiz,guideList,guideRows,parseSave,QUIZ,TIPS,kindOf,saveGame,
   rects(){const o={};for(const id of['c','stk','bA','bB','bE','bP','bG']){const el=$(id),r=el.getBoundingClientRect(),cs=getComputedStyle(el);o[id]={x:round(r.left),y:round(r.top),w:round(r.width),h:round(r.height),shown:cs.display!=='none'&&r.width>0};}return o;}};
 
 })();</script>

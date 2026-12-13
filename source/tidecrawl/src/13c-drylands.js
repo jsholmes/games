@@ -90,29 +90,20 @@ function drawPant(){const P=G.P;if(!P||!P.sun||P.dead)return;const cam=G.cam,x=r
   // an open mouth with the tongue out, and puffs of breath
   const mx=round(x+P.face*(P.w/2+1)),my=round(y+P.h/2+3);ctx.fillStyle='#ff8fa0';ctx.fillRect(P.face>0?mx:mx-2,my+((G.tick>>3)&1),3,1);
   for(let k=0;k<2;k++){const p=(G.time*2+k*.5)%1;ctx.fillStyle='rgba(255,255,255,'+(.8-p*.8).toFixed(2)+')';ctx.fillRect(round(mx+P.face*(3+p*8)),round(my-2-p*4),2+round(p*2),2);}}
-// ---- a boss that guards the way on: until it is beaten (in this save) you cannot get past its arena ----
-function gateShut(){const def=G.st.def;return!!(def.bossGate&&G.boss&&!G.bossDown&&!G.save.beaten[def.boss.sp]);}
-function bossGate(){const def=G.st.def,P=G.P;if(!gateShut())return;
-  const lim=(def.boss.a1+3)*T;if(P.x<=lim)return;P.x=lim;P.vx=min(P.vx,-30);
-  G.bgateT=(G.bgateT||0)-DT;if(G.bgateT<=0){G.bgateT=6;hintText(G.boss.sp.n+' guards the way on. Beat it to cross the '+def.n+'.',5);}}
-// the shut gate: a wall of thorny scrub across the way on, until the boss is beaten
-function drawGate(){if(!gateShut())return;const st=G.st,cam=G.cam,c=G.st.def.boss.a1+4,x0=round(c*T-cam.x),gy=st.floor[c]*T-cam.y;if(x0<-30||x0>W+30)return;
-  for(let k=0;k<8;k++){const x=x0-8+k*3,h=26+((k*7)%4)*5,lean=(k&1?1:-1)*(1+(k%3));
-    for(let j=0;j<h;j++){const xx=round(x+lean*j/h*3);ctx.fillStyle=k&1?'#4a3a24':'#3a2c1c';ctx.fillRect(xx,gy-j,2,1);
-      if(j>3&&j%4===0){ctx.fillStyle='#4a6a2c';ctx.fillRect(xx+(j&4?2:-3),gy-j,3,1);}if(j%6===3){ctx.fillStyle='#e8d8b0';ctx.fillRect(xx+(j&2?2:-1),gy-j-1,1,1);}}}}
 // ---- Dimetrodon warms up: slow and stiff while it is cool from basking, faster as its sail soaks up the sun.
 // When it is hot it flops into the mud to cool off, and lies there long enough to bite it. ----
 function warmK(e){const h=e.heat||0;return{v:lerp(.55,1.25,h),tele:lerp(1.5,.75,h),rest:lerp(1.4,.8,h)};}
 function bossWarm(e,see,dt){if(e.heat===undefined)e.heat=.6;
   if(e.flop>0){e.flop-=dt;e.heat=max(.4,e.heat-dt*.25);if(e.flop<=0){e.flop=0;e.st='idle';e.t=.6;e.cd=.8;}return true;}
-  if(see)e.heat=min(1,e.heat+dt/24);
+  // the sun warms it whether or not it has seen you, so its warm-up and flop make a pattern you can watch
+  e.heat=min(1,e.heat+dt/24);
   // cool off: once it is hot, it flops into the mud as soon as it is not charging
-  if((e.st==='rest'||e.st==='idle')&&e.heat>=.98&&!e.flopNow){e.flopNow=1;e.flop=3.6;e.st='rest';e.t=3.6;pop(e.x,e.y-e.h,'It flops into the mud to cool off!','#ffe8a0');sfx('splash');burst(e.x,e.y+e.h/2,'#9a4a30',10);return true;}
+  if((e.st==='rest'||e.st==='idle')&&e.heat>=.98&&!e.flopNow){e.flopNow=1;e.flop=4.5;e.st='rest';e.t=4.5;pop(e.x,e.y-e.h,'It flops into the mud to cool off!','#ffe8a0');sfx('splash');burst(e.x,e.y+e.h/2,'#9a4a30',10);return true;}
   if(e.st!=='rest')e.flopNow=0;return false;}
 function warmSprId(e){const h=e.heat||0;return h>.66?e.id+'_h':h>.33?e.id+'_w':e.id;}
 // the sail glows redder as Dimetrodon warms up: two extra colourings of its sprite
 SPECIES.dimetro_w=Object.assign({},SPECIES.dimetro,{look:Object.assign({},SPECIES.dimetro.look,{sailCol:'#d8603a'})});
 SPECIES.dimetro_h=Object.assign({},SPECIES.dimetro,{look:Object.assign({},SPECIES.dimetro.look,{sailCol:'#ff5a2a',sailSp:'#ffe0a0'})});
 // ---- things the drylands add to a stage's start and to each frame ----
-function drylandsStart(def){plantsInit(def);const P=G.P;if(P){P.sun=0;P.pant=0;}G.bgateT=0;if(G.boss){G.boss.heat=undefined;G.boss.flop=0;}}
-function drylandsUpdate(dt){plantsUpdate(dt);bossGate();}
+function drylandsStart(def){plantsInit(def);const P=G.P;if(P){P.sun=0;P.pant=0;}if(G.boss){G.boss.heat=undefined;G.boss.flop=0;}}
+function drylandsUpdate(dt){plantsUpdate(dt);}

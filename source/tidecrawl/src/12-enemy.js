@@ -108,6 +108,8 @@ function updateBoss(e,dx,dy,dist){const sp=e.sp,B=sp.boss,P=G.P,st=G.st,dt=DT,A=
   const a0=A.a0*T+e.w*.3,a1=A.a1*T-e.w*.3;
   const inArena=P.x>A.a0*T-30&&P.x<A.a1*T+30;
   const see=inArena&&detects(e,sp.aggro);
+  // (lying in the mud to cool off, a sun-warmed boss has its eyes shut: you can slip past then)
+  if(see&&!(e.flop>0))G.bossSee=true;
   if(see&&!G.bossSeen){G.bossSeen=true;sfx('boss');music('boss');banner(sp.n,sp.size,2.6);}
   if(e.st==='lurk'){e.hidden=true;e.vx=e.vy=0;if(see&&dist<(sp.aggro*.62)){e.st='tele';e.t=B.tele;e.hidden=false;sfx('warn');}
     else if((G.S.hear||G.S.sense)&&dist<(G.S.sense>1?210:120)&&(G.tick%70)===0){pop(e.x,e.y-12,'!','#ffe060');if(G.S.hear){G.earT=1;G.earDir=sgn(e.x-G.P.x)||1;}}return;}
