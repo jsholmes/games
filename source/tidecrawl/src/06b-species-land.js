@@ -14,7 +14,7 @@ Object.assign(SPECIES,{
   g:'A sturdy early tetrapod from Greenland with overlapping ribs, strong forelimbs and seven toes on each hind foot. It probably dragged itself over the mud rather like a seal, and went back to the water to breed.'},
  roach:{n:'Roachoid',d:'roach',w:11,h:5,hp:10,ep:20,ai:'crawl',mood:'shy',spd:30,landOnly:1,when:'Late Carboniferous',size:'a few centimetres',
   g:'Early relatives of cockroaches and mantises, such as Archimylacris, scuttled through the litter of the coal forests. They are so common as fossils that the Carboniferous is sometimes nicknamed the age of cockroaches.'},
- arthro:{n:'Arthropleura',d:'milli',look:{len:110,ht:13,col:'#4c3626',big:1},fr:4,w:108,h:14,hp:160,armor:.5,dmg:10,ep:120,ai:'crawl',mood:'calm',spd:12,trample:1,range:150,landOnly:1,when:'Carboniferous to earliest Permian',size:'up to about 2.5 m',
+ arthro:{n:'Arthropleura',d:'milli',look:{len:110,ht:13,col:'#4c3626',big:1},fr:4,w:108,h:14,hp:160,armor:.5,shell:1,molt:1,dmg:10,ep:120,ai:'crawl',mood:'calm',spd:12,trample:1,range:150,landOnly:1,when:'Carboniferous to earliest Permian',size:'up to about 2.5 m',
   g:'A relative of millipedes and the largest land arthropod known. It was not a hunter: it probably ate plants and forest litter. But nothing in the swamp could afford to stand in its way.'},
  pederpes:{n:'Pederpes',d:'vert',look:{plan:7,len:30,ht:9,body:'#6c5c3c',eye:1},w:28,h:9,hp:45,dmg:8,ep:40,ai:'walk',mood:'terr',spd:22,aggro:60,amph:1,when:'Early Carboniferous, about 348 million years ago',size:'about 1 m',
   g:'One of the earliest tetrapods with feet that pointed forwards for walking on land. It comes from Scotland, from a stretch of time with very few fossils known as Romer\'s Gap.'},

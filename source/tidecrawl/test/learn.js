@@ -36,8 +36,8 @@ module.exports=async(page,{shot,name,size,errors})=>{
 
   // ---- food and danger marks ----
   const kinds=await ev(()=>{const g=window.__game,G=g.G;const o={};for(const e of G.ents)if(!e.dead){const k=g.kindOf(e);(o[k]=o[k]||{})[e.sp.n]=1;}const r={};for(const k in o)r[k]=Object.keys(o[k]);return r;});
-  ok('animals are sorted into food, tough and danger',kinds.food&&kinds.food.includes('Marrella')&&kinds.tough&&kinds.tough.includes('Olenoides')&&kinds.danger&&kinds.danger.includes('Opabinia'),kinds);
-  const crush=await ev(()=>{const g=window.__game,G=g.G;G.S.pierce=.7;const e=G.ents.find(e=>!e.dead&&e.id==='trilo');const k=g.kindOf(e);G.S.pierce=0;return k;});
+  ok('animals are sorted into food, tough and danger',kinds.food&&kinds.food.includes('Marrella')&&kinds.tough&&kinds.tough.includes('Wiwaxia')&&!kinds.tough.includes('Olenoides')&&kinds.danger&&kinds.danger.includes('Opabinia'),kinds);
+  const crush=await ev(()=>{const g=window.__game,G=g.G;G.S.pierce=.7;const e=G.ents.find(e=>!e.dead&&e.id==='wiwaxia');const k=g.kindOf(e);G.S.pierce=0;return k;});
   ok('crushing jaws turn armoured prey into food',crush==='food',crush);
   await ev(()=>{const g=window.__game,G=g.G,P=G.P;const e=G.ents.find(e=>!e.dead&&e.id==='opabinia')||G.ents.find(e=>!e.dead&&e.sp.mood==='hunt');if(e){P.x=e.x-70;P.y=e.y-10;G.cam.x=Math.max(0,P.x-g.view().W/2);}g.G.hintCur=null;});
   await wait(300);await shot(name+'-marks');

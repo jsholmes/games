@@ -50,7 +50,7 @@ const TRAITS=[
  {id:'teeth',r:'jaws',n:'Sharp teeth',c:60,tier:2,g:2,ex:'mouth',m:{bite:4,bcdM:.9,up:.04},
   plus:'Bite +4 and quicker bites.',minus:'Slicing teeth skid off armoured prey. A little more food.'},
  {id:'crush',r:'jaws',n:'Crushing plates',c:70,tier:2,g:2,ex:'mouth',m:{bite:3,pierce:.7,bcd:.14},
-  plus:'Bite +3 and cracks most armour.',minus:'Heavy jaws: slower bites.'},
+  plus:'Bite +3. Cracks hard shells that other bites bounce off.',minus:'Heavy jaws: slower bites.'},
  {id:'jawmus',r:'jaws',n:'Strong jaw muscles',c:80,tier:2,g:2,m:{biteM:1.3,up:.12},
   plus:'Bite +30%.',minus:'Big muscles burn energy: more food.'},
  {id:'tongue',r:'jaws',n:'Sticky tongue',c:90,tier:2,g:7,m:{reachLand:10,biteWaterM:.9},
@@ -129,7 +129,9 @@ const TRAITS=[
  {id:'drywater',r:'guts',n:'Water-saving insides',c:110,tier:2,g:8,req:['waterproof'],lose:[11],m:{heatM:.4,up:.04},
   plus:'Your body wastes almost no water, so the hot sun takes far longer to wear you out.',minus:'Making dry waste costs energy: a little more food. Mammals never grow it.'},
  {id:'grind',r:'jaws',n:'Grinding mouth',c:70,tier:2,g:8,m:{graze:1,biteM:.92},
-  plus:'Seed ferns become food. Walk through them to eat.',minus:'Bite on animals -8%.'}
+  plus:'Seed ferns become food. Walk through them to eat.',minus:'Bite on animals -8%.'},
+ {id:'rowteeth',r:'jaws',n:'Rows of teeth',c:90,tier:2,g:12,m:{bite:2,pierce:.6,bcd:.08},
+  plus:'Several rows of blunt teeth, like Captorhinus: bite +2, and they crack hard shells.',minus:'Crushing takes time: slower bites.'}
 ];
 const TR={};for(const t of TRAITS)TR[t.id]=t;
 // ---- body plans form a tree ----

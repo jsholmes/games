@@ -145,7 +145,7 @@ function lookOf(b){const g=GRADES[b.g].art,t={};for(const tr of TRAITS)if(traitA
   if(g<=5&&t.forktail){L.tail='fork';L.tl=round(L.len*L.sz*.3);}if(g<=5&&t.paddletail){L.tail='paddle';L.tl=round(L.len*L.sz*.3);}
   if(g===6){L.tfin=1;if(t.forktail)L.tfinBig=1;}
   if(g<=4){L.dorsal=t.dorsal?(g===4?2:1):0;L.spines=t.spines;L.shield=t.shield;L.plates=t.plates;L.pecs=t.pecs;}
-  L.rasp=t.rasp;L.teeth=t.teeth;L.crush=t.crush;L.jawmus=t.jawmus;L.tongue=t.tongue;L.ears=t.ears;
+  L.rasp=t.rasp;L.teeth=t.teeth;L.crush=t.crush||t.rowteeth;L.jawmus=t.jawmus;L.tongue=t.tongue;L.ears=t.ears;
   L.scales=t.scales||(g===8);L.camo=t.camo;L.thick=t.thickskin&&!t.waterproof;L.waterproof=t.waterproof||g===8;
   L.gills=t.gills;L.pouch=t.pouch;L.lungs=t.lungs;L.latline=t.latline;L.backbone=t.backbone;L.limbs=t.limbs;L.webbed=t.webbed;L.fattail=t.fattail;
   L.eggs=t.shell?'shell':t.yolk?'yolk':t.clutch?'clutch':null;
