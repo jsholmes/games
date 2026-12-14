@@ -113,6 +113,7 @@ buttons on phones and keyboard controls on a computer, and includes a field guid
 - Sound effects were never heard, only checked not to throw. The music has been rendered to files
   (`npm run music` writes `shots/music/*.mp3`) and its levels measured, but the in-game balance of
   music against effects has not been checked by ear.
+- Bite sounds (John, 14 Dec 2026): pressing bite only makes a faint water swish (`SFX.bite`). When your jaws meet a creature, `chomp(sp)` in `04-audio.js` plays one of four sounds by what it is made of (John asked for about four): `flesh` for fish, `crunch` for shells, exoskeletons and armoured fish (armour .25 or more), `squish` for soft bodies (`SOFT_BODY`: jellyfish, Ottoia, Hallucigenia, Opabinia), `tough` for amphibians and reptiles (body plan 6 and up). Bigger creatures sound deeper. Set `chew` on a species to choose by hand. A bite that bounces off armour plays only `SFX.clink`. John found the old buzzy beep on every press, hit or miss, annoying. Previews were rendered offline from the real `04-audio.js`.
 - Not tested on a real phone or in Safari or Firefox.
 - All bosses share one telegraph / charge / rest brain, so they can feel alike.
 - Level shapes are simple (height map plus mounds, pillars, arches, tunnels, pools, bridges). Land

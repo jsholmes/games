@@ -12,14 +12,17 @@ function tone(type,f0,f1,dur,vol,delay,dest){if(!Snd.ac||Snd.mute||Snd.ac.state!
   try{const a=Snd.ac,t=a.currentTime+(delay||0),o=a.createOscillator(),g=a.createGain();o.type=type;
     o.frequency.setValueAtTime(f0,t);if(f1!==f0)o.frequency.exponentialRampToValueAtTime(max(20,f1),t+dur);
     g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(dest||Snd.g);o.start(t);o.stop(t+dur+.03);}catch(e){}}
-function noise(dur,vol,delay,freq){if(!Snd.ac||Snd.mute||Snd.ac.state!=='running')return;
+// noise: a hiss through a filter (lowpass unless ftype says otherwise, q its sharpness); att fades it in instead of starting at full
+function noise(dur,vol,delay,freq,ftype,q,att){if(!Snd.ac||Snd.mute||Snd.ac.state!=='running')return;
   try{const a=Snd.ac,t=a.currentTime+(delay||0),s=a.createBufferSource(),g=a.createGain();s.buffer=Snd.nb;
-    g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
-    if(freq){const f=a.createBiquadFilter();f.type='lowpass';f.frequency.value=freq;s.connect(f);f.connect(g);}else s.connect(g);
+    if(att){g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(vol,t+att);}else g.gain.setValueAtTime(vol,t);
+    g.gain.exponentialRampToValueAtTime(.001,t+dur);
+    if(freq){const f=a.createBiquadFilter();f.type=ftype||'lowpass';f.frequency.value=freq;if(q)f.Q.value=q;s.connect(f);f.connect(g);}else s.connect(g);
     g.connect(Snd.g);s.start(t);s.stop(t+dur+.03);}catch(e){}}
 const SFX={
-  bite(){noise(.05,.22,0,2600);tone('square',240,110,.07,.12);},
-  hit(){noise(.08,.3,0,1800);tone('square',180,70,.1,.16);},
+  // bite: your jaws snapping at nothing yet, so only a faint swish of water. The chomp is hit, played when teeth meet a creature.
+  bite(){noise(.09,.06,0,900,'bandpass',1.2,.025);},
+  hit(){CHOMP.flesh(1);},
   clink(){tone('square',1400,1100,.05,.1);tone('triangle',2100,1700,.06,.08,.02);},
   eat(){tone('square',520,700,.06,.12);tone('square',780,1040,.07,.11,.06);},
   hurt(){tone('sawtooth',320,90,.22,.2);noise(.12,.2,0,900);},
@@ -44,6 +47,26 @@ const SFX={
   guide(){tone('triangle',880,1320,.08,.1);tone('triangle',1320,1760,.1,.08,.08);}
 };
 function sfx(n){if(SFX[n])SFX[n]();}
+// Chomps: the sound of your teeth meeting a creature depends on what it is made of (John, 14 Dec 2026).
+// k is pitch: small creatures sound higher, big ones deeper.
+const CHOMP={
+  // fish and other bare flesh: a low thump and a little click of teeth
+  flesh(k){tone('sine',150*k,55*k,.09,.32);noise(.04,.16,0,1400*k);noise(.03,.12,.045,2200*k);},
+  // shells, exoskeletons and bony plates: two sharp crunches
+  crunch(k){noise(.035,.45,0,1800*k,'bandpass',2);noise(.04,.4,.05,2400*k,'bandpass',2);tone('triangle',200*k,80*k,.08,.26,.05);},
+  // soft bodies (jellies, worms): a wet squelch
+  squish(k){tone('sine',220*k,420*k,.06,.3);noise(.09,.18,0,600*k,'lowpass',0,.02);tone('sine',300*k,140*k,.08,.26,.05);},
+  // thick skin of amphibians and reptiles: a deep, heavy bite with a little tear
+  tough(k){tone('sine',110*k,40*k,.13,.32);noise(.08,.2,0,900*k,'lowpass',0,.01);noise(.06,.14,.07,1200*k,'bandpass',1.5);}
+};
+const SOFT_BODY={jelly:1,ottoia:1,halluci:1,opabinia:1};
+// what a species is made of, for its chomp: set chew on a species to choose by hand
+function chewOf(sp){if(sp.chew)return sp.chew;
+  if(sp.d!=='vert')return SOFT_BODY[sp.d]?'squish':'crunch';
+  if((sp.armor||0)>=.25)return 'crunch';
+  return sp.look&&sp.look.plan>=6?'tough':'flesh';}
+// Math.random, not rnd: the game's own random numbers stay the same from run to run
+function chomp(sp){const k=clamp(1.15-.15*Math.log2(max(4,sp.w||10)/10),.7,1.25)*(.95+Math.random()*.1);CHOMP[chewOf(sp)](k);}
 
 // ---- Music: a small tracker in the style of handheld games ----
 // A song is a set of sections. Each section has a chord per bar and a written melody; the player

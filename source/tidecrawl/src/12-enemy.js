@@ -50,7 +50,7 @@ function hitEnemy(e,dmg,thorn){const P=G.P,S=G.S,sp=e.sp;if(e.dead)return;if(!th
     // a sun-warmed boss is hurt most while it lies cooling in the mud; others while they rest after a charge
     if(B.warm){if(e.flop>0)d*=2;}else if(e.st==='rest')d*=1.4;}
   d=max(1,round(d));e.hp-=d;e.flash=.12;e.mad=8;
-  if(!thorn){G.hitstop=.045;G.cam.shake=max(G.cam.shake,2);sfx(clink?'clink':'hit');}
+  if(!thorn){G.hitstop=.045;G.cam.shake=max(G.cam.shake,2);if(clink)sfx('clink');else chomp(sp);}
   pop(e.x,e.y-e.h/2-4,(clink?'':'')+d,clink?'#c8d0e0':'#fff2a0');burst(e.x+rnd.r(-3,3),e.y,clink?'#d8e0f0':'#fff6c8',clink?3:5);
   if(!sp.boss&&sp.ai!=='ambush'&&sp.ai!=='crawl'){e.vx+=sgn(e.x-P.x||1)*70;}
   if(sp.curl&&e.st!=='curl'&&e.hp>0){e.st='curl';e.t=2.2;e.pose=1;}
@@ -126,7 +126,7 @@ function updateEnemy(e){const sp=e.sp,P=G.P,st=G.st,dt=DT,ai=sp.ai;
     if(sp.dmg&&touching(e)&&e.cd<=0){if(hurtPlayer(sp.dmg,e.x,e))e.cd=1.4;}
   }else if(ai==='ambush'){
     if(e.st==='hide'){e.hidden=true;e.pose=0;if(e.cd<=0&&abs(dx)<24&&dy<8&&dy>-64&&P.inWater){e.st='tele';e.t=.42;burst(e.x,e.y+e.h/2-2,G.st.def.pal.g[0],5);}}
-    else if(e.st==='tele'){e.t-=dt;if(e.t<=0){e.st='out';e.t=1.2;e.hidden=false;e.pose=1;e.hit=false;sfx('bite');}}
+    else if(e.st==='tele'){e.t-=dt;if(e.t<=0){e.st='out';e.t=1.2;e.hidden=false;e.pose=1;e.hit=false;sfx('hit');}}
     else if(e.st==='out'){e.t-=dt;if(!e.hit&&e.t>.7&&abs(dx)<(e.w+P.w)/2+3&&dy<4&&dy>-e.h-10){if(hurtPlayer(sp.dmg,e.x,e))e.hit=true;}
       if(e.t<=0){e.st='hide';e.cd=2.4;}}
   }else if(ai==='fly'){
