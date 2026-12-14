@@ -45,6 +45,7 @@ Tidecrawl tests take a screen size and a script: `node test/shot.js <desk|phone|
 | `tap.js` | the tap control scheme |
 | `learn.js` | field guide study, bonus questions, saving, food and danger marks |
 | `guide.js` | field guide NEW marks since the last look, era headings, smooth drag, flick and wheel scrolling |
+| `armor.js` | light armour slows bites; hard shells (and a curled Isotelus) bounce bites until your jaws crack shells; molting and the bare tail of Bothriolepis |
 | `eggs.js` | laying eggs at spawning grounds: stop or bite there, your own kind of egg, running past, hatching from your last clutch, shelled eggs on the dry bank |
 | `guard.js` | a boss guards the way on in the first two seas: the exit stays shut until it is beaten or slipped past unseen, and a second try starts fresh |
 | `nudge.js` | gentle pushes toward the guide: dot and glow, spawning-ground reminders that back off, death-screen tips (bosses from the first loss), peek after a wrong bonus answer |

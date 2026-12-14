@@ -8,8 +8,8 @@ const STUDY_WATCH=4;
 const TIPS={
  marrella:'It darts away when you come close. Use a dash to catch it.',
  halluci:'Slow and soft-bodied: an easy first meal.',
- trilo:'It curls into an armoured ball when bitten. Wait for it to uncurl, then bite again.',
- wiwaxia:'Its scales blunt weak bites. Crushing plates crack armour like this.',
+ trilo:'Its thin shell only slows your bites. Bitten, it curls into a ball that bites barely dent. Wait for it to uncurl, then bite again.',
+ wiwaxia:'Bites bounce off its scales and spines. Only jaws that crack shells can get through.',
  haikou:'Quick and wary. Come at it with a dash.',
  jelly:'Its sting only hurts if you touch it. Bite at full reach and do not bump into it.',
  opabinia:'It flashes before it lunges. Slip aside, then bite while it backs away.',
@@ -18,7 +18,7 @@ const TIPS={
  conodont:'Fast and nervous. Dash at it, or leave it be.',
  astraspis:'Bony armour: sharp teeth skid off it. Crushing plates get through.',
  sacabam:'Harmless and slow, but armoured. Crushing plates crack its shield.',
- isotelus:'A big trilobite that curls up when bitten. Plenty of meat if you can crack it.',
+ isotelus:'Bites bounce off its shell unless your jaws crack shells. Watch it for a while: now and then it molts, and the new shell is soft.',
  ortho:'It jets straight at you, then drifts back. Bite it as it backs away.',
  megalo:'It flashes, then lunges with its spiny limbs. Keep moving and bite after the lunge.',
  camero:'Its shell shrugs off bites. Only the head end is soft: stay above or below its lunge, then bite the head while it rests.',
@@ -26,7 +26,7 @@ const TIPS={
  climatius:'Very fast. Corner it against the reef, or dash.',
  eurypt:'A quick hunter. It flashes before it lunges: turn aside, then strike back.',
  ptery:'Fast, with armour in front. Get behind it, or bite just after it charges.',
- bothrio:'Box armour stops most bites. Bring crushing plates, or patience.',
+ bothrio:'Bites bounce off its bony box unless your jaws crack shells. Only the front half is armoured.',
  cocco:'Armoured and aggressive. Fight it only with good armour or a big bite.',
  clado:'It is faster than you. Do not try to outrun it: get rock between you so it loses sight of you, or stand and fight.',
  ammon:'Slow, with a shell. An easy meal if your bite can crack it.',
@@ -43,7 +43,7 @@ const TIPS={
  acantho:'It lives in the pools and ignores you unless bitten.',
  ichthyo:'It minds its own business unless bitten. If you anger it, it can follow you into the water.',
  roach:'Quick on its feet. Catch it against a ledge.',
- arthro:'It will not hunt you, but it tramples whatever is in front of it. Stay behind it or jump clear.',
+ arthro:'It will not hunt you, but it tramples whatever is in front of it. Stay behind it or jump clear. Bites bounce off its plates, except just after it molts.',
  pederpes:'A relative of yours. Leave it alone unless you are ready for a fight.',
  crassi:'It only hunts in water. Stay on the bank and it cannot reach you.',
  pulmono:'It charges along the ground. Jump over the charge, then bite from behind while it rests.',
@@ -52,6 +52,13 @@ const TIPS={
  protero:'It lies hidden in the water until you are close. A hearing bone or a lateral line warns you. Strike while it rests.',
  hylo:'Small and quick. This is what your own line is about to become.'
 };
+// Why a hard shell stops you, for the curious: shown on the guide page once you have tasted the animal.
+const SHELL_WHY={
+ wiwaxia:'Wiwaxia was covered on top in overlapping scales and tall spines. In the Cambrian no animal had jaws yet, so armour like this was enough to be left alone. Its soft underside stayed pressed against the sea floor.',
+ isotelus:'A trilobite\'s shell was hard mineral, like a crab\'s. A shell cannot grow, so a trilobite crawled out of its old one now and then: that is molting. The new shell took days to harden, the most dangerous time to meet a hunter. Empty trilobite shells are common fossils.',
+ bothrio:'Bothriolepis was a placoderm. Its head and chest sat inside a box of bone plates, with jointed bony arms. Only the front half was armoured: its tail had bare skin.',
+ arthro:'Arthropleura was the biggest land arthropod ever, a millipede cousin as long as a car, covered in plates. Like every arthropod it molted to grow. Many Arthropleura fossils are probably shells it left behind.',
+ trilo:'Many trilobites could roll up like a woodlouse, tucking their soft legs inside the shell. Fossils of rolled-up trilobites are found all over the world.'};
 function factsOf(sp){const g=sp.g||'',i=g.indexOf('. ');return i<0?[g,'']:[g.slice(0,i+1),g.slice(i+2)];}
 function habitOf(sp){const ai=sp.ai;
   if(ai==='drift')return'It drifts with the water and stings on touch.';

@@ -218,13 +218,13 @@ function drawWorld(){const st=G.st,cam=G.cam,P=G.P,def=st.def;
   drawFall();drawFlash();   // the falling boss glows through the dark of an eyeless body
   cam.x=ox;cam.y=oy;}
 // What an animal is to you right now. Drives the small mark over its head and the smell marks.
-//   food: your bite works and it will not fight.  tough: armour your jaws cannot crack.
+//   food: your bite works and it will not fight.  tough: a hard shell your jaws cannot crack (light armour is still food).
 //   calm: fights only if bitten.                  danger: it will hurt you.
 function kindOf(e){const sp=e.sp,S=G.S;
   const fights=sp.dmg&&(sp.ai==='boss'||sp.ai==='ambush'||sp.ai==='fly'||sp.ai==='drift'||sp.mood==='hunt'||sp.trample||(sp.mood==='terr'&&e.mad>0));
   if(fights){if(sp.ai!=='boss'&&!sp.trample&&sp.dmg<=S.hp*.06&&sp.hp<=S.bite*2)return'food';return'danger';}
   if(sp.mood==='terr')return'calm';
-  if((sp.armor||0)>=.3&&S.pierce<.5)return'tough';
+  if(!cracksShells()&&shellOf(e).hard)return'tough';
   return'food';}
 const KIND_COL={food:'#70f080',danger:'#ff5a48',tough:'#b8c0d0',calm:'#ffd860'};
 // Green arrowhead: food. Red "!": danger. Grey block: too tough for your jaws. Yellow dot: fights only if bitten.
