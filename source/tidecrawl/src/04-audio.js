@@ -12,14 +12,17 @@ function tone(type,f0,f1,dur,vol,delay,dest){if(!Snd.ac||Snd.mute||Snd.ac.state!
   try{const a=Snd.ac,t=a.currentTime+(delay||0),o=a.createOscillator(),g=a.createGain();o.type=type;
     o.frequency.setValueAtTime(f0,t);if(f1!==f0)o.frequency.exponentialRampToValueAtTime(max(20,f1),t+dur);
     g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(dest||Snd.g);o.start(t);o.stop(t+dur+.03);}catch(e){}}
-function noise(dur,vol,delay,freq){if(!Snd.ac||Snd.mute||Snd.ac.state!=='running')return;
+// noise: a hiss through a filter (lowpass unless ftype says otherwise, q its sharpness); att fades it in instead of starting at full
+function noise(dur,vol,delay,freq,ftype,q,att){if(!Snd.ac||Snd.mute||Snd.ac.state!=='running')return;
   try{const a=Snd.ac,t=a.currentTime+(delay||0),s=a.createBufferSource(),g=a.createGain();s.buffer=Snd.nb;
-    g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
-    if(freq){const f=a.createBiquadFilter();f.type='lowpass';f.frequency.value=freq;s.connect(f);f.connect(g);}else s.connect(g);
+    if(att){g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(vol,t+att);}else g.gain.setValueAtTime(vol,t);
+    g.gain.exponentialRampToValueAtTime(.001,t+dur);
+    if(freq){const f=a.createBiquadFilter();f.type=ftype||'lowpass';f.frequency.value=freq;if(q)f.Q.value=q;s.connect(f);f.connect(g);}else s.connect(g);
     g.connect(Snd.g);s.start(t);s.stop(t+dur+.03);}catch(e){}}
 const SFX={
-  bite(){noise(.05,.22,0,2600);tone('square',240,110,.07,.12);},
-  hit(){noise(.08,.3,0,1800);tone('square',180,70,.1,.16);},
+  // bite: your jaws snapping at nothing yet, so only a faint swish of water. The chomp is hit, played when teeth meet a creature.
+  bite(){noise(.09,.06,0,900,'bandpass',1.2,.025);},
+  hit(){tone('sine',150,55,.09,.32);noise(.04,.16,0,1400);noise(.03,.12,.045,2200);},
   clink(){tone('square',1400,1100,.05,.1);tone('triangle',2100,1700,.06,.08,.02);},
   eat(){tone('square',520,700,.06,.12);tone('square',780,1040,.07,.11,.06);},
   hurt(){tone('sawtooth',320,90,.22,.2);noise(.12,.2,0,900);},

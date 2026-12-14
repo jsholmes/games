@@ -113,6 +113,7 @@ buttons on phones and keyboard controls on a computer, and includes a field guid
 - Sound effects were never heard, only checked not to throw. The music has been rendered to files
   (`npm run music` writes `shots/music/*.mp3`) and its levels measured, but the in-game balance of
   music against effects has not been checked by ear.
+- Bite sounds (John, 14 Dec 2026): pressing bite only makes a faint water swish (`SFX.bite`); the chomp (`SFX.hit`, a low thump and a click of teeth) plays when your jaws meet a creature, and a bite that bounces off armour plays only `SFX.clink`. John found the old buzzy beep on every press, hit or miss, annoying. Previews were rendered offline with the same WebAudio calls.
 - Not tested on a real phone or in Safari or Firefox.
 - All bosses share one telegraph / charge / rest brain, so they can feel alike.
 - Level shapes are simple (height map plus mounds, pillars, arches, tunnels, pools, bridges). Land

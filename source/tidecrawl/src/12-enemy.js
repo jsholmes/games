@@ -91,7 +91,7 @@ function updateEnemy(e){const sp=e.sp,P=G.P,st=G.st,dt=DT,ai=sp.ai;
     if(sp.dmg&&touching(e)&&e.cd<=0){if(hurtPlayer(sp.dmg,e.x,e))e.cd=1.4;}
   }else if(ai==='ambush'){
     if(e.st==='hide'){e.hidden=true;e.pose=0;if(e.cd<=0&&abs(dx)<24&&dy<8&&dy>-64&&P.inWater){e.st='tele';e.t=.42;burst(e.x,e.y+e.h/2-2,G.st.def.pal.g[0],5);}}
-    else if(e.st==='tele'){e.t-=dt;if(e.t<=0){e.st='out';e.t=1.2;e.hidden=false;e.pose=1;e.hit=false;sfx('bite');}}
+    else if(e.st==='tele'){e.t-=dt;if(e.t<=0){e.st='out';e.t=1.2;e.hidden=false;e.pose=1;e.hit=false;sfx('hit');}}
     else if(e.st==='out'){e.t-=dt;if(!e.hit&&e.t>.7&&abs(dx)<(e.w+P.w)/2+3&&dy<4&&dy>-e.h-10){if(hurtPlayer(sp.dmg,e.x,e))e.hit=true;}
       if(e.t<=0){e.st='hide';e.cd=2.4;}}
   }else if(ai==='fly'){
