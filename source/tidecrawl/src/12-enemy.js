@@ -33,7 +33,7 @@ function hitEnemy(e,dmg,thorn){const P=G.P,S=G.S,sp=e.sp;if(e.dead)return;if(!th
     if(B.warm){if(e.flop>0)d*=2;}else if(e.st==='rest')d*=1.4;}
   if(clink&&!thorn&&!sp.boss&&arm>=.3)nudgeClink(e);
   d=max(1,round(d));e.hp-=d;e.flash=.12;e.mad=8;
-  if(!thorn){G.hitstop=.045;G.cam.shake=max(G.cam.shake,2);sfx(clink?'clink':'hit');}
+  if(!thorn){G.hitstop=.045;G.cam.shake=max(G.cam.shake,2);if(clink)sfx('clink');else chomp(sp);}
   pop(e.x,e.y-e.h/2-4,(clink?'':'')+d,clink?'#c8d0e0':'#fff2a0');burst(e.x+rnd.r(-3,3),e.y,clink?'#d8e0f0':'#fff6c8',clink?3:5);
   if(!sp.boss&&sp.ai!=='ambush'&&sp.ai!=='crawl'){e.vx+=sgn(e.x-P.x||1)*70;}
   if(sp.curl&&e.st!=='curl'&&e.hp>0){e.st='curl';e.t=2.2;e.pose=1;}

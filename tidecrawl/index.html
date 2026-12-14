@@ -1116,7 +1116,7 @@ function noise(dur,vol,delay,freq,ftype,q,att){if(!Snd.ac||Snd.mute||Snd.ac.stat
 const SFX={
   // bite: your jaws snapping at nothing yet, so only a faint swish of water. The chomp is hit, played when teeth meet a creature.
   bite(){noise(.09,.06,0,900,'bandpass',1.2,.025);},
-  hit(){tone('sine',150,55,.09,.32);noise(.04,.16,0,1400);noise(.03,.12,.045,2200);},
+  hit(){CHOMP.flesh(1);},
   clink(){tone('square',1400,1100,.05,.1);tone('triangle',2100,1700,.06,.08,.02);},
   eat(){tone('square',520,700,.06,.12);tone('square',780,1040,.07,.11,.06);},
   hurt(){tone('sawtooth',320,90,.22,.2);noise(.12,.2,0,900);},
@@ -1141,6 +1141,26 @@ const SFX={
   guide(){tone('triangle',880,1320,.08,.1);tone('triangle',1320,1760,.1,.08,.08);}
 };
 function sfx(n){if(SFX[n])SFX[n]();}
+// Chomps: the sound of your teeth meeting a creature depends on what it is made of (John, 14 Dec 2026).
+// k is pitch: small creatures sound higher, big ones deeper.
+const CHOMP={
+  // fish and other bare flesh: a low thump and a little click of teeth
+  flesh(k){tone('sine',150*k,55*k,.09,.32);noise(.04,.16,0,1400*k);noise(.03,.12,.045,2200*k);},
+  // shells, exoskeletons and bony plates: two sharp crunches
+  crunch(k){noise(.035,.45,0,1800*k,'bandpass',2);noise(.04,.4,.05,2400*k,'bandpass',2);tone('triangle',200*k,80*k,.08,.26,.05);},
+  // soft bodies (jellies, worms): a wet squelch
+  squish(k){tone('sine',220*k,420*k,.06,.3);noise(.09,.18,0,600*k,'lowpass',0,.02);tone('sine',300*k,140*k,.08,.26,.05);},
+  // thick skin of amphibians and reptiles: a deep, heavy bite with a little tear
+  tough(k){tone('sine',110*k,40*k,.13,.32);noise(.08,.2,0,900*k,'lowpass',0,.01);noise(.06,.14,.07,1200*k,'bandpass',1.5);}
+};
+const SOFT_BODY={jelly:1,ottoia:1,halluci:1,opabinia:1};
+// what a species is made of, for its chomp: set chew on a species to choose by hand
+function chewOf(sp){if(sp.chew)return sp.chew;
+  if(sp.d!=='vert')return SOFT_BODY[sp.d]?'squish':'crunch';
+  if((sp.armor||0)>=.25)return 'crunch';
+  return sp.look&&sp.look.plan>=6?'tough':'flesh';}
+// Math.random, not rnd: the game's own random numbers stay the same from run to run
+function chomp(sp){const k=clamp(1.15-.15*Math.log2(max(4,sp.w||10)/10),.7,1.25)*(.95+Math.random()*.1);CHOMP[chewOf(sp)](k);}
 
 // ---- Music: a small tracker in the style of handheld games ----
 // A song is a set of sections. Each section has a chord per bar and a written melody; the player
@@ -3180,7 +3200,7 @@ function hitEnemy(e,dmg,thorn){const P=G.P,S=G.S,sp=e.sp;if(e.dead)return;if(!th
     if(B.warm){if(e.flop>0)d*=2;}else if(e.st==='rest')d*=1.4;}
   if(clink&&!thorn&&!sp.boss&&arm>=.3)nudgeClink(e);
   d=max(1,round(d));e.hp-=d;e.flash=.12;e.mad=8;
-  if(!thorn){G.hitstop=.045;G.cam.shake=max(G.cam.shake,2);sfx(clink?'clink':'hit');}
+  if(!thorn){G.hitstop=.045;G.cam.shake=max(G.cam.shake,2);if(clink)sfx('clink');else chomp(sp);}
   pop(e.x,e.y-e.h/2-4,(clink?'':'')+d,clink?'#c8d0e0':'#fff2a0');burst(e.x+rnd.r(-3,3),e.y,clink?'#d8e0f0':'#fff6c8',clink?3:5);
   if(!sp.boss&&sp.ai!=='ambush'&&sp.ai!=='crawl'){e.vx+=sgn(e.x-P.x||1)*70;}
   if(sp.curl&&e.st!=='curl'&&e.hp>0){e.st='curl';e.t=2.2;e.pose=1;}
