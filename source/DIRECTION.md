@@ -72,6 +72,10 @@ From a list of six, John chose: the GUIDE button glows (with a NEW dot) instead 
 
 The 9 December playtest found bosses could just be swum past. Reviewing the Permian plan, John agreed each boss should block the way on, and asked for "levels 1 and 2" to be checked for the same kinds of issues. Now, the first time through the Cambrian and Ordovician, the exit stays shut until the boss is beaten or slipped past without it seeing you, by that stage's own way round (a crack under a rock shelf; keeping up near the surface). Being seen is explained on the spot, and you can go back and try again. Later stages can switch it on with the same `guard` flag. The same check also made each guide page say what became of the animal's kind.
 
+### Armour that means what it says (14 December)
+
+John noticed the game said "too tough for your jaws" while he went on eating the animal anyway: "some creatures I just can't affect... this applies to all levels and eras." He chose two kinds of armour for Tidecrawl. Light armour only slows your bites. Hard shells stop them completely until your jaws can crack shells, except at a weak moment the real animal had (a freshly molted trilobite or Arthropleura, Bothriolepis' bare tail). The guide explains why each shell works instead of pointing at a menu. How it works: `tidecrawl/NOTES.md`, "Light armour and hard shells".
+
 ### Making the world readable
 
 John could not tell where food was or what was safe to eat: "I can't really tell which things I

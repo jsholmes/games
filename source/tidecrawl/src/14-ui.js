@@ -360,6 +360,8 @@ function drawEvolve(dt){uiBegin(dt);const sv=G.save,b=sv.build,ep=sv.ep;
     items.push({h:3,d:()=>{}});}
   if(s==='late')add(lateWhy(b,o),'#ffd860');
   if(o.plus)add('+ '+o.plus,'#90e8a0');if(o.minus)add('- '+o.minus,'#f0a088');
+  if(o.m&&o.m.pierce>=SHELL_CRACK){const met=Object.keys(SPECIES).filter(id=>SPECIES[id].shell&&G.save.seen[id]).map(id=>SPECIES[id].n);
+    if(met.length)add('Shells it cracks that you have met: '+met.join(', ')+'.','#c8d0e0');}
   if(s==='late'){}
   else if(s==='blocked')add('Cannot swap: '+requiredBy(b,sw[0].id)[0]+' depends on '+sw[0].n+'.','#ffd860');
   else if(s==='ok'||s==='poor'){if(sw.length)add((isG?'You lose ':'Replaces ')+sw.map(t=>t.n).join(', ')+' (half its cost back).','#ffd860');}
@@ -527,6 +529,8 @@ function drawGuide(dt){uiBegin(dt);const L=guideList(),sv=G.save;ctx.fillStyle='
   else{const st=studyOf(e.id),f=factsOf(e);add(f[0],'#d8e0f0',fr&4);
     // what you have learned comes first, the tip above all; prompts for what is still unknown come last
     if(st&2){add('TIP: '+(TIPS[e.id]||'No tricks: just bite.'),'#b8f070',fr&2);
+      if(e.shell)add('HARD SHELL. '+(SHELL_WHY[e.id]||''),'#c8d0e0',fr&2);
+      else if(e.armor&&!e.boss){add('LIGHT ARMOUR: your bites do less, but they get through.','#c8d0e0',fr&2);if(SHELL_WHY[e.id])add(SHELL_WHY[e.id],'#c8d0e0',fr&2);}
       if(BOSS_HOW[e.id]){add('HOW TO WIN:','#ffd860',fr&2);BOSS_HOW[e.id].forEach((s,k)=>add((k+1)+'. '+s,'#ffe8a0',fr&2));}}
     if(st&1)add((f[1]?f[1]+' ':'')+habitOf(e),'#b8d8f0',fr&1);else add('? Stay near it for a few seconds to learn its habits.','#6c7ca0');
     if(!(st&2))add('? Bite it, or get bitten, to learn how to handle it.','#6c7ca0');}
