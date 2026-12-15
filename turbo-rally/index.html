@@ -73,7 +73,13 @@
   #speed small { font-size:12px; }
   #keyHint { position:absolute; left:50%; transform:translateX(-50%); bottom:max(10px,env(safe-area-inset-bottom)); padding:6px 14px; font-size:14px; white-space:nowrap; }
   #keyHint b { color:var(--gold); }
-  body.touch #keyHint { display:none; }
+  body.touch:not(.mouse) #keyHint { display:none; }
+  #keyHint .ms, body.mouse #keyHint .kb { display:none; } body.mouse #keyHint .ms { display:inline; }
+  #mouseBar { position:absolute; left:20%; right:20%; bottom:calc(max(10px,env(safe-area-inset-bottom)) + 44px); height:8px; border-radius:4px; background:#ffffff55; display:none; }
+  body.mouse #mouseBar { display:block; }
+  #mouseBar::after { content:''; position:absolute; left:50%; top:-6px; width:3px; height:20px; margin-left:-1px; background:#fff; border-radius:2px; }
+  #mouseDot { position:absolute; top:-7px; width:22px; height:22px; margin-left:-11px; border-radius:50%; background:var(--gold); border:3px solid #7a1030; left:50%; z-index:1; }
+  body.mouse #touch { display:none !important; }
   #banner { position:fixed; top:34%; left:50%; transform:translate(-50%,-50%) scale(.8); z-index:8; font-family:'Bungee',Impact,sans-serif; font-size:clamp(34px,9vw,84px);
     color:#fff; -webkit-text-stroke:3px #7a1030; paint-order:stroke fill; text-align:center; pointer-events:none; opacity:0; transition:opacity .15s, transform .15s; width:96vw; line-height:1.05; }
   #banner.show { opacity:1; transform:translate(-50%,-50%) scale(1); }
@@ -120,7 +126,8 @@
   <div id="topBtns"><button class="tb" id="muteBtn" title="Sound">🔊</button><button class="tb" id="pauseBtn" title="Pause (P)">⏸</button></div>
   <div id="mapWrap" class="glass"><canvas id="map" width="280" height="280"></canvas></div>
   <div id="speed">0<small> km/h</small></div>
-  <div id="keyHint" class="glass"><b>↑</b> go · <b>↓</b> brake · <b>← →</b> steer · <b>Space</b> hop &amp; drift · <b>E</b> or <b>Shift</b> use item</div>
+  <div id="keyHint" class="glass"><span class="kb"><b>↑</b> go · <b>↓</b> brake · <b>← →</b> steer · <b>Space</b> hop &amp; drift · <b>E</b> or <b>Shift</b> use item · or just use the <b>mouse</b></span><span class="ms">🖱️ Move the mouse <b>left / right</b> to steer · <b>left click</b> use item · hold <b>right click</b> to drift · <b>↓</b> brake</span></div>
+  <div id="mouseBar"><i id="mouseDot"></i></div>
 </div>
 <div id="banner"></div>
 <div id="wrong">↩ WRONG WAY!</div>
@@ -155,6 +162,7 @@
     <div class="sub" style="font-size:14px">3 laps · 8 racers · grab the <b>gift boxes</b> for power-ups · hold <b>drift</b> around corners for a turbo!</div>
     <button class="btn alt" id="backBtn">◀ Back</button><button class="btn go" id="goBtn">GO! 🏁</button>
     <div class="keys">Keys: ↑ or W go · ↓ or S brake · ← → steer · Space hop / drift · E or Shift use item · P pause</div>
+    <div class="keys">Mouse: your kart drives by itself. Move the mouse left or right to steer, left click to use your item, hold right click to drift.</div>
     <div class="keys">iPad: your kart drives by itself. Tap ◀ ▶ to steer, hold DRIFT in turns, tap ITEM to use it.</div>
   </div>
 </div>
@@ -235,11 +243,14 @@ const ITEMS = {
   shield:  { emoji: '🫧', name: 'Bubble Shield' },
   bees:    { emoji: '🐝', name: 'Bee Buzz' },
   comet:   { emoji: '☄️', name: 'Comet Mode' },
+  fog:     { emoji: '💤', name: 'Sleepy Cloud' },
 };
 const ITEM_KEYS = Object.keys(ITEMS);
 function pickItem(rank) {
   const f = rank / 7; // 0 = in front, 1 = last
-  const w = { goo: 40 - 36 * f, snow: 34 - 18 * f, shield: 24 - 12 * f, pepper: 6 + 14 * f, triple: 24 * f * f + 2 * f, bees: f > 0.15 ? 18 * f : 0, comet: f > 0.5 ? 22 * f : 0 };
+  // racers near the back get the really good stuff, racers in front get the small stuff
+  const w = { goo: Math.max(0, 40 - 60 * f), snow: Math.max(0, 34 - 30 * f), shield: Math.max(0, 24 - 30 * f), pepper: 6 + 8 * f, triple: 34 * f * f,
+    bees: f > 0.15 ? 22 * f : 0, comet: f > 0.4 ? 30 * f : 0, fog: f > 0.6 ? 26 * f : 0 };
   let sum = 0; for (const k in w) sum += w[k];
   let r = rnd() * sum;
   for (const k in w) { r -= w[k]; if (r <= 0) return k; }
@@ -661,7 +672,7 @@ function placeOnGrid() {
     const i = (tr.N - Math.round(back / tr.sp)) % tr.N;
     k.x = tr.px[i] + tr.nx[i] * lat; k.z = tr.pz[i] + tr.nz[i] * lat; k.h = Math.atan2(tr.tx[i], tr.tz[i]);
     k.idx = i; k.idxf = i; k.prev = i; k.lap = 0; k.lat = lat; k.lane = lat; k.laneT = lat;
-    Object.assign(k, { y: 0, vy: 0, v: 0, done: false, fin: 0, item: null, count: 0, roll: 0, spin: 0, boost: 0, shield: 0, comet: 0, drift: 0, charge: 0, trick: false, off: false, wrong: 0, hold: 0, think: rnd() });
+    Object.assign(k, { y: 0, vy: 0, v: 0, done: false, fin: 0, item: null, count: 0, roll: 0, spin: 0, boost: 0, shield: 0, comet: 0, sleepy: 0, drift: 0, charge: 0, trick: false, off: false, wrong: 0, hold: 0, think: rnd() });
     k.prog = k.idxf * tr.sp;
   });
 }
@@ -698,11 +709,30 @@ function bindTouch(id, key) {
 bindTouch('tL', 'l'); bindTouch('tR', 'r'); bindTouch('tDrift', 'drift'); bindTouch('tItem', 'item'); bindTouch('tBrake', 'brake');
 if (matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window) { isTouch = true; document.body.classList.add('touch'); }
 addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') { isTouch = true; document.body.classList.add('touch'); } });
+// Mouse: move it left or right of the middle of the screen to steer. The kart drives by itself,
+// left click uses your item, hold the right button to drift.
+const mouse = { on: false, x: 0, left: false, right: false };
+const racing = () => G.mode === 'race' || G.mode === 'count' || G.mode === 'done';
+function mouseMode(on) { mouse.on = on; document.body.classList.toggle('mouse', on); if (!on) mouse.left = mouse.right = false; }
+addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse' || !racing()) return; mouse.x = e.clientX; if (!mouse.on && Math.abs(e.movementX) + Math.abs(e.movementY) > 2) mouseMode(true); });
+canvas.addEventListener('pointerdown', (e) => {
+  if (e.pointerType !== 'mouse' || !racing()) return;
+  unlockAudio(); mouse.x = e.clientX; mouseMode(true);
+  if (e.button === 0) mouse.left = true; if (e.button === 2) mouse.right = true;
+});
+addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse') return; if (e.button === 0) mouse.left = false; if (e.button === 2) mouse.right = false; });
+canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+addEventListener('keydown', (e) => { if (mouse.on && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'KeyA', 'KeyD', 'KeyW'].includes(e.code)) mouseMode(false); });
+function mouseSteer() {
+  const d = (mouse.x - innerWidth / 2) / (innerWidth * 0.3);
+  return Math.abs(d) < 0.06 ? 0 : clamp(d, -1, 1);
+}
 function playerInput() {
-  const steer = (keys.ArrowRight || keys.KeyD || touch.r ? 1 : 0) - (keys.ArrowLeft || keys.KeyA || touch.l ? 1 : 0);
+  let steer = (keys.ArrowRight || keys.KeyD || touch.r ? 1 : 0) - (keys.ArrowLeft || keys.KeyA || touch.l ? 1 : 0);
+  if (mouse.on && !steer) steer = mouseSteer();
   const brake = !!(keys.ArrowDown || keys.KeyS || touch.brake);
-  const gas = !!(keys.ArrowUp || keys.KeyW || (isTouch && !brake));
-  return { steer, gas, brake, drift: !!(keys.Space || touch.drift), use: !!(keys.KeyE || keys.ShiftLeft || keys.ShiftRight || keys.KeyX || keys.Enter || touch.item) };
+  const gas = !!(keys.ArrowUp || keys.KeyW || ((isTouch || mouse.on) && !brake));
+  return { steer, gas, brake, drift: !!(keys.Space || touch.drift || mouse.right), use: !!(keys.KeyE || keys.ShiftLeft || keys.ShiftRight || keys.KeyX || keys.Enter || touch.item || mouse.left) };
 }
 
 // ---------- the race ----------
@@ -735,6 +765,16 @@ function useItem(k) {
   if (it === 'pepper' || it === 'triple') { k.boost = Math.max(k.boost, 1.3); if (!k.ai || near(k)) SFX.boost(); }
   else if (it === 'shield') { k.shield = 14; if (!k.ai) SFX.item(); }
   else if (it === 'comet') { k.comet = 6.5; if (!k.ai || near(k)) SFX.boost(); }
+  else if (it === 'fog') {
+    // everyone in front of you gets sleepy and slows down for a bit
+    let n = 0;
+    for (const o of karts) if (o !== k && o.rank < k.rank && !o.done && o.comet <= 0) {
+      if (o.shield > 0) { o.shield = 0; continue; }
+      o.sleepy = 2.6; o.drift = 0; o.charge = 0; n++;
+      if (!o.ai) { flash('💤 SLEEPY!', 'Someone used a Sleepy Cloud', 1.4); SFX.hit(); }
+    }
+    if (!k.ai) { SFX.pop(); flash('💤 ZZZ!', n ? 'Everyone in front of you is sleepy!' : '', 1.4); }
+  }
   else if (it === 'snow') { spawnShot('snow', k, { i: k.idxf + 3 / track.sp, lat: k.lat, spd: Math.max(k.v, 0) + 22 }); if (!k.ai || near(k)) SFX.throw(); }
   else if (it === 'goo') { spawnShot('goo', k, { x: k.x - fx * 2.8, z: k.z - fz * 2.8 }); if (!k.ai) SFX.throw(); }
   else if (it === 'bees') {
@@ -811,7 +851,7 @@ function aiInput(k) {
       k.think = 0.3 + rnd() * 0.6;
       const it = k.item, slow = rnd() < (1 - D.items) * 0.5;
       if (!slow) {
-        if (it === 'shield' || it === 'comet' || it === 'bees') use = k.hold > 0.6;
+        if (it === 'shield' || it === 'comet' || it === 'bees' || it === 'fog') use = k.hold > 0.6;
         else if (it === 'pepper' || it === 'triple') use = tr.ahead[k.idx] < 0.02 || k.hold > 5;
         else if (it === 'snow') use = karts.some((o) => o !== k && o.prog > k.prog && o.prog - k.prog < 45 && Math.abs(o.lat - k.lat) < 4) || k.hold > 7;
         else if (it === 'goo') use = karts.some((o) => o !== k && o.prog < k.prog && k.prog - o.prog < 25) || k.hold > 8;
@@ -829,6 +869,7 @@ function updateKart(k, inp) {
   if (k.boost > 0) { k.boost -= DT; top *= 1.38; }
   if (k.comet > 0) { k.comet -= DT; top *= 1.3; }
   if (k.shield > 0) k.shield -= DT;
+  if (k.sleepy > 0) { k.sleepy -= DT; top *= 0.55; }
   if (k.off && !turbo) top *= 0.5;
   if (k.spin > 0) { k.spin -= DT; k.v *= 0.96; k.spinA += DT * 13; inp = NO_INPUT; }
   else k.spinA = 0;
@@ -1148,6 +1189,7 @@ function drawKart(k, dt) {
   if (k.boost > 0 || k.comet > 0) {
     for (const s of [-1, 1]) emit(k.x - fx * 1.6 + rx * s * 0.4, 0.55 + k.y, k.z - fz * 1.6 + rz * s * 0.4, -fx * 6 + (Math.random() - 0.5) * 2, Math.random(), -fz * 6 + (Math.random() - 0.5) * 2, k.comet > 0 ? `hsl(${(Math.random() * 360) | 0},100%,60%)` : Math.random() < 0.5 ? '#ffcf3f' : '#ff5a1f', 0.35);
   }
+  if (k.sleepy > 0 && Math.random() < 0.25) emit(k.x, 2.6 + k.y, k.z, (Math.random() - 0.5), 1.5, (Math.random() - 0.5), '#b9c8ff', 1.0);
   if (k.spin > 0 && Math.random() < 0.5) emit(k.x, 1.8 + k.y, k.z, (Math.random() - 0.5) * 3, 2, (Math.random() - 0.5) * 3, '#ffe14f', 0.6);
   if (k.off && k.v > 6 && Math.random() < 0.5) emit(k.x - fx * 1.2, 0.3, k.z - fz * 1.2, (Math.random() - 0.5) * 3, 1.5, (Math.random() - 0.5) * 3, '#8a7a50', 0.4);
 }
@@ -1191,8 +1233,9 @@ function hud() {
   setText('speed', `${Math.round(Math.abs(k.v) * 3.6)}<small> km/h</small>`);
   let it = '', name = '', cnt = '';
   if (k.roll > 0) { it = ITEMS[ITEM_KEYS[Math.floor(G.t * 14) % ITEM_KEYS.length]].emoji; }
-  else if (k.item) { it = ITEMS[k.item].emoji; name = ITEMS[k.item].name + (isTouch ? ' · tap ITEM' : ' · press E'); cnt = k.item === 'triple' ? '×' + k.count : ''; }
+  else if (k.item) { it = ITEMS[k.item].emoji; name = ITEMS[k.item].name + (mouse.on ? ' · click' : isTouch ? ' · tap ITEM' : ' · press E'); cnt = k.item === 'triple' ? '×' + k.count : ''; }
   setText('item', it); setText('itemName', name); setText('itemCount', cnt);
+  if (mouse.on) $('mouseDot').style.left = (50 + mouseSteer() * 50) + '%';
   $('wrong').style.display = k.wrong > 1 && !k.done ? 'block' : 'none';
 }
 function draw(dt) {
