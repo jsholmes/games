@@ -696,7 +696,7 @@ function separate() {
     const wa = fa ? 0 : fb ? 1 : 0.5, wb = 1 - wa;
     a.x -= nx * push * wa; a.z -= nz * push * wa; b.x += nx * push * wb; b.z += nz * push * wb;
   }
-  for (const p of ALL) { if (p.kind === 'rec') continue; p.x = clamp(p.x, -7.2, 7.2); p.z = clamp(p.z, 0.3, COURT_L - 0.3); }
+  for (const p of ALL) { if (p.kind === 'rec') continue; p.x = clamp(p.x, -10, 10); p.z = clamp(p.z, -2.5, COURT_L + 2.5); }
 }
 
 // ---------- shooting and passing ----------
@@ -840,7 +840,7 @@ function stepBall() {
   } else if (b.state === 'loose') {
     b.vy -= 9.8 * DT; b.x += b.vx * DT; b.y += b.vy * DT; b.z += b.vz * DT;
     if (b.y < BALL_R) { b.y = BALL_R; if (b.vy < -0.8) { b.vy = -b.vy * 0.62; if (b.vy > 1) SFX.bounce(); } else b.vy = 0; b.vx *= 0.85; b.vz *= 0.85; }
-    if (Math.abs(b.x) > 8) b.vx = -b.vx * 0.5; if (b.z > COURT_L + 1 || b.z < -1) b.vz = -b.vz * 0.5;
+    if (Math.abs(b.x) > 11) b.vx = -b.vx * 0.5; if (b.z > COURT_L + 3 || b.z < -3) b.vz = -b.vz * 0.5;
     const L = G.loose;
     if (L && (G.mode === 'rec' || G.mode === 'run' || G.mode === 'red')) {
       L.t += DT;
@@ -1125,17 +1125,19 @@ function placeCamera(snap) {
   if (G.holdCam) return;
   const a = innerWidth / innerHeight;
   const fit = a < 1.25 ? Math.pow(1.25 / a, 0.9) : 1;
-  const distc = 20.5 * fit;
-  const pitch = 58 * Math.PI / 180;
+  const play = G.mode === 'rec' || G.mode === 'run' || G.mode === 'red' || G.mode === 'over' || G.mode === 'transit';
+  // a lower, closer 3D camera that follows the action anywhere on the court
+  const distc = (play ? 15 : 20.5) * fit;
+  const pitch = (play ? 40 : 58) * Math.PI / 180;
   const far = G.mode === 'transit' ? G.transit.toRed : HOOP.dir < 0;
-  const near = (z) => clamp(3.8 + z * 0.3, 4.6, 7.2);
+  const ahead = far ? 1 : -1;   // the camera looks a little ahead, toward the hoop being attacked
   let tx = 0, tz = 5.4;
-  if (G.mode === 'transit') { tx = clamp(ball.x * 0.25, -1.5, 1.5); tz = clamp(ball.z, 5.2, COURT_L - 5.2); }
-  else if (G.mode === 'rec' || G.mode === 'run' || G.mode === 'red' || G.mode === 'over') {
-    tx = clamp(ball.x * 0.25, -1.5, 1.5);
-    tz = far ? COURT_L - near(COURT_L - ball.z) : near(ball.z);
+  if (play) {
+    const me = (G.mode === 'rec' || G.mode === 'red') ? BLUE[G.sel] : null;
+    const fx = me ? me.x * 0.7 + ball.x * 0.3 : ball.x, fz = me ? me.z * 0.7 + ball.z * 0.3 : ball.z;
+    tx = clamp(fx * 0.6, -4, 4); tz = clamp(fz + ahead * 2.5, -1, COURT_L + 1);
   }
-  const k = snap ? 1 : 0.04;
+  const k = snap ? 1 : play ? 0.08 : 0.04;
   camLook.x += (tx - camLook.x) * k; camLook.z += (tz - camLook.z) * k;
   const yaw = far ? Math.PI : 0;
   camYaw += (yaw - camYaw) * (snap ? 1 : 0.035);
