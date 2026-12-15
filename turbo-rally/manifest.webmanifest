@@ -1,0 +1,29 @@
+{
+  "name": "Turbo Rally",
+  "short_name": "Turbo Rally",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "background_color": "#60809e",
+  "theme_color": "#60809e",
+  "icons": [
+    {
+      "src": "../img/app/turbo-rally-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "../img/app/turbo-rally-512.webp",
+      "sizes": "512x512",
+      "type": "image/webp",
+      "purpose": "any"
+    },
+    {
+      "src": "../img/app/turbo-rally-512.webp",
+      "sizes": "512x512",
+      "type": "image/webp",
+      "purpose": "maskable"
+    }
+  ]
+}
