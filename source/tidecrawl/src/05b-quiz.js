@@ -32,7 +32,7 @@ const QUIZ={
   m:{sense:1},bonus:'Fine-tuned: you feel buried hunters from much farther away.'},
  g3:{q:'Bone had begun as armour on the skin. What new thing did the bony fishes do with it?',
   a:['Grew it inside the body, as a skeleton','Grew a shell like a turtle\'s','Turned it back into cartilage'],
-  why:'Their inner skeleton of soft cartilage turned to hard, strong bone. Sharks went the other way and kept cartilage. Most fishes alive today are bony fishes.',
+  why:'Their inner skeleton of soft cartilage turned to hard, strong bone. Sharks went the other way: their skeletons are cartilage. Most fishes alive today are bony fishes.',
   m:{hpM:1.1,swimM:1.04},bonus:'Dense bone: health +10%, swim +4%.'},
  pouch:{q:'Lungs first appeared in fishes. What were they for?',
   a:['Gulping air when the water ran low on oxygen','Floating up and down','Smelling'],

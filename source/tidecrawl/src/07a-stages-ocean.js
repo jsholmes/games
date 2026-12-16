@@ -13,8 +13,8 @@ const STAGES=[
  fg:'lilies',fgGap:[90,200],fgSway:2,mid:'lilies',swim:['ortho',6],pal:{sky:['#8ab8e8','#d0e4f4'],water:['#5668d4','#2c3a9c','#141a5a'],g:['#b8b0a0','#8a8478','#5a5860'],r:['#8a90a8','#5a6080','#3a3e5a'],far:'#202a80'},
  ground:[[0,8],[50,5],[100,7],[150,4],[200,6],[236,4],[300,4],[322,12],[380,14],[420,14]],rough:1,
  feats:[['mound',36,14,5],['pillar',76,4,10],['arch',120,18,9,4],['pillar',172,3,12],['mound',205,14,6],['pillar',330,4,6]],
- deco:[['crinoidT',.16],['crinoid',.08],['bryo',.05],['brach',.06]],scraps:20,
- spawns:[['conodont',8,200,8],['astraspis',16,220,6],['sacabam',50,300,6],['isotelus',40,300,5],['ortho',80,300,6],['megalo',120,300,4],['jelly',40,230,5],
+ deco:[['crinoidT',.16],['crinoid',.08],['bryo',.05],['brach',.06]],scraps:34,
+ spawns:[['conodont',8,200,10],['astraspis',16,220,6],['astraspis',220,312,4],['sacabam',50,300,6],['sacabam',140,230,4],['isotelus',40,300,5],['ortho',80,300,6],['megalo',120,300,4],['jelly',40,230,5],
   ['conodont',325,410,2],['isotelus',325,410,2],['ortho',330,400,1]],
  boss:{sp:'camero',c:268,r:22,a0:232,a1:306,sneak:'sneak past up near the surface.'},guard:1,
  zones:[{t:'cold',c0:316,c1:420},{t:'cur',c0:140,c1:230,r0:6,r1:18,fx:14,fy:0}],
@@ -61,6 +61,6 @@ const STAGES=[
   why:[['Why swim up a river at all?','The open sea is full of big hunters with jaws. Shallow, muddy river mouths are safer for a small fish, and food washes down from the land.'],
    ['Why did the back-water go dead?','Shallow water heats up in the sun, and warm water holds less oxygen. Where the river stops flowing, rotting leaves use up the rest.'],
    ['Why lungs before legs?','In warm, airless water, a fish that can gulp air at the surface keeps breathing. Fish had lungs long before any of them walked.'],
-   ['Why legs?','Strong fins with bones inside let a fish prop itself up, push through weeds and drag itself over mud to the next pool. Tiktaalik, found in the Arctic of Canada, was a fish like that, with a neck and wrist bones.']]},
+   ['Why legs?','Strong fins with bones inside let a fish prop itself up, push through weeds and drag itself over mud to the next pool. Tiktaalik, found in the Arctic of Canada, was a fish like that, with a neck and wrist bones. But footprints in Poland are about 18 million years older than Tiktaalik, so it was a late cousin of the first walkers, not their great-grandparent.']]},
  intro:'A warm river mouth. Beyond the mud bank lies a world no backbone has ever touched.'}
 ];

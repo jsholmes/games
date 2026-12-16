@@ -49,8 +49,8 @@ const TIPS={
  pulmono:'It charges along the ground. Jump over the charge, then bite from behind while it rests.',
  mega:'It swoops from above, then climbs away. Duck into a pool: it will not follow you under water.',
  eryops:'Slow but powerful, in water or out of it. Outwalk it, or bite just after its lunge.',
- protero:'It lies hidden in the water until you are close. A hearing bone or a lateral line warns you. Strike while it rests.',
- hylo:'Small and quick. This is what your own line is about to become.'
+ protero:'It lies hidden in the water until you are close. A ground-feeling bone or a lateral line warns you. Strike while it rests.',
+ hylo:'Small and quick. A cousin of your line: it was already on the reptile side.'
 };
 // Why a hard shell stops you, for the curious: shown on the guide page once you have tasted the animal.
 const SHELL_WHY={

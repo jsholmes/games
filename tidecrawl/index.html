@@ -836,7 +836,9 @@ function layout(){
   const bc=document.body.classList;bc.toggle('split',Lay.split);bc.toggle('tap',Lay.tap);bc.toggle('tapp',Lay.tapp);
   let areaH=vh;if(Lay.split)areaH=max(vh*0.34,min(vh-270,vh*0.6));
   const aw=floor(vw*DPR),ah=floor(areaH*DPR);
-  let s=max(1,min(floor(aw/256),floor(ah/176)));
+  // A phone held upright may use a narrower view (down to 240) so a small iPhone gets 3 device pixels per game
+  // pixel, not 2: its text was about 3.5 pt (playtest, 15 Dec). Bigger phones keep the scale they had.
+  let s=max(1,min(floor(aw/(Lay.low?240:256)),floor(ah/176)));
   const w=clamp(floor(aw/s),160,432),h=clamp(floor(ah/s),120,Lay.low?264:240);
   if(w!==W||h!==H||cv.width!==w||cv.height!==h){W=w;H=h;cv.width=W;cv.height=H;}
   ctx.imageSmoothingEnabled=false;
@@ -1478,7 +1480,7 @@ const GRADES=[
   plus:'Fins become limbs with digits. You walk on land.',minus:'Limbs drag in water. Still must stay damp and breed in water.'},
  {id:'g7',from:6,land:1,n:'Amphibian-grade walker',like:'like Pederpes',hp:70,bite:19,swim:50,walk:60,jump:150,up:1.15,w:25,h:10,c:680,req:[],
   plus:'Strong limbs and spine lift the belly clear of the ground. Faster, jumps higher.',minus:'Tail fin and lateral line are lost. Poorer swimmer.'},
- {id:'g8',from:7,land:1,n:'First amniote',like:'like Hylonomus',hp:76,bite:22,swim:40,walk:78,jump:172,up:1.15,w:23,h:8,c:800,req:['waterproof','shell'],
+ {id:'g8',from:7,land:1,n:'First amniote',like:'like Hylonomus',hp:76,bite:22,swim:40,walk:78,jump:172,up:1.15,w:23,h:8,c:660,req:['waterproof','shell'],
   plus:'Lays shelled eggs on dry land. Free of the water at last.',minus:'A land animal now: a weak swimmer.'},
  // ---- side branch: placoderms (armoured jawed fish). They died out at the end of the Devonian (see DIEOUT) ----
  {id:'g9',from:2,art:2,n:'Armoured fish',like:'like Coccosteus',hp:34,bite:10,swim:66,walk:4,jump:0,up:.75,w:19,h:9,c:220,req:['shield'],armor:.12,
@@ -1514,14 +1516,14 @@ const TRAITS=[
   plus:'Bite +3. Cracks hard shells that other bites bounce off.',minus:'Heavy jaws: slower bites.'},
  {id:'jawmus',r:'jaws',n:'Strong jaw muscles',c:80,tier:2,g:2,m:{biteM:1.3,up:.12},
   plus:'Bite +30%.',minus:'Big muscles burn energy: more food.'},
- {id:'tongue',r:'jaws',n:'Sticky tongue',c:90,tier:2,g:7,m:{reachLand:10,biteWaterM:.9},
-  plus:'On land your bite reaches much farther.',minus:'Useless underwater: bite -10% there.'},
+ {id:'tongue',r:'jaws',n:'Fleshy tongue',c:90,tier:2,g:7,m:{reachLand:10,biteWaterM:.9},
+  plus:'A thick, moving tongue pulls food into your mouth on land: your bite reaches farther there.',minus:'Useless underwater: bite -10% there.'},
  // head
  {id:'eyes',r:'head',n:'Eyes',c:20,tier:2,g:0,m:{sight:1,up:.03},
   plus:'You can see: the darkness lifts and threats are marked.',minus:'Eyes and nerves are hungry tissue.'},
  {id:'shield',r:'head',n:'Bony head shield',c:70,tier:2,g:1,gx:4,m:{armor:.18,swimM:.93,up:.06},
   plus:'Damage taken -18%.',minus:'Swim speed -7%. More food. Lost when you leave the water.'},
- {id:'ears',r:'head',n:'Hearing bone',c:80,tier:2,g:6,m:{hear:1,up:.03},
+ {id:'ears',r:'head',n:'Ground-feeling bone',c:80,tier:2,g:6,m:{hear:1,up:.03},
   plus:'A bone that once braced the gills now carries tremors to your inner ear. Sense lurking ambushers and swooping hunters on land.',minus:'A little more food.'},
  // body
  {id:'stream',r:'body',n:'Streamlined shape',c:40,tier:1,g:1,gx:4,m:{swimM:1.08,dashMul:.12,hpM:.92},
@@ -1652,7 +1654,7 @@ function lateWhy(b,o){if(isGradeId(o.id))return isGone(o.i)?'This line died out.
 // a few cousins that survived, and every point you spent comes back (a free respec).
 const DIEOUT=[
  {form:9,n:'placoderms',when:'about 359 million years ago',
-  why:'The armoured fishes could not cope with the warm, airless seas at the end of the Devonian. Not one placoderm swims today.',
+  why:'The armoured fishes could not cope when the seas lost their oxygen and the climate swung cold at the end of the Devonian. Not one placoderm swims today.',
   cousins:[
    {g:1,t:['rasp'],note:'Jawless fishes slipped through. Lampreys and hagfish are still here today.'},
    {g:3,t:['pouch'],note:'Bony fish with an air pouch filled the seas the armoured fishes left empty.'},
@@ -1744,7 +1746,7 @@ const QUIZ={
   m:{sense:1},bonus:'Fine-tuned: you feel buried hunters from much farther away.'},
  g3:{q:'Bone had begun as armour on the skin. What new thing did the bony fishes do with it?',
   a:['Grew it inside the body, as a skeleton','Grew a shell like a turtle\'s','Turned it back into cartilage'],
-  why:'Their inner skeleton of soft cartilage turned to hard, strong bone. Sharks went the other way and kept cartilage. Most fishes alive today are bony fishes.',
+  why:'Their inner skeleton of soft cartilage turned to hard, strong bone. Sharks went the other way: their skeletons are cartilage. Most fishes alive today are bony fishes.',
   m:{hpM:1.1,swimM:1.04},bonus:'Dense bone: health +10%, swim +4%.'},
  pouch:{q:'Lungs first appeared in fishes. What were they for?',
   a:['Gulping air when the water ran low on oxygen','Floating up and down','Smelling'],
@@ -1892,7 +1894,7 @@ const SPECIES={
   g:'An early lungfish from Scotland with crushing tooth plates. Lungfish are lobe-finned fishes; the few kinds alive today can gulp air with their lungs.'},
  cheiro:{n:'Cheirolepis',d:'vert',look:{plan:3,len:16,ht:6,body:'#b4a45c',tail:'hetero',dorsal:1,eye:1,scales:1},w:15,h:6,hp:12,ep:12,ai:'swim',mood:'shy',spd:60,when:'Middle to Late Devonian',size:'about 25 to 50 cm',
   g:'One of the earliest ray-finned fishes, the group that includes most fish alive today. It had tiny scales and a big mouth, and was an active hunter. It is a cousin of your line, not an ancestor: the ray-fins split off early.'},
- dunk:{n:'Dunkleosteus',d:'vert',look:{plan:2,len:96,ht:36,body:'#4f6070',belly:'#bcc5c2',armhead:.4,arm:'#7f8c92',tail:'hetero',tl:22,dorsal:1,dfk:.5,blades:1,eye:1},poses:2,w:92,h:32,hp:380,dmg:15,ep:220,ai:'boss',spd:40,aggro:135,when:'Late Devonian, about 370 to 360 million years ago',size:'around 4 m',
+ dunk:{n:'Dunkleosteus',d:'vert',look:{plan:2,len:96,ht:36,body:'#4f6070',belly:'#bcc5c2',armhead:.4,arm:'#7f8c92',tail:'hetero',tl:22,dorsal:1,dfk:.5,blades:1,eye:1},poses:2,w:92,h:32,hp:380,dmg:15,ep:220,ai:'boss',spd:40,aggro:135,when:'Late Devonian, about 370 to 360 million years ago',size:'about 3.5 m',
   boss:{tele:.85,atkV:230,atkT:.62,rest:2,front:.25,vert:0},
   g:'A giant placoderm with an armoured head and jaws of bone sharpened into self-honing blades. It had one of the strongest bites of any fish, and opened its mouth so fast that prey was sucked in.'},
  eusthen:{n:'Eusthenopteron',d:'vert',look:{plan:4,len:34,ht:10,body:'#80693a',tail:'diphy',dorsal:2,eye:1,teeth:1},w:31,h:10,hp:34,dmg:9,ep:24,ai:'swim',mood:'hunt',spd:54,aggro:80,when:'Late Devonian, about 385 million years ago',size:'up to about 1.5 m',
@@ -1938,7 +1940,7 @@ Object.assign(SPECIES,{
   boss:{tele:.5,atkV:200,atkT:.45,rest:1.8,front:.5,vert:1,lurk:1},
   g:'A long, crocodile-like animal with strong limbs and a deep tail for swimming. It hunted in and around water, and belonged to a group close to the ancestry of the reptiles.'},
  hylo:{n:'Hylonomus',d:'vert',look:{plan:8,len:22,ht:5,body:'#8c6a3a',eye:1,waterproof:1},w:20,h:6,hp:20,ep:10,ai:'walk',mood:'shy',spd:40,when:'Late Carboniferous, about 312 million years ago',size:'about 20 cm',
-  g:'The earliest unquestioned reptile. Its bones were found inside the hollow stumps of fossil trees at Joggins in Nova Scotia. Small and lizard-like, it ate insects, and it is thought to have laid shelled eggs on land.'}
+  g:'The earliest unquestioned reptile. Its bones were found inside the hollow stumps of fossil trees at Joggins in Nova Scotia. Small and lizard-like, it ate insects, and it is thought to have laid shelled eggs on land. It was already on the reptile side of the family: the first amniote, grandparent of reptiles and mammals alike, has not been found.'}
 });
 
 // ---- 06c-study.js ----
@@ -1993,8 +1995,8 @@ const TIPS={
  pulmono:'It charges along the ground. Jump over the charge, then bite from behind while it rests.',
  mega:'It swoops from above, then climbs away. Duck into a pool: it will not follow you under water.',
  eryops:'Slow but powerful, in water or out of it. Outwalk it, or bite just after its lunge.',
- protero:'It lies hidden in the water until you are close. A hearing bone or a lateral line warns you. Strike while it rests.',
- hylo:'Small and quick. This is what your own line is about to become.'
+ protero:'It lies hidden in the water until you are close. A ground-feeling bone or a lateral line warns you. Strike while it rests.',
+ hylo:'Small and quick. A cousin of your line: it was already on the reptile side.'
 };
 // Why a hard shell stops you, for the curious: shown on the guide page once you have tasted the animal.
 const SHELL_WHY={
@@ -2061,7 +2063,7 @@ Object.assign(TIPS,{
  gerobat:'Tiny and jumpy. A quick snack if you can catch it.',
  captorh:'Fast and shy. Come at it from behind a log, or let it run into you.',
  gnathor:'Asleep in the mud of a dried pond. Free food for anyone who finds it.',
- meganeuropsis:'It swoops from above. A hearing bone warns you; step aside, then bite as it climbs away.',
+ meganeuropsis:'It swoops from above. A ground-feeling bone warns you; step aside, then bite as it climbs away.',
  orthac:'It hunts anything in its pool. Fight it near the air pocket, or slip past along the far wall.'
 });
 
@@ -2081,8 +2083,8 @@ const STAGES=[
  fg:'lilies',fgGap:[90,200],fgSway:2,mid:'lilies',swim:['ortho',6],pal:{sky:['#8ab8e8','#d0e4f4'],water:['#5668d4','#2c3a9c','#141a5a'],g:['#b8b0a0','#8a8478','#5a5860'],r:['#8a90a8','#5a6080','#3a3e5a'],far:'#202a80'},
  ground:[[0,8],[50,5],[100,7],[150,4],[200,6],[236,4],[300,4],[322,12],[380,14],[420,14]],rough:1,
  feats:[['mound',36,14,5],['pillar',76,4,10],['arch',120,18,9,4],['pillar',172,3,12],['mound',205,14,6],['pillar',330,4,6]],
- deco:[['crinoidT',.16],['crinoid',.08],['bryo',.05],['brach',.06]],scraps:20,
- spawns:[['conodont',8,200,8],['astraspis',16,220,6],['sacabam',50,300,6],['isotelus',40,300,5],['ortho',80,300,6],['megalo',120,300,4],['jelly',40,230,5],
+ deco:[['crinoidT',.16],['crinoid',.08],['bryo',.05],['brach',.06]],scraps:34,
+ spawns:[['conodont',8,200,10],['astraspis',16,220,6],['astraspis',220,312,4],['sacabam',50,300,6],['sacabam',140,230,4],['isotelus',40,300,5],['ortho',80,300,6],['megalo',120,300,4],['jelly',40,230,5],
   ['conodont',325,410,2],['isotelus',325,410,2],['ortho',330,400,1]],
  boss:{sp:'camero',c:268,r:22,a0:232,a1:306,sneak:'sneak past up near the surface.'},guard:1,
  zones:[{t:'cold',c0:316,c1:420},{t:'cur',c0:140,c1:230,r0:6,r1:18,fx:14,fy:0}],
@@ -2129,7 +2131,7 @@ const STAGES=[
   why:[['Why swim up a river at all?','The open sea is full of big hunters with jaws. Shallow, muddy river mouths are safer for a small fish, and food washes down from the land.'],
    ['Why did the back-water go dead?','Shallow water heats up in the sun, and warm water holds less oxygen. Where the river stops flowing, rotting leaves use up the rest.'],
    ['Why lungs before legs?','In warm, airless water, a fish that can gulp air at the surface keeps breathing. Fish had lungs long before any of them walked.'],
-   ['Why legs?','Strong fins with bones inside let a fish prop itself up, push through weeds and drag itself over mud to the next pool. Tiktaalik, found in the Arctic of Canada, was a fish like that, with a neck and wrist bones.']]},
+   ['Why legs?','Strong fins with bones inside let a fish prop itself up, push through weeds and drag itself over mud to the next pool. Tiktaalik, found in the Arctic of Canada, was a fish like that, with a neck and wrist bones. But footprints in Poland are about 18 million years older than Tiktaalik, so it was a late cousin of the first walkers, not their great-grandparent.']]},
  intro:'A warm river mouth. Beyond the mud bank lies a world no backbone has ever touched.'}
 ];
 
@@ -2154,7 +2156,7 @@ STAGES.push(
  ground:[[0,12],[80,13],[160,12],[240,14],[300,13],[430,13]],rough:.6,
  feats:[['pool',2,18,5],['pool',50,70,6],['pool',108,128,6],['pool',176,196,6],['pool',236,256,6],['pool',300,372,6],['bridge',313,359],['pool',392,404,5],['log',86,5,1],['log',214,6,1]],
  deco:[['lepido',.05],['calam',.08],['treefern',.05],['fernS',.14],['stump',.02]],
- spawns:[['milli',20,300,8],['springtail',20,300,6],['trigo',20,290,7],['scorp',30,290,4],['pederpes',40,290,4],['arthro',132,170,1],['arthro',200,234,1],['crassi',238,254,1],['crassi',308,364,1]],
+ spawns:[['milli',20,300,10],['springtail',20,300,6],['trigo',20,290,7],['scorp',30,290,4],['pederpes',40,290,5],['milli',300,420,4],['trigo',300,420,3],['arthro',132,170,1],['arthro',200,234,1],['crassi',238,254,1],['crassi',308,364,1]],
  boss:{sp:'pulmono',c:338,r:0,a0:314,a1:358},fire:{c0:134,c1:232,speed:34},
  cps:[60,118,186,246],exit:416,
  event:{t:'Wildfire season',d:'The air is so rich in oxygen that even damp wood burns. When lightning strikes, fire will sweep the forest floor: outrun it or shelter in a pool. It cannot kill you, and it leaves roasted food behind.',
@@ -2171,11 +2173,11 @@ STAGES.push(
  spawns:[['roach',18,400,9],['mega',40,400,5],['arthro',140,176,1],['arthro',276,308,1],['eryops',76,112,1],['eryops',206,246,1],['eryops',274,308,1],['milli',20,300,4],['pederpes',20,180,2]],
  boss:{sp:'protero',c:350,r:27,a0:313,a1:383},
  cps:[62,126,192,260],exit:428,
- event:{t:'Hunters above and below',d:'Griffinflies with wings as long as your body patrol the canopy, and something long and patient lies in the black pool ahead. A hearing bone warns you of both. A fallen trunk bridges that pool, with gaps.',
+ event:{t:'Hunters above and below',d:'Griffinflies with wings as long as your body patrol the canopy, and something long and patient lies in the black pool ahead. A ground-feeling bone warns you of both. A fallen trunk bridges that pool, with gaps.',
   why:[['Why are the insects so huge?','Insects breathe through tiny tubes in their bodies, not lungs. With so much oxygen in the air, the tubes can feed a much bigger body. Griffinflies had wings as wide as a skateboard is long.'],
    ['Who hunts the griffinflies?','Nothing else flies yet. There are no birds, no bats and no flying reptiles. Insects have the sky all to themselves.'],
    ['What is in the black pool?','Big amphibians lie still in the swamp pools, waiting for something to come close. Some grew longer than a grown-up is tall.'],
-   ['How does a hearing bone help?','A small bone in the head carries tiny shakes from the ground and air to the ear, so you can hear a hunter coming before you see it.']]},
+   ['How does a ground-feeling bone help?','A small bone in the head, which once braced the gills, carries tiny shakes from the ground to the inner ear, so you can feel a hunter coming before you see it. Real eardrums, for hearing sounds in the air, came much later.']]},
  intro:'The forest closes in. Trunks like scaled pillars vanish into the mist.'},
 {id:'uplands',n:'Drying Uplands',per:'Late Carboniferous',ma:'305 million years ago',era:1,w:360,h:34,sea:null,seed:97,music:'land',far:'mesa',walk:1,horizon:21,start:6,needGrade:8,nest:1,
  tex:{g:'strata',r:'strata'},fg:'scrub',mid:'buttes',clouds:'wisp',pal:{sky:['#f0c090','#f8dcb0','#fbecd0'],g:['#c47a50','#9a5438','#6e3a28'],r:['#a86a4a','#7a4a34','#523224'],far:'#b06a48'},
@@ -2249,7 +2251,7 @@ STAGES.push(
  bonus:[[26,58,5],[110,152,6],[210,258,6],[314,362,5]],
  cps:[66,162,268,372],exit:412,
  survival:{lifeline:['slowmet','clutch'],
-  why:'Animals that needed little food, or laid huge numbers of eggs, bounced back fastest when the ice melted.',
+  why:'Scientists think animals that needed little food, or laid huge numbers of eggs, may have bounced back fastest when the ice melted.',
   // the after-chapter cards: why you came through, part by part, and who did not
   safe:'Your body came through whole. Here is why:',
   shrink:'The ice drained the warm shallow seas, and food ran short. Big bodies need the most food, so only the smaller ones of your kind lived.',
@@ -3037,6 +3039,8 @@ function moveBox(st,o,dx,dy,step){let hx=false,hy=false;
       if(up)o.y-=up;else{o.x-=dx;const s=sgn(dx);let n=abs(dx);while(n>0){const m=min(1,n);o.x+=s*m;if(boxSolid(st,o.x,o.y,o.w,o.h)){o.x-=s*m;break;}n-=m;}hx=true;}}}
   if(dy){o.y+=dy;if(boxSolid(st,o.x,o.y,o.w,o.h)){o.y-=dy;const s=sgn(dy);let n=abs(dy);while(n>0){const m=min(1,n);o.y+=s*m;if(boxSolid(st,o.x,o.y,o.w,o.h)){o.y-=s*m;break;}n-=m;}hy=true;}}
   return{hx,hy};}
+// a pounce: how soon after a dash or jump a bite still counts, and how much harder it hits
+const POUNCE_T=.4,POUNCE_M=2;
 function newPlayer(){return{x:0,y:0,vx:0,vy:0,w:12,h:5,face:1,hp:1,en:100,breath:100,moist:100,inv:0,biteT:0,biteCd:0,dashT:0,dashCd:0,
   onGround:false,inWater:true,wasWater:true,anim:0,hits:[],flop:0,noDmg:9,envT:0,slow:1,dead:false,morph:0};}
 function refreshPlayer(){const P=G.P;G.S=calcStats(G.save.build);G.spr=playerSprites(G.save.build);P.w=G.S.w;P.h=G.S.h;
@@ -3114,14 +3118,14 @@ function updatePlayer(){const P=G.P,S=G.S,st=G.st,dt=DT;
     if(P.dashT>0)P.dashT-=dt;
     else{const ac=400*S.acc*dt;P.vx=approach(P.vx,ix*sp,ac*(ix?1:.55));P.vy=approach(P.vy,iy*sp,ac*(iy?1:.55));}
     if(take('dash')){if(P.dashCd<=0&&P.en>=3){let dx=ix,dy=iy;if(m<.3){dx=P.face;dy=0;}else{dx/=max(m,.01)*1;dy/=max(m,.01)*1;const mm=hypot(dx,dy);dx/=mm;dy/=mm;}
-        const v=sp*2.5*S.dashMul;P.vx=dx*v;P.vy=dy*v;P.dashT=.2;P.dashCd=S.dashCd;P.en=max(0,P.en-3);sfx('dash');
+        const v=sp*2.5*S.dashMul;P.vx=dx*v;P.vy=dy*v;P.dashT=.2;P.lunge=0;P.dashCd=S.dashCd;P.en=max(0,P.en-3);sfx('dash');
         for(let i=0;i<5;i++)part(P.x-dx*6,P.y-dy*6+rnd.r(-3,3),-dx*30+rnd.r(-10,10),-dy*30+rnd.r(-10,10),.4,'#e8fbff');hintDone('dash');tutEvent('dash');}}
     if(z.fx)moveBox(st,P,z.fx*dt,0,false);
     step=true;
   }else{P.dashT=0;P.vy=min(P.vy+GRAV*dt,300);const wsp=S.walk*slow*(z.hot?HEAT.slow:1);
     if(P.onGround){P.vx=approach(P.vx,ix*wsp,700*dt);
       if(wsp<12&&abs(ix)>.3){P.flop-=dt;if(P.flop<=0){P.flop=.5;P.vy=-75;P.vx=ix*22;}}
-      if(take('dash')||hop){if(S.jump>0){P.vy=-S.jump*(slow<1?.85:1);P.onGround=false;sfx('jump');hintDone('jump');}}
+      if(take('dash')||hop){if(S.jump>0){P.vy=-S.jump*(slow<1?.85:1);P.onGround=false;P.lunge=0;sfx('jump');hintDone('jump');}}
       step=true;}
     else{P.vx=approach(P.vx,ix*max(wsp,34)*.9,260*dt);Input.press.dash=0;}
   }
@@ -3132,12 +3136,15 @@ function updatePlayer(){const P=G.P,S=G.S,st=G.st,dt=DT;
   const r2=moveBox(st,P,0,P.vy*dt,false);P.onGround=false;if(r2.hy){if(P.vy>0)P.onGround=true;P.vy=0;}
   P.x=clamp(P.x,P.w/2+2,st.pw-P.w/2-2);if(P.y<P.h/2){P.y=P.h/2;P.vy=max(0,P.vy);}
   // bite
-  P.biteCd-=dt;P.dashCd-=dt;P.inv-=dt;if(P.hurtFlash>0)P.hurtFlash-=dt;if(P.morph>0)P.morph-=dt;
-  if((take('bite')||Input.held.bite||(Lay.tap&&Input.tap.bite))&&P.biteCd<=0){P.biteT=.16;P.biteCd=S.bcd;P.hits.length=0;sfx('bite');if(P.inWater&&P.dashT<=0)P.vx+=P.face*34;hintDone('bite');}
+  P.biteCd-=dt;P.dashCd-=dt;P.lunge=(P.lunge===undefined?9:P.lunge)+dt;P.inv-=dt;if(P.hurtFlash>0)P.hurtFlash-=dt;if(P.morph>0)P.morph-=dt;
+  if((take('bite')||Input.held.bite||(Lay.tap&&Input.tap.bite))&&P.biteCd<=0){P.biteT=.16;P.biteCd=S.bcd;P.hits.length=0;
+    // pounce (playtest, 15 Dec): a bite at the end of a dash, or while still in the air from a jump, hits twice as hard
+    P.pounce=P.lunge<POUNCE_T||(!P.inWater&&!P.onGround&&P.lunge<1.2);sfx('bite');if(P.inWater&&P.dashT<=0)P.vx+=P.face*34;hintDone('bite');}
   if(P.biteT>0){P.biteT-=dt;const reach=S.reach+(land?S.reachLand:0)+5,bx0=P.face>0?P.x:P.x-P.w/2-reach,bx1=P.face>0?P.x+P.w/2+reach:P.x,by0=P.y-P.h/2-4,by1=P.y+P.h/2+4;
-    const dmg=S.bite*(P.inWater?S.biteWater:1)*(starving?.8:1);
+    const dmg=S.bite*(P.inWater?S.biteWater:1)*(starving?.8:1)*(P.pounce?POUNCE_M:1);
     for(const e of G.ents){if(e.dead||e.hidden||P.hits.includes(e))continue;
-      if(e.x+e.w/2>bx0&&e.x-e.w/2<bx1&&e.y+e.h/2>by0&&e.y-e.h/2<by1){P.hits.push(e);hitEnemy(e,dmg,false);}}}
+      if(e.x+e.w/2>bx0&&e.x-e.w/2<bx1&&e.y+e.h/2>by0&&e.y-e.h/2<by1){P.hits.push(e);hitEnemy(e,dmg,false,P.pounce);}}}
+  else P.pounce=false;
   // animation: a fast metabolism beats the tail quicker, a slow one lazier
   const bt=G.save.build.t,met=bt.fastmet?1.5:bt.slowmet?.65:1;
   const mv=hypot(P.vx,P.vy);P.anim+=dt*met*(P.inWater?(3+mv*.09):(P.onGround?mv*.16:2));
@@ -3166,7 +3173,7 @@ function drawHatch(){const h=G.hatch;if(!h)return;const cam=G.cam,eg=ITEM.eggs[h
 // sound waves by your head when your ears pick up a hidden or swooping hunter
 function drawEars(){const P=G.P,cam=G.cam;if(!(G.earT>0)||P.dead)return;const d=G.earDir||1,x=round(P.x-cam.x+d*(P.w/2+3)),y=round(P.y-cam.y-P.h/2-3);
   ctx.fillStyle='#ffe060';for(let k=0;k<3;k++){if(((G.earT*6)|0)%3<k)continue;const r=2+k*2;for(let j=-r;j<=r;j++)ctx.fillRect(x+d*(r-abs(j)>>1)+d*k*2,y+j,1,1);}}
-function drawPlayer(){const P=G.P,cam=G.cam;if(P.dead)return;drawHatch();if(G.hatch&&G.hatch.t>.45)return;drawEars();if(P.inv>0&&((G.tick>>2)&1)&&P.hp>0&&!G.hatch)return;
+function drawPlayer(){const P=G.P,cam=G.cam;if(P.dead)return;drawHatch();drawEvoEgg();if(G.hatch&&G.hatch.t>.45||evoHides())return;drawEars();if(P.inv>0&&((G.tick>>2)&1)&&P.hp>0&&!G.hatch&&!G.evoMo)return;
   const f=floor(P.anim)&3,s=(P.biteT>0?G.spr.o:G.spr.f)[f];
   let y=P.y;if(!P.inWater&&s.feet)y=P.y+P.h/2-s.feet;
   const white=P.hurtFlash>0||(P.morph>0&&((G.tick>>1)&1));
@@ -3216,7 +3223,7 @@ function shellOf(e){const sp=e.sp;if(sp.boss)return{arm:0,hard:false};
 function tailSide(e){const P=G.P,rel=(P.x-e.x)*e.face;
   if(abs(P.x-e.x)>e.w+40||abs(P.y-e.y)>40)return e.behind=false;
   if(rel<-e.w*.25)e.behind=true;else if(rel>-e.w*.05)e.behind=false;return!!e.behind;}
-function hitEnemy(e,dmg,thorn){const P=G.P,S=G.S,sp=e.sp;if(e.dead)return;if(!thorn)studyGain(e,2);let d=dmg,clink=false;
+function hitEnemy(e,dmg,thorn,pounce){const P=G.P,S=G.S,sp=e.sp;if(e.dead)return;if(!thorn)studyGain(e,2);let d=dmg,clink=false;
   const sh=shellOf(e),arm=sh.arm;
   if(sh.hard&&!thorn&&!cracksShells()){shellBounce(e);return;}
   if(arm)d*=1-arm*(1-min(1,S.pierce));
@@ -3226,9 +3233,10 @@ function hitEnemy(e,dmg,thorn){const P=G.P,S=G.S,sp=e.sp;if(e.dead)return;if(!th
     // a sun-warmed boss is hurt most while it lies cooling in the mud; others while they rest after a charge
     if(B.warm){if(e.flop>0)d*=2;}else if(e.st==='rest')d*=1.4;}
   d=max(1,round(d));e.hp-=d;e.flash=.12;e.mad=8;
-  if(!thorn){G.hitstop=.045;G.cam.shake=max(G.cam.shake,2);if(clink)sfx('clink');else chomp(sp);}
+  if(!thorn){G.hitstop=pounce?.08:.045;G.cam.shake=max(G.cam.shake,pounce?4:2);if(clink)sfx('clink');else chomp(sp);}
+  if(pounce&&!clink){pop(e.x,e.y-e.h/2-12,'POUNCE!','#ffd860');hintDone('pounce');}
   pop(e.x,e.y-e.h/2-4,(clink?'':'')+d,clink?'#c8d0e0':'#fff2a0');burst(e.x+rnd.r(-3,3),e.y,clink?'#d8e0f0':'#fff6c8',clink?3:5);
-  if(!sp.boss&&sp.ai!=='ambush'&&sp.ai!=='crawl'){e.vx+=sgn(e.x-P.x||1)*70;}
+  if(!sp.boss&&!pounce&&sp.ai!=='ambush'&&sp.ai!=='crawl'){e.vx+=sgn(e.x-P.x||1)*70;}
   if(sp.curl&&e.st!=='curl'&&e.hp>0){e.st='curl';e.t=2.2;e.pose=1;}
   if(e.st==='lurk'){e.st='rest';e.t=.5;e.hidden=false;}
   if(e.hp<=0){killEnemy(e);if(!thorn)tutEvent('bite');}}
@@ -3386,7 +3394,7 @@ const VICTORY={
  hyneria:'You beat the great river hunter of the Devonian!',
  pulmono:'You beat a scorpion longer than your arm!',
  protero:'You beat the big lurking hunter of the coal swamps!',
- dimetro:'You beat the sail-back! It was no dinosaur: it is closer to people than to lizards.'};
+ dimetro:'You beat the sail-back! It was no dinosaur: it is closer to people than to lizards. In the game its sail heats it up; real scientists still argue about what the sail was for.'};
 const FALL_T=2.3,FEAST_AT=1.75,VIC_WAIT=1.2;
 let TROPHY=null;
 function trophySpr(){if(TROPHY)return TROPHY;const S=new Spr(26,28),gold=M('#f0c040');
@@ -3469,6 +3477,7 @@ const HINTS={
  bite:{key:'Press Z or SPACE to bite. Prey leaves meat',touch:'Tap BITE to attack. Prey leaves meat',tap:'Hold a finger on a creature to bite it. Prey leaves meat'},
  evo:{key:'You can evolve! Press E',touch:'You can evolve! Tap EVOLVE'},
  dash:{key:'Press X or SHIFT for a burst of speed',touch:'Tap DASH for a burst of speed',tap:'Double-tap for a burst of speed'},
+ pounce:{key:'Bite just after a dash or jump to POUNCE: twice the bite',touch:'Tap BITE just after DASH or JUMP to POUNCE: twice the bite',tap:'Hold on a creature right after a double-tap to POUNCE: twice the bite'},
  jump:{key:'On land, X or SHIFT jumps',touch:'On land, tap JUMP',tap:'On land, double-tap to jump'},
  heal:{key:'Hurt? Eating meat heals you',touch:'Hurt? Eating meat heals you'},
  starve:{key:'Out of energy! Eat to recover',touch:'Out of energy! Eat to recover'},
@@ -3496,7 +3505,7 @@ function zoneTop(q){if(!q.rise)return q.r0;const p0=q.p0!==undefined?q.p0:q.c0,p
 function zoneBot(q){if(!q.sink)return q.r1;const p0=q.p0!==undefined?q.p0:q.c0,p1=q.p1!==undefined?q.p1:q.c1,t=clamp(((G.far||0)-p0)/(p1-p0),0,1);return round(lerp(q.r0,q.rmax,t)*4)/4;}
 G.inDead=(x,y)=>{const zs=G.st.def.zones;if(!zs)return false;const c=x/T,r=y/T;for(const q of zs)if(q.t==='dead'&&c>=q.c0&&c<=q.c1&&r>=zoneTop(q)&&r<=q.r1)return true;return false;};
 function startStage(i,keep){const def=STAGES[i];G.stageIdx=i;G.hatch=null;G.earT=0;MUS.tier=0;const st=G.st=stageCache[def.id]||(stageCache[def.id]=buildStage(def));
-  G.far=0;G.coldT=0;G.ents=[];G.meats=[];G.parts=[];G.pops=[];G.respawns=[];G.scraps=[];G.boss=null;G.bossSeen=false;G.bossDown=false;G.fall=null;G.vic=null;G.slow=0;G.flashT=0;layReset();G.stageT=0;G.fire=null;st.tide=0;G.hintCur=null;G.gateT=0;G.watch={};G.tut=null;G.killBy={};G.clinks={};G.deathTip=null;G.slip=false;G.side=null;G.crossSeen=false;G.bossSee=false;G.guardT=0;G.guardTold=false;
+  G.far=0;G.coldT=0;G.ents=[];G.meats=[];G.parts=[];G.pops=[];G.respawns=[];G.scraps=[];G.boss=null;G.bossSeen=false;G.bossDown=false;G.fall=null;G.lastSwim=null;G.evoMo=null;G.vic=null;G.slow=0;G.flashT=0;layReset();G.stageT=0;G.fire=null;st.tide=0;G.hintCur=null;G.gateT=0;G.watch={};G.tut=null;G.killBy={};G.clinks={};G.deathTip=null;G.slip=false;G.side=null;G.crossSeen=false;G.bossSee=false;G.guardT=0;G.guardTold=false;
   for(const s of def.spawns){const sp=SPECIES[s[0]];for(let k=0;k<s[3];k++){const p=spawnPoint(st,sp,s[1],s[2]);if(p)spawnEnemy(s[0],p.x,p.y,{id:s[0],c0:s[1],c1:s[2]});}}
   if(def.boss){const b=def.boss,sp=SPECIES[b.sp];let y=b.r*T;if(sp.boss.gnd)y=groundBelow(st,b.c*T,0)-sp.h/2;G.boss=spawnEnemy(b.sp,b.c*T,y,null);G.bossDef=b;}
   for(let k=0;k<(def.scraps||0);k++)G.scraps.push(newScrap(st,true));
@@ -3526,7 +3535,10 @@ function eatMeat(m){const P=G.P,S=G.S,sv=G.save;sv.ep+=m.ep;sv.total+=m.ep;P.en=
   pop(m.x,m.y-6,'+'+m.ep,'#b8f070');sfx('eat');P.biteT=max(P.biteT,.1);hintDone('eat');tutEvent('meat');tutEvent('eat');}
 function updateWorld(){const P=G.P,st=G.st,dt=DT,def=st.def;G.stageT+=dt;G.far=max(G.far||0,P.x/T);
   if(def.tide)st.tide=def.tide.amp*sin(G.stageT*TAU/def.tide.per);
+  if(G.lastSwim){updateLastSwim(dt);return;}
+  if(G.evoMo){updateEvoMoment(dt);return;}
   computeZone();updatePlayer();if(G.state!=='play')return;
+  if(doomedHere()&&P.hp<=max(1,G.S.hp*.25)){startLastSwim();return;}
   const cx=G.cam.x;
   for(const e of G.ents){if(e.dead)continue;if(e.x<cx-W*.8&&e.sp.ai!=='boss'||e.x>cx+W*1.8&&e.sp.ai!=='boss')continue;updateEnemy(e);
     if(!G.save.seen[e.id]&&abs(e.x-P.x)<W*.45&&abs(e.y-P.y)<H*.5&&!e.hidden){G.save.seen[e.id]=1;G.newSeen=(G.newSeen||0)+1;G.newT=G.time;G.lastStudy=e.id;if(!bossFight())pop(e.x,e.y-e.h/2-10,'New: '+e.sp.n,'#c8f4ff');sfx('guide');}
@@ -3555,6 +3567,7 @@ function updateWorld(){const P=G.P,st=G.st,dt=DT,def=st.def;G.stageT+=dt;G.far=m
   // nudges (held back while the hands-on tutorial is running)
   if(G.stageIdx===0){if(G.stageT>7&&!G.S.sight)hint('blind');if(!G.save.hints.bite&&G.stageT>10)for(const e of G.ents)if(!e.dead&&!e.hidden&&abs(e.x-P.x)<46&&abs(e.y-P.y)<36){hint('bite');break;}
     if(G.stageT>70)hint('goal');if(GRADES[G.save.build.g].lvl>=1&&G.stageT>20)hint('dash');}
+  else if(G.save.hints.dash&&!G.save.hints.pounce&&G.stageT>25&&!bossFight())hint('pounce');
   if(!G.bot){if(!G.save.hints.guide&&G.newSeen>0)hint('guide');
     if(!G.save.hints.marks)for(const e of G.ents)if(!e.dead&&!e.hidden&&abs(e.x-P.x)<40&&abs(e.y-P.y)<34){hint('marks');break;}}
   if((G.tick%30)===0){G.canEvo=anyAffordable();if(G.canEvo)hint('evo');}
@@ -3574,7 +3587,7 @@ function affordable(){const b=G.save.build,ep=G.save.ep,o=[];for(const g of chil
   if(!G.bot)for(const id in QUIZ)if(quizReady(optById(id)))o.push('q:'+id);return o;}
 // only nag about options that became affordable since the menu was last looked at
 function anyAffordable(){const seen=G.seenOk||{};return affordable().some(id=>!seen[id]);}
-function killPlayer(by){const P=G.P,sv=G.save;nudgeDeath(by);P.dead=true;P.hp=0;G.pen=floor(sv.ep*G.S.pen);sv.ep-=G.pen;sv.deaths++;G.state='dead';G.deadT=0;sfx('die');burst(P.x,P.y,'#ffffff',16);G.cam.shake=8;saveGame();}
+function killPlayer(by){const P=G.P,sv=G.save;if(doomedHere()){P.hp=max(1,P.hp);startLastSwim();return;}nudgeDeath(by);P.dead=true;P.hp=0;G.pen=floor(sv.ep*G.S.pen);sv.ep-=G.pen;sv.deaths++;G.state='dead';G.deadT=0;sfx('die');burst(P.x,P.y,'#ffffff',16);G.cam.shake=8;saveGame();}
 function respawn(){const S=G.S;const P=G.P=newPlayer();refreshPlayer();P.hp=max(1,round(S.hp*S.rhp));P.en=S.emax*.8;P.inv=2.2;placePlayer(G.cp);G.side=null;G.crossSeen=false;
   G.hatch={x:P.x,y:P.y,t:1.3,k:G.clutches[G.cp]?G.clutches[G.cp].k:eggKind()};
   if(G.boss&&!G.boss.dead){const b=G.boss;b.hp=b.mhp;b.x=b.hx;b.y=b.hy;b.st=b.sp.boss.lurk?'lurk':'idle';b.hidden=!!b.sp.boss.lurk;b.vx=b.vy=0;b.t=1;b.heat=undefined;b.flop=0;}G.bossSeen=false;
@@ -3929,6 +3942,48 @@ SPECIES.dimetro_h=Object.assign({},SPECIES.dimetro,{look:Object.assign({},SPECIE
 function drylandsStart(def){plantsInit(def);const P=G.P;if(P){P.sun=0;P.pant=0;}if(G.boss){G.boss.heat=undefined;G.boss.flop=0;}}
 function drylandsUpdate(dt){plantsUpdate(dt);}
 
+// ---- 13d-lastswim.js ----
+// The last of a line that history ends (playtest, 15 Dec 2026). An armoured fish in the Dying Seas used to fade at
+// 1 HP for over a minute, die, lose points, and only then learn that its whole line had died out. Now, once it is
+// badly hurt (or would die), it stops fighting, sinks for a few seconds while the screen says what is happening,
+// and the die-out cards follow at once. No points are lost: nothing the player did could have saved it.
+const LAST_T=3.6;
+function doomedHere(){const s=G.st&&G.st.def&&G.st.def.survival;return!!(s&&s.dieOut&&G.save&&dieOutOf(G.save.build))&&!G.tut;}
+function startLastSwim(){if(G.lastSwim)return;const P=G.P;G.lastSwim={t:0};P.inv=99;P.biteT=0;G.hintCur=null;G.ban=null;sfx('die');music(null);}
+function updateLastSwim(dt){const L=G.lastSwim,P=G.P,st=G.st;L.t+=dt;P.vx*=.9;P.vy=0;
+  if(isWater(st,P.x,P.y+4)&&!solidAt(st,P.x,P.y+P.h/2+2))P.y+=dt*9;P.anim=(P.anim||0)+dt*max(.3,1.5-L.t*.4);
+  if((G.tick%9)===0)part(P.x+rnd.r(-3,3),P.y-2,rnd.r(-3,3),-16,1.2,'#d8f6ff',-6);
+  for(let i=G.parts.length-1;i>=0;i--){const p=G.parts[i];p.t-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=p.g*dt;if(p.t<=0)G.parts.splice(i,1);}
+  if(L.t>=LAST_T){G.lastSwim=null;stageClear();}}
+function drawLastSwim(){const L=G.lastSwim;if(!L)return;dim(min(.5,L.t*.2));const d=dieOutOf(G.save.build);if(!d||L.t<.5)return;
+  txt('THE SEAS ARE CHANGING',W/2,H*.22,'#fff2c0',1,'#101420');
+  let y=H*.22+12;for(const l of wrapTxt('The '+d.n+' cannot keep up. This was never a race your animal could win.',W-40)){txt(l,W/2,y,'#d8e8ff',1,'#101420');y+=9;}}
+
+// ---- 13e-evomoment.js ----
+// The evolution moment (playtest, 15 Dec 2026). Buying a part used to swap your body in a flash while the menu was
+// still open, as if one animal changed itself. Now, when you go back to swimming after evolving, your animal lays
+// eggs, the screen says how long it took, and the new body hatches. It lasts about three seconds, the world waits
+// for it, and a bite or dash press skips the rest once the egg is down.
+const EVO_T=3;
+function startEvoMoment(names){const P=G.P;if(!names.length||G.lastSwim||P.dead)return;
+  G.evoMo={t:0,names:names.slice(0,3),more:max(0,names.length-3),x:P.x,y:P.y,k:eggKind()};P.inv=max(P.inv,EVO_T+.5);P.morph=0;sfx('open');}
+function updateEvoMoment(dt){const M=G.evoMo,P=G.P;const was=M.t;M.t+=dt;P.vx*=.8;P.vy*=.8;
+  if(M.t>.8&&(take('bite')||take('dash')))M.t=max(M.t,EVO_T-.5);
+  if(was<EVO_T-.7&&M.t>=EVO_T-.7){burst(M.x,M.y,M.k===1?'#ffd23a':'#fbf8ee',14);sfx('grade');P.morph=1;G.cam.shake=2;}
+  for(let i=G.parts.length-1;i>=0;i--){const p=G.parts[i];p.t-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=p.g*dt;if(p.t<=0)G.parts.splice(i,1);}
+  if(M.t>=EVO_T){G.evoMo=null;P.inv=max(P.inv,.6);}}
+// true while the egg hides the player (the new body is drawn once it hatches)
+function evoHides(){const M=G.evoMo;return!!(M&&M.t>.35&&M.t<EVO_T-.7);}
+function drawEvoEgg(){const M=G.evoMo;if(!M||M.t<.35||M.t>=EVO_T-.7)return;const cam=G.cam,eg=ITEM.eggs[M.k];
+  const wob=M.t>EVO_T-1.3?((G.tick>>2)&1?1:-1):0;blit(eg,M.x-cam.x+wob,M.y-cam.y);}
+function drawEvoMoment(){const M=G.evoMo;if(!M)return;const mid=M.t>.9&&M.t<EVO_T-.7;
+  dim(mid?.82:min(.35,M.t*.5));if(M.t<.9)return;
+  const y0=round(H*.24),mini=W<240;
+  if(mid){txt('Many generations later...',W/2,y0,'#fff2c0',1,'#101420');
+    const what=M.names.join(', ')+(M.more?' and '+M.more+' more':'');
+    let y=y0+12;for(const l of wrapTxt('Each new egg grew a little more like this: '+what+'.',W-(mini?16:40))){txt(l,W/2,y,'#d8e8ff',1,'#101420');y+=9;}}
+  else txt('Your line has changed!',W/2,y0,'#c8ffd0',1,'#101420');}
+
 // ---- 14-ui.js ----
 // Screens: title, map, evolution menu, field guide, pause, death, stage clear, story cards.
 // Immediate-mode: each screen draws itself and handles keyboard, stick and pointer in one pass.
@@ -4058,9 +4113,12 @@ function drawCtl(dt){uiBegin(dt);ctx.fillStyle='#0c1428';ctx.fillRect(0,0,W,H);
   let act=-1;
   CTL_OPT.forEach((o,i)=>{const x=wide?6+i*(cw+6):6,y=wide?19:19+i*(ch+4),on=CT.sel===i;
     panel(x,y,cw,ch,on?'#24407c':'#182040',on?'#fff6b0':'#0a0e1c');
-    txt(o.n,x+cw/2,y+5,'#ffffff',1,'#0a0e1c',2);txt(o.tag,x+cw/2,y+23,i?'#ffd860':'#90f090',1);txt(o.sub,x+cw/2,y+32,'#bfe8ff',1);
-    let yy=y+45;for(const s of o.l){for(const l of wrapTxt(s,cw-12)){if(yy<y+ch-9)txt(l,x+6,yy,'#d8e0f0');yy+=9;}yy+=2;}
-    if(!first&&G.save.ctl===o.id&&yy<y+ch-9)txt('using this now',x+cw/2,y+ch-11,'#90f090',1);
+    // stacked cards on a short screen (iPad landscape, 262 x 182) get a one-line header so every how-to line fits (playtest, 15 Dec)
+    const tight=!wide&&ch<100,using=!first&&G.save.ctl===o.id;let yy;
+    if(tight){txt(o.n,x+6,y+4,'#ffffff',0,'#0a0e1c');txt(using?'using this now':o.tag,x+cw-6,y+4,using?'#90f090':i?'#ffd860':'#90f090',2);yy=y+16;}
+    else{txt(o.n,x+cw/2,y+5,'#ffffff',1,'#0a0e1c',2);txt(o.tag,x+cw/2,y+23,i?'#ffd860':'#90f090',1);txt(o.sub,x+cw/2,y+32,'#bfe8ff',1);yy=y+45;}
+    for(const s of o.l){for(const l of wrapTxt(s,cw-12)){if(yy<y+ch-8)txt(l,x+6,yy,'#d8e0f0');yy+=9;}if(!tight)yy+=2;}
+    if(!tight&&using&&yy<y+ch-9)txt('using this now',x+cw/2,y+ch-11,'#90f090',1);
     if(hit(x,y,cw,ch)){CT.sel=i;act=i;}});
   txt('Switch any time: pause, then Controls.',W/2,H-31,'#9fc8f0',1);
   const go=button(W/2-54,H-20,108,16,'USE '+CTL_OPT[CT.sel].n,true,'#2f8a5c');
@@ -4130,11 +4188,14 @@ function drawChoiceCard(c){if(c.selT===undefined)c.selT=0;const n=c.choices.leng
   let pick=-1;c.choices.forEach((ch,k)=>{const x=4+k*cw,on=k===c.sel,ph=hy-18;
     if(!ch.spr)ch.spr=playerSprites(ch.b);const s=ch.spr.f[on?floor(c.t*5)&3:0],sc=min(3,max(1,floor((cw-8)/s.w)),max(1,floor(ph*.38/s.h)));
     panel(x+1,16,cw-2,ph,on?'#2a5a8a':'#183a5c',on?'#fff6b0':'#0a0e1c');
-    const nl=wrapTxt(ch.n,cw-6),ll=wrapTxt(ch.like,cw-6),lines=nl.concat(ll),pts=ch.back>0?'+'+ch.back+' '+IC.ep:'no points back';
-    const top=16+ph-6-lines.length*9-10;
+    const nl=wrapTxt(ch.n,cw-6),ll=wrapTxt(ch.like,cw-6),lines=nl.concat(ll),pts=ch.back>0?'+'+ch.back+' '+IC.ep+' to spend':'nothing to spend';
+    // every cousin is worth the same in all: what is already in its body is shown beside what comes back (playtest, 15 Dec)
+    const body=ch.body!==undefined?ch.body+' '+IC.ep+' in its body':'',extra=body?9:0;
+    const top=16+ph-6-lines.length*9-10-extra;
     ctx.drawImage(s.c,round(x+cw/2-s.w*sc/2),round(16+(top-16)/2-s.h*sc/2+(on?sin(c.t*2)*2:0)),s.w*sc,s.h*sc);
     lines.forEach((l,j)=>txt(l,x+cw/2,top+j*9,j<nl.length?(on?'#ffffff':'#c0d0e8'):'#a0b8d8',1));
-    txt(pts,x+cw/2,top+lines.length*9+1,ch.back>0?'#ffe070':'#a0a8c0',1);
+    if(body)txt(body,x+cw/2,top+lines.length*9+1,'#a0d8ff',1);
+    txt(pts,x+cw/2,top+lines.length*9+1+extra,ch.back>0?'#ffe070':'#a0a8c0',1);
     if(hit(x+1,16,cw-2,ph))choose(k);});
   ctx.fillStyle='#0a0e1c';ctx.fillRect(0,hy,W,H-hy);ctx.fillStyle='#fff6b0';ctx.fillRect(0,hy,W,1);
   let y=hy+6;const note=c.sel<0?c.intro:c.choices[c.sel].c.note;for(const w of wrapTxt(note,W-20)){txt(w,10,y,'#d8e8ff');y+=9;}
@@ -4142,7 +4203,7 @@ function drawChoiceCard(c){if(c.selT===undefined)c.selT=0;const n=c.choices.leng
   if(UI.ok&&!dis)pick=c.sel;
   if(pick>=0){sfx('sel');const ch=c.choices[pick];CARD=null;c.pick(ch);}}
 function drawCard(dt){uiBegin(dt);const c=CARD;c.t+=dt;if(c.choices){drawChoiceCard(c);return;}
-  if(c.lastPi!==c.pi){c.lastPi=c.pi;c.pt=0;}c.pt=(c.pt||0)+dt;drawCardArt(c.art,c.t);const hy=cardHy();
+  if(c.lastPi!==c.pi){c.lastPi=c.pi;c.pt=0;c.doneAt=undefined;}c.pt=(c.pt||0)+dt;drawCardArt(c.art,c.t);const hy=cardHy();
   txt(c.title,W/2,hy+6,'#fff2c0',1,'#402010');
   // lines that do not fit under the art go on to a second page (a tap turns it)
   if(!c.pages||c.pagesW!==W||c.pagesH!==H){c.pagesW=W;c.pagesH=H;c.pi=0;c.tt=c.tt||0;const room=H-hy-20;c.pages=[[]];c.pageQ=[0];let h=0,li=0;
@@ -4151,9 +4212,16 @@ function drawCard(dt){uiBegin(dt);const c=CARD;c.t+=dt;if(c.choices){drawChoiceC
     for(const l of c.lines){const rows=rowsOf(l),need=rows.length*9+2;if(h&&(c.onePer||h+need>room)){c.pages.push([]);c.pageQ.push(li);h=0;}c.pages[c.pages.length-1].push(rows);h+=need;li++;}}
   c.tt=(c.tt||0)+dt;let y=hy+19,shown=floor(c.tt*38),n=0;const last=c.pi>=c.pages.length-1;
   for(const rows of c.pages[c.pi]){for(const [w,col] of rows){if(n<shown)txt(w.slice(0,max(0,shown-n)),10,y,col);n+=w.length;y+=9;}y+=2;}
-  const done=shown>=n;if(done&&((G.tick>>4)&1))txt(last?(Input.mode==='touch'?'tap to go on':'press Z or ENTER'):(Input.mode==='touch'?'tap for more':'Z: more'),W-6,H-10,'#90f090',2);
-  if(!last)txt((c.pi+1)+'/'+c.pages.length,6,H-10,'#8090b0');
-  if(UI.ok||UI.click||UI.back){if(!done)c.tt=999;else if(!last){sfx('sel');c.pi++;c.tt=0;}else{sfx('sel');const nx=c.next;CARD=null;nx();}}}
+  // A child mashing OK must not skip the science (playtest, 15 Dec): a press only finishes the typing after a moment,
+  // each page stays up a little while once it is all shown, and BACK turns back a page instead of forward.
+  const done=shown>=n;if(done&&c.doneAt===undefined)c.doneAt=c.pt;
+  const ready=done&&(CARD_QUICK||(c.pt>=CARD_HOLD&&c.pt-c.doneAt>=CARD_READ));
+  if(ready&&((G.tick>>4)&1))txt(last?(Input.mode==='touch'?'tap to go on':'press Z or ENTER'):(Input.mode==='touch'?'tap for more':'Z: more'),W-6,H-10,'#90f090',2);
+  if(c.pages.length>1)for(let k=0;k<c.pages.length;k++){ctx.fillStyle=k===c.pi?'#fff6b0':'#40506c';ctx.fillRect(7+k*6,H-8,4,4);}
+  if(UI.back){if(c.pi>0&&(CARD_QUICK||c.pt>=.25)){sfx('sel');c.pi--;c.tt=999;}}
+  else if(UI.ok||UI.click){if(!done){if(CARD_QUICK||c.pt>=.35)c.tt=999;}else if(ready){sfx('sel');if(!last){c.pi++;c.tt=0;}else{const nx=c.next;CARD=null;nx();}}}}
+// how long a card page stays up (seconds from the page opening, and from its text being all shown); tests can skip the wait
+const CARD_HOLD=1.2,CARD_READ=.6;let CARD_QUICK=!!window.__quickCards;
 // ---------------- map ----------------
 const MAP={sel:0};
 function stageLock(i){const sv=G.save,pv=prevOf(i);if(pv.length&&!sv.cleared[i]&&!pv.some(k=>sv.cleared[k]))return'Cross '+STAGES[pv[0]].n+' first';
@@ -4213,18 +4281,18 @@ function drawMap(dt){
 // ---------------- evolution menu ----------------
 const EV={tab:0,sel:0,ret:'play',msg:'',msgT:0,confirm:'',pk:'',pv:null,buyT:0,confT:0,jumpT:0,quiz:null,scroll:0,hist:[],need:{}};
 function evoGoto(id){const isG=isGradeId(id),r=isG?'form':TR[id].r;EV.tab=REGIONS.findIndex(x=>x.id===r);EV.sel=optionsOf(r).findIndex(x=>x.id===id);EV.confirm='';}
-function openEvolve(ret){EV.ret=ret;EV.hist=[];EV.need={};EV.msg='';EV.msgT=0;EV.confirm='';EV.quiz=null;G.state='evolve';sfx('open');hintDone('evo');
+function openEvolve(ret){EV.ret=ret;EV.hist=[];EV.bought=[];EV.need={};EV.msg='';EV.msgT=0;EV.confirm='';EV.quiz=null;G.state='evolve';sfx('open');hintDone('evo');
   if(!G.save.hints.evoSeen){G.save.hints.evoSeen=1;EV.tab=G.save.build.t.tailfold?2:6;EV.sel=0;}
   if(G.evoGo&&ret==='play'&&G.time-G.evoGo.at<9){evoGoto(G.evoGo.id);}G.evoGo=null;
   if(tutIs('evo')){EV.msg=Input.mode==='touch'?'Choose one you can afford, then tap EVOLVE':'Choose one you can afford, then press Z';EV.msgT=7;}drawPadButtons();}
-function closeEvolve(){G.state=EV.ret;sfx('sel');
+function closeEvolve(){G.state=EV.ret;sfx('sel');if(EV.ret==='play'&&EV.bought&&EV.bought.length){startEvoMoment(EV.bought);EV.bought=[];}
   // tutorial: looking is enough when there is nothing the player could have bought
   if(tutIs('evo')&&!affordable().some(id=>id.indexOf('q:')!==0))tutEvent('evo');
   G.seenOk={};for(const id of affordable())G.seenOk[id]=1;G.canEvo=false;drawPadButtons();}
 function doBuy(o){MUS.tier++;const sv=G.save,b=sv.build,P=G.P,isG=isGradeId(o.id),cost=netCost(b,o),lost=swapOut(b,o).map(t=>t.n);
   sv.ep-=cost;applyBuy(b,o);const oldHp=G.S.hp;refreshPlayer();P.hp=isG?G.S.hp:min(G.S.hp,P.hp+(G.S.hp-oldHp>0?G.S.hp-oldHp:0)+G.S.hp*.3);P.morph=1;P.moist=100;P.breath=100;
-  if(isG){sv.seen[o.id]=1;sfx('grade');}else sfx('evolve');EV.msg='Evolved: '+o.n+(lost.length?'  (lost '+lost.join(', ')+')':'');EV.msgT=3;EV.pk='';saveGame();G.canEvo=anyAffordable();tutEvent('evo');}
-function doRegress(o){const sv=G.save;delete sv.build.t[o.id];sv.ep+=refundOf(o);refreshPlayer();sfx('no');EV.msg='Lost: '+o.n+'  (+'+refundOf(o)+' back)';EV.msgT=3;EV.pk='';saveGame();}
+  if(isG){sv.seen[o.id]=1;sfx('grade');}else sfx('evolve');if(EV.bought&&G.state==='evolve'&&EV.ret==='play')EV.bought.push(o.n);EV.msg='Your line grew: '+o.n+(lost.length?'  (lost '+lost.join(', ')+')':'');EV.msgT=3;EV.pk='';saveGame();G.canEvo=anyAffordable();tutEvent('evo');}
+function doRegress(o){const sv=G.save;if(EV.bought){const i=EV.bought.indexOf(o.n);if(i>=0)EV.bought.splice(i,1);}delete sv.build.t[o.id];sv.ep+=refundOf(o);refreshPlayer();sfx('no');EV.msg='Lost: '+o.n+'  (+'+refundOf(o)+' back)';EV.msgT=3;EV.pk='';saveGame();}
 const STAT_ROWS=[['hp','HP',1,1],['bite','Bite',1,1],['swim','Swim',1,1],['walk','Walk',1,1],['jump','Jump',1,1],['armor','Armour',1,100],['up','Food',-1,100],['acc','Turn',1,100],['emax','Energy',1,1],['notice','Seen',-1,100],['dashCd','Dash wait',-1,100]];
 function statDiff(a,b){const o=[];for(const r of STAT_ROWS){const x=round(a[r[0]]*r[3]),y=round(b[r[0]]*r[3]);if(x===y)continue;if((r[0]==='walk'||r[0]==='jump')&&max(x,y)<10)continue;o.push([r[1]+' '+x+IC.r+y,(y-x)*r[2]>0]);}return o;}
 function drawEvolve(dt){uiBegin(dt);const sv=G.save,b=sv.build,ep=sv.ep;
@@ -4367,9 +4435,9 @@ const GUIDE_LINE=[
  ['g5','Fishapod','about 375 million years ago','','Part fish, part four-legged animal. A flat head with eyes on top, a neck, lungs, and front fins that could bend at a wrist and prop up the body in the shallows. Tiktaalik is the best-known example.'],
  ['g6','Early tetrapod','about 365 million years ago','','The first animals with limbs and digits, often more than five per limb: Acanthostega had eight fingers on each hand, and five became the usual number later. Legs first evolved as paddles for pushing through weedy shallows, so these animals still lived mostly in water. They breathed air, but their skin and their jelly-coated eggs tied them to it.'],
  ['g7','Amphibian-grade walker','about 350 to 320 million years ago','','By the Carboniferous many four-legged animals walked well on land, with stout limbs and a strong backbone. A bone that once braced the gills now carried ground tremors to the ear. They still laid their eggs in water: soft eggs with no shell dry out on land.'],
- ['g8','First amniote','about 312 million years ago','','Amniotes wrap the embryo in membranes inside a shelled egg: a private pond that can be laid on dry land. With waterproof scaly skin as well, they could live far from water. Reptiles, birds and mammals all descend from them.'],
- ['g9','Armoured fish','from about 430 million years ago','about 40 cm','Placoderms were jawed fishes with plates of bone over the head and chest, joined by a hinge so the head could tip back as the mouth opened. Coccosteus was a common one. A placoderm fossil called Materpiscis holds an unborn baby: the oldest known live birth. They all died out at the end of the Devonian, about 359 million years ago.'],
- ['g10','Giant armoured fish','about 372 million years ago','about 3 to 4 m','Dunkleosteus was one of the first giant hunters with a backbone. It had no real teeth: bony blades in its jaws sharpened each other as they closed, and its bite could crack armour. It died out with the rest of the placoderms.'],
+ ['g8','First amniote','about 312 million years ago','','Amniotes wrap the embryo in membranes inside a shelled egg: a private pond that can be laid on dry land. With waterproof scaly skin as well, they could live far from water. Reptiles, birds and mammals all descend from them. Hylonomus is the best-known early one, but it was already on the reptile side: the very first amniote has not been found.'],
+ ['g9','Armoured fish','from about 430 million years ago','about 40 cm','Placoderms were jawed fishes with plates of bone over the head and chest, joined by a hinge so the head could tip back as the mouth opened. Coccosteus was a common one. A placoderm fossil called Materpiscis holds an unborn baby: the oldest known live birth in an animal with a backbone. They all died out at the end of the Devonian, about 359 million years ago.'],
+ ['g10','Giant armoured fish','about 372 million years ago','about 3.5 m','Dunkleosteus was one of the first giant hunters with a backbone. It had no real teeth: bony blades in its jaws sharpened each other as they closed, and its bite could crack armour. It died out with the rest of the placoderms.'],
  ['g11','Early mammal cousin','from about 310 million years ago','','Soon after the first amniotes, the family split in two. On one side were the synapsids: one opening behind each eye anchored strong jaw muscles, and their teeth began to come in kinds. Haptodus still looked like a lizard, but it was on the line to mammals, not reptiles. Dimetrodon was one too.'],
  ['g12','Early reptile','from about 310 million years ago','','The other side of the split: the reptiles. Captorhinus was a small, quick one with rows of crushing teeth. Living reptiles and birds save water by getting rid of waste as a white paste. Lizards, snakes, turtles, crocodiles and birds all come from this side.']];
 let GUIDE_LIST=null;const GD={sel:0,ret:'map',pk:'',l:0,lt:0,lv:0,d:0,dt:0,dv:0,fresh:{},dirty:false};
@@ -4526,8 +4594,8 @@ function dieOutCards(def){const d=G.dieOut,sv=G.save,i=G.stageIdx,form=GRADES[sv
   showCard({title:'YOUR LINE DIED OUT',lines:['Your lineage of '+d.n+' ends here, '+d.when+'.',d.why,'But cousins of yours came through. You carry on as one of them.'],art:'fossil',music:'title',next:()=>{
     const spent=spentOn(sv.build);
     showCard({title:'CHOOSE A COUSIN',lines:[],art:'cousins',music:'title',sel:-1,
-      intro:'Three cousins that survived. Look at each one, then choose who you carry on as. The points under each are what you get back to spend.',
-      choices:d.cousins.map(c=>{const b=bodyFor(c.g,c.t);return{c,b,n:GRADES[c.g].n,like:GRADES[c.g].like,back:max(0,spent-spentOn(b))};}),
+      intro:'Three cousins that survived. Each is worth the same '+spent+' '+IC.ep+' in all: a simpler cousin gives more back to spend, a bigger one has more already grown. Choose the animal you like.',
+      choices:d.cousins.map(c=>{const b=bodyFor(c.g,c.t),body=spentOn(b);return{c,b,n:GRADES[c.g].n,like:GRADES[c.g].like,body:min(body,spent),back:max(0,spent-body)};}),
       pick:ch=>{const back=becomeCousin(d,ch.c);saveGame();const kept=Object.keys(ch.b.t).filter(id=>ch.c.t.includes(id)).map(id=>TR[id].n);
         showCard({title:'A FRESH START',lines:['You are now a '+ch.n.toLowerCase()+', '+ch.like+'.',(kept.length?'It already has: '+kept.join(', ')+'. ':'')+(back>0?'The rest of the points you spent come back: '+IC.ep+' '+back+'.':'All your points went into this body.'),'Try other parts and see what did work. '+form.n+' is now a fossil in your story.'],art:'shore',music:'title',next:after});}});}});}
 // Why a stage's event is happening, as a few questions a curious child might ask, each with a short answer.
@@ -4588,7 +4656,7 @@ const BOSS_HOW={
  dunk:['It flashes before it charges. Get above or below it.','After the charge it rests for a moment.','Bite it from behind, not on its armoured head.'],
  hyneria:['You do not have to beat it to go on.','If you fight, wait for its lunge to miss.','Strike while it rests, then get clear.'],
  pulmono:['It flashes, then charges along the ground.','Jump right over the charge.','Land behind it and bite while it rests.'],
- protero:['It hides in the water until you are close. A hearing bone or a lateral line warns you with a !','When it bursts out, get clear of the lunge.','Strike while it rests.'],
+ protero:['It hides in the water until you are close. A ground-feeling bone or a lateral line warns you with a !','When it bursts out, get clear of the lunge.','Strike while it rests.'],
  dimetro:['It flashes, then charges. Jump over it, and bite while it rests.','Watch its sail: as it glows red, Dimetrodon gets faster.','When it is too hot it flops into the mud to cool off. Bites hurt it twice as much then.']};
 function nudgeSv(){const sv=G.save;if(!sv.nudge)sv.nudge={};return sv.nudge;}
 function guideUnread(){if(!G.save||!G.save.gseen)return 0;if(G.gnT!==G.tick){G.gnT=G.tick;G.gn=guideNewCount();}return G.gn;}
@@ -5063,7 +5131,7 @@ function render(dt){
   // A newer save from another device that waited for the run to end is used as soon as the map (or title, or players) shows, before another stage can start.
   if(Store.famNext&&(G.state==='map'||G.state==='title'||G.state==='slots'))famSwap();
   switch(G.state){
-  case'play':drawWorld();drawHUD();break;
+  case'play':drawWorld();drawHUD();drawEvoMoment();drawLastSwim();break;
   case'title':drawTitle(dt);break;case'slots':drawSlots(dt);break;case'name':drawName(dt);break;case'ctl':drawCtl(dt);break;case'map':drawMap(dt);break;case'evolve':drawEvolve(dt);break;case'guide':drawGuide(dt);break;
   case'pause':drawPause(dt);break;case'dead':drawDead(dt);break;case'clear':drawClear(dt);break;case'card':drawCard(dt);break;case'victory':drawVictory(dt);break;}}
 let lastT=0,acc=0;
@@ -5096,7 +5164,7 @@ layout();G.state='title';music('title');requestAnimationFrame(frame);
 // ---- test hook (harmless for players: nothing calls it) ----
 window.__held=o=>{Input.held=Object.assign({},o);};
 window.Input_dbg=()=>{const o={};for(const k in Input.held)if(Input.held[k])o[k]=1;return o;};
-window.__game={G,guardOn,closeVictory,isWater,warmK,laySpot,eggKind,respawn,Input,whyCard,cardObj:()=>CARD,setCtl,survivalCards,refreshPlayer,zoneBot,reachable,lateWhy,spentOn,DIEOUT,card:()=>CARD&&{title:CARD.title,lines:CARD.lines,pics:CARD.pics&&CARD.pics.length,sel:CARD.sel,n:CARD.choices?CARD.choices.length:0},mapSel:()=>MAP.sel,nextOf,prevOf,stageLock,bottleneck,zoneTop,optOf,optState,childrenOf,applyBuy,lineOf,hasForm,traitActive,audio:()=>({ctx:Snd.ac&&Snd.ac.state,tune:Snd.tune,pos:MUS.M&&MUS.M.pos,step:MUS.M&&MUS.M.step,tier:MUS.tier,order:MUS.M&&MUS.M.order&&MUS.M.order.map(o=>o.id).join(' ')}),music,sprOf,playerSprites,DECO,RNG,ITEM,STAGES,SPECIES,TRAITS,GRADES,
+window.__game={quickCards:v=>{CARD_QUICK=!!v;},spawnEnemy,G,guardOn,closeVictory,isWater,warmK,laySpot,eggKind,respawn,Input,whyCard,cardObj:()=>CARD,setCtl,survivalCards,refreshPlayer,zoneBot,reachable,lateWhy,spentOn,DIEOUT,card:()=>CARD&&{title:CARD.title,lines:CARD.lines,pics:CARD.pics&&CARD.pics.length,sel:CARD.sel,n:CARD.choices?CARD.choices.length:0},mapSel:()=>MAP.sel,nextOf,prevOf,stageLock,bottleneck,zoneTop,optOf,optState,childrenOf,applyBuy,lineOf,hasForm,traitActive,audio:()=>({ctx:Snd.ac&&Snd.ac.state,tune:Snd.tune,pos:MUS.M&&MUS.M.pos,step:MUS.M&&MUS.M.step,tier:MUS.tier,order:MUS.M&&MUS.M.order&&MUS.M.order.map(o=>o.id).join(' ')}),music,sprOf,playerSprites,DECO,RNG,ITEM,STAGES,SPECIES,TRAITS,GRADES,
   state:()=>G.state,view:()=>({W,H,SCALE,DPR,touch:Lay.touch,split:Lay.split}),
   newGame(){Store.cur=0;Store.live=true;G.save=freshSave();G.save.name='Tester';G.tut=null;G.P=newPlayer();refreshPlayer();G.state='map';MAP.sel=0;},
   Store,SL,CT,NM,TI,famEnter,famLeave,famKids,slotRows,KID0,slots(){slotScan();return Store.info;},slotNew,slotUse,slotErase,tutOn(){G.tutWant=true;startStage(0);},tutStep:()=>G.tut?TUT_STEPS[G.tut.i]:null,tutDone,openCtl,openSlots,openName,

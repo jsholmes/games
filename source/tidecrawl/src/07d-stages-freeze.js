@@ -15,7 +15,7 @@ STAGES.push(
  bonus:[[26,58,5],[110,152,6],[210,258,6],[314,362,5]],
  cps:[66,162,268,372],exit:412,
  survival:{lifeline:['slowmet','clutch'],
-  why:'Animals that needed little food, or laid huge numbers of eggs, bounced back fastest when the ice melted.',
+  why:'Scientists think animals that needed little food, or laid huge numbers of eggs, may have bounced back fastest when the ice melted.',
   // the after-chapter cards: why you came through, part by part, and who did not
   safe:'Your body came through whole. Here is why:',
   shrink:'The ice drained the warm shallow seas, and food ran short. Big bodies need the most food, so only the smaller ones of your kind lived.',

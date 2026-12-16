@@ -37,6 +37,6 @@ Object.assign(TIPS,{
  gerobat:'Tiny and jumpy. A quick snack if you can catch it.',
  captorh:'Fast and shy. Come at it from behind a log, or let it run into you.',
  gnathor:'Asleep in the mud of a dried pond. Free food for anyone who finds it.',
- meganeuropsis:'It swoops from above. A hearing bone warns you; step aside, then bite as it climbs away.',
+ meganeuropsis:'It swoops from above. A ground-feeling bone warns you; step aside, then bite as it climbs away.',
  orthac:'It hunts anything in its pool. Fight it near the air pocket, or slip past along the far wall.'
 });
