@@ -110,7 +110,9 @@ function updatePlayer(){const P=G.P,S=G.S,st=G.st,dt=DT;
   P.biteCd-=dt;P.dashCd-=dt;P.lunge=(P.lunge===undefined?9:P.lunge)+dt;P.inv-=dt;if(P.hurtFlash>0)P.hurtFlash-=dt;if(P.morph>0)P.morph-=dt;
   if((take('bite')||Input.held.bite||(Lay.tap&&Input.tap.bite))&&P.biteCd<=0){P.biteT=.16;P.biteCd=S.bcd;P.hits.length=0;
     // pounce (playtest, 15 Dec): a bite at the end of a dash, or while still in the air from a jump, hits twice as hard
-    P.pounce=P.lunge<POUNCE_T||(!P.inWater&&!P.onGround&&P.lunge<1.2);sfx('bite');if(P.inWater&&P.dashT<=0)P.vx+=P.face*34;hintDone('bite');}
+    P.pounce=P.lunge<(Lay.tap?POUNCE_T+.3:POUNCE_T)||(!P.inWater&&!P.onGround&&P.lunge<1.2);
+    // one pounce per dash or jump, so it rewards timing and not spamming; the dash stops so a close bite lands
+    if(P.pounce){P.lunge=9;if(P.dashT>0){P.dashT=0;P.vx*=.4;P.vy*=.4;}}sfx('bite');if(P.inWater&&P.dashT<=0)P.vx+=P.face*34;hintDone('bite');}
   if(P.biteT>0){P.biteT-=dt;const reach=S.reach+(land?S.reachLand:0)+5,bx0=P.face>0?P.x:P.x-P.w/2-reach,bx1=P.face>0?P.x+P.w/2+reach:P.x,by0=P.y-P.h/2-4,by1=P.y+P.h/2+4;
     const dmg=S.bite*(P.inWater?S.biteWater:1)*(starving?.8:1)*(P.pounce?POUNCE_M:1);
     for(const e of G.ents){if(e.dead||e.hidden||P.hits.includes(e))continue;
@@ -144,7 +146,7 @@ function drawHatch(){const h=G.hatch;if(!h)return;const cam=G.cam,eg=ITEM.eggs[h
 // sound waves by your head when your ears pick up a hidden or swooping hunter
 function drawEars(){const P=G.P,cam=G.cam;if(!(G.earT>0)||P.dead)return;const d=G.earDir||1,x=round(P.x-cam.x+d*(P.w/2+3)),y=round(P.y-cam.y-P.h/2-3);
   ctx.fillStyle='#ffe060';for(let k=0;k<3;k++){if(((G.earT*6)|0)%3<k)continue;const r=2+k*2;for(let j=-r;j<=r;j++)ctx.fillRect(x+d*(r-abs(j)>>1)+d*k*2,y+j,1,1);}}
-function drawPlayer(){const P=G.P,cam=G.cam;if(P.dead)return;drawHatch();drawEvoEgg();if(G.hatch&&G.hatch.t>.45||evoHides())return;drawEars();if(P.inv>0&&((G.tick>>2)&1)&&P.hp>0&&!G.hatch&&!G.evoMo)return;
+function drawPlayer(){const P=G.P,cam=G.cam;if(P.dead)return;drawHatch();drawEvoEgg();if(G.hatch&&G.hatch.t>.45||evoHides())return;drawEars();if(P.inv>0&&((G.tick>>2)&1)&&P.hp>0&&!G.hatch&&!G.evoMo&&!G.lastSwim)return;
   const f=floor(P.anim)&3,s=(P.biteT>0?G.spr.o:G.spr.f)[f];
   let y=P.y;if(!P.inWater&&s.feet)y=P.y+P.h/2-s.feet;
   const white=P.hurtFlash>0||(P.morph>0&&((G.tick>>1)&1));

@@ -201,9 +201,9 @@ function drawChoiceCard(c){if(c.selT===undefined)c.selT=0;const n=c.choices.leng
   let pick=-1;c.choices.forEach((ch,k)=>{const x=4+k*cw,on=k===c.sel,ph=hy-18;
     if(!ch.spr)ch.spr=playerSprites(ch.b);const s=ch.spr.f[on?floor(c.t*5)&3:0],sc=min(3,max(1,floor((cw-8)/s.w)),max(1,floor(ph*.38/s.h)));
     panel(x+1,16,cw-2,ph,on?'#2a5a8a':'#183a5c',on?'#fff6b0':'#0a0e1c');
-    const nl=wrapTxt(ch.n,cw-6),ll=wrapTxt(ch.like,cw-6),lines=nl.concat(ll),pts=ch.back>0?'+'+ch.back+' '+IC.ep+' to spend':'nothing to spend';
-    // every cousin is worth the same in all: what is already in its body is shown beside what comes back (playtest, 15 Dec)
-    const body=ch.body!==undefined?ch.body+' '+IC.ep+' in its body':'',extra=body?9:0;
+    const nl=wrapTxt(ch.n,cw-6),ll=wrapTxt(ch.like,cw-6),lines=nl.concat(ll),pts=ch.back>0?'+'+ch.back+' '+IC.ep+' back':'nothing back';
+    // what is already grown in each cousin's body is shown beside what comes back to spend (playtest, 15 Dec)
+    const body=ch.body!==undefined?ch.body+' '+IC.ep+' grown':'',extra=body?9:0;
     const top=16+ph-6-lines.length*9-10-extra;
     ctx.drawImage(s.c,round(x+cw/2-s.w*sc/2),round(16+(top-16)/2-s.h*sc/2+(on?sin(c.t*2)*2:0)),s.w*sc,s.h*sc);
     lines.forEach((l,j)=>txt(l,x+cw/2,top+j*9,j<nl.length?(on?'#ffffff':'#c0d0e8'):'#a0b8d8',1));
@@ -231,7 +231,7 @@ function drawCard(dt){uiBegin(dt);const c=CARD;c.t+=dt;if(c.choices){drawChoiceC
   const ready=done&&(CARD_QUICK||(c.pt>=CARD_HOLD&&c.pt-c.doneAt>=CARD_READ));
   if(ready&&((G.tick>>4)&1))txt(last?(Input.mode==='touch'?'tap to go on':'press Z or ENTER'):(Input.mode==='touch'?'tap for more':'Z: more'),W-6,H-10,'#90f090',2);
   if(c.pages.length>1)for(let k=0;k<c.pages.length;k++){ctx.fillStyle=k===c.pi?'#fff6b0':'#40506c';ctx.fillRect(7+k*6,H-8,4,4);}
-  if(UI.back){if(c.pi>0&&(CARD_QUICK||c.pt>=.25)){sfx('sel');c.pi--;c.tt=999;}}
+  if(UI.back&&!(UI.ok||UI.click)){if(c.pi>0&&(CARD_QUICK||c.pt>=.25)){sfx('sel');c.pi--;c.tt=999;}}
   else if(UI.ok||UI.click){if(!done){if(CARD_QUICK||c.pt>=.35)c.tt=999;}else if(ready){sfx('sel');if(!last){c.pi++;c.tt=0;}else{const nx=c.next;CARD=null;nx();}}}}
 // how long a card page stays up (seconds from the page opening, and from its text being all shown); tests can skip the wait
 const CARD_HOLD=1.2,CARD_READ=.6;let CARD_QUICK=!!window.__quickCards;
@@ -294,17 +294,17 @@ function drawMap(dt){
 // ---------------- evolution menu ----------------
 const EV={tab:0,sel:0,ret:'play',msg:'',msgT:0,confirm:'',pk:'',pv:null,buyT:0,confT:0,jumpT:0,quiz:null,scroll:0,hist:[],need:{}};
 function evoGoto(id){const isG=isGradeId(id),r=isG?'form':TR[id].r;EV.tab=REGIONS.findIndex(x=>x.id===r);EV.sel=optionsOf(r).findIndex(x=>x.id===id);EV.confirm='';}
-function openEvolve(ret){EV.ret=ret;EV.hist=[];EV.bought=[];EV.need={};EV.msg='';EV.msgT=0;EV.confirm='';EV.quiz=null;G.state='evolve';sfx('open');hintDone('evo');
+function openEvolve(ret){EV.ret=ret;EV.hist=[];EV.bought=[];EV.boughtBig=false;EV.need={};EV.msg='';EV.msgT=0;EV.confirm='';EV.quiz=null;G.state='evolve';sfx('open');hintDone('evo');
   if(!G.save.hints.evoSeen){G.save.hints.evoSeen=1;EV.tab=G.save.build.t.tailfold?2:6;EV.sel=0;}
   if(G.evoGo&&ret==='play'&&G.time-G.evoGo.at<9){evoGoto(G.evoGo.id);}G.evoGo=null;
   if(tutIs('evo')){EV.msg=Input.mode==='touch'?'Choose one you can afford, then tap EVOLVE':'Choose one you can afford, then press Z';EV.msgT=7;}drawPadButtons();}
-function closeEvolve(){G.state=EV.ret;sfx('sel');if(EV.ret==='play'&&EV.bought&&EV.bought.length){startEvoMoment(EV.bought);EV.bought=[];}
+function closeEvolve(){G.state=EV.ret;sfx('sel');if(EV.ret==='play'&&EV.bought&&EV.bought.length){startEvoMoment(EV.bought,EV.boughtBig);EV.bought=[];EV.boughtBig=false;}
   // tutorial: looking is enough when there is nothing the player could have bought
   if(tutIs('evo')&&!affordable().some(id=>id.indexOf('q:')!==0))tutEvent('evo');
   G.seenOk={};for(const id of affordable())G.seenOk[id]=1;G.canEvo=false;drawPadButtons();}
 function doBuy(o){MUS.tier++;const sv=G.save,b=sv.build,P=G.P,isG=isGradeId(o.id),cost=netCost(b,o),lost=swapOut(b,o).map(t=>t.n);
   sv.ep-=cost;applyBuy(b,o);const oldHp=G.S.hp;refreshPlayer();P.hp=isG?G.S.hp:min(G.S.hp,P.hp+(G.S.hp-oldHp>0?G.S.hp-oldHp:0)+G.S.hp*.3);P.morph=1;P.moist=100;P.breath=100;
-  if(isG){sv.seen[o.id]=1;sfx('grade');}else sfx('evolve');if(EV.bought&&G.state==='evolve'&&EV.ret==='play')EV.bought.push(o.n);EV.msg='Your line grew: '+o.n+(lost.length?'  (lost '+lost.join(', ')+')':'');EV.msgT=3;EV.pk='';saveGame();G.canEvo=anyAffordable();tutEvent('evo');}
+  if(isG){sv.seen[o.id]=1;sfx('grade');}else sfx('evolve');if(EV.bought&&G.state==='evolve'&&EV.ret==='play'){EV.bought=EV.bought.filter(n=>!lost.includes(n));EV.bought.push(o.n);if(isG)EV.boughtBig=true;}EV.msg='Your line grew: '+o.n+(lost.length?'  (lost '+lost.join(', ')+')':'');EV.msgT=3;EV.pk='';saveGame();G.canEvo=anyAffordable();tutEvent('evo');}
 function doRegress(o){const sv=G.save;if(EV.bought){const i=EV.bought.indexOf(o.n);if(i>=0)EV.bought.splice(i,1);}delete sv.build.t[o.id];sv.ep+=refundOf(o);refreshPlayer();sfx('no');EV.msg='Lost: '+o.n+'  (+'+refundOf(o)+' back)';EV.msgT=3;EV.pk='';saveGame();}
 const STAT_ROWS=[['hp','HP',1,1],['bite','Bite',1,1],['swim','Swim',1,1],['walk','Walk',1,1],['jump','Jump',1,1],['armor','Armour',1,100],['up','Food',-1,100],['acc','Turn',1,100],['emax','Energy',1,1],['notice','Seen',-1,100],['dashCd','Dash wait',-1,100]];
 function statDiff(a,b){const o=[];for(const r of STAT_ROWS){const x=round(a[r[0]]*r[3]),y=round(b[r[0]]*r[3]);if(x===y)continue;if((r[0]==='walk'||r[0]==='jump')&&max(x,y)<10)continue;o.push([r[1]+' '+x+IC.r+y,(y-x)*r[2]>0]);}return o;}
@@ -410,7 +410,7 @@ function openQuiz(id){EV.quiz={id,order:quizOrder(id),sel:0,picked:-1,right:fals
 function drawQuiz(dt){const sv=G.save,Q=EV.quiz,q=QUIZ[Q.id],o=optById(Q.id),x=6,w=W-12;let y=6;
   panel(x,y-2,w,H-8,'#16203c','#fff6b0');
   txt('BONUS QUESTION',W/2,y+2,'#ffd860',1,'#402800');y+=13;txt(fitTxt(o.n,w-8),W/2,y,'#9fc8f0',1);y+=12;
-  if(Q.picked<0){
+  if(Q.picked<0){Q.t+=dt;
     for(const l of wrapTxt('Prize: '+q.bonus,w-12)){txt(l,W/2,y,'#ffd860',1);y+=9;}y+=3;
     for(const l of wrapTxt(q.q,w-12)){txt(l,W/2,y,'#ffffff',1);y+=9;}y+=4;
     if(UI.nav==='up'){Q.sel=(Q.sel+2)%3;sfx('sel');}if(UI.nav==='down'){Q.sel=(Q.sel+1)%3;sfx('sel');}
@@ -418,7 +418,7 @@ function drawQuiz(dt){const sv=G.save,Q=EV.quiz,q=QUIZ[Q.id],o=optById(Q.id),x=6
     let act=-1;Q.order.forEach((ai,i)=>{const L=wrapTxt(q.a[ai],w-28),bh=L.length*9+pad;
       panel(x+6,y,w-12,bh,'#2c4474',Q.sel===i?'#fff6b0':'#0a0e1c');L.forEach((l,k)=>txt(l,W/2,y+floor(pad/2)+k*9,'#ffffff',1));
       if(hit(x+6,y,w-12,bh)){Q.sel=i;act=i;}y+=bh+4;});
-    if(UI.ok)act=Q.sel;
+    if(UI.ok&&(CARD_QUICK||Q.t>.6))act=Q.sel;
     if(act>=0){Q.picked=act;Q.right=Q.order[act]===0;if(!sv.quiz)sv.quiz={};if(!sv.quizAt)sv.quizAt={};sv.quiz[Q.id]=Q.right?1:2;sv.quizAt[Q.id]=sv.total;Q.t=0;EV.pk='';
       if(Q.right){const oh=G.S.hp;refreshPlayer();if(G.S.hp>oh)G.P.hp=min(G.S.hp,G.P.hp+(G.S.hp-oh));G.P.morph=1;sfx('grade');}else sfx('no');saveGame(true);}
   }else if(!Q.right&&!Q.peeked&&!Q.reveal&&quizPage(Q.id)){Q.t+=dt;
@@ -585,7 +585,7 @@ function drawDead(dt){uiBegin(dt);G.deadT+=dt;drawWorld();dim(min(.7,G.deadT*.6)
 const CLEAR_TXT=['Seventy million years pass. The seas deepen and fill with shelled hunters.','Ice comes and goes. In the warm seas that follow, reefs grow and fish learn to bite.','Fifty million years pass. The reefs grow vast, and the fish grow armour and teeth.','The dead water spreads. The river mouths, shallow and warm, offer a way out.','',
  'Forests rise. Their roots hold the mud and their fallen trunks will one day be coal.','The coal forests spread across the world, and the air grows thick with oxygen.','The climate dries. The great rainforest breaks into islands of green.',''];
 function drawClear(dt){uiBegin(dt);G.cardT+=dt;drawWorld();dim(min(.78,G.cardT));const i=G.stageIdx,def=STAGES[i],y=round(H*.2);
-  txt(def.n,W/2,y,'#fff2c0',1,'#402010',txtW(def.n,2)<W-8?2:1);txt('crossed',W/2,y+20,'#90f090',1);
+  txt(def.n,W/2,y,'#fff2c0',1,'#402010',txtW(def.n,2)<W-8?2:1);txt(G.dieOut?'the end of a line':'crossed',W/2,y+20,G.dieOut?'#ffd860':'#90f090',1);
   if(G.cardT>.8){txtBlock(def.clearTxt||CLEAR_TXT[i]||'',16,y+38,W-32,'#d8e8ff');txt('Points: '+IC.ep+G.save.ep+'     Species met: '+Object.keys(G.save.seen).length,W/2,H-34,'#ffe070',1);}
   if(G.cardT>1.4){if(((G.tick>>4)&1))txt(Input.mode==='touch'?'tap to go on':'press Z or ENTER',W/2,H-18,'#90f090',1);
     if(UI.ok||UI.click){if(i===4&&!G.save.landCard){G.save.landCard=1;saveGame();showCard({title:'OUT OF THE WATER',lines:['You haul yourself onto the mud and breathe.','The land is quiet. There are no footprints here but those of insects and their kin.','Your skin still dries in the sun, and your eggs still need a pond. The shore is only the beginning.'],art:'shore',music:'land',next:()=>{G.state='map';MAP.sel=5;}});}
@@ -607,8 +607,8 @@ function dieOutCards(def){const d=G.dieOut,sv=G.save,i=G.stageIdx,form=GRADES[sv
   showCard({title:'YOUR LINE DIED OUT',lines:['Your lineage of '+d.n+' ends here, '+d.when+'.',d.why,'But cousins of yours came through. You carry on as one of them.'],art:'fossil',music:'title',next:()=>{
     const spent=spentOn(sv.build);
     showCard({title:'CHOOSE A COUSIN',lines:[],art:'cousins',music:'title',sel:-1,
-      intro:'Three cousins that survived. Each is worth the same '+spent+' '+IC.ep+' in all: a simpler cousin gives more back to spend, a bigger one has more already grown. Choose the animal you like.',
-      choices:d.cousins.map(c=>{const b=bodyFor(c.g,c.t),body=spentOn(b);return{c,b,n:GRADES[c.g].n,like:GRADES[c.g].like,body:min(body,spent),back:max(0,spent-body)};}),
+      intro:'Three cousins that survived. Your '+spent+' '+IC.ep+' go into the one you choose: a simpler cousin gives points back to spend, a bigger one has them already grown into its body. Choose the animal you like.',
+      choices:d.cousins.map(c=>{const b=bodyFor(c.g,c.t),body=spentOn(b);return{c,b,n:GRADES[c.g].n,like:GRADES[c.g].like,body,back:max(0,spent-body)};}),
       pick:ch=>{const back=becomeCousin(d,ch.c);saveGame();const kept=Object.keys(ch.b.t).filter(id=>ch.c.t.includes(id)).map(id=>TR[id].n);
         showCard({title:'A FRESH START',lines:['You are now a '+ch.n.toLowerCase()+', '+ch.like+'.',(kept.length?'It already has: '+kept.join(', ')+'. ':'')+(back>0?'The rest of the points you spent come back: '+IC.ep+' '+back+'.':'All your points went into this body.'),'Try other parts and see what did work. '+form.n+' is now a fossil in your story.'],art:'shore',music:'title',next:after});}});}});}
 // Why a stage's event is happening, as a few questions a curious child might ask, each with a short answer.
