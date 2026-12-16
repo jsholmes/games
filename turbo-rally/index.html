@@ -33,6 +33,12 @@
   .pick .em { font-size:42px; line-height:1.1; display:block; }
   .pick small { display:block; font-size:11px; opacity:.7; }
   .pick.sel { border-color:var(--ink); background:var(--gold); }
+  .paint { margin:4px 0 6px; font-weight:900; font-size:14px; }
+  #colors, #stickers { display:flex; flex-wrap:wrap; justify-content:center; gap:6px; margin-top:5px; }
+  .sw { width:32px; height:32px; border-radius:50%; border:3px solid #fff; box-shadow:0 0 0 2px #0003; cursor:pointer; padding:0; font-size:13px; font-weight:900; }
+  .sw.sel { box-shadow:0 0 0 3px var(--ink); transform:scale(1.12); }
+  .stk { border:3px solid transparent; background:#fff; border-radius:12px; padding:3px 8px; font-size:20px; cursor:pointer; box-shadow:0 3px 0 rgba(0,0,0,.15); }
+  .stk.sel { border-color:var(--ink); background:var(--gold); }
   .stats { display:grid; grid-template-columns:auto 1fr; gap:3px 10px; text-align:left; max-width:340px; margin:4px auto 6px; font-weight:900; font-size:14px; }
   .bar { height:12px; border-radius:6px; background:#ddd; overflow:hidden; align-self:center; }
   .bar i { display:block; height:100%; background:linear-gradient(90deg,#1fae55,#ffd23f,#ff4f6d); border-radius:6px; }
@@ -156,6 +162,7 @@
     <div class="sub">Pick your racer!</div>
     <div class="grid" id="racers"></div>
     <div class="stats" id="stats"></div>
+    <div class="paint"><b>🎨 Paint your kart</b><div id="colors"></div><div id="stickers"></div></div>
     <button class="btn" id="nextBtn">Next ▶</button>
     <div id="trophies"></div>
     <div id="who" style="display:none">Playing as <b id="whoName"></b> · <a href="#" id="whoBtn">switch</a></div>
@@ -518,10 +525,31 @@ function makeHead(R, parent) {
   }
   return h;
 }
-function makeKart(R) {
+// ---------- paint shop ----------
+const PAINTS = ['', '#e8283a', '#ff7a1a', '#ffd23f', '#1fae55', '#36d1e0', '#2f7bff', '#8a4fff', '#ff6fb5', '#f2f2f2', '#26232e', '#c9a227'];
+const STICKERS = { none: '🚫', star: '⭐', flames: '🔥', bolt: '⚡', heart: '❤️', stripes: '🏁', number: '#1', rainbow: '🌈' };
+function stickerTex(kind) {
+  return canvasTex(256, 128, (g, w, h) => {
+    g.lineJoin = 'round';
+    const star = (cx, cy, r, col) => { g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; g.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } g.closePath(); g.fillStyle = col; g.fill(); g.lineWidth = 6; g.strokeStyle = '#fff'; g.stroke(); };
+    if (kind === 'star') { star(128, 66, 54, '#ffd23f'); star(42, 70, 22, '#ffd23f'); star(214, 70, 22, '#ffd23f'); }
+    else if (kind === 'flames') {
+      for (const [col, sc] of [['#e8283a', 1], ['#ff7a1a', 0.75], ['#ffd23f', 0.5]]) {
+        g.fillStyle = col; g.beginPath(); g.moveTo(256, 128 - 120 * sc * 0.2);
+        for (let i = 0; i < 5; i++) { const x = 256 - (i + 1) * 46 * sc - 20; g.quadraticCurveTo(x + 30 * sc, 64 - 60 * sc, x, 64 - 20 * sc + (i % 2) * 30 * sc); g.quadraticCurveTo(x + 18 * sc, 64 + 10 * sc, x + 8 * sc, 64 + 40 * sc); }
+        g.lineTo(256, 128); g.closePath(); g.fill();
+      }
+    } else if (kind === 'bolt') { g.beginPath(); g.moveTo(150, 6); g.lineTo(80, 72); g.lineTo(126, 72); g.lineTo(98, 124); g.lineTo(178, 50); g.lineTo(130, 50); g.closePath(); g.fillStyle = '#ffd23f'; g.fill(); g.lineWidth = 7; g.strokeStyle = '#18181c'; g.stroke(); }
+    else if (kind === 'heart') { g.beginPath(); g.moveTo(128, 118); g.bezierCurveTo(30, 60, 60, -6, 128, 34); g.bezierCurveTo(196, -6, 226, 60, 128, 118); g.fillStyle = '#ff3d6e'; g.fill(); g.lineWidth = 7; g.strokeStyle = '#fff'; g.stroke(); }
+    else if (kind === 'stripes') { g.fillStyle = '#fff'; g.fillRect(0, 34, w, 20); g.fillRect(0, 74, w, 20); }
+    else if (kind === 'number') { g.fillStyle = '#fff'; g.beginPath(); g.arc(128, 64, 56, 0, 7); g.fill(); g.lineWidth = 6; g.strokeStyle = '#18181c'; g.stroke(); g.fillStyle = '#18181c'; g.font = 'bold 82px Bungee, Impact, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('1', 128, 70); }
+    else if (kind === 'rainbow') { ['#e8283a', '#ff7a1a', '#ffd23f', '#1fae55', '#2f7bff', '#8a4fff'].forEach((c, i) => { g.fillStyle = c; g.fillRect(0, 10 + i * 18, w, 18); }); }
+  });
+}
+function makeKart(R, look) {
   const root = new THREE.Group();
   const tilt = new THREE.Group(); root.add(tilt);
-  const paint = new THREE.MeshStandardMaterial({ color: R.kart, emissive: '#000000', roughness: 0.3, metalness: 0.25 });
+  const paint = new THREE.MeshStandardMaterial({ color: (look && look.color) || R.kart, emissive: '#000000', roughness: 0.3, metalness: 0.25 });
   const dark = lam('#26232e', { roughness: 0.5 }), tire = lam('#1a1a1e', { roughness: 0.95 }), chrome = lam('#e8edf4', { metalness: 0.9, roughness: 0.25 }), seat = lam('#33303c');
   part(geo.box, paint, 0, 0.5, 0, 1.5, 0.42, 2.5, tilt);
   part(geo.box, paint, 0, 0.45, 1.45, 1.1, 0.3, 0.7, tilt);
@@ -546,6 +574,12 @@ function makeKart(R) {
   shield.scale.setScalar(2.0); shield.position.y = 1.0; shield.visible = false; root.add(shield);
   const shadow = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 4), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false }));
   shadow.rotation.x = -Math.PI / 2;
+  if (look && look.sticker && look.sticker !== 'none') {
+    const sm = new THREE.MeshStandardMaterial({ map: stickerTex(look.sticker), transparent: true, roughness: 0.35, metalness: 0.1, polygonOffset: true, polygonOffsetFactor: -2 });
+    for (const sx of [-1, 1]) { const d = new THREE.Mesh(new THREE.PlaneGeometry(1.36, 0.34), sm); d.position.set(sx * 0.976, 0.49, 0.1); d.rotation.y = sx * Math.PI / 2; tilt.add(d); }
+    const top = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.62), sm); top.rotation.set(-Math.PI / 2, 0, -Math.PI / 2); top.position.set(0, 0.605, 1.45); tilt.add(top);
+    if (look.sticker === 'stripes' || look.sticker === 'rainbow') { const st = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.7), sm); st.rotation.set(-Math.PI / 2, 0, -Math.PI / 2); st.position.set(0, 0.715, 0.3); tilt.add(st); }
+  }
   const headMat = new THREE.MeshStandardMaterial({ color: '#fffbe8', emissive: '#fff3c0', emissiveIntensity: 0.4 });
   const tailMat = new THREE.MeshStandardMaterial({ color: '#ff2a2a', emissive: '#ff0000', emissiveIntensity: 0.3 });
   for (const sx of [-1, 1]) { part(geo.ball, headMat, sx * 0.42, 0.52, 1.82, 0.14, 0.11, 0.06, tilt); part(geo.box, tailMat, sx * 0.55, 0.62, -1.27, 0.28, 0.12, 0.05, tilt); }
@@ -955,8 +989,9 @@ let G = { weather: 'sun', mode: 'menu', t: 0, count: 0, racer: 'panda', trackI: 
 let karts = [];
 const shots = [];
 const kartGroup = new THREE.Group(); scene.add(kartGroup);
+const myLook = () => save.paint || null;
 function newKart(R, ai) {
-  const m = makeKart(R); kartGroup.add(m.root); kartGroup.add(m.shadow); kartGroup.add(m.beam);
+  const m = makeKart(R, ai ? null : myLook()); kartGroup.add(m.root); kartGroup.add(m.shadow); kartGroup.add(m.beam);
   return { r: R, ai, m, x: 0, z: 0, y: 0, vy: 0, h: 0, v: 0, idx: 0, idxf: 0, lat: 0, lap: 0, prev: 0, prog: 0, done: false, fin: 0, rank: 0,
     item: null, count: 0, roll: 0, spin: 0, spinA: 0, boost: 0, shield: 0, comet: 0, drift: 0, charge: 0, hopHeld: false, air: false, trick: false, trickA: 0,
     off: false, lane: 0, laneT: 0, laneTimer: 0, think: 0, hold: 0, aiMul: 1, wrong: 0, steerVis: 0, wheelA: 0, useHeld: false, mistakes: 0 };
@@ -1447,8 +1482,15 @@ function pickRacer(id) {
   document.querySelectorAll('#racers .pick').forEach((b) => b.classList.toggle('sel', b.dataset.id === R.id));
   const bar = (v, lo, hi) => `<div class="bar"><i style="width:${Math.round(20 + 80 * (v - lo) / (hi - lo))}%"></i></div>`;
   $('stats').innerHTML = `<span>Top speed</span>${bar(R.top, 0.95, 1.07)}<span>Zoom off</span>${bar(R.acc, 0.84, 1.15)}<span>Turning</span>${bar(R.turn, 0.9, 1.13)}<span>Weight</span>${bar(R.w, 0.75, 1.4)}`;
-  showPreview(R);
+  showPreview(R); drawPaint();
 }
+function drawPaint() {
+  const P = save.paint || {}, R = RACERS.find((r) => r.id === G.racer) || RACERS[0];
+  $('colors').innerHTML = PAINTS.map((c) => `<button class="sw ${(P.color || '') === c ? 'sel' : ''}" data-c="${c}" style="background:${c || R.kart}" title="${c ? 'Paint' : 'Normal colour'}">${c ? '' : '★'}</button>`).join('');
+  $('stickers').innerHTML = Object.entries(STICKERS).map(([k, e]) => `<button class="stk ${(P.sticker || 'none') === k ? 'sel' : ''}" data-s="${k}">${e}</button>`).join('');
+}
+$('colors').addEventListener('click', (e) => { const b = e.target.closest('[data-c]'); if (!b) return; save.paint = { ...(save.paint || {}), color: b.dataset.c }; SFX.item(); drawPaint(); showPreview(RACERS.find((r) => r.id === G.racer)); keep(); });
+$('stickers').addEventListener('click', (e) => { const b = e.target.closest('[data-s]'); if (!b) return; save.paint = { ...(save.paint || {}), sticker: b.dataset.s }; SFX.item(); drawPaint(); showPreview(RACERS.find((r) => r.id === G.racer)); keep(); });
 $('racers').innerHTML = RACERS.map((r) => `<button class="pick" data-id="${r.id}"><span class="em">${r.emoji}</span>${r.name}<small>${r.animal}</small></button>`).join('');
 $('racers').addEventListener('click', (e) => { const b = e.target.closest('.pick'); if (b) { unlockAudio(); pickRacer(b.dataset.id); SFX.item(); } });
 function drawTracks() {
@@ -1501,7 +1543,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && (G.
 let preview = null;
 function showPreview(R) {
   clearPreview(); if (!track) buildTrack(TRACKS[G.trackI]);
-  preview = makeKart(R); scene.add(preview.root); scene.add(preview.shadow);
+  preview = makeKart(R, myLook()); scene.add(preview.root); scene.add(preview.shadow);
   const i = 6; preview.root.position.set(track.px[i], 0, track.pz[i]); preview.shadow.position.set(track.px[i], 0.08, track.pz[i]);
 }
 function clearPreview() { if (preview) { scene.remove(preview.root); scene.remove(preview.shadow); disposeGroup(preview.root); preview = null; } }
