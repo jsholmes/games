@@ -101,6 +101,7 @@
   <div class="pill" id="coinPill"><span class="coin-ic"></span><b id="coins">0</b></div>
   <div class="pill" id="homeName">Little Tank</div>
   <div class="spacer"></div>
+  <button class="round" id="pauseBtn" aria-label="Pause">⏸️</button>
   <button class="round" id="soundBtn" aria-label="Sound on or off">🔊</button>
 </div>
 <div id="hint"></div>
@@ -119,6 +120,14 @@
     <p>Save up to move from a little tank to a pool, a pond, a lake… and the whole ocean!</p>
     <p class="small" id="who" style="display:none">Playing as <b id="whoName"></b> · <a href="#" id="whoBtn">switch</a></p>
     <button class="btn big green" id="playBtn">Play!</button>
+  </div>
+</div>
+<div class="overlay" id="pause">
+  <div class="card" style="width:min(90vw,420px)">
+    <div class="home-ic" style="font-size:64px">😴🐟</div>
+    <h2>Paused</h2>
+    <p>Your fish are taking a nap. Nobody gets hungry while you're away!</p>
+    <button class="btn big green" id="resumeBtn">Keep playing</button>
   </div>
 </div>
 <div class="overlay" id="modal"><div class="card"><button class="x" id="modalX" aria-label="Close">×</button><div id="modalBody"></div></div></div>
@@ -971,7 +980,7 @@ function drawDecor(c, id, x, y, s, t) {
 
 // ================= living things =================
 let fish = [], food = [], coins = [], dirt = [], parts = [];
-let T = 0, playing = false, nextDirt = 6, bubbleT = 0;
+let T = 0, playing = false, paused = false, nextDirt = 6, bubbleT = 0;
 
 function fishSize(f) { return unit * f.sp.size * HAB().scale * (0.6 + 0.4 * Math.min(1, f.grow)); }
 function bounds(f, x = f.x) {
@@ -1545,6 +1554,20 @@ function openBook() {
 }
 const esc = (s) => String(s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
 
+// Pause: everything stops (fish, hunger, gunk, coins) until "Keep playing".
+function setPaused(on) {
+  if (on && !playing) return;
+  paused = on;
+  $('pause').classList.toggle('show', on);
+  $('pauseBtn').textContent = on ? '▶️' : '⏸️';
+  $('pauseBtn').setAttribute('aria-label', on ? 'Keep playing' : 'Pause');
+  if (on) { down = false; flush(); }
+}
+$('pauseBtn').onclick = () => setPaused(!paused);
+$('resumeBtn').onclick = () => setPaused(false);
+addEventListener('keydown', (e) => {
+  if (e.key === 'p' || e.key === 'P' || (e.key === 'Escape' && !$('modal').classList.contains('show'))) setPaused(!paused);
+});
 $('soundBtn').onclick = () => {
   muted = !muted; $('soundBtn').textContent = muted ? '🔇' : '🔊';
   try { localStorage.setItem('fishtopia.mute', muted ? '1' : '0'); } catch (e) {}
@@ -1589,7 +1612,8 @@ let last = performance.now(), running = true;
 function frame(now) {
   if (!running) return;
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
-  update(dt); draw();
+  if (!paused) update(dt);
+  draw();
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
