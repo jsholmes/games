@@ -59,7 +59,7 @@ const SPECIES={
   g:'An early lungfish from Scotland with crushing tooth plates. Lungfish are lobe-finned fishes; the few kinds alive today can gulp air with their lungs.'},
  cheiro:{n:'Cheirolepis',d:'vert',look:{plan:3,len:16,ht:6,body:'#b4a45c',tail:'hetero',dorsal:1,eye:1,scales:1},w:15,h:6,hp:12,ep:12,ai:'swim',mood:'shy',spd:60,when:'Middle to Late Devonian',size:'about 25 to 50 cm',
   g:'One of the earliest ray-finned fishes, the group that includes most fish alive today. It had tiny scales and a big mouth, and was an active hunter. It is a cousin of your line, not an ancestor: the ray-fins split off early.'},
- dunk:{n:'Dunkleosteus',d:'vert',look:{plan:2,len:96,ht:36,body:'#4f6070',belly:'#bcc5c2',armhead:.4,arm:'#7f8c92',tail:'hetero',tl:22,dorsal:1,dfk:.5,blades:1,eye:1},poses:2,w:92,h:32,hp:380,dmg:15,ep:220,ai:'boss',spd:40,aggro:135,when:'Late Devonian, about 370 to 360 million years ago',size:'around 4 m',
+ dunk:{n:'Dunkleosteus',d:'vert',look:{plan:2,len:96,ht:36,body:'#4f6070',belly:'#bcc5c2',armhead:.4,arm:'#7f8c92',tail:'hetero',tl:22,dorsal:1,dfk:.5,blades:1,eye:1},poses:2,w:92,h:32,hp:380,dmg:15,ep:220,ai:'boss',spd:40,aggro:135,when:'Late Devonian, about 370 to 360 million years ago',size:'about 3.5 m',
   boss:{tele:.85,atkV:230,atkT:.62,rest:2,front:.25,vert:0},
   g:'A giant placoderm with an armoured head and jaws of bone sharpened into self-honing blades. It had one of the strongest bites of any fish, and opened its mouth so fast that prey was sucked in.'},
  eusthen:{n:'Eusthenopteron',d:'vert',look:{plan:4,len:34,ht:10,body:'#80693a',tail:'diphy',dorsal:2,eye:1,teeth:1},w:31,h:10,hp:34,dmg:9,ep:24,ai:'swim',mood:'hunt',spd:54,aggro:80,when:'Late Devonian, about 385 million years ago',size:'up to about 1.5 m',

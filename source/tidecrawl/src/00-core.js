@@ -33,7 +33,9 @@ function layout(){
   const bc=document.body.classList;bc.toggle('split',Lay.split);bc.toggle('tap',Lay.tap);bc.toggle('tapp',Lay.tapp);
   let areaH=vh;if(Lay.split)areaH=max(vh*0.34,min(vh-270,vh*0.6));
   const aw=floor(vw*DPR),ah=floor(areaH*DPR);
-  let s=max(1,min(floor(aw/256),floor(ah/176)));
+  // A phone held upright may use a narrower view (down to 240) so a small iPhone gets 3 device pixels per game
+  // pixel, not 2: its text was about 3.5 pt (playtest, 15 Dec). Bigger phones keep the scale they had.
+  let s=max(1,min(floor(aw/(Lay.low?240:256)),floor(ah/176)));
   const w=clamp(floor(aw/s),160,432),h=clamp(floor(ah/s),120,Lay.low?264:240);
   if(w!==W||h!==H||cv.width!==w||cv.height!==h){W=w;H=h;cv.width=W;cv.height=H;}
   ctx.imageSmoothingEnabled=false;

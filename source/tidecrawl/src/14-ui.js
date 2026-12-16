@@ -126,9 +126,12 @@ function drawCtl(dt){uiBegin(dt);ctx.fillStyle='#0c1428';ctx.fillRect(0,0,W,H);
   let act=-1;
   CTL_OPT.forEach((o,i)=>{const x=wide?6+i*(cw+6):6,y=wide?19:19+i*(ch+4),on=CT.sel===i;
     panel(x,y,cw,ch,on?'#24407c':'#182040',on?'#fff6b0':'#0a0e1c');
-    txt(o.n,x+cw/2,y+5,'#ffffff',1,'#0a0e1c',2);txt(o.tag,x+cw/2,y+23,i?'#ffd860':'#90f090',1);txt(o.sub,x+cw/2,y+32,'#bfe8ff',1);
-    let yy=y+45;for(const s of o.l){for(const l of wrapTxt(s,cw-12)){if(yy<y+ch-9)txt(l,x+6,yy,'#d8e0f0');yy+=9;}yy+=2;}
-    if(!first&&G.save.ctl===o.id&&yy<y+ch-9)txt('using this now',x+cw/2,y+ch-11,'#90f090',1);
+    // stacked cards on a short screen (iPad landscape, 262 x 182) get a one-line header so every how-to line fits (playtest, 15 Dec)
+    const tight=!wide&&ch<100,using=!first&&G.save.ctl===o.id;let yy;
+    if(tight){txt(o.n,x+6,y+4,'#ffffff',0,'#0a0e1c');txt(using?'using this now':o.tag,x+cw-6,y+4,using?'#90f090':i?'#ffd860':'#90f090',2);yy=y+16;}
+    else{txt(o.n,x+cw/2,y+5,'#ffffff',1,'#0a0e1c',2);txt(o.tag,x+cw/2,y+23,i?'#ffd860':'#90f090',1);txt(o.sub,x+cw/2,y+32,'#bfe8ff',1);yy=y+45;}
+    for(const s of o.l){for(const l of wrapTxt(s,cw-12)){if(yy<y+ch-8)txt(l,x+6,yy,'#d8e0f0');yy+=9;}if(!tight)yy+=2;}
+    if(!tight&&using&&yy<y+ch-9)txt('using this now',x+cw/2,y+ch-11,'#90f090',1);
     if(hit(x,y,cw,ch)){CT.sel=i;act=i;}});
   txt('Switch any time: pause, then Controls.',W/2,H-31,'#9fc8f0',1);
   const go=button(W/2-54,H-20,108,16,'USE '+CTL_OPT[CT.sel].n,true,'#2f8a5c');
@@ -198,11 +201,14 @@ function drawChoiceCard(c){if(c.selT===undefined)c.selT=0;const n=c.choices.leng
   let pick=-1;c.choices.forEach((ch,k)=>{const x=4+k*cw,on=k===c.sel,ph=hy-18;
     if(!ch.spr)ch.spr=playerSprites(ch.b);const s=ch.spr.f[on?floor(c.t*5)&3:0],sc=min(3,max(1,floor((cw-8)/s.w)),max(1,floor(ph*.38/s.h)));
     panel(x+1,16,cw-2,ph,on?'#2a5a8a':'#183a5c',on?'#fff6b0':'#0a0e1c');
-    const nl=wrapTxt(ch.n,cw-6),ll=wrapTxt(ch.like,cw-6),lines=nl.concat(ll),pts=ch.back>0?'+'+ch.back+' '+IC.ep:'no points back';
-    const top=16+ph-6-lines.length*9-10;
+    const nl=wrapTxt(ch.n,cw-6),ll=wrapTxt(ch.like,cw-6),lines=nl.concat(ll),pts=ch.back>0?'+'+ch.back+' '+IC.ep+' back':'nothing back';
+    // what is already grown in each cousin's body is shown beside what comes back to spend (playtest, 15 Dec)
+    const body=ch.body!==undefined?ch.body+' '+IC.ep+' grown':'',extra=body?9:0;
+    const top=16+ph-6-lines.length*9-10-extra;
     ctx.drawImage(s.c,round(x+cw/2-s.w*sc/2),round(16+(top-16)/2-s.h*sc/2+(on?sin(c.t*2)*2:0)),s.w*sc,s.h*sc);
     lines.forEach((l,j)=>txt(l,x+cw/2,top+j*9,j<nl.length?(on?'#ffffff':'#c0d0e8'):'#a0b8d8',1));
-    txt(pts,x+cw/2,top+lines.length*9+1,ch.back>0?'#ffe070':'#a0a8c0',1);
+    if(body)txt(body,x+cw/2,top+lines.length*9+1,'#a0d8ff',1);
+    txt(pts,x+cw/2,top+lines.length*9+1+extra,ch.back>0?'#ffe070':'#a0a8c0',1);
     if(hit(x+1,16,cw-2,ph))choose(k);});
   ctx.fillStyle='#0a0e1c';ctx.fillRect(0,hy,W,H-hy);ctx.fillStyle='#fff6b0';ctx.fillRect(0,hy,W,1);
   let y=hy+6;const note=c.sel<0?c.intro:c.choices[c.sel].c.note;for(const w of wrapTxt(note,W-20)){txt(w,10,y,'#d8e8ff');y+=9;}
@@ -210,7 +216,7 @@ function drawChoiceCard(c){if(c.selT===undefined)c.selT=0;const n=c.choices.leng
   if(UI.ok&&!dis)pick=c.sel;
   if(pick>=0){sfx('sel');const ch=c.choices[pick];CARD=null;c.pick(ch);}}
 function drawCard(dt){uiBegin(dt);const c=CARD;c.t+=dt;if(c.choices){drawChoiceCard(c);return;}
-  if(c.lastPi!==c.pi){c.lastPi=c.pi;c.pt=0;}c.pt=(c.pt||0)+dt;drawCardArt(c.art,c.t);const hy=cardHy();
+  if(c.lastPi!==c.pi){c.lastPi=c.pi;c.pt=0;c.doneAt=undefined;}c.pt=(c.pt||0)+dt;drawCardArt(c.art,c.t);const hy=cardHy();
   txt(c.title,W/2,hy+6,'#fff2c0',1,'#402010');
   // lines that do not fit under the art go on to a second page (a tap turns it)
   if(!c.pages||c.pagesW!==W||c.pagesH!==H){c.pagesW=W;c.pagesH=H;c.pi=0;c.tt=c.tt||0;const room=H-hy-20;c.pages=[[]];c.pageQ=[0];let h=0,li=0;
@@ -219,9 +225,16 @@ function drawCard(dt){uiBegin(dt);const c=CARD;c.t+=dt;if(c.choices){drawChoiceC
     for(const l of c.lines){const rows=rowsOf(l),need=rows.length*9+2;if(h&&(c.onePer||h+need>room)){c.pages.push([]);c.pageQ.push(li);h=0;}c.pages[c.pages.length-1].push(rows);h+=need;li++;}}
   c.tt=(c.tt||0)+dt;let y=hy+19,shown=floor(c.tt*38),n=0;const last=c.pi>=c.pages.length-1;
   for(const rows of c.pages[c.pi]){for(const [w,col] of rows){if(n<shown)txt(w.slice(0,max(0,shown-n)),10,y,col);n+=w.length;y+=9;}y+=2;}
-  const done=shown>=n;if(done&&((G.tick>>4)&1))txt(last?(Input.mode==='touch'?'tap to go on':'press Z or ENTER'):(Input.mode==='touch'?'tap for more':'Z: more'),W-6,H-10,'#90f090',2);
-  if(!last)txt((c.pi+1)+'/'+c.pages.length,6,H-10,'#8090b0');
-  if(UI.ok||UI.click||UI.back){if(!done)c.tt=999;else if(!last){sfx('sel');c.pi++;c.tt=0;}else{sfx('sel');const nx=c.next;CARD=null;nx();}}}
+  // A child mashing OK must not skip the science (playtest, 15 Dec): a press only finishes the typing after a moment,
+  // each page stays up a little while once it is all shown, and BACK turns back a page instead of forward.
+  const done=shown>=n;if(done&&c.doneAt===undefined)c.doneAt=c.pt;
+  const ready=done&&(CARD_QUICK||(c.pt>=CARD_HOLD&&c.pt-c.doneAt>=CARD_READ));
+  if(ready&&((G.tick>>4)&1))txt(last?(Input.mode==='touch'?'tap to go on':'press Z or ENTER'):(Input.mode==='touch'?'tap for more':'Z: more'),W-6,H-10,'#90f090',2);
+  if(c.pages.length>1)for(let k=0;k<c.pages.length;k++){ctx.fillStyle=k===c.pi?'#fff6b0':'#40506c';ctx.fillRect(7+k*6,H-8,4,4);}
+  if(UI.back&&!(UI.ok||UI.click)){if(c.pi>0&&(CARD_QUICK||c.pt>=.25)){sfx('sel');c.pi--;c.tt=999;}}
+  else if(UI.ok||UI.click){if(!done){if(CARD_QUICK||c.pt>=.35)c.tt=999;}else if(ready){sfx('sel');if(!last){c.pi++;c.tt=0;}else{const nx=c.next;CARD=null;nx();}}}}
+// how long a card page stays up (seconds from the page opening, and from its text being all shown); tests can skip the wait
+const CARD_HOLD=1.2,CARD_READ=.6;let CARD_QUICK=!!window.__quickCards;
 // ---------------- map ----------------
 const MAP={sel:0};
 function stageLock(i){const sv=G.save,pv=prevOf(i);if(pv.length&&!sv.cleared[i]&&!pv.some(k=>sv.cleared[k]))return'Cross '+STAGES[pv[0]].n+' first';
@@ -281,18 +294,18 @@ function drawMap(dt){
 // ---------------- evolution menu ----------------
 const EV={tab:0,sel:0,ret:'play',msg:'',msgT:0,confirm:'',pk:'',pv:null,buyT:0,confT:0,jumpT:0,quiz:null,scroll:0,hist:[],need:{}};
 function evoGoto(id){const isG=isGradeId(id),r=isG?'form':TR[id].r;EV.tab=REGIONS.findIndex(x=>x.id===r);EV.sel=optionsOf(r).findIndex(x=>x.id===id);EV.confirm='';}
-function openEvolve(ret){EV.ret=ret;EV.hist=[];EV.need={};EV.msg='';EV.msgT=0;EV.confirm='';EV.quiz=null;G.state='evolve';sfx('open');hintDone('evo');
+function openEvolve(ret){EV.ret=ret;EV.hist=[];EV.bought=[];EV.boughtBig=false;EV.need={};EV.msg='';EV.msgT=0;EV.confirm='';EV.quiz=null;G.state='evolve';sfx('open');hintDone('evo');
   if(!G.save.hints.evoSeen){G.save.hints.evoSeen=1;EV.tab=G.save.build.t.tailfold?2:6;EV.sel=0;}
   if(G.evoGo&&ret==='play'&&G.time-G.evoGo.at<9){evoGoto(G.evoGo.id);}G.evoGo=null;
   if(tutIs('evo')){EV.msg=Input.mode==='touch'?'Choose one you can afford, then tap EVOLVE':'Choose one you can afford, then press Z';EV.msgT=7;}drawPadButtons();}
-function closeEvolve(){G.state=EV.ret;sfx('sel');
+function closeEvolve(){G.state=EV.ret;sfx('sel');if(EV.ret==='play'&&EV.bought&&EV.bought.length){startEvoMoment(EV.bought,EV.boughtBig);EV.bought=[];EV.boughtBig=false;}
   // tutorial: looking is enough when there is nothing the player could have bought
   if(tutIs('evo')&&!affordable().some(id=>id.indexOf('q:')!==0))tutEvent('evo');
   G.seenOk={};for(const id of affordable())G.seenOk[id]=1;G.canEvo=false;drawPadButtons();}
 function doBuy(o){MUS.tier++;const sv=G.save,b=sv.build,P=G.P,isG=isGradeId(o.id),cost=netCost(b,o),lost=swapOut(b,o).map(t=>t.n);
   sv.ep-=cost;applyBuy(b,o);const oldHp=G.S.hp;refreshPlayer();P.hp=isG?G.S.hp:min(G.S.hp,P.hp+(G.S.hp-oldHp>0?G.S.hp-oldHp:0)+G.S.hp*.3);P.morph=1;P.moist=100;P.breath=100;
-  if(isG){sv.seen[o.id]=1;sfx('grade');}else sfx('evolve');EV.msg='Evolved: '+o.n+(lost.length?'  (lost '+lost.join(', ')+')':'');EV.msgT=3;EV.pk='';saveGame();G.canEvo=anyAffordable();tutEvent('evo');}
-function doRegress(o){const sv=G.save;delete sv.build.t[o.id];sv.ep+=refundOf(o);refreshPlayer();sfx('no');EV.msg='Lost: '+o.n+'  (+'+refundOf(o)+' back)';EV.msgT=3;EV.pk='';saveGame();}
+  if(isG){sv.seen[o.id]=1;sfx('grade');}else sfx('evolve');if(EV.bought&&G.state==='evolve'&&EV.ret==='play'){EV.bought=EV.bought.filter(n=>!lost.includes(n));EV.bought.push(o.n);if(isG)EV.boughtBig=true;}EV.msg='Your line grew: '+o.n+(lost.length?'  (lost '+lost.join(', ')+')':'');EV.msgT=3;EV.pk='';saveGame();G.canEvo=anyAffordable();tutEvent('evo');}
+function doRegress(o){const sv=G.save;if(EV.bought){const i=EV.bought.indexOf(o.n);if(i>=0)EV.bought.splice(i,1);}delete sv.build.t[o.id];sv.ep+=refundOf(o);refreshPlayer();sfx('no');EV.msg='Lost: '+o.n+'  (+'+refundOf(o)+' back)';EV.msgT=3;EV.pk='';saveGame();}
 const STAT_ROWS=[['hp','HP',1,1],['bite','Bite',1,1],['swim','Swim',1,1],['walk','Walk',1,1],['jump','Jump',1,1],['armor','Armour',1,100],['up','Food',-1,100],['acc','Turn',1,100],['emax','Energy',1,1],['notice','Seen',-1,100],['dashCd','Dash wait',-1,100]];
 function statDiff(a,b){const o=[];for(const r of STAT_ROWS){const x=round(a[r[0]]*r[3]),y=round(b[r[0]]*r[3]);if(x===y)continue;if((r[0]==='walk'||r[0]==='jump')&&max(x,y)<10)continue;o.push([r[1]+' '+x+IC.r+y,(y-x)*r[2]>0]);}return o;}
 function drawEvolve(dt){uiBegin(dt);const sv=G.save,b=sv.build,ep=sv.ep;
@@ -397,7 +410,7 @@ function openQuiz(id){EV.quiz={id,order:quizOrder(id),sel:0,picked:-1,right:fals
 function drawQuiz(dt){const sv=G.save,Q=EV.quiz,q=QUIZ[Q.id],o=optById(Q.id),x=6,w=W-12;let y=6;
   panel(x,y-2,w,H-8,'#16203c','#fff6b0');
   txt('BONUS QUESTION',W/2,y+2,'#ffd860',1,'#402800');y+=13;txt(fitTxt(o.n,w-8),W/2,y,'#9fc8f0',1);y+=12;
-  if(Q.picked<0){
+  if(Q.picked<0){Q.t+=dt;
     for(const l of wrapTxt('Prize: '+q.bonus,w-12)){txt(l,W/2,y,'#ffd860',1);y+=9;}y+=3;
     for(const l of wrapTxt(q.q,w-12)){txt(l,W/2,y,'#ffffff',1);y+=9;}y+=4;
     if(UI.nav==='up'){Q.sel=(Q.sel+2)%3;sfx('sel');}if(UI.nav==='down'){Q.sel=(Q.sel+1)%3;sfx('sel');}
@@ -405,7 +418,7 @@ function drawQuiz(dt){const sv=G.save,Q=EV.quiz,q=QUIZ[Q.id],o=optById(Q.id),x=6
     let act=-1;Q.order.forEach((ai,i)=>{const L=wrapTxt(q.a[ai],w-28),bh=L.length*9+pad;
       panel(x+6,y,w-12,bh,'#2c4474',Q.sel===i?'#fff6b0':'#0a0e1c');L.forEach((l,k)=>txt(l,W/2,y+floor(pad/2)+k*9,'#ffffff',1));
       if(hit(x+6,y,w-12,bh)){Q.sel=i;act=i;}y+=bh+4;});
-    if(UI.ok)act=Q.sel;
+    if(UI.ok&&(CARD_QUICK||Q.t>.6))act=Q.sel;
     if(act>=0){Q.picked=act;Q.right=Q.order[act]===0;if(!sv.quiz)sv.quiz={};if(!sv.quizAt)sv.quizAt={};sv.quiz[Q.id]=Q.right?1:2;sv.quizAt[Q.id]=sv.total;Q.t=0;EV.pk='';
       if(Q.right){const oh=G.S.hp;refreshPlayer();if(G.S.hp>oh)G.P.hp=min(G.S.hp,G.P.hp+(G.S.hp-oh));G.P.morph=1;sfx('grade');}else sfx('no');saveGame(true);}
   }else if(!Q.right&&!Q.peeked&&!Q.reveal&&quizPage(Q.id)){Q.t+=dt;
@@ -435,9 +448,9 @@ const GUIDE_LINE=[
  ['g5','Fishapod','about 375 million years ago','','Part fish, part four-legged animal. A flat head with eyes on top, a neck, lungs, and front fins that could bend at a wrist and prop up the body in the shallows. Tiktaalik is the best-known example.'],
  ['g6','Early tetrapod','about 365 million years ago','','The first animals with limbs and digits, often more than five per limb: Acanthostega had eight fingers on each hand, and five became the usual number later. Legs first evolved as paddles for pushing through weedy shallows, so these animals still lived mostly in water. They breathed air, but their skin and their jelly-coated eggs tied them to it.'],
  ['g7','Amphibian-grade walker','about 350 to 320 million years ago','','By the Carboniferous many four-legged animals walked well on land, with stout limbs and a strong backbone. A bone that once braced the gills now carried ground tremors to the ear. They still laid their eggs in water: soft eggs with no shell dry out on land.'],
- ['g8','First amniote','about 312 million years ago','','Amniotes wrap the embryo in membranes inside a shelled egg: a private pond that can be laid on dry land. With waterproof scaly skin as well, they could live far from water. Reptiles, birds and mammals all descend from them.'],
- ['g9','Armoured fish','from about 430 million years ago','about 40 cm','Placoderms were jawed fishes with plates of bone over the head and chest, joined by a hinge so the head could tip back as the mouth opened. Coccosteus was a common one. A placoderm fossil called Materpiscis holds an unborn baby: the oldest known live birth. They all died out at the end of the Devonian, about 359 million years ago.'],
- ['g10','Giant armoured fish','about 372 million years ago','about 3 to 4 m','Dunkleosteus was one of the first giant hunters with a backbone. It had no real teeth: bony blades in its jaws sharpened each other as they closed, and its bite could crack armour. It died out with the rest of the placoderms.'],
+ ['g8','First amniote','about 312 million years ago','','Amniotes wrap the embryo in membranes inside a shelled egg: a private pond that can be laid on dry land. With waterproof scaly skin as well, they could live far from water. Reptiles, birds and mammals all descend from them. Hylonomus is the best-known early one, but it was already on the reptile side: the very first amniote has not been found.'],
+ ['g9','Armoured fish','from about 430 million years ago','about 40 cm','Placoderms were jawed fishes with plates of bone over the head and chest, joined by a hinge so the head could tip back as the mouth opened. Coccosteus was a common one. A placoderm fossil called Materpiscis holds an unborn baby: the oldest known live birth in an animal with a backbone. They all died out at the end of the Devonian, about 359 million years ago.'],
+ ['g10','Giant armoured fish','about 372 million years ago','about 3.5 m','Dunkleosteus was one of the first giant hunters with a backbone. It had no real teeth: bony blades in its jaws sharpened each other as they closed, and its bite could crack armour. It died out with the rest of the placoderms.'],
  ['g11','Early mammal cousin','from about 310 million years ago','','Soon after the first amniotes, the family split in two. On one side were the synapsids: one opening behind each eye anchored strong jaw muscles, and their teeth began to come in kinds. Haptodus still looked like a lizard, but it was on the line to mammals, not reptiles. Dimetrodon was one too.'],
  ['g12','Early reptile','from about 310 million years ago','','The other side of the split: the reptiles. Captorhinus was a small, quick one with rows of crushing teeth. Living reptiles and birds save water by getting rid of waste as a white paste. Lizards, snakes, turtles, crocodiles and birds all come from this side.']];
 let GUIDE_LIST=null;const GD={sel:0,ret:'map',pk:'',l:0,lt:0,lv:0,d:0,dt:0,dv:0,fresh:{},dirty:false};
@@ -572,7 +585,7 @@ function drawDead(dt){uiBegin(dt);G.deadT+=dt;drawWorld();dim(min(.7,G.deadT*.6)
 const CLEAR_TXT=['Seventy million years pass. The seas deepen and fill with shelled hunters.','Ice comes and goes. In the warm seas that follow, reefs grow and fish learn to bite.','Fifty million years pass. The reefs grow vast, and the fish grow armour and teeth.','The dead water spreads. The river mouths, shallow and warm, offer a way out.','',
  'Forests rise. Their roots hold the mud and their fallen trunks will one day be coal.','The coal forests spread across the world, and the air grows thick with oxygen.','The climate dries. The great rainforest breaks into islands of green.',''];
 function drawClear(dt){uiBegin(dt);G.cardT+=dt;drawWorld();dim(min(.78,G.cardT));const i=G.stageIdx,def=STAGES[i],y=round(H*.2);
-  txt(def.n,W/2,y,'#fff2c0',1,'#402010',txtW(def.n,2)<W-8?2:1);txt('crossed',W/2,y+20,'#90f090',1);
+  txt(def.n,W/2,y,'#fff2c0',1,'#402010',txtW(def.n,2)<W-8?2:1);txt(G.dieOut?'the end of a line':'crossed',W/2,y+20,G.dieOut?'#ffd860':'#90f090',1);
   if(G.cardT>.8){txtBlock(def.clearTxt||CLEAR_TXT[i]||'',16,y+38,W-32,'#d8e8ff');txt('Points: '+IC.ep+G.save.ep+'     Species met: '+Object.keys(G.save.seen).length,W/2,H-34,'#ffe070',1);}
   if(G.cardT>1.4){if(((G.tick>>4)&1))txt(Input.mode==='touch'?'tap to go on':'press Z or ENTER',W/2,H-18,'#90f090',1);
     if(UI.ok||UI.click){if(i===4&&!G.save.landCard){G.save.landCard=1;saveGame();showCard({title:'OUT OF THE WATER',lines:['You haul yourself onto the mud and breathe.','The land is quiet. There are no footprints here but those of insects and their kin.','Your skin still dries in the sun, and your eggs still need a pond. The shore is only the beginning.'],art:'shore',music:'land',next:()=>{G.state='map';MAP.sel=5;}});}
@@ -594,8 +607,8 @@ function dieOutCards(def){const d=G.dieOut,sv=G.save,i=G.stageIdx,form=GRADES[sv
   showCard({title:'YOUR LINE DIED OUT',lines:['Your lineage of '+d.n+' ends here, '+d.when+'.',d.why,'But cousins of yours came through. You carry on as one of them.'],art:'fossil',music:'title',next:()=>{
     const spent=spentOn(sv.build);
     showCard({title:'CHOOSE A COUSIN',lines:[],art:'cousins',music:'title',sel:-1,
-      intro:'Three cousins that survived. Look at each one, then choose who you carry on as. The points under each are what you get back to spend.',
-      choices:d.cousins.map(c=>{const b=bodyFor(c.g,c.t);return{c,b,n:GRADES[c.g].n,like:GRADES[c.g].like,back:max(0,spent-spentOn(b))};}),
+      intro:'Three cousins that survived. Your '+spent+' '+IC.ep+' go into the one you choose: a simpler cousin gives points back to spend, a bigger one has them already grown into its body. Choose the animal you like.',
+      choices:d.cousins.map(c=>{const b=bodyFor(c.g,c.t),body=spentOn(b);return{c,b,n:GRADES[c.g].n,like:GRADES[c.g].like,body,back:max(0,spent-body)};}),
       pick:ch=>{const back=becomeCousin(d,ch.c);saveGame();const kept=Object.keys(ch.b.t).filter(id=>ch.c.t.includes(id)).map(id=>TR[id].n);
         showCard({title:'A FRESH START',lines:['You are now a '+ch.n.toLowerCase()+', '+ch.like+'.',(kept.length?'It already has: '+kept.join(', ')+'. ':'')+(back>0?'The rest of the points you spent come back: '+IC.ep+' '+back+'.':'All your points went into this body.'),'Try other parts and see what did work. '+form.n+' is now a fossil in your story.'],art:'shore',music:'title',next:after});}});}});}
 // Why a stage's event is happening, as a few questions a curious child might ask, each with a short answer.

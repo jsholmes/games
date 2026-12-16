@@ -10,6 +10,8 @@ function moveBox(st,o,dx,dy,step){let hx=false,hy=false;
       if(up)o.y-=up;else{o.x-=dx;const s=sgn(dx);let n=abs(dx);while(n>0){const m=min(1,n);o.x+=s*m;if(boxSolid(st,o.x,o.y,o.w,o.h)){o.x-=s*m;break;}n-=m;}hx=true;}}}
   if(dy){o.y+=dy;if(boxSolid(st,o.x,o.y,o.w,o.h)){o.y-=dy;const s=sgn(dy);let n=abs(dy);while(n>0){const m=min(1,n);o.y+=s*m;if(boxSolid(st,o.x,o.y,o.w,o.h)){o.y-=s*m;break;}n-=m;}hy=true;}}
   return{hx,hy};}
+// a pounce: how soon after a dash or jump a bite still counts, and how much harder it hits
+const POUNCE_T=.4,POUNCE_M=2;
 function newPlayer(){return{x:0,y:0,vx:0,vy:0,w:12,h:5,face:1,hp:1,en:100,breath:100,moist:100,inv:0,biteT:0,biteCd:0,dashT:0,dashCd:0,
   onGround:false,inWater:true,wasWater:true,anim:0,hits:[],flop:0,noDmg:9,envT:0,slow:1,dead:false,morph:0};}
 function refreshPlayer(){const P=G.P;G.S=calcStats(G.save.build);G.spr=playerSprites(G.save.build);P.w=G.S.w;P.h=G.S.h;
@@ -87,14 +89,14 @@ function updatePlayer(){const P=G.P,S=G.S,st=G.st,dt=DT;
     if(P.dashT>0)P.dashT-=dt;
     else{const ac=400*S.acc*dt;P.vx=approach(P.vx,ix*sp,ac*(ix?1:.55));P.vy=approach(P.vy,iy*sp,ac*(iy?1:.55));}
     if(take('dash')){if(P.dashCd<=0&&P.en>=3){let dx=ix,dy=iy;if(m<.3){dx=P.face;dy=0;}else{dx/=max(m,.01)*1;dy/=max(m,.01)*1;const mm=hypot(dx,dy);dx/=mm;dy/=mm;}
-        const v=sp*2.5*S.dashMul;P.vx=dx*v;P.vy=dy*v;P.dashT=.2;P.dashCd=S.dashCd;P.en=max(0,P.en-3);sfx('dash');
+        const v=sp*2.5*S.dashMul;P.vx=dx*v;P.vy=dy*v;P.dashT=.2;P.lunge=0;P.dashCd=S.dashCd;P.en=max(0,P.en-3);sfx('dash');
         for(let i=0;i<5;i++)part(P.x-dx*6,P.y-dy*6+rnd.r(-3,3),-dx*30+rnd.r(-10,10),-dy*30+rnd.r(-10,10),.4,'#e8fbff');hintDone('dash');tutEvent('dash');}}
     if(z.fx)moveBox(st,P,z.fx*dt,0,false);
     step=true;
   }else{P.dashT=0;P.vy=min(P.vy+GRAV*dt,300);const wsp=S.walk*slow*(z.hot?HEAT.slow:1);
     if(P.onGround){P.vx=approach(P.vx,ix*wsp,700*dt);
       if(wsp<12&&abs(ix)>.3){P.flop-=dt;if(P.flop<=0){P.flop=.5;P.vy=-75;P.vx=ix*22;}}
-      if(take('dash')||hop){if(S.jump>0){P.vy=-S.jump*(slow<1?.85:1);P.onGround=false;sfx('jump');hintDone('jump');}}
+      if(take('dash')||hop){if(S.jump>0){P.vy=-S.jump*(slow<1?.85:1);P.onGround=false;P.lunge=0;sfx('jump');hintDone('jump');}}
       step=true;}
     else{P.vx=approach(P.vx,ix*max(wsp,34)*.9,260*dt);Input.press.dash=0;}
   }
@@ -105,12 +107,17 @@ function updatePlayer(){const P=G.P,S=G.S,st=G.st,dt=DT;
   const r2=moveBox(st,P,0,P.vy*dt,false);P.onGround=false;if(r2.hy){if(P.vy>0)P.onGround=true;P.vy=0;}
   P.x=clamp(P.x,P.w/2+2,st.pw-P.w/2-2);if(P.y<P.h/2){P.y=P.h/2;P.vy=max(0,P.vy);}
   // bite
-  P.biteCd-=dt;P.dashCd-=dt;P.inv-=dt;if(P.hurtFlash>0)P.hurtFlash-=dt;if(P.morph>0)P.morph-=dt;
-  if((take('bite')||Input.held.bite||(Lay.tap&&Input.tap.bite))&&P.biteCd<=0){P.biteT=.16;P.biteCd=S.bcd;P.hits.length=0;sfx('bite');if(P.inWater&&P.dashT<=0)P.vx+=P.face*34;hintDone('bite');}
+  P.biteCd-=dt;P.dashCd-=dt;P.lunge=(P.lunge===undefined?9:P.lunge)+dt;P.inv-=dt;if(P.hurtFlash>0)P.hurtFlash-=dt;if(P.morph>0)P.morph-=dt;
+  if((take('bite')||Input.held.bite||(Lay.tap&&Input.tap.bite))&&P.biteCd<=0){P.biteT=.16;P.biteCd=S.bcd;P.hits.length=0;
+    // pounce (playtest, 15 Dec): a bite at the end of a dash, or while still in the air from a jump, hits twice as hard
+    P.pounce=P.lunge<(Lay.tap?POUNCE_T+.3:POUNCE_T)||(!P.inWater&&!P.onGround&&P.lunge<1.2);
+    // one pounce per dash or jump, so it rewards timing and not spamming; the dash stops so a close bite lands
+    if(P.pounce){P.lunge=9;if(P.dashT>0){P.dashT=0;P.vx*=.4;P.vy*=.4;}}sfx('bite');if(P.inWater&&P.dashT<=0)P.vx+=P.face*34;hintDone('bite');}
   if(P.biteT>0){P.biteT-=dt;const reach=S.reach+(land?S.reachLand:0)+5,bx0=P.face>0?P.x:P.x-P.w/2-reach,bx1=P.face>0?P.x+P.w/2+reach:P.x,by0=P.y-P.h/2-4,by1=P.y+P.h/2+4;
-    const dmg=S.bite*(P.inWater?S.biteWater:1)*(starving?.8:1);
+    const dmg=S.bite*(P.inWater?S.biteWater:1)*(starving?.8:1)*(P.pounce?POUNCE_M:1);
     for(const e of G.ents){if(e.dead||e.hidden||P.hits.includes(e))continue;
-      if(e.x+e.w/2>bx0&&e.x-e.w/2<bx1&&e.y+e.h/2>by0&&e.y-e.h/2<by1){P.hits.push(e);hitEnemy(e,dmg,false);}}}
+      if(e.x+e.w/2>bx0&&e.x-e.w/2<bx1&&e.y+e.h/2>by0&&e.y-e.h/2<by1){P.hits.push(e);hitEnemy(e,dmg,false,P.pounce);}}}
+  else P.pounce=false;
   // animation: a fast metabolism beats the tail quicker, a slow one lazier
   const bt=G.save.build.t,met=bt.fastmet?1.5:bt.slowmet?.65:1;
   const mv=hypot(P.vx,P.vy);P.anim+=dt*met*(P.inWater?(3+mv*.09):(P.onGround?mv*.16:2));
@@ -139,7 +146,7 @@ function drawHatch(){const h=G.hatch;if(!h)return;const cam=G.cam,eg=ITEM.eggs[h
 // sound waves by your head when your ears pick up a hidden or swooping hunter
 function drawEars(){const P=G.P,cam=G.cam;if(!(G.earT>0)||P.dead)return;const d=G.earDir||1,x=round(P.x-cam.x+d*(P.w/2+3)),y=round(P.y-cam.y-P.h/2-3);
   ctx.fillStyle='#ffe060';for(let k=0;k<3;k++){if(((G.earT*6)|0)%3<k)continue;const r=2+k*2;for(let j=-r;j<=r;j++)ctx.fillRect(x+d*(r-abs(j)>>1)+d*k*2,y+j,1,1);}}
-function drawPlayer(){const P=G.P,cam=G.cam;if(P.dead)return;drawHatch();if(G.hatch&&G.hatch.t>.45)return;drawEars();if(P.inv>0&&((G.tick>>2)&1)&&P.hp>0&&!G.hatch)return;
+function drawPlayer(){const P=G.P,cam=G.cam;if(P.dead)return;drawHatch();drawEvoEgg();if(G.hatch&&G.hatch.t>.45||evoHides())return;drawEars();if(P.inv>0&&((G.tick>>2)&1)&&P.hp>0&&!G.hatch&&!G.evoMo&&!G.lastSwim)return;
   const f=floor(P.anim)&3,s=(P.biteT>0?G.spr.o:G.spr.f)[f];
   let y=P.y;if(!P.inWater&&s.feet)y=P.y+P.h/2-s.feet;
   const white=P.hurtFlash>0||(P.morph>0&&((G.tick>>1)&1));

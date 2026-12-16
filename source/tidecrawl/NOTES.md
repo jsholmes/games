@@ -315,3 +315,14 @@ John: "sometimes the game says 'too tough for your jaws', but I still eat the th
 - Not done: the mammal-cousin line has no shell-cracking part (Tooth kinds needs Sharp teeth, which excludes Crushing plates). No Permian animal has a hard shell yet; give that line a cracker when one arrives (real molars come later).
 - Fun check (separate reviewer): curling first blocked bites completely, which made Olenoides take about 10 s each for a new player and blamed it in the "too tough" messages; fixed as above. Also fixed: stacked 0s on phones, Bothriolepis mark flicker, soft animal and empty shell looking alike. Test: `test/armor.js`; pictures: `test/armorshots.js`.
 
+
+## Ten fixes from playtest 2 (15 Dec)
+- Evolution moment: `13e-evomoment.js`. Buying in the evolve menu during play records the names in `EV.bought`; `closeEvolve`
+  starts `G.evoMo` (about 3 s, world paused, egg then hatch; bite or dash skips). Quick buys from tests or the bot never start it.
+- Cards resist mashing: `CARD_HOLD`/`CARD_READ` in `14-ui.js`. Tests skip the wait through `window.__quickCards` (set by
+  `test/shot.js`); `CARDWAIT=1 node test/shot.js desk test/cards.js` checks the real wait.
+- Pounce: `POUNCE_T`/`POUNCE_M` in `11-player.js`; `P.lunge` counts time since the last dash or jump.
+- Last swim: `13d-lastswim.js`. In a `survival.dieOut` stage a doomed body that falls to a quarter HP (or would die) sinks for
+  `LAST_T` seconds, then `stageClear()`. No death is counted.
+- Layout: portrait touch screens divide by 240 instead of 256, so a 375-wide iPhone gets scale 3.
+- `test/ten.js` covers pounce, the moment, the last swim and the cousin card.

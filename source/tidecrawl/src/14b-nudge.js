@@ -20,7 +20,7 @@ const BOSS_HOW={
  dunk:['It flashes before it charges. Get above or below it.','After the charge it rests for a moment.','Bite it from behind, not on its armoured head.'],
  hyneria:['You do not have to beat it to go on.','If you fight, wait for its lunge to miss.','Strike while it rests, then get clear.'],
  pulmono:['It flashes, then charges along the ground.','Jump right over the charge.','Land behind it and bite while it rests.'],
- protero:['It hides in the water until you are close. A hearing bone or a lateral line warns you with a !','When it bursts out, get clear of the lunge.','Strike while it rests.'],
+ protero:['It hides in the water until you are close. A ground-feeling bone or a lateral line warns you with a !','When it bursts out, get clear of the lunge.','Strike while it rests.'],
  dimetro:['It flashes, then charges. Jump over it, and bite while it rests.','Watch its sail: as it glows red, Dimetrodon gets faster.','When it is too hot it flops into the mud to cool off. Bites hurt it twice as much then.']};
 function nudgeSv(){const sv=G.save;if(!sv.nudge)sv.nudge={};return sv.nudge;}
 function guideUnread(){if(!G.save||!G.save.gseen)return 0;if(G.gnT!==G.tick){G.gnT=G.tick;G.gn=guideNewCount();}return G.gn;}

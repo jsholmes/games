@@ -17,7 +17,7 @@ const GRADES=[
   plus:'Fins become limbs with digits. You walk on land.',minus:'Limbs drag in water. Still must stay damp and breed in water.'},
  {id:'g7',from:6,land:1,n:'Amphibian-grade walker',like:'like Pederpes',hp:70,bite:19,swim:50,walk:60,jump:150,up:1.15,w:25,h:10,c:680,req:[],
   plus:'Strong limbs and spine lift the belly clear of the ground. Faster, jumps higher.',minus:'Tail fin and lateral line are lost. Poorer swimmer.'},
- {id:'g8',from:7,land:1,n:'First amniote',like:'like Hylonomus',hp:76,bite:22,swim:40,walk:78,jump:172,up:1.15,w:23,h:8,c:800,req:['waterproof','shell'],
+ {id:'g8',from:7,land:1,n:'First amniote',like:'like Hylonomus',hp:76,bite:22,swim:40,walk:78,jump:172,up:1.15,w:23,h:8,c:660,req:['waterproof','shell'],
   plus:'Lays shelled eggs on dry land. Free of the water at last.',minus:'A land animal now: a weak swimmer.'},
  // ---- side branch: placoderms (armoured jawed fish). They died out at the end of the Devonian (see DIEOUT) ----
  {id:'g9',from:2,art:2,n:'Armoured fish',like:'like Coccosteus',hp:34,bite:10,swim:66,walk:4,jump:0,up:.75,w:19,h:9,c:220,req:['shield'],armor:.12,
@@ -53,14 +53,14 @@ const TRAITS=[
   plus:'Bite +3. Cracks hard shells that other bites bounce off.',minus:'Heavy jaws: slower bites.'},
  {id:'jawmus',r:'jaws',n:'Strong jaw muscles',c:80,tier:2,g:2,m:{biteM:1.3,up:.12},
   plus:'Bite +30%.',minus:'Big muscles burn energy: more food.'},
- {id:'tongue',r:'jaws',n:'Sticky tongue',c:90,tier:2,g:7,m:{reachLand:10,biteWaterM:.9},
-  plus:'On land your bite reaches much farther.',minus:'Useless underwater: bite -10% there.'},
+ {id:'tongue',r:'jaws',n:'Fleshy tongue',c:90,tier:2,g:7,m:{reachLand:10,biteWaterM:.9},
+  plus:'A thick, moving tongue pulls food into your mouth on land: your bite reaches farther there.',minus:'Useless underwater: bite -10% there.'},
  // head
  {id:'eyes',r:'head',n:'Eyes',c:20,tier:2,g:0,m:{sight:1,up:.03},
   plus:'You can see: the darkness lifts and threats are marked.',minus:'Eyes and nerves are hungry tissue.'},
  {id:'shield',r:'head',n:'Bony head shield',c:70,tier:2,g:1,gx:4,m:{armor:.18,swimM:.93,up:.06},
   plus:'Damage taken -18%.',minus:'Swim speed -7%. More food. Lost when you leave the water.'},
- {id:'ears',r:'head',n:'Hearing bone',c:80,tier:2,g:6,m:{hear:1,up:.03},
+ {id:'ears',r:'head',n:'Ground-feeling bone',c:80,tier:2,g:6,m:{hear:1,up:.03},
   plus:'A bone that once braced the gills now carries tremors to your inner ear. Sense lurking ambushers and swooping hunters on land.',minus:'A little more food.'},
  // body
  {id:'stream',r:'body',n:'Streamlined shape',c:40,tier:1,g:1,gx:4,m:{swimM:1.08,dashMul:.12,hpM:.92},
@@ -191,7 +191,7 @@ function lateWhy(b,o){if(isGradeId(o.id))return isGone(o.i)?'This line died out.
 // a few cousins that survived, and every point you spent comes back (a free respec).
 const DIEOUT=[
  {form:9,n:'placoderms',when:'about 359 million years ago',
-  why:'The armoured fishes could not cope with the warm, airless seas at the end of the Devonian. Not one placoderm swims today.',
+  why:'The armoured fishes could not cope when the seas lost their oxygen and the climate swung cold at the end of the Devonian. Not one placoderm swims today.',
   cousins:[
    {g:1,t:['rasp'],note:'Jawless fishes slipped through. Lampreys and hagfish are still here today.'},
    {g:3,t:['pouch'],note:'Bony fish with an air pouch filled the seas the armoured fishes left empty.'},

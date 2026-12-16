@@ -184,6 +184,16 @@ two bosses (see "Bosses guard the way on" above); you can slip past it only whil
 in the mud. The plan is the doc "Tidecrawl wave 3"
 (https://claude.ai/artifact/2ThwU6qgAaQC4cgsmH9BTk).
 
+### Ten fixes from playtest 2 (15 December)
+A recorded playthrough, four critics and three models (Claude, Astra 6.3, Gemini 4 Neon) agreed on ten fixes, built together:
+going back to play after evolving shows eggs hatching "many generations later"; cards wait about a second and a half before a
+press goes on, and BACK steps back a page; more food in the Ordovician and the Coal Swamp; a bite just after a dash (or during
+a jump) is a POUNCE that hits twice as hard; a doomed placoderm stops fighting when badly hurt and sinks while the screen says
+why, with no death or lost points; cousin cards show what each cousin is worth; small iPhones get bigger text; the iPad
+landscape controls card fits; and several science fixes (live birth wording, Dunkleosteus size, Hylonomus, the ground-feeling
+bone instead of a hearing bone, fleshy tongue, Dimetrodon's sail). Ideas list and comparison: project files
+tidecrawl-playtest-2/.
+
 ### How changes reach the site
 
 The games are published from this repository, at John's request, so the children can play on

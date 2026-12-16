@@ -31,5 +31,5 @@ Object.assign(SPECIES,{
   boss:{tele:.5,atkV:200,atkT:.45,rest:1.8,front:.5,vert:1,lurk:1},
   g:'A long, crocodile-like animal with strong limbs and a deep tail for swimming. It hunted in and around water, and belonged to a group close to the ancestry of the reptiles.'},
  hylo:{n:'Hylonomus',d:'vert',look:{plan:8,len:22,ht:5,body:'#8c6a3a',eye:1,waterproof:1},w:20,h:6,hp:20,ep:10,ai:'walk',mood:'shy',spd:40,when:'Late Carboniferous, about 312 million years ago',size:'about 20 cm',
-  g:'The earliest unquestioned reptile. Its bones were found inside the hollow stumps of fossil trees at Joggins in Nova Scotia. Small and lizard-like, it ate insects, and it is thought to have laid shelled eggs on land.'}
+  g:'The earliest unquestioned reptile. Its bones were found inside the hollow stumps of fossil trees at Joggins in Nova Scotia. Small and lizard-like, it ate insects, and it is thought to have laid shelled eggs on land. It was already on the reptile side of the family: the first amniote, grandparent of reptiles and mammals alike, has not been found.'}
 });
