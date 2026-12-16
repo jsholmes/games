@@ -1,0 +1,29 @@
+{
+  "name": "Fishtopia",
+  "short_name": "Fishtopia",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "background_color": "#a1a79c",
+  "theme_color": "#a1a79c",
+  "icons": [
+    {
+      "src": "../img/app/fishtopia-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "../img/app/fishtopia-512.webp",
+      "sizes": "512x512",
+      "type": "image/webp",
+      "purpose": "any"
+    },
+    {
+      "src": "../img/app/fishtopia-512.webp",
+      "sizes": "512x512",
+      "type": "image/webp",
+      "purpose": "maskable"
+    }
+  ]
+}
