@@ -1,0 +1,3668 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- moved --><script>/* The games moved to https://pandafox.games. On the old address, bring the saved games along. */(function(){var L=location;if(L.hostname!=='jsholmes.github.io')return;var p=L.pathname,b='/games';if(p.indexOf(b)!==0||/[?&]stay(=|&|$)/.test(L.search))return;var to=(p.slice(b.length)||'/')+L.search+L.hash,d={},n=0;try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k==='family.session')continue;d[k]=localStorage.getItem(k);n++;}}catch(e){}var u='https://pandafox.games'+(n?'/move/#'+encodeURIComponent(JSON.stringify({to:to,data:d})):to);if(u.length<1500000)L.replace(u);})();</script><!-- /moved -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#fff8ee">
+<title>Cat Snuggle</title>
+<link rel="icon" href="../img/cat-snuggle.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --font-display: 'Fredoka', ui-rounded, 'Hiragino Maru Gothic ProN', system-ui, sans-serif;
+    --font-body: 'Nunito', ui-rounded, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    --cream: #fff8ee;
+    --ink: #4a3728;
+    --muted: #846a56;
+    --amber: #f59e0b;
+    --amber-dark: #d97706;
+    --amber-soft: #fef3c7;
+    --rose: #f43f5e;
+    --rose-dark: #be123c;
+    --mint: #14b8a6;
+    --mint-dark: #0f766e;
+    --indigo: #4f46e5;
+    --indigo-dark: #3730a3;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body, #app {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    background: var(--cream);
+    color: var(--ink);
+    font-family: var(--font-body);
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    overscroll-behavior: none;
+    touch-action: manipulation;
+  }
+
+  h1, h2, h3, .display {
+    font-family: var(--font-display);
+    margin: 0;
+  }
+
+  button, a, input {
+    font-family: inherit;
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+
+  /* Tactile 3D plush buttons */
+  .btn {
+    border: none;
+    border-radius: 24px;
+    padding: 14px 24px;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 20px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    text-decoration: none;
+    transition: transform 0.13s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.13s ease, filter 0.14s ease;
+    will-change: transform;
+  }
+  .btn:active:not(:disabled) {
+    transform: translateY(3px) scale(0.97);
+  }
+  .btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .btn.full { width: 100%; }
+  .btn.md { padding: 12px 18px; font-size: 17px; border-radius: 20px; }
+  .btn.sm { padding: 10px 12px; font-size: 14px; border-radius: 16px; }
+
+  .btn.primary {
+    color: #fff;
+    background: linear-gradient(#fbbf24, #f59e0b);
+    box-shadow: 0 5px 0 var(--amber-dark), 0 10px 22px rgba(245, 158, 11, 0.28);
+  }
+  .btn.primary:active:not(:disabled) { box-shadow: 0 2px 0 var(--amber-dark); }
+
+  .btn.secondary {
+    color: var(--ink);
+    background: #fff;
+    border: 2px solid #fde68a;
+    box-shadow: 0 4px 0 #e7ddd0, 0 6px 14px rgba(0, 0, 0, 0.05);
+  }
+  .btn.secondary:active:not(:disabled) { box-shadow: 0 1px 0 #e7ddd0; }
+
+  .btn.mint {
+    color: #fff;
+    background: linear-gradient(#34d399, #14b8a6);
+    box-shadow: 0 5px 0 var(--mint-dark), 0 10px 20px rgba(20, 184, 166, 0.24);
+  }
+  .btn.mint:active:not(:disabled) { box-shadow: 0 2px 0 var(--mint-dark); }
+
+  .btn.berry {
+    color: #fff;
+    background: linear-gradient(#fb7185, #f43f5e);
+    box-shadow: 0 5px 0 var(--rose-dark), 0 10px 20px rgba(244, 63, 94, 0.24);
+  }
+  .btn.berry:active:not(:disabled) { box-shadow: 0 2px 0 var(--rose-dark); }
+
+  .btn.night {
+    color: #fff;
+    background: linear-gradient(#6366f1, #4f46e5);
+    box-shadow: 0 5px 0 var(--indigo-dark), 0 10px 20px rgba(79, 70, 229, 0.26);
+  }
+  .btn.night:active:not(:disabled) { box-shadow: 0 2px 0 var(--indigo-dark); }
+
+  .pill-btn {
+    border: 2px solid #fde68a;
+    background: rgba(255, 255, 255, 0.88);
+    color: var(--ink);
+    height: 44px;
+    padding: 0 13px;
+    border-radius: 999px;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+    text-decoration: none;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    transition: transform 0.12s ease;
+    flex-shrink: 0;
+  }
+  .pill-btn:active { transform: scale(0.94); }
+  .pill-btn.icon { width: 44px; padding: 0; font-size: 19px; }
+  .pill-btn.dark {
+    background: rgba(30, 27, 75, 0.72);
+    border-color: rgba(165, 180, 252, 0.35);
+    color: #eef2ff;
+  }
+  .pill-btn.danger {
+    background: rgba(255, 241, 242, 0.92);
+    border-color: rgba(251, 113, 133, 0.45);
+    color: #e11d48;
+  }
+  .pill-btn.danger.dark {
+    background: rgba(136, 19, 55, 0.65);
+    border-color: rgba(251, 113, 133, 0.4);
+    color: #ffe4e6;
+  }
+
+  /* Screen containers */
+  .screen {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .safe-top { padding-top: max(14px, var(--safe-top)); }
+  .safe-bottom { padding-bottom: max(14px, var(--safe-bottom)); }
+
+  .scroll-area {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .scroll-area::-webkit-scrollbar { display: none; }
+
+  /* Welcome Screen */
+  .welcome-bg {
+    background: linear-gradient(180deg, #fff9f0 0%, #fff0d6 55%, #fcd9a8 100%);
+  }
+  .welcome-bar {
+    width: 100%;
+    max-width: 680px;
+    margin: 0 auto;
+    padding-left: 18px;
+    padding-right: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .welcome-hero {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 16px 24px;
+    max-width: 460px;
+    margin: 0 auto;
+  }
+  .hero-badge {
+    width: 152px;
+    height: 152px;
+    border-radius: 50%;
+    background: #fff;
+    border: 5px solid #fde68a;
+    box-shadow: 0 16px 36px rgba(217, 119, 6, 0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    margin-bottom: 18px;
+    overflow: visible;
+    animation: gentleFloat 3.4s ease-in-out infinite;
+  }
+  .hero-badge img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 50%;
+  }
+  .hero-title {
+    font-size: clamp(44px, 10vw, 62px);
+    color: #f59e0b;
+    text-shadow: 0 4px 0 #fef3c7;
+    line-height: 1.05;
+    margin-bottom: 10px;
+  }
+  .hero-sub {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--muted);
+    margin: 0 0 20px;
+    line-height: 1.45;
+  }
+  .chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+  .chip {
+    background: rgba(255, 255, 255, 0.85);
+    border: 2px solid #fde68a;
+    border-radius: 999px;
+    padding: 5px 12px;
+    font-family: var(--font-display);
+    font-size: 13px;
+    font-weight: 700;
+    color: #92400e;
+  }
+  .who-line {
+    margin: 10px 0 0;
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--muted);
+  }
+  .who-line a {
+    color: var(--amber-dark);
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
+  /* Kitty Basket */
+  .basket-header {
+    width: 100%;
+    max-width: 820px;
+    margin: 0 auto;
+    padding-left: 20px;
+    padding-right: 20px;
+    padding-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .basket-grid {
+    width: 100%;
+    max-width: 820px;
+    margin: 0 auto;
+    padding: 8px 20px 32px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 16px;
+  }
+  .cat-card {
+    border: 3px solid #fde68a;
+    background: #fff;
+    border-radius: 28px;
+    padding: 16px 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    cursor: pointer;
+    box-shadow: 0 6px 0 #e7ddd0, 0 10px 24px rgba(180, 83, 9, 0.08);
+    transition: transform 0.13s ease, border-color 0.15s ease;
+  }
+  .cat-card:active { transform: translateY(3px) scale(0.97); }
+  .cat-card:hover { border-color: #f59e0b; }
+  .cat-card .thumb {
+    width: 106px;
+    height: 106px;
+    border-radius: 50%;
+    overflow: hidden;
+    border: 4px solid #fde68a;
+    background: #fffbeb;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .cat-card .thumb img, .cat-card .thumb svg {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .cat-card h3 {
+    font-size: 20px;
+    color: var(--ink);
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .cat-card .meta {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .cat-card .pts {
+    margin-top: 8px;
+    background: #fef3c7;
+    color: #b45309;
+    font-size: 12px;
+    font-weight: 800;
+    padding: 4px 10px;
+    border-radius: 999px;
+  }
+  .cat-card.add-new {
+    background: rgba(255, 255, 255, 0.65);
+    border: 3px dashed #f59e0b;
+    justify-content: center;
+    min-height: 218px;
+    box-shadow: none;
+  }
+  .plus-circle {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: linear-gradient(#fbbf24, #f59e0b);
+    color: #fff;
+    font-size: 36px;
+    font-family: var(--font-display);
+    display: grid;
+    place-items: center;
+    box-shadow: 0 4px 0 var(--amber-dark);
+    margin-bottom: 10px;
+  }
+
+  /* Cat Creator */
+  .creator-top {
+    width: 100%;
+    max-width: 600px;
+    margin: 0 auto;
+    padding-left: 18px;
+    padding-right: 18px;
+    padding-bottom: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .dots {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .dot {
+    height: 10px;
+    width: 10px;
+    border-radius: 999px;
+    background: #fde68a;
+    transition: all 0.25s ease;
+  }
+  .dot.done { background: #fbbf24; }
+  .dot.active { width: 30px; background: #f59e0b; }
+
+  .creator-body {
+    width: 100%;
+    max-width: 600px;
+    margin: 0 auto;
+    padding: 12px 18px 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 100%;
+  }
+  .creator-title {
+    font-size: clamp(26px, 6vw, 36px);
+    text-align: center;
+    color: var(--ink);
+    margin-bottom: 6px;
+  }
+  .creator-sub {
+    text-align: center;
+    font-weight: 700;
+    color: var(--muted);
+    font-size: 15px;
+    margin: 0 0 18px;
+  }
+  .creator-preview {
+    width: 112px;
+    height: 112px;
+    margin: 0 auto 14px;
+    border-radius: 50%;
+    border: 4px solid #fff;
+    box-shadow: 0 10px 24px rgba(180, 83, 9, 0.16);
+    overflow: hidden;
+    background: #fffbeb;
+  }
+  .creator-preview svg { width: 100%; height: 100%; display: block; }
+
+  .choice-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+  .choice-grid-4 {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+  @media (min-width: 520px) {
+    .choice-grid-4 { grid-template-columns: repeat(4, 1fr); }
+  }
+  .choice-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+
+  .choice {
+    border: 3px solid #f3e5d0;
+    background: #fff;
+    border-radius: 24px;
+    padding: 14px 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+    box-shadow: 0 4px 0 #e7ddd0;
+    transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+    text-align: center;
+  }
+  .choice:active { transform: translateY(2px) scale(0.97); }
+  .choice.selected {
+    background: #fffbeb;
+    border-color: #f59e0b;
+    box-shadow: 0 4px 0 #f59e0b;
+  }
+  .swatch {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    border: 3px solid #fff;
+    box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.15), 0 2px 6px rgba(0, 0, 0, 0.1);
+  }
+  .eye-marble {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 2px solid #fff;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.2);
+  }
+  .eye-marble .pupil {
+    width: 8px;
+    height: 20px;
+    border-radius: 99px;
+    background: #1c1917;
+  }
+  .eye-marble .shine {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #fff;
+    position: absolute;
+    top: 6px;
+    left: 8px;
+    opacity: 0.92;
+  }
+
+  .name-input {
+    width: 100%;
+    max-width: 380px;
+    margin: 0 auto;
+    display: block;
+    text-align: center;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 30px;
+    padding: 14px 18px;
+    border-radius: 24px;
+    border: 3px solid #fde68a;
+    background: #fff;
+    color: var(--ink);
+    outline: none;
+    box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.05);
+  }
+  .name-input:focus {
+    border-color: #f59e0b;
+    box-shadow: 0 0 0 4px rgba(251, 191, 36, 0.25);
+  }
+
+  .creator-foot {
+    width: 100%;
+    max-width: 600px;
+    margin: 0 auto;
+    padding-left: 18px;
+    padding-right: 18px;
+    padding-top: 8px;
+    display: flex;
+    gap: 10px;
+  }
+
+  /* Cozy Room Backdrop */
+  .backdrop {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+    transition: background 0.8s ease;
+  }
+  .bg-sunny {
+    background:
+      radial-gradient(circle at 82% 14%, #fef08a 0%, rgba(254, 240, 138, 0.35) 26%, transparent 56%),
+      linear-gradient(180deg, #fff7e6 0%, #fde8c8 56%, #f6d4a6 100%);
+  }
+  .bg-rainy {
+    background:
+      radial-gradient(circle at 20% 24%, rgba(253, 224, 71, 0.22) 0%, transparent 46%),
+      linear-gradient(180deg, #334155 0%, #475569 52%, #64748b 100%);
+  }
+  .bg-garden {
+    background:
+      radial-gradient(circle at 50% 10%, #fff1f2 0%, transparent 52%),
+      linear-gradient(180deg, #dcfce7 0%, #fef3c7 56%, #fce7f3 100%);
+  }
+  .bg-starry {
+    background:
+      radial-gradient(circle at 80% 16%, rgba(254, 240, 138, 0.24) 0%, transparent 40%),
+      linear-gradient(180deg, #1e1b4b 0%, #312e81 56%, #4338ca 100%);
+  }
+
+  .sunbeam {
+    position: absolute;
+    top: -15%;
+    right: -8%;
+    width: 60%;
+    height: 120%;
+    transform: rotate(18deg);
+    background: linear-gradient(180deg, rgba(255, 251, 235, 0.55) 0%, rgba(254, 243, 199, 0.1) 70%, transparent 100%);
+  }
+  .raindrop {
+    position: absolute;
+    top: 0;
+    width: 2px;
+    border-radius: 99px;
+    background: rgba(186, 230, 253, 0.6);
+    animation: rainFall linear infinite;
+  }
+  .petal {
+    position: absolute;
+    top: 0;
+    border-radius: 100% 0 100% 0;
+    background: rgba(249, 168, 212, 0.85);
+    animation: petalDrift linear infinite;
+  }
+  .star {
+    position: absolute;
+    border-radius: 50%;
+    background: #fef3c7;
+    animation: twinkle ease-in-out infinite;
+  }
+  .moon {
+    position: absolute;
+    top: 64px;
+    right: 36px;
+    width: 62px;
+    height: 62px;
+    border-radius: 50%;
+    background: #fef3c7;
+    box-shadow: 0 0 38px rgba(254, 243, 199, 0.55);
+  }
+  .moon::after {
+    content: '';
+    position: absolute;
+    top: -6px;
+    right: -8px;
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    background: #252160;
+  }
+
+  /* Room HUD */
+  .room-top {
+    position: relative;
+    z-index: 20;
+    width: 100%;
+    max-width: 900px;
+    margin: 0 auto;
+    padding-left: 14px;
+    padding-right: 14px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .room-left, .room-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .room-left { min-width: 0; }
+  .name-card {
+    background: rgba(255, 255, 255, 0.88);
+    border: 2px solid #fde68a;
+    border-radius: 18px;
+    padding: 6px 12px;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.07);
+    min-width: 0;
+  }
+  .name-card.dark {
+    background: rgba(30, 27, 75, 0.7);
+    border-color: rgba(165, 180, 252, 0.3);
+    color: #fff;
+  }
+  .name-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .name-row h1 {
+    font-size: 19px;
+    line-height: 1.1;
+    max-width: 140px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .bond-pill {
+    font-size: 11px;
+    font-weight: 800;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #fef3c7;
+    color: #b45309;
+    white-space: nowrap;
+  }
+  .name-card.dark .bond-pill {
+    background: #3730a3;
+    color: #fde68a;
+  }
+  .bond-bar-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 5px;
+  }
+  .bond-track {
+    width: 100px;
+    height: 8px;
+    border-radius: 99px;
+    background: #fef3c7;
+    overflow: hidden;
+  }
+  .name-card.dark .bond-track { background: #312e81; }
+  .bond-fill {
+    height: 100%;
+    border-radius: 99px;
+    background: linear-gradient(90deg, #fbbf24, #fb7185);
+    transition: width 0.45s ease;
+  }
+  .pts-label {
+    font-size: 11px;
+    font-weight: 800;
+    color: #d97706;
+  }
+  .name-card.dark .pts-label { color: #fde68a; }
+
+  /* Room Theme Switcher */
+  .theme-bar {
+    position: relative;
+    z-index: 20;
+    display: flex;
+    justify-content: center;
+    margin-top: 8px;
+    padding: 0 12px;
+  }
+  .theme-pills {
+    display: inline-flex;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.78);
+    border: 2px solid #fde68a;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+  .theme-pills.dark {
+    background: rgba(15, 23, 42, 0.55);
+    border-color: rgba(255, 255, 255, 0.16);
+  }
+  .theme-pill {
+    border: none;
+    background: transparent;
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 12px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .theme-pills.dark .theme-pill { color: #e2e8f0; }
+  .theme-pill.active {
+    background: #f59e0b;
+    color: #fff;
+    box-shadow: 0 2px 6px rgba(245, 158, 11, 0.35);
+  }
+
+  /* Center Cat Stage */
+  .room-stage {
+    flex: 1;
+    position: relative;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 16px;
+    min-height: 0;
+  }
+  .speech-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+    z-index: 20;
+  }
+  .speech {
+    background: rgba(255, 255, 255, 0.95);
+    border: 2px solid #fde68a;
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 16px;
+    padding: 8px 18px;
+    border-radius: 22px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+    text-align: center;
+    max-width: 82vw;
+  }
+  .speech.sleep {
+    background: rgba(49, 46, 129, 0.88);
+    border-color: rgba(165, 180, 252, 0.4);
+    color: #e0e7ff;
+  }
+  .pts-pop {
+    background: #f59e0b;
+    color: #fff;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 14px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    box-shadow: 0 6px 16px rgba(245, 158, 11, 0.35);
+    animation: popIn 0.3s ease;
+  }
+
+  .cat-frame-wrap {
+    position: relative;
+    width: min(64vw, 290px);
+    height: min(64vw, 290px);
+    max-height: 36dvh;
+    max-width: 36dvh;
+    touch-action: none;
+    cursor: grab;
+  }
+  .cat-frame-wrap:active { cursor: grabbing; }
+  .cat-circle {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    overflow: hidden;
+    border: 6px solid #fff;
+    background: #fffbeb;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.2);
+    transition: transform 0.2s ease, border-color 0.25s ease, filter 0.4s ease;
+  }
+  .cat-circle.petted {
+    transform: scale(1.05);
+    border-color: #fcd34d;
+  }
+  .cat-circle.sleeping {
+    border-color: rgba(165, 180, 252, 0.65);
+    filter: brightness(0.82);
+  }
+  .cat-circle img, .cat-circle svg.cat-art {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    animation: breathe 4.2s ease-in-out infinite;
+  }
+  .cat-circle.sleeping img, .cat-circle.sleeping svg.cat-art {
+    animation: sleepBreathe 5.2s ease-in-out infinite;
+  }
+  .cat-circle.busy img, .cat-circle.busy svg.cat-art {
+    opacity: 0.45;
+  }
+
+  .purr-ring {
+    position: absolute;
+    inset: -12px;
+    border-radius: 50%;
+    border: 4px solid rgba(252, 211, 77, 0.85);
+    pointer-events: none;
+    animation: purrRing 1.4s ease-out infinite;
+  }
+
+  .blanket {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 38%;
+    border-top: 4px solid rgba(199, 210, 254, 0.85);
+    border-radius: 45% 45% 0 0;
+    background: repeating-linear-gradient(45deg, #4f46e5 0 16px, #6366f1 16px 32px);
+    animation: blanketUp 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    pointer-events: none;
+  }
+
+  .zzz-box {
+    position: absolute;
+    top: -6px;
+    right: 18px;
+    pointer-events: none;
+    z-index: 25;
+  }
+  .zzz {
+    position: absolute;
+    font-family: var(--font-display);
+    font-weight: 700;
+    color: #fef3c7;
+    animation: zzzFloat 3.2s ease-out infinite;
+  }
+  .zzz.z1 { font-size: 24px; animation-delay: 0s; }
+  .zzz.z2 { font-size: 30px; left: 10px; animation-delay: 1.05s; }
+  .zzz.z3 { font-size: 20px; left: 4px; animation-delay: 2.1s; }
+
+  .spinner-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: rgba(69, 26, 3, 0.32);
+    backdrop-filter: blur(2px);
+    z-index: 30;
+    color: #fff;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 14px;
+    gap: 8px;
+  }
+  .spinner {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    border: 5px solid rgba(254, 243, 199, 0.5);
+    border-top-color: #fbbf24;
+    animation: spin 0.9s linear infinite;
+  }
+
+  .pet-hint {
+    margin-top: 10px;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: rgba(120, 53, 15, 0.62);
+    text-align: center;
+  }
+  .pet-hint.dark { color: rgba(255, 255, 255, 0.78); }
+
+  /* Bottom Action Dock */
+  .dock-wrap {
+    position: relative;
+    z-index: 20;
+    width: 100%;
+    max-width: 680px;
+    margin: 0 auto;
+  }
+  .dock {
+    border-radius: 32px 32px 0 0;
+    background: rgba(255, 255, 255, 0.95);
+    border-top: 2px solid #fde68a;
+    padding: 16px 18px;
+    box-shadow: 0 -10px 36px rgba(0, 0, 0, 0.12);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+  .dock.sleep {
+    background: rgba(30, 27, 75, 0.94);
+    border-top-color: rgba(165, 180, 252, 0.25);
+    color: #e0e7ff;
+  }
+  .dock-row-2 {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .dock-row-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .drawer-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .drawer-tabs {
+    display: flex;
+    gap: 6px;
+  }
+  .tab-btn {
+    border: none;
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
+    background: #fef3c7;
+    color: var(--ink);
+  }
+  .tab-btn.active { background: #f59e0b; color: #fff; }
+  .tab-btn.rose.active { background: #f43f5e; color: #fff; }
+  .item-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  @media (min-width: 560px) {
+    .item-grid { grid-template-columns: repeat(6, 1fr); }
+  }
+  .item-btn {
+    border: 2px solid #fde68a;
+    background: #fffbeb;
+    border-radius: 18px;
+    padding: 10px 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    box-shadow: 0 3px 0 #fde68a;
+    transition: transform 0.12s ease;
+  }
+  .item-btn:active { transform: translateY(2px) scale(0.95); }
+  .item-btn.rose { background: #fff1f2; border-color: #fecdd3; box-shadow: 0 3px 0 #fecdd3; }
+  .item-btn .em { font-size: 28px; line-height: 1; }
+  .item-btn .lb {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 11px;
+    color: var(--ink);
+    line-height: 1.15;
+    text-align: center;
+  }
+
+  /* Snuggle Session */
+  .snuggle-screen {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    background: #3b1c0a;
+    touch-action: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .snuggle-bg {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.2s ease-out;
+  }
+  .snuggle-bg img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .snuggle-bg .svg-fill {
+    width: min(88vw, 520px);
+    height: min(88vw, 520px);
+    filter: drop-shadow(0 20px 50px rgba(0, 0, 0, 0.35));
+  }
+  .snuggle-vignette {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(circle at center, rgba(254, 243, 199, 0.05) 30%, rgba(45, 18, 4, 0.62) 100%);
+  }
+  .snuggle-glow {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    box-shadow: inset 0 0 110px 26px rgba(251, 191, 36, 0.75);
+    transition: opacity 0.25s ease;
+  }
+  .snuggle-top {
+    position: relative;
+    z-index: 20;
+    padding-left: 16px;
+    padding-right: 16px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .cozy-meter-wrap {
+    flex: 1;
+    max-width: 300px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .cozy-track {
+    width: 100%;
+    height: 24px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.38);
+    border: 2px solid rgba(255, 255, 255, 0.55);
+    padding: 2px;
+    overflow: hidden;
+    backdrop-filter: blur(6px);
+  }
+  .cozy-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #fcd34d, #fb923c, #fb7185);
+    transition: width 0.2s ease;
+  }
+  .cozy-readout {
+    margin-top: 6px;
+    background: rgba(0, 0, 0, 0.38);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    backdrop-filter: blur(6px);
+    padding: 4px 14px;
+    border-radius: 999px;
+    color: #fff;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 14px;
+    display: flex;
+    gap: 10px;
+  }
+  .snuggle-banner-wrap {
+    position: relative;
+    z-index: 20;
+    text-align: center;
+    padding: 0 20px 26px;
+    pointer-events: none;
+  }
+  .snuggle-banner {
+    display: inline-block;
+    background: rgba(0, 0, 0, 0.42);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    backdrop-filter: blur(8px);
+    padding: 12px 24px;
+    border-radius: 28px;
+    color: #fff;
+  }
+  .snuggle-banner h2 { font-size: clamp(20px, 5vw, 28px); }
+  .snuggle-banner p { margin: 4px 0 0; font-size: 13px; font-weight: 700; color: #fde68a; }
+
+  /* Play Session */
+  .play-bg {
+    background: linear-gradient(180deg, #fef9ef 0%, #fdefd5 55%, #f9dfb8 100%);
+  }
+  .play-arena {
+    flex: 1;
+    position: relative;
+    margin: 8px 14px;
+    border-radius: 34px;
+    border: 4px solid #fde68a;
+    background: radial-gradient(circle at 50% 50%, #fffbeb 0%, #fef3c7 68%, #fde68a 100%);
+    box-shadow: inset 0 6px 24px rgba(180, 83, 9, 0.08);
+    overflow: hidden;
+    touch-action: none;
+    cursor: crosshair;
+  }
+  .play-ring {
+    position: absolute;
+    inset: 22px;
+    border-radius: 24px;
+    border: 2px dashed rgba(245, 158, 11, 0.45);
+    pointer-events: none;
+  }
+  .play-cat {
+    position: absolute;
+    width: 96px;
+    height: 96px;
+    border-radius: 50%;
+    overflow: hidden;
+    border: 4px solid #fff;
+    background: #fffbeb;
+    box-shadow: 0 12px 26px rgba(180, 83, 9, 0.28);
+    pointer-events: none;
+    z-index: 20;
+    transform: translate(-50%, -50%);
+    will-change: left, top, transform;
+  }
+  .play-cat img, .play-cat svg {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .play-toy {
+    position: absolute;
+    pointer-events: none;
+    z-index: 30;
+    transform: translate(-50%, -50%);
+    font-size: 42px;
+    filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.16));
+  }
+  .laser-dot {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: #ef4444;
+    border: 2px solid #fecaca;
+    box-shadow: 0 0 24px 8px rgba(239, 68, 68, 0.85);
+  }
+  .toy-bar {
+    width: 100%;
+    max-width: 440px;
+    margin: 0 auto;
+    padding: 6px 14px;
+  }
+  .toy-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    background: rgba(255, 255, 255, 0.92);
+    border: 2px solid #fde68a;
+    border-radius: 24px;
+    padding: 8px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.07);
+  }
+  .toy-btn {
+    border: none;
+    border-radius: 16px;
+    padding: 8px 4px;
+    background: #fffbeb;
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    cursor: pointer;
+  }
+  .toy-btn.active {
+    background: #f59e0b;
+    color: #fff;
+    box-shadow: 0 3px 0 var(--amber-dark);
+  }
+
+  /* Modals */
+  .modal-bg {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background: rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    animation: fadeIn 0.2s ease;
+  }
+  .modal-card {
+    background: #fff9f0;
+    border: 4px solid #fde68a;
+    border-radius: 30px;
+    width: 100%;
+    max-width: 460px;
+    max-height: 84dvh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+    animation: popIn 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .album-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    padding: 16px;
+  }
+  .polaroid {
+    border: 2px solid #f3e5d0;
+    background: #fff;
+    border-radius: 18px;
+    padding: 8px 8px 12px;
+    cursor: pointer;
+    text-align: left;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+  }
+  .polaroid.active { border-color: #f59e0b; box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.45); }
+  .polaroid .pic {
+    aspect-ratio: 1;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #fffbeb;
+    margin-bottom: 7px;
+    position: relative;
+  }
+  .polaroid .pic img, .polaroid .pic svg { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+  /* Floating effects */
+  .float-particle {
+    position: fixed;
+    pointer-events: none;
+    z-index: 45;
+    font-size: 30px;
+    animation: heartRise 1.1s ease-out forwards;
+    filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.2));
+  }
+  .treat-fly {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    z-index: 35;
+    font-size: 74px;
+    animation: treatFly 1.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  .paw-mark {
+    position: absolute;
+    font-size: 20px;
+    opacity: 0.45;
+    pointer-events: none;
+    transition: opacity 0.7s ease;
+  }
+  .burst-mark {
+    position: absolute;
+    font-size: 34px;
+    pointer-events: none;
+    z-index: 35;
+    animation: popIn 0.35s ease;
+  }
+
+  /* Summary Card */
+  .summary-card {
+    background: #fff;
+    border: 2px solid #fde68a;
+    border-radius: 28px;
+    padding: 18px;
+    box-shadow: 0 10px 26px rgba(180, 83, 9, 0.09);
+  }
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .stat-box {
+    border-radius: 18px;
+    padding: 12px;
+    background: #fffbeb;
+  }
+  .stat-box.rose { background: #fff1f2; }
+  .stat-box small {
+    display: block;
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .stat-box b {
+    font-family: var(--font-display);
+    font-size: 30px;
+    color: #f59e0b;
+  }
+  .stat-box.rose b { color: #f43f5e; }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes gentleFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+  @keyframes breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.035) translateY(-2px); } }
+  @keyframes sleepBreathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.045); } }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes popIn { 0% { opacity: 0; transform: scale(0.76); } 70% { opacity: 1; transform: scale(1.05); } 100% { opacity: 1; transform: scale(1); } }
+  @keyframes heartRise {
+    0% { opacity: 0; transform: translate(-50%, 0) scale(0.5); }
+    20% { opacity: 1; transform: translate(-50%, -18px) scale(1.15); }
+    100% { opacity: 0; transform: translate(-50%, -95px) scale(0.92); }
+  }
+  @keyframes treatFly {
+    0% { transform: translateY(85px) scale(0.7); opacity: 0; }
+    35% { transform: translateY(-12px) scale(1.25); opacity: 1; }
+    72% { transform: translateY(0) scale(1.05); opacity: 1; }
+    100% { transform: translateY(-18px) scale(0.5); opacity: 0; }
+  }
+  @keyframes blanketUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+  @keyframes purrRing { 0% { transform: scale(0.95); opacity: 0.7; } 100% { transform: scale(1.36); opacity: 0; } }
+  @keyframes zzzFloat {
+    0% { transform: translate(0, 0) scale(0.55); opacity: 0; }
+    20% { opacity: 0.95; }
+    100% { transform: translate(24px, -74px) scale(1.25); opacity: 0; }
+  }
+  @keyframes rainFall {
+    0% { transform: translateY(-12vh) translateX(0); opacity: 0; }
+    15% { opacity: 0.55; }
+    90% { opacity: 0.55; }
+    100% { transform: translateY(112vh) translateX(-18px); opacity: 0; }
+  }
+  @keyframes petalDrift {
+    0% { transform: translateY(-10vh) translateX(0) rotate(0deg); opacity: 0; }
+    15% { opacity: 0.85; }
+    85% { opacity: 0.85; }
+    100% { transform: translateY(110vh) translateX(52px) rotate(320deg); opacity: 0; }
+  }
+  @keyframes twinkle { 0%, 100% { opacity: 0.25; transform: scale(0.8); } 50% { opacity: 1; transform: scale(1.25); } }
+  @keyframes pawStep { 0%, 100% { opacity: 0.22; transform: scale(0.85); } 50% { opacity: 1; transform: scale(1.15); } }
+</style>
+<!-- app: lets this be installed and played offline. Made by tools/make-apps.py -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="../img/app/cat-snuggle-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cat Snuggle">
+<script>if("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("../sw.js", { scope: "../", updateViaCache: "none" }).then(() => navigator.serviceWorker.ready).then((r) => r.active && r.active.postMessage({ type: "save-everything" })).catch(() => {});</script>
+<!-- /app -->
+</head>
+<body>
+<div id="app"></div>
+<script src="../family/family.js"></script>
+<script>
+'use strict';
+
+/* ============================================================================
+   Cat Snuggle — Kit's very first game, rebuilt for PandaFox Games!
+   - Works 100% offline with adorable live illustrated cats
+   - Upgrades to live Gemini AI cat portraits & identity-preserving stuffies
+     via Cloudflare Pages Function (/api/cat-snuggle) when online
+   - Syncs every kid's cats & Love Points via ../family/family.js
+   - Stores heavy AI photos safely in IndexedDB (no iPad localStorage crashes)
+   ============================================================================ */
+
+const GAME_ID = 'cat-snuggle';
+const API_URL = '/api/cat-snuggle';
+
+// ---- Data catalogs ----
+const COATS = [
+  { name: 'Orange Tabby', swatch: 'repeating-linear-gradient(125deg,#f59e0b 0 8px,#d97706 8px 13px)', base: '#f59e0b', stripe: '#c25e00', belly: '#fde68a', ear: '#f9a8d4' },
+  { name: 'Tuxedo Black & White', swatch: 'linear-gradient(135deg,#1f2937 0 52%,#f9fafb 52% 100%)', base: '#27272a', stripe: '#18181b', belly: '#ffffff', ear: '#fda4af', tuxedo: true },
+  { name: 'Silver Grey', swatch: 'radial-gradient(circle at 30% 30%,#cbd5e1,#64748b)', base: '#94a3b8', stripe: '#64748b', belly: '#e2e8f0', ear: '#f9a8d4' },
+  { name: 'Calico', swatch: 'conic-gradient(from 45deg,#fff7ed 0 120deg,#ea580c 120deg 235deg,#292524 235deg 360deg)', base: '#fff7ed', stripe: '#ea580c', patch2: '#292524', belly: '#ffffff', ear: '#fda4af', calico: true },
+  { name: 'Snowy White', swatch: 'radial-gradient(circle at 35% 30%,#ffffff,#ede9fe 90%)', base: '#ffffff', stripe: '#e2e8f0', belly: '#fff7ed', ear: '#fbcfe8' },
+  { name: 'Midnight Black', swatch: 'radial-gradient(circle at 30% 28%,#4b5563,#111827 72%)', base: '#27272a', stripe: '#3f3f46', belly: '#3f3f46', ear: '#9f7aea' },
+  { name: 'Siamese Cream', swatch: 'radial-gradient(circle at 50% 50%,#78350f 0 26%,#fef3c7 62%,#fde68a 100%)', base: '#fef3c7', stripe: '#78350f', belly: '#fffbeb', ear: '#78350f', siamese: true },
+  { name: 'Ginger & White', swatch: 'linear-gradient(145deg,#fb923c 0 54%,#ffffff 54% 100%)', base: '#fb923c', stripe: '#ea580c', belly: '#ffffff', ear: '#fbcfe8', tuxedo: true },
+];
+
+const EYES = [
+  { name: 'Green', css: 'radial-gradient(circle at 38% 35%,#6ee7b7,#10b981 55%,#065f46 100%)', left: '#10b981', right: '#10b981' },
+  { name: 'Blue', css: 'radial-gradient(circle at 38% 35%,#93c5fd,#3b82f6 55%,#1e3a8a 100%)', left: '#3b82f6', right: '#3b82f6' },
+  { name: 'Gold', css: 'radial-gradient(circle at 38% 35%,#fef08a,#f59e0b 55%,#92400e 100%)', left: '#f59e0b', right: '#f59e0b' },
+  { name: 'Copper', css: 'radial-gradient(circle at 38% 35%,#fdba74,#ea580c 55%,#7c2d12 100%)', left: '#ea580c', right: '#ea580c' },
+  { name: 'Odd-Eyed', css: 'linear-gradient(90deg,#3b82f6 0 48%,#f59e0b 52% 100%)', left: '#3b82f6', right: '#f59e0b' },
+];
+
+const FURS = [
+  { value: 'Short', label: 'Sleek & Soft', icon: '✨' },
+  { value: 'Fluffy', label: 'Fluffy', icon: '☁️' },
+  { value: 'Very Fluffy', label: 'Super Fluffy', icon: '🐑' },
+];
+
+const PERSONALITIES = {
+  cuddly: {
+    label: 'Cuddly Bug', emoji: '💛', blurb: 'Loves warm laps & purring close',
+    sayings: ['Hold me close!', 'Purrr... so warm!', 'You are my favorite!', 'More chin scratches?', 'Best cuddle buddy ever!']
+  },
+  playful: {
+    label: 'Playful Pouncer', emoji: '🎀', blurb: 'Bouncy, silly & chases butterflies',
+    sayings: ['Wanna play?!', 'Wiggle-butt ready!', 'I caught a dust bunny!', 'Zoomies time!', 'Boop my nose!']
+  },
+  sleepy: {
+    label: 'Sleepy Cloud', emoji: '☁️', blurb: 'Cozy naps in sunny spots',
+    sayings: ['Ooh, a sunny spot...', 'Five more minutes...', 'Yaaawn... so cozy!', 'Soft blankets please!', 'Dreaming of warm milk...']
+  },
+  curious: {
+    label: 'Curious Explorer', emoji: '✨', blurb: 'Wide-eyed wonder & tiny chirps',
+    sayings: ['Ooh, what is that?', 'Mrrp! Look over here!', 'Sniffing for snacks!', 'Adventure time!', 'I heard a tiny bird!']
+  },
+};
+
+const TREATS = [
+  { id: 'fish', emoji: '🐟', label: 'Salmon', points: 12, say: 'Mmmm, fishy!' },
+  { id: 'milk', emoji: '🥛', label: 'Warm Milk', points: 10, say: 'Slurp slurp!' },
+  { id: 'chicken', emoji: '🍗', label: 'Chicken', points: 14, say: 'So yummy!' },
+  { id: 'cookie', emoji: '🍪', label: 'Catnip Cookie', points: 12, say: 'Cronch cronch!' },
+  { id: 'shrimp', emoji: '🍤', label: 'Shrimp', points: 15, say: 'Fancy snack!' },
+  { id: 'cupcake', emoji: '🧁', label: 'Tuna Cupcake', points: 18, say: 'Best treat ever!' },
+];
+
+const STUFFIES = [
+  { id: 'bear', emoji: '🧸', label: 'Teddy Bear' },
+  { id: 'bunny', emoji: '🐰', label: 'Bunny' },
+  { id: 'dino', emoji: '🦖', label: 'Dinosaur' },
+  { id: 'mouse', emoji: '🐭', label: 'Mouse' },
+  { id: 'unicorn', emoji: '🦄', label: 'Unicorn' },
+  { id: 'octopus', emoji: '🐙', label: 'Octopus' },
+];
+
+const ACCESSORIES = [
+  { id: 'scarf', emoji: '🧣', label: 'Cozy Scarf' },
+  { id: 'flowers', emoji: '🌸', label: 'Flower Crown' },
+  { id: 'wizard', emoji: '🧙', label: 'Wizard Hat' },
+  { id: 'bowtie', emoji: '🎀', label: 'Bowtie' },
+  { id: 'sunglasses', emoji: '🕶️', label: 'Cool Shades' },
+  { id: 'crown', emoji: '👑', label: 'Royal Crown' },
+];
+
+const ROOM_THEMES = [
+  { id: 'sunny', emoji: '☀️', label: 'Sunny' },
+  { id: 'rainy', emoji: '🌧️', label: 'Rainy' },
+  { id: 'garden', emoji: '🌸', label: 'Garden' },
+  { id: 'starry', emoji: '✨', label: 'Starry' },
+];
+
+const TOYS = [
+  { id: 'butterfly', emoji: '🦋', label: 'Butterfly' },
+  { id: 'laser', emoji: '🔴', label: 'Laser' },
+  { id: 'feather', emoji: '🪶', label: 'Feather' },
+  { id: 'yarn', emoji: '🧶', label: 'Yarn' },
+];
+
+const BOND_LEVELS = [
+  { level: 1, title: 'New Friend', emoji: '🐾', min: 0 },
+  { level: 2, title: 'Cozy Pal', emoji: '💛', min: 100 },
+  { level: 3, title: 'Purr Buddy', emoji: '✨', min: 300 },
+  { level: 4, title: 'Snuggle Star', emoji: '🌟', min: 650 },
+  { level: 5, title: 'Best Friends', emoji: '💖', min: 1200 },
+  { level: 6, title: 'Soulmate Kitty', emoji: '👑', min: 2000 },
+];
+
+const CUTE_NAMES = [
+  'Luna', 'Mochi', 'Biscuit', 'Pumpkin', 'Oliver', 'Cleo', 'Milo', 'Waffle',
+  'Cloud', 'Pippin', 'Peaches', 'Noodle', 'Maple', 'Sunny', 'Marshmallow', 'Bean', 'Clover', 'Cinnamon',
+];
+
+const LOADING_LINES = [
+  'Brushing tiny soft whiskers...',
+  'Fluffing up the coziest tail...',
+  'Teaching them a warm purr...',
+  'Finding a sunny window spot...',
+  'Getting ready to meet you!',
+];
+
+function getBond(points) {
+  let idx = 0;
+  for (let i = 0; i < BOND_LEVELS.length; i++) {
+    if (points >= BOND_LEVELS[i].min) idx = i;
+  }
+  const cur = BOND_LEVELS[idx];
+  const next = BOND_LEVELS[idx + 1] || null;
+  const progress = next
+    ? Math.max(0, Math.min(100, Math.round(((points - cur.min) / (next.min - cur.min)) * 100)))
+    : 100;
+  return { ...cur, next: next ? next.min : null, progress };
+}
+
+function esc(str) {
+  return String(str == null ? '' : str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+// ---- iPad-Safe Cozy Sound Engine (strictly lazy AudioContext on user tap) ----
+const sound = (() => {
+  const MUTE_KEY = 'cat_snuggle_muted';
+  let ctx = null;
+  let muted = false;
+  let purr = null;
+  try { muted = localStorage.getItem(MUTE_KEY) === 'true'; } catch {}
+
+  function unlock() {
+    if (muted) return null;
+    try {
+      const C = window.AudioContext || window.webkitAudioContext;
+      if (!C) return null;
+      if (!ctx) ctx = new C();
+      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+      return ctx;
+    } catch { return null; }
+  }
+
+  function ready() {
+    if (muted || !ctx) return null;
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    return ctx;
+  }
+
+  function pop() {
+    const c = unlock();
+    if (!c) return;
+    try {
+      const t = c.currentTime;
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(340, t);
+      o.frequency.exponentialRampToValueAtTime(580, t + 0.065);
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(0.09, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
+      o.connect(g); g.connect(c.destination);
+      o.start(t); o.stop(t + 0.09);
+    } catch {}
+  }
+
+  function meow(isKitten = true) {
+    const c = unlock();
+    if (!c) return;
+    try {
+      const t = c.currentTime, base = isKitten ? 660 : 410;
+      const o1 = c.createOscillator(), o2 = c.createOscillator();
+      const f = c.createBiquadFilter(), g = c.createGain();
+      o1.type = 'triangle'; o2.type = 'sine';
+      o1.frequency.setValueAtTime(base * 0.85, t);
+      o1.frequency.exponentialRampToValueAtTime(base * 1.38, t + 0.12);
+      o1.frequency.exponentialRampToValueAtTime(base * 0.96, t + 0.34);
+      o2.frequency.setValueAtTime(base * 1.7, t);
+      o2.frequency.exponentialRampToValueAtTime(base * 2.5, t + 0.12);
+      o2.frequency.exponentialRampToValueAtTime(base * 1.8, t + 0.34);
+      f.type = 'bandpass'; f.frequency.setValueAtTime(base * 1.9, t); f.Q.setValueAtTime(2.2, t);
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(0.11, t + 0.04);
+      g.gain.exponentialRampToValueAtTime(0.055, t + 0.22);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.36);
+      o1.connect(f); o2.connect(f); f.connect(g); g.connect(c.destination);
+      o1.start(t); o2.start(t); o1.stop(t + 0.38); o2.stop(t + 0.38);
+    } catch {}
+  }
+
+  function eat() {
+    const c = unlock();
+    if (!c) return;
+    try {
+      [0, 0.15, 0.31].forEach((off, i) => {
+        const t = c.currentTime + off;
+        const o = c.createOscillator(), g = c.createGain();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(280 + i * 55, t);
+        o.frequency.exponentialRampToValueAtTime(140, t + 0.08);
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.linearRampToValueAtTime(0.11, t + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+        o.connect(g); g.connect(c.destination);
+        o.start(t); o.stop(t + 0.1);
+      });
+    } catch {}
+  }
+
+  function sparkle() {
+    const c = unlock();
+    if (!c) return;
+    try {
+      [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+        const t = c.currentTime + i * 0.075;
+        const o = c.createOscillator(), g = c.createGain();
+        o.type = 'sine'; o.frequency.setValueAtTime(freq, t);
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.linearRampToValueAtTime(0.09, t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+        o.connect(g); g.connect(c.destination);
+        o.start(t); o.stop(t + 0.37);
+      });
+    } catch {}
+  }
+
+  function lullaby() {
+    const c = unlock();
+    if (!c) return;
+    try {
+      [523.25, 493.88, 392, 329.63].forEach((freq, i) => {
+        const t = c.currentTime + i * 0.28;
+        const o = c.createOscillator(), g = c.createGain();
+        o.type = 'sine'; o.frequency.setValueAtTime(freq, t);
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.linearRampToValueAtTime(0.07, t + 0.03);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.55);
+        o.connect(g); g.connect(c.destination);
+        o.start(t); o.stop(t + 0.58);
+      });
+    } catch {}
+  }
+
+  function purrPulse() {
+    const c = unlock();
+    if (!c) return;
+    try {
+      const t = c.currentTime;
+      const o = c.createOscillator(), lfo = c.createOscillator();
+      const lg = c.createGain(), f = c.createBiquadFilter(), g = c.createGain();
+      o.type = 'sawtooth'; o.frequency.setValueAtTime(26, t);
+      lfo.type = 'sine'; lfo.frequency.setValueAtTime(2.6, t); lg.gain.setValueAtTime(0.04, t);
+      f.type = 'lowpass'; f.frequency.setValueAtTime(140, t);
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(0.11, t + 0.12);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.55);
+      lfo.connect(lg); lg.connect(g.gain);
+      o.connect(f); f.connect(g); g.connect(c.destination);
+      o.start(t); lfo.start(t); o.stop(t + 0.58); lfo.stop(t + 0.58);
+    } catch {}
+  }
+
+  function startPurr() {
+    const c = unlock();
+    if (!c || purr) return;
+    try {
+      const t = c.currentTime;
+      const o1 = c.createOscillator(), o2 = c.createOscillator(), lfo = c.createOscillator();
+      const lg = c.createGain(), f = c.createBiquadFilter(), g = c.createGain();
+      o1.type = 'sawtooth'; o1.frequency.setValueAtTime(25, t);
+      o2.type = 'triangle'; o2.frequency.setValueAtTime(51, t);
+      lfo.type = 'sine'; lfo.frequency.setValueAtTime(0.55, t); lg.gain.setValueAtTime(0.035, t);
+      f.type = 'lowpass'; f.frequency.setValueAtTime(135, t); f.Q.setValueAtTime(1.5, t);
+      g.gain.setValueAtTime(0.001, t);
+      lfo.connect(lg); lg.connect(g.gain);
+      o1.connect(f); o2.connect(f); f.connect(g); g.connect(c.destination);
+      o1.start(t); o2.start(t); lfo.start(t);
+      purr = { o1, o2, lfo, f, g };
+    } catch { purr = null; }
+  }
+
+  function setPurr(intensity) {
+    if (muted) { stopPurr(); return; }
+    const v = Math.max(0, Math.min(1, intensity));
+    if (v > 0.05 && !purr) startPurr();
+    const c = ready();
+    if (!c || !purr) return;
+    try {
+      const t = c.currentTime;
+      purr.g.gain.setTargetAtTime(v > 0.02 ? 0.025 + v * 0.14 : 0.0001, t, 0.14);
+      purr.f.frequency.setTargetAtTime(110 + v * 95, t, 0.14);
+    } catch {}
+  }
+
+  function stopPurr() {
+    if (!purr) return;
+    const p = purr;
+    purr = null;
+    try {
+      if (ctx) {
+        p.g.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.06);
+        setTimeout(() => { try { p.o1.stop(); p.o2.stop(); p.lfo.stop(); } catch {} }, 180);
+      } else {
+        p.o1.stop(); p.o2.stop(); p.lfo.stop();
+      }
+    } catch {}
+  }
+
+  return {
+    isMuted: () => muted,
+    toggle() {
+      muted = !muted;
+      try { localStorage.setItem(MUTE_KEY, String(muted)); } catch {}
+      if (muted) stopPurr(); else { unlock(); pop(); }
+      return muted;
+    },
+    unlock, pop, meow, eat, sparkle, lullaby, purrPulse, startPurr, setPurr, stopPurr,
+  };
+})();
+
+// ---- Local Photo Vault in IndexedDB (keeps AI images out of 64KB family.js saves) ----
+const photoDB = (() => {
+  const DB_NAME = 'cat_snuggle_photos_v1';
+  const STORE = 'photos';
+  const mem = new Map();
+
+  function open() {
+    return new Promise((resolve, reject) => {
+      if (typeof indexedDB === 'undefined') return reject(new Error('no idb'));
+      const req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = () => {
+        if (!req.result.objectStoreNames.contains(STORE)) {
+          req.result.createObjectStore(STORE);
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  return {
+    getSync(id) { return mem.get(id) || null; },
+    async loadAll() {
+      try {
+        const db = await open();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(STORE, 'readonly');
+          const store = tx.objectStore(STORE);
+          const req = store.openCursor();
+          req.onsuccess = () => {
+            const cur = req.result;
+            if (cur) { mem.set(cur.key, cur.value); cur.continue(); }
+            else resolve();
+          };
+          req.onerror = () => reject(req.error);
+        });
+        db.close();
+      } catch {}
+    },
+    async put(id, dataUrl) {
+      mem.set(id, dataUrl);
+      try {
+        const db = await open();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(STORE, 'readwrite');
+          tx.objectStore(STORE).put(dataUrl, id);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+        db.close();
+      } catch {}
+    },
+    async removeMany(ids) {
+      ids.forEach((id) => mem.delete(id));
+      try {
+        const db = await open();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(STORE, 'readwrite');
+          const store = tx.objectStore(STORE);
+          ids.forEach((id) => store.delete(id));
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+        db.close();
+      } catch {}
+    },
+  };
+})();
+
+// ---- Gemini AI Magic Camera via Cloudflare Pages Function (/api/cat-snuggle) ----
+function compressDataUrl(dataUrl, maxWidth = 768) {
+  return new Promise((resolve) => {
+    try {
+      const img = new Image();
+      img.onload = () => {
+        const cv = document.createElement('canvas');
+        const c = cv.getContext('2d');
+        let w = img.width, h = img.height;
+        if (w > maxWidth) { h = Math.round(h * (maxWidth / w)); w = maxWidth; }
+        cv.width = w; cv.height = h;
+        if (c) { c.drawImage(img, 0, 0, w, h); resolve(cv.toDataURL('image/jpeg', 0.84)); }
+        else resolve(dataUrl);
+      };
+      img.onerror = () => resolve(dataUrl);
+      img.src = dataUrl;
+    } catch { resolve(dataUrl); }
+  });
+}
+
+function parseDataUrl(url) {
+  const m = /^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/.exec(url || '');
+  return m ? { mimeType: m[1], data: m[2] } : null;
+}
+
+async function requestMagicPhoto(payload) {
+  if (!navigator.onLine || location.protocol === 'file:') {
+    return { ok: false, reason: 'offline' };
+  }
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 55000);
+  try {
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      signal: ctrl.signal,
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      return { ok: false, reason: err.error || `http_${res.status}` };
+    }
+    const body = await res.json();
+    if (!body || !body.data) return { ok: false, reason: 'no_image' };
+    const raw = `data:${body.mimeType || 'image/png'};base64,${body.data}`;
+    const compressed = await compressDataUrl(raw, 768);
+    return { ok: true, dataUrl: compressed };
+  } catch {
+    return { ok: false, reason: 'network' };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// ---- Expressive Offline Illustrated SVG Cat Renderer ----
+function renderCatSvg(cat, opts = {}) {
+  const coat = COATS.find((c) => c.name === cat.color) || COATS[0];
+  const eye = EYES.find((e) => e.name === cat.eyeColor) || EYES[0];
+  const isKitten = Boolean(cat.isKitten);
+  const fluff = cat.furLength || 'Fluffy';
+  const sleeping = Boolean(opts.sleeping);
+  const happy = Boolean(opts.happy);
+  const stuffyId = opts.stuffy !== undefined ? opts.stuffy : cat.activeStuffy;
+  const accId = opts.accessory !== undefined ? opts.accessory : cat.activeAccessory;
+
+  const headR = isKitten ? 66 : 60;
+  const headY = isKitten ? 118 : 114;
+  const earScale = isKitten ? 1.08 : 0.96;
+  const uid = 'c' + Math.random().toString(36).slice(2, 7);
+
+  const cheekFluff =
+    fluff === 'Very Fluffy'
+      ? `<g fill="${coat.base}">
+           <circle cx="52" cy="${headY + 14}" r="22"/><circle cx="188" cy="${headY + 14}" r="22"/>
+           <circle cx="62" cy="${headY + 34}" r="18"/><circle cx="178" cy="${headY + 34}" r="18"/>
+           <circle cx="120" cy="${headY + 56}" r="28" fill="${coat.belly}"/>
+         </g>`
+      : fluff === 'Fluffy'
+        ? `<g fill="${coat.base}">
+             <ellipse cx="56" cy="${headY + 14}" rx="15" ry="12"/><ellipse cx="184" cy="${headY + 14}" rx="15" ry="12"/>
+           </g>`
+        : '';
+
+  const markings = coat.calico
+    ? `<ellipse cx="82" cy="${headY - 26}" rx="34" ry="26" fill="${coat.stripe}" opacity="0.92"/>
+       <ellipse cx="160" cy="${headY - 12}" rx="28" ry="24" fill="${coat.patch2}" opacity="0.88"/>
+       <ellipse cx="86" cy="202" rx="26" ry="20" fill="${coat.patch2}" opacity="0.85"/>`
+    : coat.tuxedo
+      ? `<ellipse cx="120" cy="${headY + 26}" rx="36" ry="26" fill="${coat.belly}"/>
+         <polygon points="120,${headY - 8} 96,${headY + 22} 144,${headY + 22}" fill="${coat.belly}"/>`
+      : coat.siamese
+        ? `<ellipse cx="120" cy="${headY + 6}" rx="42" ry="30" fill="${coat.stripe}" opacity="0.72"/>`
+        : `<g stroke="${coat.stripe}" stroke-width="5" stroke-linecap="round" fill="none" opacity="0.65">
+             <path d="M106 ${headY - 46} Q112 ${headY - 30} 106 ${headY - 22}"/>
+             <path d="M120 ${headY - 50} L120 ${headY - 22}"/>
+             <path d="M134 ${headY - 46} Q128 ${headY - 30} 134 ${headY - 22}"/>
+             <path d="M58 ${headY + 4} L76 ${headY + 6}"/>
+             <path d="M182 ${headY + 4} L164 ${headY + 6}"/>
+           </g>`;
+
+  const eyesMarkup = sleeping
+    ? `<g stroke="#3b2618" stroke-width="4.5" stroke-linecap="round" fill="none">
+         <path d="M84 ${headY + 2} Q96 ${headY + 12} 108 ${headY + 2}"/>
+         <path d="M132 ${headY + 2} Q144 ${headY + 12} 156 ${headY + 2}"/>
+       </g>`
+    : happy
+      ? `<g stroke="#3b2618" stroke-width="5" stroke-linecap="round" fill="none">
+           <path d="M84 ${headY + 6} Q96 ${headY - 10} 108 ${headY + 6}"/>
+           <path d="M132 ${headY + 6} Q144 ${headY - 10} 156 ${headY + 6}"/>
+         </g>`
+      : `<g>
+           <circle cx="95" cy="${headY}" r="14.5" fill="#fff"/>
+           <circle cx="95" cy="${headY}" r="12" fill="${eye.left}"/>
+           <ellipse cx="95" cy="${headY}" rx="5" ry="9" fill="#1c1917"/>
+           <circle cx="90" cy="${headY - 4}" r="4" fill="#fff"/>
+           <circle cx="99" cy="${headY + 4}" r="2" fill="#fff" opacity="0.8"/>
+
+           <circle cx="145" cy="${headY}" r="14.5" fill="#fff"/>
+           <circle cx="145" cy="${headY}" r="12" fill="${eye.right}"/>
+           <ellipse cx="145" cy="${headY}" rx="5" ry="9" fill="#1c1917"/>
+           <circle cx="140" cy="${headY - 4}" r="4" fill="#fff"/>
+           <circle cx="149" cy="${headY + 4}" r="2" fill="#fff" opacity="0.8"/>
+         </g>`;
+
+  // Optional cozy accessory drawn directly on the cat!
+  let accMarkup = '';
+  if (accId === 'scarf') {
+    accMarkup = `<path d="M72 ${headY + 52} Q120 ${headY + 72} 168 ${headY + 52} L164 ${headY + 72} Q120 ${headY + 88} 76 ${headY + 72} Z" fill="#ef4444"/>
+      <path d="M138 ${headY + 64} L158 ${headY + 62} L164 ${headY + 102} L142 ${headY + 100} Z" fill="#dc2626"/>
+      <line x1="88" y1="${headY + 64}" x2="152" y2="${headY + 64}" stroke="#fde047" stroke-width="4" stroke-dasharray="8 8"/>`;
+  } else if (accId === 'bowtie') {
+    accMarkup = `<g transform="translate(120,${headY + 60})">
+      <polygon points="0,0 -24,-13 -24,13" fill="#f43f5e"/>
+      <polygon points="0,0 24,-13 24,13" fill="#f43f5e"/>
+      <circle cx="0" cy="0" r="7" fill="#fb7185"/>
+    </g>`;
+  } else if (accId === 'crown') {
+    accMarkup = `<g transform="translate(120,${headY - headR - 6})">
+      <polygon points="-28,16 -22,-14 -8,2 0,-20 8,2 22,-14 28,16" fill="#fbbf24" stroke="#d97706" stroke-width="3" stroke-linejoin="round"/>
+      <circle cx="0" cy="4" r="4" fill="#f43f5e"/>
+      <circle cx="-15" cy="7" r="3" fill="#38bdf8"/>
+      <circle cx="15" cy="7" r="3" fill="#34d399"/>
+    </g>`;
+  } else if (accId === 'wizard') {
+    accMarkup = `<g transform="translate(120,${headY - headR - 4})">
+      <ellipse cx="0" cy="14" rx="44" ry="10" fill="#4f46e5"/>
+      <polygon points="-28,12 4,-44 28,12" fill="#4338ca"/>
+      <text x="-8" y="-4" font-size="14" fill="#fde047">★</text>
+      <text x="6" y="6" font-size="10" fill="#fde047">✦</text>
+    </g>`;
+  } else if (accId === 'flowers') {
+    accMarkup = `<g transform="translate(120,${headY - headR + 8})">
+      <circle cx="-28" cy="4" r="10" fill="#f9a8d4"/><circle cx="-28" cy="4" r="4" fill="#fde047"/>
+      <circle cx="-10" cy="-2" r="11" fill="#fde047"/><circle cx="-10" cy="-2" r="4" fill="#fb923c"/>
+      <circle cx="10" cy="-2" r="11" fill="#c4b5fd"/><circle cx="10" cy="-2" r="4" fill="#fef08a"/>
+      <circle cx="28" cy="4" r="10" fill="#fda4af"/><circle cx="28" cy="4" r="4" fill="#fde047"/>
+    </g>`;
+  } else if (accId === 'sunglasses') {
+    accMarkup = `<g transform="translate(0,${headY - 2})">
+      <path d="M74 -4 C74 -16 95 -16 95 -2 C95 -16 116 -16 116 -4 C116 10 95 20 95 20 C95 20 74 10 74 -4 Z" fill="#1e1b4b" stroke="#fb7185" stroke-width="3.5"/>
+      <path d="M124 -4 C124 -16 145 -16 145 -2 C145 -16 166 -16 166 -4 C166 10 145 20 145 20 C145 20 124 10 124 -4 Z" fill="#1e1b4b" stroke="#fb7185" stroke-width="3.5"/>
+      <line x1="115" y1="0" x2="125" y2="0" stroke="#fb7185" stroke-width="4"/>
+    </g>`;
+  }
+
+  const stuffyObj = STUFFIES.find((s) => s.id === stuffyId);
+  const stuffyMarkup = stuffyObj
+    ? `<g transform="translate(166,184)">
+         <circle cx="0" cy="0" r="28" fill="rgba(255,255,255,0.85)" stroke="#fde68a" stroke-width="3"/>
+         <text x="0" y="12" text-anchor="middle" font-size="34">${stuffyObj.emoji}</text>
+       </g>`
+    : '';
+
+  return `<svg class="cat-art" viewBox="0 0 240 240" xmlns="http://www.w3.org/2000/svg" aria-label="${esc(cat.name)}">
+    <defs>
+      <radialGradient id="${uid}bg" cx="50%" cy="40%" r="65%">
+        <stop offset="0%" stop-color="#fffbeb"/>
+        <stop offset="100%" stop-color="#fde68a"/>
+      </radialGradient>
+      <clipPath id="${uid}head"><circle cx="120" cy="${headY}" r="${headR}"/></clipPath>
+    </defs>
+    <rect width="240" height="240" fill="url(#${uid}bg)"/>
+    <!-- Cozy tail -->
+    <path d="M172 204 Q212 184 204 146" fill="none" stroke="${coat.base}" stroke-width="18" stroke-linecap="round"/>
+    <!-- Body -->
+    <ellipse cx="120" cy="204" rx="${isKitten ? 56 : 64}" ry="52" fill="${coat.base}"/>
+    <ellipse cx="120" cy="212" rx="34" ry="34" fill="${coat.belly}" opacity="0.92"/>
+    <!-- Ears -->
+    <g transform="translate(76,${headY - 44}) scale(${earScale})">
+      <polygon points="-22,22 -14,-28 20,6" fill="${coat.siamese ? coat.stripe : coat.base}" stroke="${coat.siamese ? coat.stripe : coat.base}" stroke-width="8" stroke-linejoin="round"/>
+      <polygon points="-13,14 -9,-15 11,5" fill="${coat.ear}" opacity="0.85"/>
+    </g>
+    <g transform="translate(164,${headY - 44}) scale(${earScale})">
+      <polygon points="22,22 14,-28 -20,6" fill="${coat.siamese ? coat.stripe : coat.base}" stroke="${coat.siamese ? coat.stripe : coat.base}" stroke-width="8" stroke-linejoin="round"/>
+      <polygon points="13,14 9,-15 -11,5" fill="${coat.ear}" opacity="0.85"/>
+    </g>
+    ${cheekFluff}
+    <!-- Head -->
+    <circle cx="120" cy="${headY}" r="${headR}" fill="${coat.base}"/>
+    <g clip-path="url(#${uid}head)">${markings}</g>
+    <!-- Rosy cheeks -->
+    <ellipse cx="78" cy="${headY + 18}" rx="10" ry="6" fill="#fda4af" opacity="0.5"/>
+    <ellipse cx="162" cy="${headY + 18}" rx="10" ry="6" fill="#fda4af" opacity="0.5"/>
+    <!-- Eyes -->
+    ${eyesMarkup}
+    <!-- Cute pink nose & smile -->
+    <polygon points="114,${headY + 14} 126,${headY + 14} 120,${headY + 22}" fill="#fb7185"/>
+    <path d="M120 ${headY + 22} Q112 ${headY + 31} 104 ${headY + 25} M120 ${headY + 22} Q128 ${headY + 31} 136 ${headY + 25}" fill="none" stroke="#4a3728" stroke-width="3.2" stroke-linecap="round"/>
+    <!-- Whiskers -->
+    <g stroke="#78716c" stroke-width="2.2" stroke-linecap="round" opacity="0.55">
+      <line x1="68" y1="${headY + 15}" x2="40" y2="${headY + 10}"/>
+      <line x1="68" y1="${headY + 22}" x2="42" y2="${headY + 24}"/>
+      <line x1="172" y1="${headY + 15}" x2="200" y2="${headY + 10}"/>
+      <line x1="172" y1="${headY + 22}" x2="198" y2="${headY + 24}"/>
+    </g>
+    <!-- Paws -->
+    <ellipse cx="92" cy="216" rx="18" ry="13" fill="${coat.belly}" stroke="${coat.stripe}" stroke-width="2" stroke-opacity="0.25"/>
+    <ellipse cx="148" cy="216" rx="18" ry="13" fill="${coat.belly}" stroke="${coat.stripe}" stroke-width="2" stroke-opacity="0.25"/>
+    ${accMarkup}
+    ${stuffyMarkup}
+  </svg>`;
+}
+
+// ---- Application State ----
+const state = {
+  ready: false,
+  screen: 'welcome', // welcome | basket | creator | room | snuggle | play | summary
+  cats: [],
+  activeCatId: null,
+  playerName: '',
+  // Creator state
+  creatorStep: 0,
+  creatorLoading: false,
+  creatorLoadingMsg: 0,
+  draft: {
+    name: '',
+    isKitten: true,
+    furLength: 'Fluffy',
+    color: COATS[0].name,
+    eyeColor: EYES[0].name,
+    personality: 'cuddly',
+  },
+  // Room UI state
+  drawer: 'none', // none | treats | studio
+  studioTab: 'stuffy',
+  isSleeping: false,
+  speech: '',
+  pointsPopup: null,
+  flyingTreat: null,
+  isGeneratingScene: false,
+  generatingLabel: '',
+  pettedHappy: false,
+  showAlbum: false,
+  showDeleteModal: false,
+  // Summary state
+  summary: null,
+  // Motion permission
+  motionAsked: false,
+};
+
+let creatorMsgTimer = null;
+let roomIdleTimer = null;
+let cleanupActiveScreen = null;
+
+function activeCat() {
+  return state.cats.find((c) => c.id === state.activeCatId) || null;
+}
+
+function getCatPhotoUrl(cat) {
+  if (!cat || !cat.activePhotoId) return null;
+  return photoDB.getSync(cat.activePhotoId);
+}
+
+function renderCatVisualHtml(cat, opts = {}) {
+  const url = opts.forceSvg ? null : getCatPhotoUrl(cat);
+  if (url) {
+    return `<img src="${url}" alt="${esc(cat.name)}" draggable="false">`;
+  }
+  return renderCatSvg(cat, opts);
+}
+
+// ---- Persistence via family.js (lightweight JSON) + local fallback ----
+const LOCAL_FALLBACK_KEY = 'cat_snuggle_pandafox_v1';
+
+function serializeStateForSave() {
+  // Keep every cat compact (<64KB total across all cats) so family.js cloud sync always succeeds!
+  return {
+    v: 1,
+    activeCatId: state.activeCatId,
+    cats: state.cats.slice(0, 12).map((c) => ({
+      id: c.id,
+      name: c.name,
+      isKitten: c.isKitten,
+      furLength: c.furLength,
+      color: c.color,
+      eyeColor: c.eyeColor,
+      personality: c.personality,
+      totalSnugglePoints: c.totalSnugglePoints || 0,
+      treatsGiven: c.treatsGiven || 0,
+      snuggleSessions: c.snuggleSessions || 0,
+      favoriteRoom: c.favoriteRoom || 'sunny',
+      activeStuffy: c.activeStuffy || null,
+      activeAccessory: c.activeAccessory || null,
+      basePhotoId: c.basePhotoId || null,
+      activePhotoId: c.activePhotoId || null,
+      photos: (c.photos || []).slice(0, 18),
+      createdAt: c.createdAt || Date.now(),
+    })),
+  };
+}
+
+function persistState() {
+  const payload = serializeStateForSave();
+  if (window.Family) {
+    Family.save(GAME_ID, payload);
+  } else {
+    try { localStorage.setItem(LOCAL_FALLBACK_KEY, JSON.stringify(payload)); } catch {}
+  }
+}
+
+function normalizeSavedData(raw) {
+  if (!raw || !Array.isArray(raw.cats)) return { cats: [], activeCatId: null };
+  const cats = raw.cats
+    .filter((c) => c && c.id && c.name)
+    .map((c) => ({
+      id: String(c.id),
+      name: String(c.name),
+      isKitten: Boolean(c.isKitten),
+      furLength: FURS.some((f) => f.value === c.furLength) ? c.furLength : 'Fluffy',
+      color: COATS.some((co) => co.name === c.color) ? c.color : COATS[0].name,
+      eyeColor: EYES.some((e) => e.name === c.eyeColor) ? c.eyeColor : EYES[0].name,
+      personality: PERSONALITIES[c.personality] ? c.personality : 'cuddly',
+      totalSnugglePoints: Number(c.totalSnugglePoints) || 0,
+      treatsGiven: Number(c.treatsGiven) || 0,
+      snuggleSessions: Number(c.snuggleSessions) || 0,
+      favoriteRoom: ROOM_THEMES.some((r) => r.id === c.favoriteRoom) ? c.favoriteRoom : 'sunny',
+      activeStuffy: c.activeStuffy || null,
+      activeAccessory: c.activeAccessory || null,
+      basePhotoId: c.basePhotoId || null,
+      activePhotoId: c.activePhotoId || null,
+      photos: Array.isArray(c.photos) ? c.photos : [],
+      createdAt: Number(c.createdAt) || Date.now(),
+    }));
+  const activeCatId = cats.some((c) => c.id === raw.activeCatId)
+    ? raw.activeCatId
+    : cats[0] ? cats[0].id : null;
+  return { cats, activeCatId };
+}
+
+function updateActiveCat(patch) {
+  const cat = activeCat();
+  if (!cat) return null;
+  const updated = { ...cat, ...patch };
+  state.cats = state.cats.map((c) => (c.id === cat.id ? updated : c));
+  persistState();
+  return updated;
+}
+
+function addPoints(pts) {
+  const cat = activeCat();
+  if (!cat) return;
+  updateActiveCat({ totalSnugglePoints: (cat.totalSnugglePoints || 0) + pts });
+}
+
+// ---- Reusable header widgets ----
+function soundBtnHtml(dark = false) {
+  const icon = sound.isMuted() ? '🔇' : '🔊';
+  return `<button type="button" class="pill-btn icon ${dark ? 'dark' : ''}" data-action="toggle-sound" aria-label="Sound">${icon}</button>`;
+}
+
+function homeBtnHtml(dark = false) {
+  return `<a class="pill-btn icon ${dark ? 'dark' : ''}" href="../" aria-label="All games" title="Back to PandaFox Games">🏠</a>`;
+}
+
+function spawnFloatingParticle(x, y, emoji) {
+  const el = document.createElement('span');
+  el.className = 'float-particle';
+  el.textContent = emoji;
+  el.style.left = x + 'px';
+  el.style.top = y + 'px';
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1120);
+}
+
+// ---- Screen Rendering ----
+const $app = document.getElementById('app');
+
+function stopScreenTimers() {
+  if (cleanupActiveScreen) { cleanupActiveScreen(); cleanupActiveScreen = null; }
+  if (creatorMsgTimer) { clearInterval(creatorMsgTimer); creatorMsgTimer = null; }
+  if (roomIdleTimer) { clearInterval(roomIdleTimer); roomIdleTimer = null; }
+  sound.stopPurr();
+}
+
+function go(nextScreen) {
+  stopScreenTimers();
+  state.screen = nextScreen;
+  if (nextScreen === 'room') {
+    const cat = activeCat();
+    if (cat) {
+      const sayings = PERSONALITIES[cat.personality].sayings;
+      state.speech = sayings[0];
+    }
+    state.drawer = 'none';
+    state.showAlbum = false;
+    state.showDeleteModal = false;
+  }
+  render();
+}
+
+function render() {
+  if (!state.ready) {
+    $app.innerHTML = `<div class="screen welcome-bg" style="align-items:center;justify-content:center;gap:14px;">
+      <div class="spinner"></div>
+      <p class="display" style="font-size:20px;color:#b45309;">Waking up the kitties...</p>
+    </div>`;
+    return;
+  }
+
+  if (state.screen === 'welcome') renderWelcome();
+  else if (state.screen === 'basket') renderBasket();
+  else if (state.screen === 'creator') renderCreator();
+  else if (state.screen === 'room') renderRoom();
+  else if (state.screen === 'snuggle') renderSnuggle();
+  else if (state.screen === 'play') renderPlay();
+  else if (state.screen === 'summary') renderSummary();
+}
+
+// ---- 1. WELCOME ----
+function renderWelcome() {
+  const whoHtml = state.playerName
+    ? `<p class="who-line">Playing as <span>${esc(state.playerName)}</span> · <a href="#" data-action="switch-player">switch</a></p>`
+    : '';
+  $app.innerHTML = `
+    <div class="screen welcome-bg">
+      <div class="welcome-bar safe-top">
+        ${homeBtnHtml(false)}
+        ${soundBtnHtml(false)}
+      </div>
+      <div class="welcome-hero">
+        <div class="hero-badge">
+          <img src="../img/cat-snuggle.png" alt="Cat Snuggle kitten">
+        </div>
+        <h1 class="hero-title">Cat Snuggle</h1>
+        <p class="hero-sub">Adopt your very own magical fuzzy friend to pet, feed, dress up, play with, and cuddle!</p>
+        <div class="chip-row">
+          <span class="chip">💛 Real Purring</span>
+          <span class="chip">🧸 Magic Stuffies</span>
+          <span class="chip">🦋 Play Time</span>
+        </div>
+        <button type="button" class="btn primary full" style="max-width:320px;" data-action="start-adopt">
+          Adopt My Cat 🐾
+        </button>
+        ${whoHtml}
+      </div>
+      <div class="safe-bottom"></div>
+    </div>
+  `;
+}
+
+// ---- 2. KITTY BASKET ----
+function renderBasket() {
+  const whoHtml = state.playerName
+    ? `<p class="who-line" style="margin:2px 0 0;">Playing as ${esc(state.playerName)} · <a href="#" data-action="switch-player">switch</a></p>`
+    : '';
+
+  const cards = state.cats
+    .map((cat) => {
+      const bond = getBond(cat.totalSnugglePoints);
+      const p = PERSONALITIES[cat.personality];
+      return `
+        <button type="button" class="cat-card" data-action="pick-cat" data-id="${esc(cat.id)}">
+          <div class="thumb">${renderCatVisualHtml(cat)}</div>
+          <h3>${esc(cat.name)}</h3>
+          <span class="meta">${p.emoji} ${p.label}</span>
+          <span class="pts">${bond.emoji} ${cat.totalSnugglePoints} ♥</span>
+        </button>
+      `;
+    })
+    .join('');
+
+  $app.innerHTML = `
+    <div class="screen welcome-bg">
+      <div class="basket-header safe-top">
+        <div style="display:flex;align-items:center;gap:10px;">
+          ${homeBtnHtml(false)}
+          <div>
+            <h1 style="font-size:clamp(24px,5.5vw,34px);line-height:1.05;">My Kitty Basket 🧺</h1>
+            ${whoHtml}
+          </div>
+        </div>
+        ${soundBtnHtml(false)}
+      </div>
+      <div class="scroll-area">
+        <div class="basket-grid">
+          ${cards}
+          <button type="button" class="cat-card add-new" data-action="start-adopt">
+            <div class="plus-circle">+</div>
+            <h3 style="color:#b45309;font-size:18px;">Adopt New Cat</h3>
+            <span class="meta">Make another friend!</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// ---- 3. CAT CREATOR ----
+function renderCreator() {
+  if (state.creatorLoading) {
+    $app.innerHTML = `
+      <div class="screen welcome-bg" style="align-items:center;justify-content:center;text-align:center;padding:24px;">
+        <div style="position:relative;margin-bottom:24px;">
+          <div style="width:132px;height:132px;border-radius:50%;overflow:hidden;border:5px solid #fff;box-shadow:0 12px 30px rgba(217,119,6,0.22);">
+            ${renderCatSvg(state.draft)}
+          </div>
+          <div style="position:absolute;inset:-10px;border-radius:50%;border:4px dashed #f59e0b;animation:spin 8s linear infinite;"></div>
+        </div>
+        <h2 style="font-size:30px;margin-bottom:8px;">Looking for ${esc(state.draft.name.trim() || 'your cat')}...</h2>
+        <p id="load-msg" style="font-size:17px;font-weight:800;color:#b45309;min-height:26px;">
+          ${LOADING_LINES[state.creatorLoadingMsg]}
+        </p>
+        <div style="display:flex;gap:18px;margin-top:24px;font-size:28px;">
+          <span style="animation:pawStep 1.2s ease-in-out infinite;">🐾</span>
+          <span style="animation:pawStep 1.2s ease-in-out .25s infinite;">🐾</span>
+          <span style="animation:pawStep 1.2s ease-in-out .5s infinite;">🐾</span>
+          <span style="animation:pawStep 1.2s ease-in-out .75s infinite;">🐾</span>
+        </div>
+      </div>
+    `;
+    if (!creatorMsgTimer) {
+      creatorMsgTimer = setInterval(() => {
+        state.creatorLoadingMsg = (state.creatorLoadingMsg + 1) % LOADING_LINES.length;
+        const el = document.getElementById('load-msg');
+        if (el) el.textContent = LOADING_LINES[state.creatorLoadingMsg];
+      }, 2200);
+    }
+    return;
+  }
+
+  const d = state.draft;
+  const step = state.creatorStep;
+  const dots = [0, 1, 2, 3, 4]
+    .map((i) => `<div class="dot ${i === step ? 'active' : i < step ? 'done' : ''}"></div>`)
+    .join('');
+
+  let stepHtml = '';
+  if (step === 0) {
+    stepHtml = `
+      <h2 class="creator-title">Who would you like to meet?</h2>
+      <p class="creator-sub">Pick a tiny baby or a big huggable friend!</p>
+      <div class="choice-grid-2">
+        <button type="button" class="choice ${d.isKitten ? 'selected' : ''}" data-action="set-trait" data-k="isKitten" data-v="true" style="padding:24px 12px;">
+          <span style="font-size:56px;">🐱</span>
+          <span class="display" style="font-size:22px;">Tiny Kitten</span>
+          <span class="chip" style="margin:0;">Small &amp; Squeaky</span>
+        </button>
+        <button type="button" class="choice ${!d.isKitten ? 'selected' : ''}" data-action="set-trait" data-k="isKitten" data-v="false" style="padding:24px 12px;">
+          <span style="font-size:56px;">🐈</span>
+          <span class="display" style="font-size:22px;">Big Cat</span>
+          <span class="chip" style="margin:0;">Big &amp; Snuggly</span>
+        </button>
+      </div>
+    `;
+  } else if (step === 1) {
+    stepHtml = `
+      <h2 class="creator-title">Pick a Fuzzy Coat!</h2>
+      <p class="creator-sub">Tap your favorite fur color</p>
+      <div class="choice-grid-4">
+        ${COATS.map((c) => `
+          <button type="button" class="choice ${d.color === c.name ? 'selected' : ''}" data-action="set-trait" data-k="color" data-v="${esc(c.name)}">
+            <div class="swatch" style="background:${c.swatch};"></div>
+            <span class="display" style="font-size:13px;line-height:1.15;">${esc(c.name)}</span>
+          </button>
+        `).join('')}
+      </div>
+    `;
+  } else if (step === 2) {
+    stepHtml = `
+      <h2 class="creator-title">Fluff &amp; Sparkling Eyes</h2>
+      <p class="creator-sub" style="margin-bottom:12px;">How fluffy should your kitty be?</p>
+      <div class="choice-grid-3" style="margin-bottom:18px;">
+        ${FURS.map((f) => `
+          <button type="button" class="choice ${d.furLength === f.value ? 'selected' : ''}" data-action="set-trait" data-k="furLength" data-v="${esc(f.value)}">
+            <span style="font-size:28px;">${f.icon}</span>
+            <span class="display" style="font-size:14px;">${esc(f.label)}</span>
+          </button>
+        `).join('')}
+      </div>
+      <p class="creator-sub" style="margin-bottom:10px;">Eye Color</p>
+      <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:10px;">
+        ${EYES.map((e) => `
+          <button type="button" class="choice ${d.eyeColor === e.name ? 'selected' : ''}" style="min-width:86px;padding:10px 8px;" data-action="set-trait" data-k="eyeColor" data-v="${esc(e.name)}">
+            <div class="eye-marble" style="background:${e.css};">
+              <div class="pupil"></div>
+              <div class="shine"></div>
+            </div>
+            <span class="display" style="font-size:12px;">${esc(e.name)}</span>
+          </button>
+        `).join('')}
+      </div>
+    `;
+  } else if (step === 3) {
+    stepHtml = `
+      <h2 class="creator-title">What&apos;s Their Personality?</h2>
+      <p class="creator-sub">Every kitty has a special spirit!</p>
+      <div class="choice-grid-2">
+        ${Object.entries(PERSONALITIES).map(([key, info]) => `
+          <button type="button" class="choice ${d.personality === key ? 'selected' : ''}" style="align-items:flex-start;text-align:left;padding:16px;" data-action="set-trait" data-k="personality" data-v="${key}">
+            <span style="font-size:32px;">${info.emoji}</span>
+            <span class="display" style="font-size:18px;">${esc(info.label)}</span>
+            <span style="font-size:12px;font-weight:700;color:var(--muted);line-height:1.3;">${esc(info.blurb)}</span>
+          </button>
+        `).join('')}
+      </div>
+    `;
+  } else {
+    const p = PERSONALITIES[d.personality];
+    stepHtml = `
+      <h2 class="creator-title">Give Your Cat a Name!</h2>
+      <p class="creator-sub">Type a name or roll a cute surprise</p>
+      <input id="cat-name-input" class="name-input" type="text" maxlength="22" placeholder="e.g. Mochi" value="${esc(d.name)}">
+      <div style="max-width:380px;margin:12px auto 0;">
+        <button type="button" class="btn secondary md full" data-action="roll-name">🎲 Surprise Name!</button>
+      </div>
+      <div style="max-width:380px;margin:14px auto 0;background:rgba(255,255,255,0.9);border:2px solid #fde68a;border-radius:20px;padding:12px 14px;text-align:center;">
+        <div style="font-size:11px;font-weight:800;text-transform:uppercase;color:#d97706;">Ready to Adopt</div>
+        <div style="font-size:13px;font-weight:700;color:var(--muted);margin-top:4px;">
+          ${esc(d.furLength)} ${esc(d.color)} ${d.isKitten ? 'Kitten' : 'Cat'} · ${esc(d.eyeColor)} Eyes · ${p.emoji} ${p.label}
+        </div>
+      </div>
+    `;
+  }
+
+  const backLeft = state.cats.length > 0
+    ? `<button type="button" class="pill-btn" data-action="go-basket">← My Cats</button>`
+    : homeBtnHtml(false);
+
+  $app.innerHTML = `
+    <div class="screen welcome-bg">
+      <div class="creator-top safe-top">
+        ${backLeft}
+        <div class="dots">${dots}</div>
+        ${soundBtnHtml(false)}
+      </div>
+      <div class="scroll-area">
+        <div class="creator-body">
+          <div class="creator-preview">${renderCatSvg(d, { happy: step === 4 })}</div>
+          ${stepHtml}
+        </div>
+      </div>
+      <div class="creator-foot safe-bottom">
+        ${step > 0 ? `<button type="button" class="btn secondary" data-action="creator-prev">← Back</button>` : ''}
+        <button type="button" id="creator-next-btn" class="btn primary full" data-action="creator-next" ${step === 4 && !d.name.trim() ? 'disabled' : ''}>
+          ${step === 4 ? 'Meet My Cat! ✨' : 'Next →'}
+        </button>
+      </div>
+    </div>
+  `;
+
+  if (step === 4) {
+    const inp = document.getElementById('cat-name-input');
+    const nextBtn = document.getElementById('creator-next-btn');
+    if (inp) {
+      inp.addEventListener('input', () => {
+        state.draft.name = inp.value;
+        if (nextBtn) nextBtn.disabled = !inp.value.trim();
+      });
+      inp.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && inp.value.trim()) finishCreator();
+      });
+    }
+  }
+}
+
+async function finishCreator() {
+  const cleanName = state.draft.name.trim() || 'Mochi';
+  state.draft.name = cleanName;
+  state.creatorLoading = true;
+  state.creatorLoadingMsg = 0;
+  render();
+
+  const now = Date.now();
+  const catId = `cat_${now}_${Math.random().toString(36).slice(2, 7)}`;
+  const traits = {
+    isKitten: state.draft.isKitten,
+    furLength: state.draft.furLength,
+    color: state.draft.color,
+    eyeColor: state.draft.eyeColor,
+    personality: state.draft.personality,
+  };
+
+  // Try live Gemini AI photo via Cloudflare Pages Function; fall back gracefully to SVG if offline
+  const aiResult = await requestMagicPhoto({ kind: 'portrait', traits });
+  let basePhotoId = null;
+  let activePhotoId = null;
+  const photos = [];
+
+  if (aiResult.ok && aiResult.dataUrl) {
+    basePhotoId = `photo_${catId}_0`;
+    activePhotoId = basePhotoId;
+    await photoDB.put(basePhotoId, aiResult.dataUrl);
+    photos.push({
+      id: basePhotoId,
+      caption: `Welcome home, ${cleanName}!`,
+      emoji: '🐾',
+      createdAt: now,
+    });
+  }
+
+  const newCat = {
+    id: catId,
+    name: cleanName,
+    ...traits,
+    totalSnugglePoints: 0,
+    treatsGiven: 0,
+    snuggleSessions: 0,
+    favoriteRoom: 'sunny',
+    activeStuffy: null,
+    activeAccessory: null,
+    basePhotoId,
+    activePhotoId,
+    photos,
+    createdAt: now,
+  };
+
+  if (creatorMsgTimer) { clearInterval(creatorMsgTimer); creatorMsgTimer = null; }
+  state.creatorLoading = false;
+  state.creatorStep = 0;
+  state.draft.name = '';
+  state.cats = [newCat, ...state.cats];
+  state.activeCatId = newCat.id;
+  persistState();
+  sound.sparkle();
+  sound.meow(newCat.isKitten);
+  go('room');
+}
+
+// ---- 4. LIVING COZY ROOM ----
+function buildBackdropHtml(theme, isSleeping) {
+  const t = isSleeping ? 'starry' : theme;
+  let decor = '';
+  if (t === 'sunny') {
+    decor = '<div class="sunbeam"></div>';
+  } else if (t === 'rainy') {
+    for (let i = 0; i < 18; i++) {
+      const left = ((i * 6 + 3) % 98) + '%';
+      const dur = (1.1 + (i % 5) * 0.22).toFixed(2) + 's';
+      const delay = ((i % 7) * 0.25).toFixed(2) + 's';
+      const h = 22 + (i % 4) * 10;
+      decor += `<div class="raindrop" style="left:${left};height:${h}px;animation-duration:${dur};animation-delay:${delay};"></div>`;
+    }
+  } else if (t === 'garden') {
+    for (let i = 0; i < 12; i++) {
+      const left = ((i * 9 + 4) % 95) + '%';
+      const dur = (6.4 + (i % 4) * 1.4).toFixed(2) + 's';
+      const delay = ((i % 6) * 1.1).toFixed(2) + 's';
+      const s = 14 + (i % 3) * 5;
+      decor += `<div class="petal" style="left:${left};width:${s}px;height:${Math.round(s * 0.65)}px;animation-duration:${dur};animation-delay:${delay};"></div>`;
+    }
+  } else {
+    const stars = [
+      [8, 12, 4], [14, 34, 3], [10, 58, 5], [18, 78, 3], [26, 22, 4], [28, 88, 4],
+      [38, 10, 3], [42, 74, 3], [22, 48, 3], [33, 63, 4], [48, 28, 3], [52, 84, 3],
+    ];
+    decor = '<div class="moon"></div>' + stars.map(([top, left, s], i) =>
+      `<div class="star" style="top:${top}%;left:${left}%;width:${s}px;height:${s}px;animation-duration:${(2.3 + (i % 4) * 0.4).toFixed(1)}s;animation-delay:${(i * 0.2).toFixed(1)}s;"></div>`
+    ).join('');
+  }
+  return `<div class="backdrop bg-${t}">${decor}</div>`;
+}
+
+function renderRoom() {
+  const cat = activeCat();
+  if (!cat) { go(state.cats.length ? 'basket' : 'welcome'); return; }
+
+  const bond = getBond(cat.totalSnugglePoints);
+  const dark = state.isSleeping || cat.favoriteRoom === 'starry' || cat.favoriteRoom === 'rainy';
+  const photoCount = (cat.photos || []).filter((p) => photoDB.getSync(p.id)).length;
+
+  let dockContent = '';
+  if (state.drawer === 'treats') {
+    dockContent = `
+      <div class="drawer-head">
+        <h3 style="font-size:18px;">Pick a Yummy Treat 🍽️</h3>
+        <button type="button" class="pill-btn" style="height:34px;" data-action="close-drawer">Done</button>
+      </div>
+      <div class="item-grid">
+        ${TREATS.map((tr) => `
+          <button type="button" class="item-btn" data-action="feed" data-id="${tr.id}">
+            <span class="em">${tr.emoji}</span>
+            <span class="lb">${esc(tr.label)}</span>
+          </button>
+        `).join('')}
+      </div>
+    `;
+  } else if (state.drawer === 'studio') {
+    const list = state.studioTab === 'stuffy' ? STUFFIES : ACCESSORIES;
+    const isAcc = state.studioTab === 'accessory';
+    dockContent = `
+      <div class="drawer-head">
+        <div class="drawer-tabs">
+          <button type="button" class="tab-btn ${!isAcc ? 'active' : ''}" data-action="studio-tab" data-tab="stuffy">🧸 Stuffies</button>
+          <button type="button" class="tab-btn rose ${isAcc ? 'active' : ''}" data-action="studio-tab" data-tab="accessory">👑 Dress-Up</button>
+        </div>
+        <button type="button" class="pill-btn" style="height:34px;" data-action="close-drawer">Done</button>
+      </div>
+      <div class="item-grid">
+        ${list.map((it) => `
+          <button type="button" class="item-btn ${isAcc ? 'rose' : ''}" data-action="give-item" data-kind="${state.studioTab}" data-id="${it.id}">
+            <span class="em">${it.emoji}</span>
+            <span class="lb">${esc(it.label)}</span>
+          </button>
+        `).join('')}
+      </div>
+    `;
+  } else if (state.isSleeping) {
+    dockContent = `
+      <p class="display" style="text-align:center;font-size:18px;margin:0 0 12px;color:#c7d2fe;">
+        Shhh... ${esc(cat.name)} is tucked in tight 🌙
+      </p>
+      <button type="button" class="btn primary full" data-action="wake-up">Wake Up ☀️</button>
+    `;
+  } else {
+    dockContent = `
+      <div class="dock-row-2">
+        <button type="button" class="btn primary md" data-action="start-snuggle" ${state.isGeneratingScene ? 'disabled' : ''}>💛 Snuggle Time</button>
+        <button type="button" class="btn mint md" data-action="start-play" ${state.isGeneratingScene ? 'disabled' : ''}>🦋 Play Time</button>
+      </div>
+      <div class="dock-row-3">
+        <button type="button" class="btn secondary sm" data-action="open-treats" ${state.flyingTreat || state.isGeneratingScene ? 'disabled' : ''}>🐟 Treats</button>
+        <button type="button" class="btn secondary sm" data-action="open-studio" ${state.isGeneratingScene ? 'disabled' : ''}>🧸 Stuffies</button>
+        <button type="button" class="btn night sm" data-action="bedtime" ${state.isGeneratingScene ? 'disabled' : ''}>🌙 Bedtime</button>
+      </div>
+    `;
+  }
+
+  // Album Modal
+  let albumModal = '';
+  if (state.showAlbum) {
+    const cachedPhotos = (cat.photos || []).filter((p) => photoDB.getSync(p.id));
+    const cards = cachedPhotos.map((p) => {
+      const url = photoDB.getSync(p.id);
+      const isAct = cat.activePhotoId === p.id;
+      return `
+        <button type="button" class="polaroid ${isAct ? 'active' : ''}" data-action="select-photo" data-id="${esc(p.id)}">
+          <div class="pic"><img src="${url}" alt="${esc(p.caption)}"></div>
+          <div class="display" style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${p.emoji || '📸'} ${esc(p.caption)}</div>
+        </button>
+      `;
+    }).join('');
+
+    const svgCard = `
+      <button type="button" class="polaroid ${!cat.activePhotoId ? 'active' : ''}" data-action="select-photo" data-id="">
+        <div class="pic">${renderCatSvg(cat, { happy: true })}</div>
+        <div class="display" style="font-size:12px;">🎨 Illustrated Look</div>
+      </button>
+    `;
+
+    albumModal = `
+      <div class="modal-bg" data-action="close-album">
+        <div class="modal-card" onclick="event.stopPropagation()">
+          <div style="padding:14px 18px;background:#fff;border-bottom:2px solid #fde68a;display:flex;align-items:center;justify-content:space-between;gap:10px;">
+            <div>
+              <h2 style="font-size:21px;">${esc(cat.name)}&apos;s Photo Album 📸</h2>
+              <p style="margin:2px 0 0;font-size:12px;font-weight:700;color:var(--muted);">Tap any look to switch, or paint a new magic photo!</p>
+            </div>
+            <button type="button" class="pill-btn icon" data-action="close-album">✕</button>
+          </div>
+          <div class="scroll-area">
+            <div class="album-grid">
+              ${cards}
+              ${svgCard}
+            </div>
+          </div>
+          <div style="padding:12px 16px;background:#fff;border-top:2px solid #fde68a;">
+            <button type="button" class="btn primary md full" data-action="paint-portrait" ${state.isGeneratingScene ? 'disabled' : ''}>
+              ✨ Paint New Magic Photo
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  // Goodbye Confirmation Modal
+  let deleteModal = '';
+  if (state.showDeleteModal) {
+    deleteModal = `
+      <div class="modal-bg" data-action="close-delete">
+        <div class="modal-card" style="padding:24px;text-align:center;max-width:360px;" onclick="event.stopPropagation()">
+          <div style="width:86px;height:86px;border-radius:50%;overflow:hidden;border:4px solid #fecdd3;margin:0 auto 12px;">
+            ${renderCatVisualHtml(cat)}
+          </div>
+          <h2 style="font-size:24px;margin-bottom:8px;">Say goodbye to ${esc(cat.name)}?</h2>
+          <p style="font-size:14px;font-weight:700;color:var(--muted);margin:0 0 20px;">
+            ${esc(cat.name)} and their photo album will be removed. You can also keep ${esc(cat.name)} and adopt another cat from your Kitty Basket!
+          </p>
+          <div style="display:flex;gap:10px;">
+            <button type="button" class="btn secondary md full" data-action="close-delete">Keep Kitty</button>
+            <button type="button" class="btn berry md full" data-action="confirm-delete">Goodbye</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  $app.innerHTML = `
+    <div class="screen">
+      ${buildBackdropHtml(cat.favoriteRoom, state.isSleeping)}
+
+      <div class="room-top safe-top">
+        <div class="room-left">
+          ${homeBtnHtml(dark)}
+          <button type="button" class="pill-btn ${dark ? 'dark' : ''}" data-action="go-basket" title="My Kitty Basket">
+            🧺 <span style="font-size:13px;">${state.cats.length}</span>
+          </button>
+          <div class="name-card ${dark ? 'dark' : ''}">
+            <div class="name-row">
+              <h1>${esc(cat.name)}</h1>
+              <span class="bond-pill">${bond.emoji} ${bond.title}</span>
+            </div>
+            <div class="bond-bar-row">
+              <div class="bond-track"><div class="bond-fill" style="width:${bond.progress}%;"></div></div>
+              <span class="pts-label" id="room-pts">${cat.totalSnugglePoints} ♥</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="room-right">
+          ${!state.isSleeping ? `<button type="button" class="pill-btn ${dark ? 'dark' : ''}" data-action="open-album" title="Photo Album">📸 ${photoCount || 1}</button>` : ''}
+          ${soundBtnHtml(dark)}
+          ${!state.isSleeping ? `<button type="button" class="pill-btn danger ${dark ? 'dark' : ''}" data-action="open-delete">Goodbye</button>` : ''}
+        </div>
+      </div>
+
+      ${!state.isSleeping ? `
+        <div class="theme-bar">
+          <div class="theme-pills ${dark ? 'dark' : ''}">
+            ${ROOM_THEMES.map((t) => `
+              <button type="button" class="theme-pill ${cat.favoriteRoom === t.id ? 'active' : ''}" data-action="set-room" data-id="${t.id}">
+                ${t.emoji} <span>${t.label}</span>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      ` : ''}
+
+      <div class="room-stage">
+        <div class="speech-wrap">
+          <div id="room-speech" class="speech ${state.isSleeping ? 'sleep' : ''}">
+            ${esc(state.isGeneratingScene ? state.generatingLabel : state.speech)}
+          </div>
+          ${state.pointsPopup ? `<div class="pts-pop">+${state.pointsPopup} ♥</div>` : ''}
+        </div>
+
+        <div class="cat-frame-wrap" id="pet-target">
+          <div id="pet-ring" class="purr-ring" ${state.pettedHappy && !state.isSleeping ? '' : 'hidden'}></div>
+          <div id="cat-circle" class="cat-circle ${state.isSleeping ? 'sleeping' : ''} ${state.pettedHappy ? 'petted' : ''} ${state.isGeneratingScene ? 'busy' : ''}">
+            ${renderCatVisualHtml(cat, { sleeping: state.isSleeping, happy: state.pettedHappy })}
+            ${state.isSleeping ? '<div class="blanket"></div>' : ''}
+            ${state.isGeneratingScene ? `<div class="spinner-overlay"><div class="spinner"></div><span>Magic Camera... ✨</span></div>` : ''}
+          </div>
+          ${state.isSleeping ? '<div class="zzz-box"><span class="zzz z1">Z</span><span class="zzz z2">Z</span><span class="zzz z3">z</span></div>' : ''}
+          ${state.flyingTreat ? `<div class="treat-fly">${state.flyingTreat}</div>` : ''}
+        </div>
+
+        ${!state.isSleeping && !state.isGeneratingScene
+          ? `<p class="pet-hint ${dark ? 'dark' : ''}">Rub ${esc(cat.name)} to pet &amp; hear them purr 💛</p>`
+          : ''}
+      </div>
+
+      <div class="dock-wrap">
+        <div class="dock safe-bottom ${state.isSleeping ? 'sleep' : ''}">
+          ${dockContent}
+        </div>
+      </div>
+
+      ${albumModal}
+      ${deleteModal}
+    </div>
+  `;
+
+  // Wire direct petting without full re-render jitter
+  const petTarget = document.getElementById('pet-target');
+  let lastPet = 0, petCount = 0, petClearTimer = null;
+  function handlePet(e, isTap) {
+    if (state.isGeneratingScene) return;
+    const now = Date.now();
+    if (now - lastPet < (isTap ? 120 : 210)) return;
+    lastPet = now;
+
+    if (state.isSleeping) {
+      spawnFloatingParticle(e.clientX, e.clientY, '💤');
+      sound.purrPulse();
+      const sp = document.getElementById('room-speech');
+      if (sp) sp.textContent = 'Purrr... cozy dreams...';
+      return;
+    }
+
+    const icons = ['💛', '💖', '✨', '🐾'];
+    spawnFloatingParticle(e.clientX, e.clientY, icons[Math.floor(Math.random() * icons.length)]);
+    if (isTap) sound.meow(cat.isKitten); else sound.purrPulse();
+
+    const circle = document.getElementById('cat-circle');
+    const ring = document.getElementById('pet-ring');
+    if (circle) circle.classList.add('petted');
+    if (ring) ring.hidden = false;
+    clearTimeout(petClearTimer);
+    petClearTimer = setTimeout(() => {
+      if (circle) circle.classList.remove('petted');
+      if (ring) ring.hidden = true;
+    }, 300);
+
+    petCount++;
+    if (petCount >= 2 || isTap) {
+      petCount = 0;
+      addPoints(3);
+      const updated = activeCat();
+      const ptsEl = document.getElementById('room-pts');
+      if (ptsEl && updated) ptsEl.textContent = `${updated.totalSnugglePoints} ♥`;
+    }
+
+    const words = ['Purrrrr! 💛', 'Right there!', 'So soft!', 'Mrrp! 💖', 'I love pets!'];
+    state.speech = words[Math.floor(Math.random() * words.length)];
+    const sp = document.getElementById('room-speech');
+    if (sp) sp.textContent = state.speech;
+  }
+
+  if (petTarget) {
+    petTarget.addEventListener('pointerdown', (e) => handlePet(e, true));
+    petTarget.addEventListener('pointermove', (e) => {
+      if (e.buttons > 0 || e.pointerType === 'touch') handlePet(e, false);
+    });
+  }
+
+  // Gentle periodic personality bubble
+  if (!state.isSleeping && !state.isGeneratingScene) {
+    roomIdleTimer = setInterval(() => {
+      const c = activeCat();
+      if (!c || state.screen !== 'room' || state.isSleeping || state.isGeneratingScene) return;
+      const sayings = PERSONALITIES[c.personality].sayings;
+      state.speech = sayings[Math.floor(Math.random() * sayings.length)];
+      const sp = document.getElementById('room-speech');
+      if (sp) sp.textContent = state.speech;
+    }, 8500);
+  }
+}
+
+async function handleGiveScene(kind, itemId) {
+  const cat = activeCat();
+  if (!cat || state.isGeneratingScene) return;
+  const item = (kind === 'stuffy' ? STUFFIES : ACCESSORIES).find((x) => x.id === itemId);
+  if (!item) return;
+
+  sound.pop();
+  state.drawer = 'none';
+
+  // Immediately update the cat's equipped stuffy/accessory so offline & illustrated cats respond right away!
+  const equipPatch = kind === 'stuffy' ? { activeStuffy: item.id } : { activeAccessory: item.id };
+  const bonus = 25;
+  updateActiveCat({
+    ...equipPatch,
+    totalSnugglePoints: (cat.totalSnugglePoints || 0) + bonus,
+  });
+
+  // If offline or file://, celebrate the instant illustrated stuffy/outfit right away!
+  if (!navigator.onLine || location.protocol === 'file:') {
+    updateActiveCat({ activePhotoId: null }); // show illustrated look with the new stuffy/accessory
+    sound.sparkle();
+    sound.meow(cat.isKitten);
+    state.speech = kind === 'stuffy' ? `Yay! New ${item.label}! ${item.emoji}` : `Look how fancy! ${item.emoji}`;
+    flashPoints(bonus);
+    render();
+    return;
+  }
+
+  // Online: call Cloudflare Pages Gemini proxy with identity-preserving base photo!
+  state.isGeneratingScene = true;
+  state.generatingLabel = kind === 'stuffy'
+    ? `Bringing ${cat.name} a ${item.label}...`
+    : `Trying on ${item.label}...`;
+  render();
+
+  const refUrl = cat.basePhotoId ? photoDB.getSync(cat.basePhotoId) : getCatPhotoUrl(cat);
+  const res = await requestMagicPhoto({
+    kind,
+    itemId: item.id,
+    traits: {
+      isKitten: cat.isKitten,
+      furLength: cat.furLength,
+      color: cat.color,
+      eyeColor: cat.eyeColor,
+      personality: cat.personality,
+    },
+    referenceImage: parseDataUrl(refUrl),
+  });
+
+  state.isGeneratingScene = false;
+  state.generatingLabel = '';
+
+  const cur = activeCat();
+  if (!cur) return;
+
+  if (res.ok && res.dataUrl) {
+    const photoId = `photo_${cur.id}_${Date.now()}`;
+    await photoDB.put(photoId, res.dataUrl);
+    const meta = {
+      id: photoId,
+      caption: kind === 'stuffy' ? `With ${item.label}` : `Wearing ${item.label}`,
+      emoji: item.emoji,
+      createdAt: Date.now(),
+    };
+    const nextPhotos = [meta, ...(cur.photos || [])].slice(0, 18);
+    updateActiveCat({
+      activePhotoId: photoId,
+      basePhotoId: cur.basePhotoId || photoId,
+      photos: nextPhotos,
+    });
+  } else {
+    // Graceful fallback: show the illustrated SVG wearing the stuffy/accessory!
+    updateActiveCat({ activePhotoId: null });
+  }
+
+  sound.sparkle();
+  sound.meow(cur.isKitten);
+  state.speech = kind === 'stuffy' ? `Yay! New ${item.label}! ${item.emoji}` : `Look how fancy! ${item.emoji}`;
+  flashPoints(bonus);
+  render();
+}
+
+async function paintNewPortrait() {
+  const cat = activeCat();
+  if (!cat || state.isGeneratingScene) return;
+  state.showAlbum = false;
+  state.isGeneratingScene = true;
+  state.generatingLabel = `Painting a magic photo of ${cat.name}...`;
+  render();
+
+  const res = await requestMagicPhoto({
+    kind: 'portrait',
+    traits: {
+      isKitten: cat.isKitten,
+      furLength: cat.furLength,
+      color: cat.color,
+      eyeColor: cat.eyeColor,
+      personality: cat.personality,
+    },
+  });
+
+  state.isGeneratingScene = false;
+  state.generatingLabel = '';
+
+  const cur = activeCat();
+  if (!cur) return;
+
+  if (res.ok && res.dataUrl) {
+    const photoId = `photo_${cur.id}_${Date.now()}`;
+    await photoDB.put(photoId, res.dataUrl);
+    const meta = { id: photoId, caption: `Cozy ${cur.name}`, emoji: '✨', createdAt: Date.now() };
+    updateActiveCat({
+      basePhotoId: photoId,
+      activePhotoId: photoId,
+      photos: [meta, ...(cur.photos || [])].slice(0, 18),
+    });
+    sound.sparkle();
+    state.speech = 'Ooh, a brand new photo! ✨';
+  } else {
+    state.speech = 'Magic camera needs internet (or server key)! 🎨';
+  }
+  render();
+}
+
+function flashPoints(pts) {
+  state.pointsPopup = pts;
+  setTimeout(() => {
+    state.pointsPopup = null;
+    if (state.screen === 'room') render();
+  }, 1450);
+}
+
+// ---- 5. SNUGGLE TIME (iPad-first: Touch Stroking + Optional Cradle Motion) ----
+function renderSnuggle() {
+  const cat = activeCat();
+  if (!cat) { go('room'); return; }
+
+  const photoUrl = getCatPhotoUrl(cat);
+  const bgVisual = photoUrl
+    ? `<img src="${photoUrl}" alt="${esc(cat.name)}" draggable="false">`
+    : `<div class="svg-fill">${renderCatSvg(cat, { happy: true })}</div>`;
+
+  $app.innerHTML = `
+    <div class="snuggle-screen" id="snuggle-area">
+      <div class="snuggle-bg" id="snuggle-bg">${bgVisual}</div>
+      <div class="snuggle-vignette"></div>
+      <div class="snuggle-glow" id="snuggle-glow" style="opacity:0;"></div>
+
+      <div class="snuggle-top safe-top">
+        ${soundBtnHtml(true)}
+        <div class="cozy-meter-wrap">
+          <div class="cozy-track"><div class="cozy-fill" id="cozy-fill" style="width:4%;"></div></div>
+          <div class="cozy-readout">
+            <span id="cozy-pct">💖 0% Cozy</span>
+            <span id="cozy-pts" style="color:#fde68a;">+0 ♥</span>
+          </div>
+        </div>
+        <button type="button" class="pill-btn" id="snuggle-done">Done ✓</button>
+      </div>
+
+      <div style="flex:1;display:flex;align-items:center;justify-content:center;pointer-events:none;position:relative;z-index:10;">
+        <div id="snuggle-rings" hidden style="position:relative;width:180px;height:180px;">
+          <div class="purr-ring" style="inset:0;"></div>
+          <div class="purr-ring" style="inset:0;animation-delay:0.7s;border-color:rgba(253,164,175,0.65);"></div>
+        </div>
+      </div>
+
+      <div class="snuggle-banner-wrap safe-bottom">
+        <div class="snuggle-banner">
+          <h2 id="snuggle-msg">Rub gently or cradle to snuggle 💛</h2>
+          <p id="snuggle-sub">Getting cozy...</p>
+        </div>
+      </div>
+    </div>
+  `;
+
+  const area = document.getElementById('snuggle-area');
+  const bg = document.getElementById('snuggle-bg');
+  const glow = document.getElementById('snuggle-glow');
+  const fill = document.getElementById('cozy-fill');
+  const pctEl = document.getElementById('cozy-pct');
+  const ptsEl = document.getElementById('cozy-pts');
+  const msgEl = document.getElementById('snuggle-msg');
+  const subEl = document.getElementById('snuggle-sub');
+  const rings = document.getElementById('snuggle-rings');
+  const doneBtn = document.getElementById('snuggle-done');
+
+  const startTime = Date.now();
+  let intensity = 0;
+  let comfort = 0;
+  let peakComfort = 0;
+  let points = 0;
+  let lastMilestone = 0;
+  let touchEnergy = 0;
+  let lastTouch = 0;
+  let lastHeart = 0;
+  let lastMotion = 0;
+  let lastAcc = null;
+  const motionSamples = [];
+  const pointers = new Map();
+
+  function addTouch(dist, x, y) {
+    touchEnergy = Math.min(3.0, touchEnergy + Math.min(2.2, dist * 0.055));
+    lastTouch = Date.now();
+    if (lastTouch - lastHeart > 110) {
+      lastHeart = lastTouch;
+      const icons = ['💛', '💖', '✨', '🤍'];
+      spawnFloatingParticle(x, y, icons[Math.floor(Math.random() * icons.length)]);
+    }
+  }
+
+  function onDown(e) {
+    if (e.target.closest('button')) return;
+    sound.unlock();
+    sound.startPurr();
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    addTouch(14, e.clientX, e.clientY);
+  }
+
+  function onMove(e) {
+    const prev = pointers.get(e.pointerId);
+    if (!prev) {
+      if (e.pointerType === 'mouse' && e.buttons === 0) {
+        pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      }
+      return;
+    }
+    const dist = Math.hypot(e.clientX - prev.x, e.clientY - prev.y);
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (dist > 2) addTouch(dist, e.clientX, e.clientY);
+  }
+
+  function onUp(e) { pointers.delete(e.pointerId); }
+
+  function onMotion(e) {
+    const acc = e.accelerationIncludingGravity;
+    if (!acc || (acc.x == null && acc.y == null && acc.z == null)) return;
+    const x = acc.x || 0, y = acc.y || 0, z = acc.z || 0;
+    if (!lastAcc) { lastAcc = { x, y, z }; return; }
+    const delta = Math.abs(x - lastAcc.x) + Math.abs(y - lastAcc.y) + Math.abs(z - lastAcc.z);
+    lastAcc = { x, y, z };
+    lastMotion = Date.now();
+    motionSamples.push(delta);
+    if (motionSamples.length > 10) motionSamples.shift();
+  }
+
+  area.addEventListener('pointerdown', onDown);
+  area.addEventListener('pointermove', onMove);
+  area.addEventListener('pointerup', onUp);
+  area.addEventListener('pointercancel', onUp);
+  window.addEventListener('devicemotion', onMotion);
+
+  const tick = setInterval(() => {
+    const now = Date.now();
+    if (now - lastTouch > 240) {
+      touchEnergy *= 0.72;
+      if (touchEnergy < 0.05) touchEnergy = 0;
+    } else {
+      touchEnergy *= 0.88;
+    }
+
+    let motionAvg = 0;
+    if (now - lastMotion < 1000 && motionSamples.length) {
+      motionAvg = motionSamples.reduce((a, b) => a + b, 0) / motionSamples.length;
+    } else {
+      motionSamples.length = 0;
+    }
+
+    const touchActive = touchEnergy >= 0.16;
+    const tooRough = motionAvg > 4.6;
+    const motionGentle = motionAvg >= 0.18 && motionAvg <= 4.6;
+
+    let snuggling = false;
+    let msg = 'Rub the screen gently to snuggle 💛';
+
+    if (tooRough) {
+      intensity = Math.max(0, intensity - 0.12);
+      comfort = Math.max(0, comfort - 0.8);
+      msg = 'Whoa, hold gently! Soft cuddles 💛';
+    } else if (touchActive || motionGentle) {
+      snuggling = true;
+      intensity = Math.min(1, intensity + (touchActive ? 0.085 : 0.065));
+      comfort = Math.min(100, comfort + 0.9 + intensity * 0.9);
+      peakComfort = Math.max(peakComfort, comfort);
+      points += Math.max(1, Math.round(intensity * 4));
+
+      const milestone = Math.floor(comfort / 25) * 25;
+      if (milestone >= 25 && milestone > lastMilestone) {
+        lastMilestone = milestone;
+        sound.sparkle();
+      }
+      msg = intensity > 0.8 ? 'Purrfect warm cuddles! ✨'
+        : intensity > 0.45 ? 'So cozy... purrrrr! 💖'
+        : 'Ooh, nice gentle pets! 💛';
+    } else {
+      intensity = Math.max(0, intensity - 0.045);
+      comfort = Math.max(0, comfort - 0.12);
+      msg = intensity > 0.2 ? 'Keep stroking softly... 🐾' : 'Rub the screen gently to snuggle 💛';
+    }
+
+    sound.setPurr(intensity);
+    bg.style.transform = `scale(${(1.02 + intensity * 0.08).toFixed(3)})`;
+    glow.style.opacity = (intensity * 0.45).toFixed(2);
+    fill.style.width = Math.max(4, comfort).toFixed(1) + '%';
+    const cInt = Math.floor(comfort);
+    pctEl.textContent = `💖 ${cInt}% Cozy`;
+    ptsEl.textContent = `+${points} ♥`;
+    msgEl.textContent = msg;
+    const mood = cInt >= 100 ? 'Purrfect Bliss! ✨' : cInt >= 70 ? 'Super Cozy & Purring' : cInt >= 35 ? 'Warm & Snuggly' : 'Getting Cozy...';
+    subEl.textContent = snuggling ? `~ ${cat.name} is purring · ${mood} ~` : mood;
+    rings.hidden = !snuggling;
+  }, 160);
+
+  doneBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    sound.stopPurr();
+    sound.sparkle();
+    finishSession('snuggle', points, Math.max(1, Math.round((Date.now() - startTime) / 1000)), 'Peak Coziness', `${Math.round(peakComfort)}%`);
+  });
+
+  cleanupActiveScreen = () => {
+    clearInterval(tick);
+    window.removeEventListener('devicemotion', onMotion);
+    sound.stopPurr();
+  };
+}
+
+// ---- 6. PLAY TIME MINI-GAME ----
+function renderPlay() {
+  const cat = activeCat();
+  if (!cat) { go('room'); return; }
+
+  let selectedToy = 'butterfly';
+  let catches = 0;
+  let points = 0;
+  const startTime = Date.now();
+
+  $app.innerHTML = `
+    <div class="screen play-bg">
+      <div class="room-top safe-top" style="padding-bottom:6px;">
+        ${soundBtnHtml(false)}
+        <div class="pill-btn" style="pointer-events:none;">
+          <span id="play-catches">🐾 0 Pounces</span>
+          <span id="play-pts" style="color:#d97706;">+0 ♥</span>
+        </div>
+        <button type="button" class="pill-btn" id="play-done">Done ✓</button>
+      </div>
+
+      <div class="play-arena" id="play-arena">
+        <div class="play-ring"></div>
+        <div style="position:absolute;top:12px;inset-inline:0;text-align:center;pointer-events:none;">
+          <span id="play-hint" style="background:rgba(255,255,255,0.8);padding:4px 12px;border-radius:999px;font-size:12px;font-weight:800;color:#92400e;">
+            Drag your finger so ${esc(cat.name)} can chase the Butterfly!
+          </span>
+        </div>
+        <div class="play-cat" id="play-cat">${renderCatVisualHtml(cat, { happy: true })}</div>
+        <div class="play-toy" id="play-toy">🦋</div>
+      </div>
+
+      <div class="toy-bar safe-bottom">
+        <div class="toy-grid" id="toy-grid">
+          ${TOYS.map((t) => `
+            <button type="button" class="toy-btn ${t.id === selectedToy ? 'active' : ''}" data-toy="${t.id}">
+              <span style="font-size:24px;">${t.emoji}</span>
+              <span>${t.label}</span>
+            </button>
+          `).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+
+  const arena = document.getElementById('play-arena');
+  const catEl = document.getElementById('play-cat');
+  const toyEl = document.getElementById('play-toy');
+  const catchesEl = document.getElementById('play-catches');
+  const ptsEl = document.getElementById('play-pts');
+  const hintEl = document.getElementById('play-hint');
+  const doneBtn = document.getElementById('play-done');
+  const toyGrid = document.getElementById('toy-grid');
+
+  const rect0 = arena.getBoundingClientRect();
+  const toyPos = { x: rect0.width * 0.65, y: rect0.height * 0.42 };
+  const catPos = { x: rect0.width * 0.35, y: rect0.height * 0.58 };
+  let lastPaw = 0, lastCatch = 0, pounceUntil = 0, rafId = 0;
+
+  function moveToy(e) {
+    sound.unlock();
+    const r = arena.getBoundingClientRect();
+    toyPos.x = Math.max(30, Math.min(r.width - 30, e.clientX - r.left));
+    toyPos.y = Math.max(30, Math.min(r.height - 30, e.clientY - r.top));
+  }
+
+  arena.addEventListener('pointerdown', moveToy);
+  arena.addEventListener('pointermove', (e) => {
+    if (e.buttons > 0 || e.pointerType === 'touch' || e.pointerType === 'mouse') moveToy(e);
+  });
+
+  toyGrid.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-toy]');
+    if (!btn) return;
+    sound.pop();
+    selectedToy = btn.dataset.toy;
+    const tObj = TOYS.find((x) => x.id === selectedToy) || TOYS[0];
+    toyGrid.querySelectorAll('.toy-btn').forEach((b) => b.classList.toggle('active', b === btn));
+    toyEl.innerHTML = selectedToy === 'laser' ? '<div class="laser-dot"></div>' : tObj.emoji;
+    hintEl.textContent = `Drag your finger so ${cat.name} can chase the ${tObj.label}!`;
+  });
+
+  function step() {
+    const dx = toyPos.x - catPos.x;
+    const dy = toyPos.y - catPos.y;
+    const dist = Math.hypot(dx, dy);
+    const speed = cat.personality === 'playful' ? 0.1 : 0.082;
+    if (dist > 4) {
+      catPos.x += dx * speed;
+      catPos.y += dy * speed;
+    }
+
+    const now = Date.now();
+    if (dist > 55 && now - lastPaw > 240) {
+      lastPaw = now;
+      const paw = document.createElement('span');
+      paw.className = 'paw-mark';
+      paw.textContent = '🐾';
+      const angle = (Math.atan2(dy, dx) * 180) / Math.PI + 90;
+      paw.style.left = catPos.x + 'px';
+      paw.style.top = catPos.y + 'px';
+      paw.style.transform = `translate(-50%,-50%) rotate(${angle.toFixed(0)}deg)`;
+      arena.appendChild(paw);
+      setTimeout(() => { paw.style.opacity = '0'; }, 100);
+      setTimeout(() => paw.remove(), 820);
+    }
+
+    if (dist < 48 && now - lastCatch > 720) {
+      lastCatch = now;
+      pounceUntil = now + 340;
+      catches++;
+      points += 15;
+      sound.meow(cat.isKitten);
+      sound.sparkle();
+      catchesEl.textContent = `🐾 ${catches} ${catches === 1 ? 'Pounce' : 'Pounces'}`;
+      ptsEl.textContent = `+${points} ♥`;
+
+      const burst = document.createElement('div');
+      burst.className = 'burst-mark';
+      burst.textContent = '✨💛✨';
+      burst.style.left = toyPos.x + 'px';
+      burst.style.top = toyPos.y + 'px';
+      burst.style.transform = 'translate(-50%,-50%)';
+      arena.appendChild(burst);
+      setTimeout(() => burst.remove(), 650);
+
+      const r = arena.getBoundingClientRect();
+      const pad = 68;
+      toyPos.x = pad + Math.random() * Math.max(80, r.width - pad * 2);
+      toyPos.y = pad + Math.random() * Math.max(80, r.height - pad * 2);
+    }
+
+    const scale = now < pounceUntil ? 1.2 : 1;
+    const flip = dx >= 0 ? 1 : -1;
+    catEl.style.left = catPos.x + 'px';
+    catEl.style.top = catPos.y + 'px';
+    catEl.style.transform = `translate(-50%,-50%) scale(${scale}) scaleX(${flip})`;
+    toyEl.style.left = toyPos.x + 'px';
+    toyEl.style.top = toyPos.y + 'px';
+
+    rafId = requestAnimationFrame(step);
+  }
+  rafId = requestAnimationFrame(step);
+
+  doneBtn.addEventListener('click', () => {
+    sound.sparkle();
+    finishSession('play', points, Math.max(1, Math.round((Date.now() - startTime) / 1000)), 'Toy Pounces', `${catches}`);
+  });
+
+  cleanupActiveScreen = () => cancelAnimationFrame(rafId);
+}
+
+function finishSession(mode, points, durationSeconds, highlightLabel, highlightValue) {
+  const cat = activeCat();
+  if (!cat) { go('room'); return; }
+  const oldBond = getBond(cat.totalSnugglePoints);
+  const newTotal = (cat.totalSnugglePoints || 0) + points;
+  const newBond = getBond(newTotal);
+
+  updateActiveCat({
+    totalSnugglePoints: newTotal,
+    snuggleSessions: mode === 'snuggle' ? (cat.snuggleSessions || 0) + 1 : cat.snuggleSessions || 0,
+  });
+
+  state.summary = {
+    mode,
+    points,
+    durationSeconds,
+    highlightLabel,
+    highlightValue,
+    leveledUpTo: newBond.level > oldBond.level ? `${newBond.emoji} ${newBond.title}` : null,
+  };
+  go('summary');
+}
+
+// ---- 7. SUMMARY ----
+function renderSummary() {
+  const cat = activeCat();
+  const s = state.summary;
+  if (!cat || !s) { go('room'); return; }
+  const bond = getBond(cat.totalSnugglePoints);
+  const isSnuggle = s.mode === 'snuggle';
+
+  $app.innerHTML = `
+    <div class="screen welcome-bg" style="align-items:center;justify-content:center;padding:20px;text-align:center;">
+      <div style="width:100%;max-width:380px;display:flex;flex-direction:column;gap:14px;animation:popIn .35s ease;">
+        <div style="position:relative;width:116px;height:116px;margin:0 auto;">
+          <div style="width:100%;height:100%;border-radius:50%;overflow:hidden;border:5px solid #fff;box-shadow:0 14px 30px rgba(0,0,0,0.16);">
+            ${renderCatVisualHtml(cat, { happy: true })}
+          </div>
+          <span style="position:absolute;bottom:-4px;right:-4px;font-size:36px;">${isSnuggle ? '💖' : '🦋'}</span>
+        </div>
+
+        <div>
+          <h2 style="font-size:36px;margin-bottom:4px;">${isSnuggle ? 'So Cozy!' : 'Super Pounces!'}</h2>
+          <p style="margin:0;font-weight:700;color:var(--muted);">
+            ${isSnuggle ? `${esc(cat.name)} loved cuddling with you!` : `${esc(cat.name)} had a blast playing!`}
+          </p>
+        </div>
+
+        ${s.leveledUpTo ? `
+          <div style="background:linear-gradient(90deg,#fbbf24,#fb7185);color:#fff;padding:10px 16px;border-radius:22px;box-shadow:0 8px 20px rgba(244,63,94,0.25);">
+            <div style="font-size:11px;font-weight:800;text-transform:uppercase;opacity:0.9;">Bond Level Up!</div>
+            <div class="display" style="font-size:21px;">${esc(s.leveledUpTo)}</div>
+          </div>
+        ` : ''}
+
+        <div class="summary-card">
+          <div class="stat-grid">
+            <div class="stat-box">
+              <small>Love Earned</small>
+              <b>+${s.points}</b>
+            </div>
+            <div class="stat-box rose">
+              <small>${esc(s.highlightLabel)}</small>
+              <b>${esc(s.highlightValue)}</b>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:800;margin-bottom:6px;">
+            <span>${bond.emoji} ${bond.title}</span>
+            <span style="color:#d97706;">${cat.totalSnugglePoints} total ♥</span>
+          </div>
+          <div class="bond-track" style="width:100%;height:11px;">
+            <div class="bond-fill" style="width:${bond.progress}%;"></div>
+          </div>
+        </div>
+
+        <button type="button" class="btn primary full" data-action="back-room">Back to ${esc(cat.name)} 🏠</button>
+        <button type="button" class="btn secondary md full" data-action="${isSnuggle ? 'start-snuggle' : 'start-play'}">
+          ${isSnuggle ? 'Snuggle Again 💛' : 'Play Again 🦋'}
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+// ---- Global Delegated Click Handling ----
+$app.addEventListener('click', async (e) => {
+  const el = e.target.closest('[data-action]');
+  if (!el) return;
+  const act = el.dataset.action;
+
+  if (act === 'toggle-sound') {
+    e.stopPropagation();
+    sound.toggle();
+    el.textContent = sound.isMuted() ? '🔇' : '🔊';
+    return;
+  }
+
+  if (act === 'switch-player') {
+    e.preventDefault();
+    sound.pop();
+    if (window.Family) Family.showPicker();
+    return;
+  }
+
+  if (act === 'start-adopt') {
+    sound.sparkle();
+    state.creatorStep = 0;
+    state.draft = {
+      name: '',
+      isKitten: true,
+      furLength: 'Fluffy',
+      color: COATS[0].name,
+      eyeColor: EYES[0].name,
+      personality: 'cuddly',
+    };
+    go('creator');
+    return;
+  }
+
+  if (act === 'go-basket') {
+    sound.pop();
+    go('basket');
+    return;
+  }
+
+  if (act === 'pick-cat') {
+    const id = el.dataset.id;
+    const found = state.cats.find((c) => c.id === id);
+    if (found) {
+      sound.meow(found.isKitten);
+      state.activeCatId = found.id;
+      persistState();
+      go('room');
+    }
+    return;
+  }
+
+  if (act === 'set-trait') {
+    sound.pop();
+    const k = el.dataset.k;
+    const v = el.dataset.v;
+    state.draft[k] = k === 'isKitten' ? v === 'true' : v;
+    render();
+    return;
+  }
+
+  if (act === 'roll-name') {
+    sound.sparkle();
+    const others = CUTE_NAMES.filter((n) => n !== state.draft.name);
+    state.draft.name = others[Math.floor(Math.random() * others.length)] || 'Mochi';
+    render();
+    return;
+  }
+
+  if (act === 'creator-prev') {
+    sound.pop();
+    state.creatorStep = Math.max(0, state.creatorStep - 1);
+    render();
+    return;
+  }
+
+  if (act === 'creator-next') {
+    sound.pop();
+    if (state.creatorStep >= 4) finishCreator();
+    else { state.creatorStep++; render(); }
+    return;
+  }
+
+  if (act === 'set-room') {
+    sound.pop();
+    state.isSleeping = false;
+    updateActiveCat({ favoriteRoom: el.dataset.id });
+    render();
+    return;
+  }
+
+  if (act === 'open-treats') { sound.pop(); state.drawer = 'treats'; render(); return; }
+  if (act === 'open-studio') { sound.pop(); state.drawer = 'studio'; render(); return; }
+  if (act === 'close-drawer') { sound.pop(); state.drawer = 'none'; render(); return; }
+  if (act === 'studio-tab') { sound.pop(); state.studioTab = el.dataset.tab; render(); return; }
+
+  if (act === 'feed') {
+    const tr = TREATS.find((x) => x.id === el.dataset.id);
+    const cat = activeCat();
+    if (!tr || !cat || state.flyingTreat) return;
+    sound.eat();
+    state.drawer = 'none';
+    state.flyingTreat = tr.emoji;
+    state.speech = tr.say;
+    state.pettedHappy = true;
+    updateActiveCat({
+      totalSnugglePoints: (cat.totalSnugglePoints || 0) + tr.points,
+      treatsGiven: (cat.treatsGiven || 0) + 1,
+    });
+    flashPoints(tr.points);
+    render();
+    setTimeout(() => {
+      state.flyingTreat = null;
+      state.pettedHappy = false;
+      if (state.screen === 'room') {
+        sound.meow(cat.isKitten);
+        render();
+      }
+    }, 1120);
+    return;
+  }
+
+  if (act === 'give-item') {
+    handleGiveScene(el.dataset.kind, el.dataset.id);
+    return;
+  }
+
+  if (act === 'bedtime') {
+    sound.lullaby();
+    state.isSleeping = true;
+    state.drawer = 'none';
+    state.speech = 'Nighty night... 💤';
+    render();
+    return;
+  }
+
+  if (act === 'wake-up') {
+    const cat = activeCat();
+    sound.meow(cat ? cat.isKitten : true);
+    state.isSleeping = false;
+    state.speech = 'Good morning! Stretch! ☀️';
+    render();
+    return;
+  }
+
+  if (act === 'open-album') { sound.pop(); state.showAlbum = true; render(); return; }
+  if (act === 'close-album') { sound.pop(); state.showAlbum = false; render(); return; }
+  if (act === 'select-photo') {
+    sound.sparkle();
+    const id = el.dataset.id || null;
+    updateActiveCat({ activePhotoId: id });
+    state.showAlbum = false;
+    state.speech = 'Love this look! ✨';
+    render();
+    return;
+  }
+  if (act === 'paint-portrait') {
+    paintNewPortrait();
+    return;
+  }
+
+  if (act === 'open-delete') { sound.pop(); state.showDeleteModal = true; render(); return; }
+  if (act === 'close-delete') { sound.pop(); state.showDeleteModal = false; render(); return; }
+  if (act === 'confirm-delete') {
+    const cat = activeCat();
+    state.showDeleteModal = false;
+    if (cat) {
+      const photoIds = (cat.photos || []).map((p) => p.id);
+      await photoDB.removeMany(photoIds);
+      state.cats = state.cats.filter((c) => c.id !== cat.id);
+      state.activeCatId = state.cats[0] ? state.cats[0].id : null;
+      persistState();
+    }
+    go(state.cats.length ? 'basket' : 'welcome');
+    return;
+  }
+
+  if (act === 'start-snuggle') {
+    sound.unlock();
+    if (
+      !state.motionAsked &&
+      typeof DeviceMotionEvent !== 'undefined' &&
+      typeof DeviceMotionEvent.requestPermission === 'function'
+    ) {
+      state.motionAsked = true;
+      try { await DeviceMotionEvent.requestPermission(); } catch {}
+    }
+    go('snuggle');
+    return;
+  }
+
+  if (act === 'start-play') {
+    sound.unlock();
+    go('play');
+    return;
+  }
+
+  if (act === 'back-room') {
+    sound.pop();
+    go('room');
+    return;
+  }
+});
+
+// ---- Boot & Family.js Hydration ----
+async function boot() {
+  render();
+  await photoDB.loadAll();
+
+  const readLocalLegacy = () => {
+    try {
+      const s = localStorage.getItem(LOCAL_FALLBACK_KEY);
+      if (s) return JSON.parse(s);
+    } catch {}
+    return null;
+  };
+
+  let saved = null;
+  if (window.Family) {
+    Family.hideBadge();
+    saved = await Family.load(GAME_ID, { legacy: readLocalLegacy });
+    const p = Family.player();
+    state.playerName = p ? p.name : '';
+  } else {
+    saved = readLocalLegacy();
+  }
+
+  const normalized = normalizeSavedData(saved);
+  state.cats = normalized.cats;
+  state.activeCatId = normalized.activeCatId;
+  state.ready = true;
+
+  if (state.cats.length > 0) {
+    go('room');
+  } else {
+    go('welcome');
+  }
+}
+
+boot();
+</script>
+</body>
+</html>
