@@ -304,14 +304,14 @@ const BNEEDS=[['food','🍎','#ff7a59'],['water','💧','#4aa8ff'],['energy','�
 const BDECAY={food:.2,water:.24,energy:.12,fun:.16};
 function moveOut(b){if(b.home!=null)return;const cnt=HOMES.map((_,i)=>W.babies.filter(x=>x.home===i).length);let best=0;for(let i=1;i<HOMES.length;i++)if(cnt[i]<cnt[best])best=i;b.home=best;b.learn={hunt:3,drink:3,nap:3,swim:3};b.task=null;b.nap=0;b.cls=0;const H=HOMES[b.home];b.x=H.x+30;b.y=H.y+45;b.alt=0;b.wt=0;if(W.babies[W.selB|0]===b){const j=W.babies.findIndex(x=>x.home==null);W.selB=j<0?0:j}}
 function atHome(b){return b.home!=null}
-// Teens live in their own house: wander nearby, look after themselves, sleep there at night.
+// Grown-up babies live in their own house: wander nearby, look after themselves, sleep there at night.
 function teenUpd(b,dt){const H=HOMES[b.home];b.alt+=(0-b.alt)*Math.min(1,dt*4);
  for(const q of ['food','water','energy'])b.n[q]=clamp(b.n[q]+.5*dt,0,100);
  if(isNight()){const d=dist(b.x,b.y,H.x,H.y+40);if(d>6){b.x+=(H.x-b.x)/d*Math.min(d,90*dt);b.y+=(H.y+40-b.y)/d*Math.min(d,90*dt);b.mv=true}else{b.mv=false;b.nap=1}return}
  b.nap=0;b.wt=(b.wt||0)-dt;if(b.wt<=0||b.tx==null){b.wt=3+Math.random()*5;const a=Math.random()*TAU,r=40+Math.random()*90;b.tx=H.x+Math.cos(a)*r;b.ty=H.y+60+Math.sin(a)*r*.5;if(blocked(b.tx,b.ty)){b.tx=H.x+30;b.ty=H.y+50}}
  const d=dist(b.x,b.y,b.tx,b.ty);if(d>5){b.x+=(b.tx-b.x)/d*Math.min(d,70*dt);b.y+=(b.ty-b.y)/d*Math.min(d,70*dt);b.mv=true;if(Math.abs(b.tx-b.x)>3)b.f=b.tx>b.x?1:-1}else b.mv=false}
-function babyInit(b){b.n=b.n||{food:80,water:80,energy:90,fun:80};b.gemT=b.gemT||60;b.stage=b.stage||1;b.grow=b.grow||0;b.gsz=b.gsz||BST[b.stage].s;b.learn=b.learn||{hunt:0,drink:0,nap:0};b.learn.swim=b.learn.swim||0;if(b.stage>=3&&b.home==null&&W)moveOut(b)}
-function babyGrow(b,n){if(b.stage>=4)return;b.grow+=n;if(b.grow>=BST[b.stage].need){b.stage++;b.grow=0;burst(b.x,b.y-b.alt-30,['#fff27a','#ff8fd0','#9fe8ff'],24,110);[659,784,1047].forEach((f,i)=>setTimeout(()=>snd(f,.2,'triangle',.06),i*110));floatTxt(b.x,b.y-b.alt-90,'Grew up! 🎉');toast(b.stage===4?b.name+' is all grown up! 👑🎉':b.stage===3?b.name+' is a Teen now and moved into their very own house! 🏠🎉':b.name+' grew into a '+BST[b.stage].n+' dragon! 🎉'+(b.stage===2?' Now '+b.name+' can fly with you!':''));toastT=4.5;if(b.stage>=3)moveOut(b);saveNow()}}
+function babyInit(b){b.n=b.n||{food:80,water:80,energy:90,fun:80};b.gemT=b.gemT||60;b.stage=b.stage||1;b.grow=b.grow||0;b.gsz=b.gsz||BST[b.stage].s;b.learn=b.learn||{hunt:0,drink:0,nap:0};b.learn.swim=b.learn.swim||0;if(b.stage>=4&&b.home==null&&W)moveOut(b);if(b.stage<4&&b.home!=null)b.home=null}
+function babyGrow(b,n){if(b.stage>=4)return;b.grow+=n;if(b.grow>=BST[b.stage].need){b.stage++;b.grow=0;burst(b.x,b.y-b.alt-30,['#fff27a','#ff8fd0','#9fe8ff'],24,110);[659,784,1047].forEach((f,i)=>setTimeout(()=>snd(f,.2,'triangle',.06),i*110));floatTxt(b.x,b.y-b.alt-90,'Grew up! 🎉');toast(b.stage===4?b.name+' is all grown up and moved into their very own house! 🏠👑🎉':b.name+' grew into a '+BST[b.stage].n+' dragon! 🎉'+(b.stage===2?' Now '+b.name+' can fly with you!':''));toastT=4.5;if(b.stage>=4)moveOut(b);saveNow()}}
 function babyLow(b){let lo=null,lv=60;for(const k in b.n)if(b.n[k]<lv){lv=b.n[k];lo=k}return lo}
 function babyGive(b,k,n){babyGrow(b,6);const before=b.n[k];b.n[k]=clamp(before+n,0,100);if(before<40&&n>0){addGems(1);floatTxt(b.x+14,b.y-b.alt-70,'+1 💎')}}
 // When you eat or drink, babies close by get some too.
