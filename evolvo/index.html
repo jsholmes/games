@@ -1,0 +1,1269 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- moved --><script>/* The games moved to https://pandafox.games. On the old address, bring the saved games along. */(function(){var L=location;if(L.hostname!=='jsholmes.github.io')return;var p=L.pathname,b='/games';if(p.indexOf(b)!==0||/[?&]stay(=|&|$)/.test(L.search))return;var to=(p.slice(b.length)||'/')+L.search+L.hash,d={},n=0;try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k==='family.session')continue;d[k]=localStorage.getItem(k);n++;}}catch(e){}var u='https://pandafox.games'+(n?'/move/#'+encodeURIComponent(JSON.stringify({to:to,data:d})):to);if(u.length<1500000)L.replace(u);})();</script><!-- /moved -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Evolvo</title>
+<link rel="icon" href="../img/evolvo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sniglet:wght@400;800&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#1d2340; --goo:#7dff6a; --pink:#ff5aa5; --sky:#38a8ff; --gold:#ffc928; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; height:100%; overflow:hidden; background:#9fd3ff; font-family:'Nunito',system-ui,sans-serif; color:var(--ink);
+    -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; touch-action:none; }
+  canvas#cv { position:fixed; inset:0; width:100%; height:100%; display:block; touch-action:none; }
+  button { font-family:inherit; color:inherit; }
+
+  #hud { position:fixed; left:0; right:0; top:0; display:none; gap:8px; align-items:center; padding:calc(8px + env(safe-area-inset-top)) 10px 0; z-index:5; pointer-events:none; flex-wrap:wrap; }
+  body.playing #hud { display:flex; }
+  .pill { pointer-events:auto; background:rgba(255,255,255,.9); border:3px solid var(--ink); border-radius:999px; padding:4px 14px;
+    font-family:'Sniglet',cursive; font-size:19px; box-shadow:0 4px 0 rgba(0,0,0,.18); white-space:nowrap; }
+  #lvl { background:var(--ink); color:#fff; border-radius:999px; padding:0 8px; margin-right:6px; font-size:16px; }
+  #dnaWrap { position:relative; width:min(44vw,300px); height:30px; border:3px solid var(--ink); border-radius:999px; background:rgba(255,255,255,.85); overflow:hidden; box-shadow:0 4px 0 rgba(0,0,0,.18); }
+  #dnaFill { position:absolute; left:0; top:0; bottom:0; width:0; background:linear-gradient(90deg,#3fe0a0,#7dff6a,#e4ff5a); transition:width .2s; }
+  #dnaText { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-family:'Sniglet',cursive; font-size:16px; }
+  .spacer { flex:1; }
+  .round { pointer-events:auto; width:44px; height:44px; border-radius:50%; border:3px solid var(--ink); background:#fff; font-size:20px; cursor:pointer; box-shadow:0 4px 0 rgba(0,0,0,.18); }
+  #evolveBtn { pointer-events:auto; display:none; position:fixed; left:50%; top:calc(70px + env(safe-area-inset-top)); transform:translateX(-50%); z-index:6;
+    font-family:'Sniglet',cursive; font-size:30px; padding:8px 28px; border-radius:22px; border:4px solid var(--ink); cursor:pointer;
+    white-space:nowrap; background:linear-gradient(90deg,#ff7af0,#ffd23f,#7dff6a,#4fd0ff); box-shadow:0 6px 0 rgba(0,0,0,.25); animation:pulse .8s infinite alternate; }
+  #evolveBtn.show { display:block; }
+  @media (max-width:600px) { #evolveBtn { top:calc(112px + env(safe-area-inset-top)); } #dnaWrap { width:min(60vw,300px); } }
+  @keyframes pulse { to { transform:translateX(-50%) scale(1.08); box-shadow:0 6px 0 rgba(0,0,0,.25), 0 0 30px 10px #fff6a0; } }
+
+  #hint { position:fixed; left:50%; bottom:calc(120px + env(safe-area-inset-bottom)); transform:translateX(-50%); z-index:6; background:#fffbe6; border:3px solid var(--ink); border-radius:18px;
+    padding:6px 14px; font-family:'Sniglet',cursive; font-size:19px; text-align:center; pointer-events:none; opacity:0; transition:opacity .3s; max-width:92vw; box-shadow:0 4px 0 rgba(0,0,0,.18); }
+  #hint.show { opacity:1; }
+
+  #powers { position:fixed; right:calc(10px + env(safe-area-inset-right)); bottom:calc(12px + env(safe-area-inset-bottom)); z-index:5; display:none; gap:10px; align-items:flex-end; }
+  body.playing #powers { display:flex; }
+  .pw { position:relative; width:72px; height:72px; border-radius:50%; border:4px solid var(--ink); background:#fff; cursor:pointer; font-size:30px; line-height:1;
+    box-shadow:0 5px 0 rgba(0,0,0,.25); display:flex; flex-direction:column; align-items:center; justify-content:center; touch-action:none; overflow:hidden; }
+  .pw small { font-family:'Sniglet',cursive; font-size:11px; }
+  .pw kbd { position:absolute; top:3px; right:12px; font-size:11px; font-family:'Nunito'; opacity:.6; }
+  body.touch .pw kbd { display:none; }
+  .pw .cd { position:absolute; inset:0; background:conic-gradient(rgba(20,30,60,.55) var(--p,0%), transparent 0); pointer-events:none; }
+  .pw.on { transform:translateY(3px); box-shadow:0 2px 0 rgba(0,0,0,.25); }
+  #jumpBtn { width:92px; height:92px; background:#bff7ff; font-size:36px; }
+  body:not(.touch) #jumpBtn { display:none; }
+  #stick { position:fixed; z-index:4; width:120px; height:120px; margin:-60px 0 0 -60px; border-radius:50%; border:4px solid rgba(255,255,255,.8); background:rgba(255,255,255,.18); display:none; pointer-events:none; }
+  #stick i { position:absolute; left:50%; top:50%; width:52px; height:52px; margin:-26px 0 0 -26px; border-radius:50%; background:rgba(255,255,255,.85); border:3px solid var(--ink); }
+  #keys { position:fixed; left:10px; bottom:calc(10px + env(safe-area-inset-bottom)); z-index:5; font-weight:800; font-size:13px; color:#fff; text-shadow:0 1px 3px #000; display:none; }
+  body.playing:not(.touch) #keys { display:block; }
+
+  .overlay { position:fixed; inset:0; display:none; align-items:center; justify-content:center; padding:12px; z-index:20; background:rgba(20,20,50,.45); }
+  .overlay.show { display:flex; }
+  .card { position:relative; background:#f6fbff; border-radius:26px; padding:18px; box-shadow:0 8px 0 rgba(0,0,0,.15), 0 20px 40px rgba(0,0,0,.3);
+    width:min(96vw,760px); max-height:100%; overflow:auto; text-align:center; touch-action:pan-y; -webkit-overflow-scrolling:touch; border:4px solid var(--ink); }
+  h1 { font-family:'Sniglet',cursive; font-weight:800; font-size:clamp(46px,12vw,92px); margin:0 0 4px; line-height:1; color:#7dff6a; -webkit-text-stroke:3px var(--ink); paint-order:stroke fill; }
+  h1 span { color:#ff7af0; }
+  h2 { font-family:'Sniglet',cursive; font-size:clamp(26px,6vw,38px); margin:0 0 6px; line-height:1.1; }
+  p { margin:6px 0; font-weight:800; }
+  .small { font-size:14px; opacity:.8; }
+  .btn { font-family:'Sniglet',cursive; font-size:22px; border:none; border-radius:18px; padding:10px 22px; margin:5px; color:#fff; background:var(--sky); box-shadow:0 5px 0 #1b6fb0; cursor:pointer; }
+  .btn:active { transform:translateY(3px); box-shadow:0 2px 0 #1b6fb0; }
+  .btn.green { background:#2fbf5a; box-shadow:0 5px 0 #1f8340; }
+  .btn.pink { background:var(--pink); box-shadow:0 5px 0 #c73b7f; }
+  .btn.big { font-size:30px; padding:12px 40px; }
+  #nameIn { font-family:'Sniglet',cursive; font-size:22px; padding:8px 14px; border-radius:14px; border:3px solid var(--ink); width:min(320px,80vw); text-align:center; margin:6px 0; }
+  .how { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin:10px 0; }
+  .how div { background:#fff; border:3px solid var(--ink); border-radius:16px; padding:6px 10px; font-weight:800; font-size:15px; max-width:220px; }
+  .ring { display:inline-block; width:16px; height:16px; border-radius:50%; border:4px solid; vertical-align:middle; }
+  #choices { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin:10px 0; }
+  .choice { width:min(168px,42vw); background:#fff; border:4px solid var(--ink); border-radius:20px; padding:10px; cursor:pointer; box-shadow:0 5px 0 rgba(0,0,0,.2); text-align:center; }
+  .choice:hover { background:#fffbe0; }
+  .choice:active { transform:translateY(3px); }
+  .choice .em { font-size:46px; line-height:1.1; }
+  .choice b { display:block; font-family:'Sniglet',cursive; font-size:21px; }
+  .choice .slot { display:inline-block; background:var(--ink); color:#fff; border-radius:999px; padding:0 8px; font-size:12px; margin:2px 0; }
+  .choice .pow { font-size:14px; margin-top:4px; }
+  .choice.crazy { background:linear-gradient(160deg,#ffe0f6,#fff3c4); border-style:dashed; }
+  .choice .swap { font-size:12px; opacity:.7; }
+  .row { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; align-items:center; margin:6px 0; }
+  .sw { width:38px; height:38px; border-radius:50%; border:3px solid var(--ink); cursor:pointer; }
+  .sw.on { outline:4px solid #ffcf3f; outline-offset:2px; }
+  .pat { font-family:'Sniglet',cursive; border:3px solid var(--ink); border-radius:12px; background:#fff; padding:4px 10px; font-size:16px; cursor:pointer; }
+  .pat.on { background:#ffe27a; }
+  #flash { position:fixed; inset:0; background:#fff; opacity:0; pointer-events:none; z-index:15; transition:opacity .6s; }
+  #flash.on { opacity:.9; transition:none; }
+  a { color:#1b6fb0; }
+</style>
+<!-- app: lets this be installed and played offline. Made by tools/make-apps.py -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="../img/app/evolvo-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Evolvo">
+<script>if("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("../sw.js", { scope: "../", updateViaCache: "none" }).then(() => navigator.serviceWorker.ready).then((r) => r.active && r.active.postMessage({ type: "save-everything" })).catch(() => {});</script>
+<!-- /app -->
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="hud">
+  <div class="pill"><span id="lvl">Lv 1</span><span id="cname">Blobling</span></div>
+  <div id="dnaWrap"><div id="dnaFill"></div><div id="dnaText">🧬 0 / 12</div></div>
+  <div class="spacer"></div>
+  <button class="round" id="pauseBtn" aria-label="Pause">⏸</button>
+</div>
+<button id="evolveBtn">🧬 EVOLVE!</button>
+<div id="hint"></div>
+<div id="powers"><button class="pw" id="jumpBtn" aria-label="Jump">⬆️<small>Jump</small></button></div>
+<div id="stick"><i></i></div>
+<div id="keys">Move: WASD or arrows · Jump: Space · Powers: 1 2 3 · Evolve: E</div>
+<div id="flash"></div>
+
+<div class="overlay show" id="start">
+  <div class="card">
+    <h1>EVOL<span>VO</span></h1>
+    <p>Start as a little sea blob, then <b>EVOLVE</b> legs, arms, wild made-up powers and crazy extra bits until you're a crazy monster!</p>
+    <div class="how">
+      <div>🌊 Start as a sea blob. Grow legs and crawl onto land!</div>
+      <div>🫐 Goo berries and bonks fill your 🧬 DNA bar</div>
+      <div><span class="ring" style="border-color:#4dff6a"></span> Green ring: you can bonk it!</div>
+      <div><span class="ring" style="border-color:#ff4a4a"></span> Red ring: too big, run away!</div>
+      <div>🧬 Bar full? Tap EVOLVE and pick a new part</div>
+      <div>🦶 Grow crazy extra bits anywhere, like a foot on your head!</div>
+    </div>
+    <div id="resume" style="display:none">
+      <p id="resumeInfo"></p>
+      <button class="btn green big" id="contBtn">Keep evolving!</button><br>
+      <button class="btn pink" id="newBtn">Start a new creature</button>
+    </div>
+    <div id="fresh">
+      <p>Name your creature:</p>
+      <input id="nameIn" maxlength="16" placeholder="Blobby" autocomplete="off"><br>
+      <button class="btn green big" id="goBtn">Hatch!</button>
+    </div>
+    <p class="small" id="who" style="display:none">Playing as <b id="whoName"></b> · <a href="#" id="whoBtn">switch</a></p>
+    <p class="small"><a href="../">← all games</a></p>
+  </div>
+</div>
+
+<div class="overlay" id="pause">
+  <div class="card">
+    <h2>Paused</h2>
+    <p id="pauseInfo"></p>
+    <button class="btn green big" id="resumeBtn">Keep playing</button><br>
+    <button class="btn pink" id="restartBtn">Start a new creature</button>
+    <p class="small"><a href="../">← all games</a></p>
+  </div>
+</div>
+
+<div class="overlay" id="evolve">
+  <div class="card">
+    <h2>🧬 Time to EVOLVE! 🧬</h2>
+    <p id="evWhat"></p>
+    <div id="choices"></div>
+    <p class="small">New colors too, if you want:</p>
+    <div class="row" id="swatches"></div>
+    <div class="row" id="patterns"></div>
+  </div>
+</div>
+
+<script src="../family/family.js?v=3"></script>
+<script type="module">
+import * as THREE from './lib/three.module.min.js';
+const $ = (id) => document.getElementById(id);
+const SAVE_ID = 'evolvo';
+const rand = (a, b) => a + Math.random() * (b - a);
+const randi = (a, b) => Math.floor(rand(a, b + 1));
+const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+
+// ---------- sounds ----------
+let AC = null;
+function unlockAudio() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (AC && AC.state === 'suspended') AC.resume(); }
+function tone(f, d, type = 'sine', v = 0.08, slide = 0) {
+  if (!AC) return; const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f * Math.pow(2, slide / 12)), t + d);
+  g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g).connect(AC.destination); o.start(t); o.stop(t + d + 0.02);
+}
+const SFX = {
+  berry: () => tone(880 + Math.random() * 200, 0.12, 'sine', 0.06, 7),
+  gold: () => { tone(988, 0.12, 'triangle', 0.07); setTimeout(() => tone(1319, 0.2, 'triangle', 0.07), 90); },
+  bonk: () => { tone(320, 0.15, 'square', 0.05, -12); tone(660, 0.18, 'sine', 0.05, 12); },
+  ouch: () => tone(260, 0.35, 'sawtooth', 0.05, -14),
+  jump: () => tone(400, 0.18, 'sine', 0.05, 10),
+  zap: () => { tone(1200, 0.3, 'sawtooth', 0.04, -24); tone(90, 0.3, 'square', 0.03); },
+  beam: () => tone(1500, 0.4, 'triangle', 0.05, -12),
+  pound: () => { tone(80, 0.4, 'square', 0.08, -10); },
+  dash: () => tone(200, 0.35, 'sawtooth', 0.04, 18),
+  shield: () => tone(600, 0.5, 'sine', 0.06, 12),
+  full: () => [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => tone(f, 0.18, 'triangle', 0.06), i * 90)),
+  evolve: () => [392, 523, 659, 784, 1047, 1319].forEach((f, i) => setTimeout(() => tone(f, 0.25, 'triangle', 0.07), i * 110)),
+};
+
+// ---------- three.js setup ----------
+const canvas = $('cv');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+const scene = new THREE.Scene();
+const FOG = new THREE.Color('#cfe6f5');
+scene.fog = new THREE.Fog(FOG, 70, 300);
+const camera = new THREE.PerspectiveCamera(55, 1, 0.3, 2000);
+const hemi = new THREE.HemisphereLight('#dff1ff', '#5c7a3a', 0.6);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight('#fff0d8', 2.6);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.04;
+scene.add(sun); scene.add(sun.target);
+const SUN_DIR = new THREE.Vector3(60, 110, 40);
+function aimSun(x, z, size) {
+  sun.position.set(x + SUN_DIR.x, SUN_DIR.y, z + SUN_DIR.z); sun.target.position.set(x, 0, z);
+  const c = sun.shadow.camera; if (c.right !== size) { Object.assign(c, { left: -size, right: size, top: size, bottom: -size, near: 10, far: 400 }); c.updateProjectionMatrix(); }
+}
+function canvasTex(w, h, paint, repeat) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  paint(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = maxAniso;
+  if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; }
+  return t;
+}
+
+// sky: a painted gradient with a sun glow and soft clouds; it also lights the shiny creatures
+{
+  const tex = canvasTex(1024, 512, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, 0, h / 2); gr.addColorStop(0, '#2c78d6'); gr.addColorStop(0.7, '#7fb8ea'); gr.addColorStop(1, '#cfe6f5');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h / 2); g.fillStyle = '#cfe6f5'; g.fillRect(0, h / 2 - 1, w, h / 2 + 1);
+    const sx = w * 0.35, sy = h * 0.18, r = g.createRadialGradient(sx, sy, 0, sx, sy, 150);
+    r.addColorStop(0, 'rgba(255,252,240,1)'); r.addColorStop(0.07, 'rgba(255,248,225,.95)'); r.addColorStop(0.3, 'rgba(255,240,210,.3)'); r.addColorStop(1, 'rgba(255,240,210,0)');
+    g.fillStyle = r; g.fillRect(0, 0, w, h / 2);
+    for (let c = 0; c < 50; c++) {
+      const cx = Math.random() * w, cy = 60 + Math.random() * 180, sc = 0.4 + (cy / 240) * 0.9;
+      for (let j = 0; j < 9; j++) {
+        const px = cx + (Math.random() - 0.5) * 90 * sc, py = cy + (Math.random() - 0.5) * 14 * sc, pr = (18 + Math.random() * 26) * sc;
+        g.save(); g.translate(px, py); g.scale(1.6, 0.6);
+        const cg = g.createRadialGradient(0, 0, 0, 0, 0, pr); cg.addColorStop(0, 'rgba(255,255,255,.55)'); cg.addColorStop(0.6, 'rgba(255,255,255,.2)'); cg.addColorStop(1, 'rgba(255,255,255,0)');
+        g.fillStyle = cg; g.beginPath(); g.arc(0, 0, pr, 0, 7); g.fill(); g.restore();
+      }
+    }
+  });
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(1200, 32, 16), new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false, depthWrite: false }));
+  dome.renderOrder = -1; scene.add(dome);
+  var skyDome = dome;
+  const env = new THREE.Scene(); env.add(new THREE.Mesh(dome.geometry, dome.material));
+  env.add(new THREE.Mesh(new THREE.CircleGeometry(1000, 24).rotateX(-Math.PI / 2).translate(0, -20, 0), new THREE.MeshBasicMaterial({ color: '#4f8a3a' })));
+  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(env, 0.04, 0.1, 3000).texture;
+}
+
+// ---------- the island ----------
+const ISLAND = 140, EDGE = 118;
+function hAt(x, z) {
+  const r = Math.hypot(x, z);
+  let h = 2.6 + 3 * Math.sin(x * 0.035) * Math.cos(z * 0.03) + 1.5 * Math.sin(x * 0.09 + z * 0.07) + 0.6 * Math.sin(z * 0.15 - x * 0.05);
+  h += 5 * Math.exp(-((x - 40) ** 2 + (z + 50) ** 2) / 900) + 4 * Math.exp(-((x + 55) ** 2 + (z - 30) ** 2) / 700);
+  if (h < 0.5) h = 0.5 + (h - 0.5) * 0.25; // ponds stay shallow, so creatures can wade
+  const e = smooth(EDGE - 22, ISLAND, r);
+  return h * (1 - e) - 5 * e;
+}
+const noiseTex = canvasTex(512, 512, (g, w, h) => {
+  g.fillStyle = '#808080'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 26000; i++) { const v = 90 + Math.random() * 90; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 2, 1 + Math.random() * 3); }
+}, true);
+noiseTex.colorSpace = THREE.NoColorSpace;
+const grassTex = canvasTex(512, 512, (g, w, h) => {
+  g.fillStyle = '#e8f0dc'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 30000; i++) {
+    const l = 70 + Math.random() * 30; g.strokeStyle = `hsl(${80 + Math.random() * 30},${30 + Math.random() * 20}%,${l}%)`;
+    const x = Math.random() * w, y = Math.random() * h; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); g.lineTo(x + rand(-2, 2), y - rand(3, 8)); g.stroke();
+  }
+}, true);
+grassTex.repeat.set(40, 40);
+{
+  const S = 380, N = 190;
+  const geo = new THREE.PlaneGeometry(S, S, N, N).rotateX(-Math.PI / 2);
+  const pos = geo.attributes.position, col = new Float32Array(pos.count * 3), c = new THREE.Color();
+  const grassA = new THREE.Color('#4f9a34'), grassB = new THREE.Color('#77ad3c'), dirt = new THREE.Color('#8a7a52'), sand = new THREE.Color('#e3cf98'), wet = new THREE.Color('#9c8a62');
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), z = pos.getZ(i), y = hAt(x, z); pos.setY(i, y);
+    const n = 0.5 + 0.5 * Math.sin(x * 0.11 + Math.sin(z * 0.07) * 3) * Math.cos(z * 0.09);
+    c.copy(grassA).lerp(grassB, n);
+    if (n > 0.92) c.lerp(dirt, 0.5);
+    c.lerp(sand, smooth(1.6, 0.6, y)); c.lerp(wet, smooth(0.2, -1, y));
+    col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  geo.computeVertexNormals();
+  const ground = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, map: grassTex, roughness: 0.95, bumpMap: noiseTex, bumpScale: 0.6 }));
+  ground.receiveShadow = true; scene.add(ground);
+}
+// water all around
+const waterTex = canvasTex(256, 256, (g, w, h) => {
+  g.fillStyle = '#808080'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 400; i++) { g.strokeStyle = `rgba(255,255,255,${Math.random() * 0.25})`; g.lineWidth = 2; g.beginPath(); const x = Math.random() * w, y = Math.random() * h; g.ellipse(x, y, rand(8, 30), rand(2, 5), 0, 0, 7); g.stroke(); }
+}, true);
+waterTex.colorSpace = THREE.NoColorSpace; waterTex.repeat.set(60, 60);
+const water = new THREE.Mesh(new THREE.CircleGeometry(1100, 64).rotateX(-Math.PI / 2), new THREE.MeshPhysicalMaterial({
+  color: '#2a7fa8', roughness: 0.08, metalness: 0, bumpMap: waterTex, bumpScale: 0.25, transparent: true, opacity: 0.88, clearcoat: 1, clearcoatRoughness: 0.05 }));
+water.position.y = 0.15; water.receiveShadow = true; scene.add(water);
+
+// grass blades (instanced)
+{
+  const blade = new THREE.BufferGeometry();
+  blade.setAttribute('position', new THREE.Float32BufferAttribute([-0.07, 0, 0, 0.07, 0, 0, 0, 0.9, 0.05, -0.05, 0, 0.03, 0.05, 0, -0.03, 0.02, 0.75, 0], 3));
+  blade.computeVertexNormals();
+  const COUNT = 9000, m = new THREE.InstancedMesh(blade, new THREE.MeshStandardMaterial({ color: '#5a9e34', roughness: 0.8, side: THREE.DoubleSide }), COUNT);
+  const d = new THREE.Object3D(), c = new THREE.Color(); let n = 0;
+  for (let i = 0; i < COUNT * 3 && n < COUNT; i++) {
+    const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * EDGE, x = Math.cos(a) * r, z = Math.sin(a) * r, y = hAt(x, z);
+    if (y < 1.4) continue;
+    d.position.set(x, y - 0.05, z); d.rotation.set(rand(-0.2, 0.2), Math.random() * 6.28, rand(-0.2, 0.2)); d.scale.setScalar(rand(0.6, 1.5)); d.updateMatrix();
+    m.setMatrixAt(n, d.matrix); m.setColorAt(n, c.setHSL(rand(0.22, 0.3), rand(0.45, 0.65), rand(0.28, 0.45))); n++;
+  }
+  m.count = n; m.receiveShadow = true; scene.add(m);
+}
+
+// trees, giant mushrooms, crystals and rocks
+const BLOCK = []; // {x, z, r}
+function lumpy(geo, amt) {
+  const p = geo.attributes.position, v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const k = 1 + amt * (Math.sin(v.x * 3.1 + v.y * 1.7) * 0.5 + Math.sin(v.z * 2.3 - v.y * 2.9) * 0.5); p.setXYZ(i, v.x * k, v.y * k, v.z * k); }
+  geo.computeVertexNormals(); return geo;
+}
+const barkTex = canvasTex(128, 256, (g, w, h) => {
+  g.fillStyle = '#6b4a30'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 90; i++) { g.strokeStyle = `rgba(${30 + Math.random() * 40},${20 + Math.random() * 20},10,.6)`; g.lineWidth = rand(1, 4); const x = Math.random() * w; g.beginPath(); g.moveTo(x, 0); g.bezierCurveTo(x + rand(-8, 8), h * 0.3, x + rand(-8, 8), h * 0.7, x, h); g.stroke(); }
+}, true);
+const MAT = {
+  bark: new THREE.MeshStandardMaterial({ map: barkTex, roughness: 1, bumpMap: noiseTex, bumpScale: 1 }),
+  leaf: [new THREE.MeshStandardMaterial({ color: '#3f8a2c', roughness: 0.85, bumpMap: noiseTex, bumpScale: 1.5 }),
+         new THREE.MeshStandardMaterial({ color: '#2f7428', roughness: 0.85, bumpMap: noiseTex, bumpScale: 1.5 }),
+         new THREE.MeshStandardMaterial({ color: '#5a9a30', roughness: 0.85, bumpMap: noiseTex, bumpScale: 1.5 })],
+  rock: new THREE.MeshStandardMaterial({ color: '#8a8780', roughness: 0.9, bumpMap: noiseTex, bumpScale: 2, flatShading: true }),
+  stem: new THREE.MeshStandardMaterial({ color: '#f2ead6', roughness: 0.7, bumpMap: noiseTex, bumpScale: 0.6 }),
+};
+function spotTex(base, spot) {
+  return canvasTex(256, 128, (g, w, h) => { g.fillStyle = base; g.fillRect(0, 0, w, h); g.fillStyle = spot; for (let i = 0; i < 26; i++) { g.beginPath(); g.ellipse(Math.random() * w, Math.random() * h * 0.45, rand(5, 14), rand(4, 9), 0, 0, 7); g.fill(); } });
+}
+const capMats = [['#d8322e', '#fff4e8'], ['#8c4fd6', '#f3e6ff'], ['#2fa7c9', '#e8fbff'], ['#f08a1c', '#fff3c4']].map(([a, b]) =>
+  new THREE.MeshPhysicalMaterial({ map: spotTex(a, b), roughness: 0.45, clearcoat: 0.5, clearcoatRoughness: 0.4 }));
+const crystalMats = ['#9b6bff', '#4fe0ff', '#ff6bd5', '#7dffb0'].map((c) => new THREE.MeshPhysicalMaterial({ color: c, emissive: c, emissiveIntensity: 0.35, roughness: 0.05, metalness: 0.1, clearcoat: 1, transparent: true, opacity: 0.85, flatShading: true }));
+function freeSpot(minR, maxR, gap) {
+  for (let t = 0; t < 40; t++) {
+    const a = Math.random() * 6.283, r = minR + Math.sqrt(Math.random()) * (maxR - minR), x = Math.cos(a) * r, z = Math.sin(a) * r;
+    if (hAt(x, z) < 1.6) continue;
+    if (BLOCK.some((b) => Math.hypot(b.x - x, b.z - z) < b.r + gap)) continue;
+    return { x, z };
+  }
+  return null;
+}
+function shade(o) { o.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); return o; }
+for (let i = 0; i < 55; i++) {
+  const s = freeSpot(18, EDGE - 6, 6); if (!s) continue;
+  const t = new THREE.Group(), k = rand(0.8, 1.5), y = hAt(s.x, s.z);
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.35 * k, 0.6 * k, 6 * k, 9), MAT.bark); trunk.position.y = 3 * k; t.add(trunk);
+  for (let j = 0; j < 5; j++) {
+    const b = new THREE.Mesh(lumpy(new THREE.IcosahedronGeometry(rand(2, 3) * k, 3), 0.12), pick(MAT.leaf));
+    b.position.set(rand(-1.6, 1.6) * k, (6 + rand(-0.5, 2.5)) * k, rand(-1.6, 1.6) * k); b.scale.y = 0.8; t.add(b);
+  }
+  t.position.set(s.x, y - 0.2, s.z); t.rotation.y = Math.random() * 6; scene.add(shade(t)); BLOCK.push({ x: s.x, z: s.z, r: 0.8 * k });
+}
+for (let i = 0; i < 16; i++) {
+  const s = freeSpot(20, EDGE - 8, 8); if (!s) continue;
+  const t = new THREE.Group(), k = rand(1, 2.2), y = hAt(s.x, s.z);
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.5 * k, 0.8 * k, 4 * k, 12), MAT.stem); stem.position.y = 2 * k; t.add(stem);
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(2.6 * k, 24, 12, 0, 6.283, 0, Math.PI / 2), pick(capMats)); cap.position.y = 3.6 * k; cap.scale.y = 0.6; t.add(cap);
+  const under = new THREE.Mesh(new THREE.CircleGeometry(2.6 * k, 24).rotateX(Math.PI / 2), MAT.stem); under.position.y = 3.6 * k; t.add(under);
+  t.position.set(s.x, y - 0.1, s.z); t.rotation.z = rand(-0.08, 0.08); scene.add(shade(t)); BLOCK.push({ x: s.x, z: s.z, r: 0.9 * k });
+}
+for (let i = 0; i < 14; i++) {
+  const s = freeSpot(15, EDGE - 6, 6); if (!s) continue;
+  const t = new THREE.Group(), y = hAt(s.x, s.z), m = pick(crystalMats);
+  for (let j = 0; j < 5; j++) {
+    const c = new THREE.Mesh(new THREE.OctahedronGeometry(1, 0), m); const h = rand(1.5, 4);
+    c.scale.set(rand(0.4, 0.7), h, rand(0.4, 0.7)); c.position.set(rand(-1, 1), h * 0.5, rand(-1, 1)); c.rotation.set(rand(-0.4, 0.4), Math.random() * 3, rand(-0.4, 0.4)); t.add(c);
+  }
+  const glow = new THREE.PointLight(m.color, 6, 12, 2); glow.position.y = 2; t.add(glow);
+  t.position.set(s.x, y - 0.2, s.z); scene.add(shade(t)); BLOCK.push({ x: s.x, z: s.z, r: 1.6 });
+}
+for (let i = 0; i < 40; i++) {
+  const s = freeSpot(10, EDGE + 4, 3); if (!s) continue;
+  const k = rand(0.6, 2.4), r = new THREE.Mesh(lumpy(new THREE.DodecahedronGeometry(k, 1), 0.15), MAT.rock);
+  r.scale.y = rand(0.5, 0.8); r.rotation.y = Math.random() * 6; r.position.set(s.x, hAt(s.x, s.z) - 0.1, s.z); scene.add(shade(r));
+  if (k > 1.1) BLOCK.push({ x: s.x, z: s.z, r: k * 0.9 });
+}
+
+// ---------- glowy sprites (sparkles, stars, berry glow) ----------
+const glowTex = canvasTex(64, 64, (g) => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.3, 'rgba(255,255,255,.5)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); });
+const starTex = canvasTex(64, 64, (g) => {
+  g.fillStyle = '#fff'; g.beginPath();
+  for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 12 : 30; g.lineTo(32 + Math.cos(a) * r, 32 + Math.sin(a) * r); }
+  g.fill();
+});
+const parts = [];
+const PARTICLE_POOL = [];
+for (let i = 0; i < 220; i++) {
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  s.visible = false; scene.add(s); PARTICLE_POOL.push(s);
+}
+function burst(x, y, z, color, n, speed = 8, size = 0.6, star = false, home = null) {
+  for (let i = 0; i < n; i++) {
+    const s = PARTICLE_POOL.find((p) => !p.visible); if (!s) return;
+    s.visible = true; s.position.set(x, y, z); s.material.color.set(color); s.material.map = star ? starTex : glowTex; s.material.opacity = 1;
+    s.scale.setScalar(size * rand(0.6, 1.3));
+    const v = new THREE.Vector3(rand(-1, 1), rand(0.2, 1.4), rand(-1, 1)).normalize().multiplyScalar(speed * rand(0.4, 1));
+    parts.push({ s, v, life: rand(0.6, 1.1), max: 1.1, home, size: s.scale.x });
+  }
+}
+function updateParticles(dt) {
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const p = parts[i]; p.life -= dt;
+    if (p.home && p.life < 0.75) { // DNA sparkles fly into the player
+      const tx = P.pos.x, ty = P.pos.y + 1.2 * P.scale, tz = P.pos.z, d = Math.hypot(tx - p.s.position.x, ty - p.s.position.y, tz - p.s.position.z);
+      const k = Math.min(1, dt * 7); p.s.position.x += (tx - p.s.position.x) * k; p.s.position.y += (ty - p.s.position.y) * k; p.s.position.z += (tz - p.s.position.z) * k;
+      if (d < 0.8 * P.scale) p.life = 0;
+    } else {
+      p.v.y -= 9 * dt; p.v.multiplyScalar(1 - dt * 1.5); p.s.position.addScaledVector(p.v, dt);
+    }
+    p.s.material.opacity = clamp(p.life / 0.4, 0, 1);
+    if (p.life <= 0) { p.s.visible = false; parts.splice(i, 1); }
+  }
+}
+
+// ---------- creature parts (all made up!) ----------
+const SLOTS = ['legs', 'back', 'head', 'arms', 'tail'];
+const SLOT_NAME = { legs: 'Legs', back: 'Back', head: 'Head', arms: 'Arms', tail: 'Tail' };
+const matCache = new Map();
+function M(color, o = {}) {
+  const key = color + JSON.stringify(o);
+  if (!matCache.has(key)) matCache.set(key, new THREE.MeshPhysicalMaterial(Object.assign({ color, roughness: 0.4, clearcoat: 0.6, clearcoatRoughness: 0.3 }, o)));
+  return matCache.get(key);
+}
+const GLOW = (c, k = 1.4) => M(c, { emissive: c, emissiveIntensity: k, roughness: 0.2 });
+function tube(points, r, mat, seg = 24) { return new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p))), seg, r, 8), mat); }
+function ball(r, mat, x = 0, y = 0, z = 0) { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 14), mat); m.position.set(x, y, z); return m; }
+function pivot(parent, x, y, z) { const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g); return g; }
+function wingTex(a, b) {
+  return canvasTex(256, 256, (g, w, h) => {
+    const r = g.createRadialGradient(0, h, 10, 0, h, w * 1.2); r.addColorStop(0, b); r.addColorStop(0.55, a); r.addColorStop(1, '#ffffff');
+    g.fillStyle = r; g.fillRect(0, 0, w, h);
+    g.strokeStyle = 'rgba(30,20,50,.5)'; g.lineWidth = 3;
+    for (let i = 0; i < 7; i++) { const ang = -0.1 - i * 0.22; g.beginPath(); g.moveTo(0, h); g.quadraticCurveTo(w * 0.4 * Math.cos(ang + 0.2), h + h * 0.6 * Math.sin(ang), w * Math.cos(ang), h + h * Math.sin(ang)); g.stroke(); }
+    g.fillStyle = 'rgba(255,255,255,.7)'; for (let i = 0; i < 5; i++) { g.beginPath(); g.arc(rand(w * 0.4, w * 0.85), rand(h * 0.15, h * 0.6), rand(6, 14), 0, 7); g.fill(); }
+  });
+}
+// Each part: emoji, a name, its power, and how to build it on a creature. A built part can push
+// little animations: fn(c, t, dt) where c is the creature (c.move 0..1 = walking, c.air, c.flap).
+const PARTS = {
+  stubby: { slot: 'legs', em: '🦶', name: 'Stubby Feet', word: 'Blob', pow: 'Just regular little feet.', starter: true,
+    build(rig, gn, A) {
+      for (const s of [-1, 1]) {
+        const hip = pivot(rig, s * 0.45, 0.62, 0);
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.24, 0.42, 12), M(gn.color)); leg.position.y = -0.21; hip.add(leg);
+        const foot = ball(0.24, M(gn.color2), 0, -0.47, 0.08); foot.scale.set(1, 0.6, 1.3); hip.add(foot);
+        A.push((c) => { hip.rotation.x = Math.sin(c.phase) * 0.7 * s * c.move; });
+      }
+    } },
+  boing: { slot: 'legs', em: '🌀', name: 'Boing Spring Legs', word: 'Boing', pow: 'Jump super high!', jump: 1.6,
+    build(rig, gn, A) {
+      for (const s of [-1, 1]) {
+        const hip = pivot(rig, s * 0.42, 0.62, 0), pts = [];
+        for (let i = 0; i <= 60; i++) { const a = i / 60 * 5 * 6.283; pts.push([0.17 * Math.cos(a), -i / 60 * 0.52, 0.17 * Math.sin(a)]); }
+        hip.add(tube(pts, 0.045, M('#d8dde6', { metalness: 1, roughness: 0.25 }), 160));
+        const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.3, 0.1, 16), M(gn.color2)); pad.position.y = -0.56; hip.add(pad);
+        A.push((c, t) => { hip.scale.y = c.air ? 1.2 : 1 - 0.28 * Math.abs(Math.sin(c.phase * 1.4 + s)) * c.move; });
+      }
+    } },
+  wheels: { slot: 'legs', em: '🛞', name: 'Zoomy Wheel Feet', word: 'Zoom', pow: 'Go way faster!', speed: 0.6,
+    build(rig, gn, A) {
+      const ws = [];
+      for (const s of [-1, 1]) for (const z of [-0.5, 0.5]) {
+        const w = pivot(rig, s * 0.72, 0.38, z);
+        const tyre = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.11, 10, 22), M('#26262c', { roughness: 0.8, clearcoat: 0 })); tyre.rotation.y = Math.PI / 2; w.add(tyre);
+        const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.14, 6), M(gn.color2, { metalness: 0.8, roughness: 0.2 })); hub.rotation.z = Math.PI / 2; w.add(hub);
+        ws.push(w);
+      }
+      A.push((c, t, dt) => { for (const w of ws) w.rotation.x += c.move * dt * 22; });
+    } },
+  noodle: { slot: 'legs', em: '🕷️', name: 'Wiggle Noodle Legs', word: 'Wiggle', pow: 'Six legs: faster and bouncy!', speed: 0.3, jump: 1.2,
+    build(rig, gn, A) {
+      [0.6, 1.57, 2.5].forEach((a0, i) => { for (const s of [-1, 1]) {
+        const a = a0 * s, p = pivot(rig, Math.sin(a) * 0.55, 0.6, Math.cos(a) * 0.55); p.rotation.y = a;
+        p.add(tube([[0, 0, 0], [0, 0.2, 0.35], [0, -0.1, 0.65], [0, -0.6, 0.75]], 0.06, M(gn.color2)));
+        p.add(ball(0.1, M(gn.color), 0, -0.6, 0.75));
+        A.push((c) => { p.rotation.x = Math.sin(c.phase * 1.5 + i * 2 + s) * 0.35 * c.move; });
+      } });
+    } },
+  cloud: { slot: 'legs', em: '☁️', name: 'Puffy Cloud Feet', word: 'Puff', pow: 'Double jump and float down slowly.', double: true, jump: 1.15,
+    build(rig, gn, A) {
+      const g = pivot(rig, 0, 0, 0);
+      for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283; const b = ball(0.32, M('#ffffff', { roughness: 1, clearcoat: 0, emissive: '#bfe6ff', emissiveIntensity: 0.25 }), Math.cos(a) * 0.5, 0.3, Math.sin(a) * 0.5); g.add(b); }
+      A.push((c, t) => { g.children.forEach((b, i) => b.scale.setScalar(1 + 0.12 * Math.sin(t * 4 + i))); c.bob = 0.12 + 0.08 * Math.sin(t * 3); });
+    } },
+  wings: { slot: 'back', em: '🦋', name: 'Flutter Wings', word: 'Flutter', pow: 'Hold Jump to FLY!', fly: true,
+    build(rig, gn, A) {
+      const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.bezierCurveTo(0.6, 1.6, 2.2, 1.8, 2.1, 0.7); sh.bezierCurveTo(2.0, 0.1, 1.2, -0.2, 1.3, -0.6); sh.bezierCurveTo(1.2, -1.3, 0.3, -1.0, 0, 0);
+      const geo = new THREE.ShapeGeometry(sh, 16); const uv = geo.attributes.uv, p = geo.attributes.position;
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, p.getX(i) / 2.2, (p.getY(i) + 1.3) / 3.1);
+      const mat = new THREE.MeshPhysicalMaterial({ map: wingTex(gn.color2, gn.color), side: THREE.DoubleSide, transparent: true, opacity: 0.9, roughness: 0.3, iridescence: 1, iridescenceIOR: 1.6, depthWrite: false });
+      for (const s of [-1, 1]) {
+        const pv = pivot(rig, s * 0.2, 1.9, -0.3), w = new THREE.Mesh(geo, mat); w.rotation.x = -Math.PI / 2; if (s < 0) w.scale.x = -1; pv.add(w);
+        A.push((c, t) => { const f = c.air ? 16 : 3; pv.rotation.z = s * (0.55 + (c.air ? 0.6 : 0.2) * Math.sin(t * f)); });
+      }
+    } },
+  rocket: { slot: 'back', em: '🚀', name: 'Blast Rockets', word: 'Blast', pow: 'Power: DASH super fast!', power: 'dash',
+    build(rig, gn, A) {
+      const flames = [];
+      for (const s of [-1, 1]) {
+        const g = pivot(rig, s * 0.35, 1.55, -0.95); g.rotation.x = -0.25;
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 0.9, 14), M('#e9ecf2', { metalness: 0.8, roughness: 0.25 })); g.add(body);
+        const nose = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.35, 14), M(gn.color2)); nose.position.y = 0.62; g.add(nose);
+        const fin = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.3, 0.3), M(gn.color2)); fin.position.set(s * 0.18, -0.35, 0); g.add(fin);
+        const fl = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.6, 12), new THREE.MeshBasicMaterial({ color: '#ffb02e', transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
+        fl.rotation.x = Math.PI; fl.position.y = -0.75; g.add(fl); flames.push(fl);
+      }
+      A.push((c, t) => { for (const f of flames) { const k = c.dash > 0 ? 3 : 0.5 + 0.2 * Math.sin(t * 40); f.scale.set(1, k, 1); f.position.y = -0.45 - 0.3 * k; } });
+    } },
+  spikes: { slot: 'back', em: '💎', name: 'Crystal Spikes', word: 'Spike', pow: 'Big critters that bonk you get dizzy instead!', spiky: true,
+    build(rig, gn, A) {
+      const m = new THREE.MeshPhysicalMaterial({ color: gn.color2, emissive: gn.color2, emissiveIntensity: 0.3, roughness: 0.05, clearcoat: 1, flatShading: true });
+      for (let i = 0; i < 6; i++) {
+        const th = 0.15 + i * 0.3, h = 0.9 - Math.abs(i - 2) * 0.12, c = new THREE.Mesh(new THREE.ConeGeometry(0.17, h, 5), m);
+        c.position.set(0, 1.25 + 0.88 * Math.cos(th) + Math.cos(th) * h * 0.4, -1.05 * Math.sin(th) - Math.sin(th) * h * 0.4); c.rotation.x = -th; rig.add(c);
+      }
+    } },
+  bubble: { slot: 'back', em: '🫧', name: 'Bubble Backpack', word: 'Bubble', pow: 'Power: BUBBLE SHIELD, nothing can bonk you!', power: 'shield',
+    build(rig, gn, A) {
+      const b = ball(0.48, new THREE.MeshPhysicalMaterial({ color: '#cff6ff', transparent: true, opacity: 0.35, roughness: 0, iridescence: 1, clearcoat: 1, depthWrite: false }), 0, 1.5, -1.05); rig.add(b);
+      const inner = [0, 1, 2].map((i) => { const s = ball(0.12, GLOW(gn.color2, 0.6), 0, 1.5, -1.05); rig.add(s); return s; });
+      A.push((c, t) => inner.forEach((s, i) => s.position.set(Math.cos(t * 2 + i * 2) * 0.22, 1.5 + Math.sin(t * 3 + i) * 0.2, -1.05 + Math.sin(t * 2 + i * 2) * 0.22)));
+    } },
+  antennae: { slot: 'head', em: '⚡', name: 'Zap Antennae', word: 'Zap', pow: 'Power: ZAP everyone nearby dizzy!', power: 'zap',
+    build(rig, gn, A) {
+      for (const s of [-1, 1]) {
+        const p = pivot(rig, s * 0.25, 1.95, 0.3);
+        p.add(tube([[0, 0, 0], [s * 0.1, 0.4, 0.05], [s * 0.3, 0.8, 0.2]], 0.035, M('#2b2b33')));
+        p.add(ball(0.14, GLOW('#d8ff4a', 1.6), s * 0.3, 0.85, 0.2));
+        A.push((c, t) => { p.rotation.z = Math.sin(t * 5 + s) * 0.15; p.rotation.x = Math.sin(t * 3.3) * 0.1 - c.move * 0.2; });
+      }
+    } },
+  horn: { slot: 'head', em: '🦄', name: 'Glow Horn', word: 'Glow', pow: 'Power: TICKLE BEAM shoots forward!', power: 'beam',
+    build(rig, gn, A) {
+      const g = pivot(rig, 0, 2.0, 0.62); g.rotation.x = 0.55;
+      const h = new THREE.Mesh(new THREE.ConeGeometry(0.17, 1.0, 16), M('#ffd86a', { metalness: 0.6, roughness: 0.2, emissive: '#ffb000', emissiveIntensity: 0.3 })); h.position.y = 0.45; g.add(h);
+      for (let i = 0; i < 4; i++) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.15 - i * 0.03, 0.025, 6, 18), M('#fff2b0', { metalness: 0.8 })); r.rotation.x = Math.PI / 2 + 0.3; r.position.y = 0.1 + i * 0.22; g.add(r); }
+    } },
+  ears: { slot: 'head', em: '🧲', name: 'Magnet Ears', word: 'Magno', pow: 'Pulls goo berries to you from far away!', magnet: true,
+    build(rig, gn, A) {
+      for (const s of [-1, 1]) {
+        const p = pivot(rig, s * 0.75, 1.95, 0); p.rotation.z = -s * 0.5;
+        const arc = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.1, 10, 20, Math.PI), M('#e0262c')); p.add(arc);
+        for (const e of [-1, 1]) { const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.16, 12), M('#dfe4ea', { metalness: 1, roughness: 0.2 })); tip.position.set(e * 0.3, -0.06, 0); p.add(tip); }
+        A.push((c, t) => { p.rotation.x = Math.sin(t * 2 + s) * 0.15; });
+      }
+    } },
+  eyestalks: { slot: 'head', em: '👀', name: 'Triple Peepers', word: 'Peeper', pow: 'Goo berries give double DNA!', doubleBerry: true,
+    build(rig, gn, A) {
+      [-0.35, 0, 0.35].forEach((x, i) => {
+        const p = pivot(rig, x, 1.95, 0.1);
+        p.add(tube([[0, 0, 0], [x * 0.4, 0.4, 0], [x, 0.75, 0.15]], 0.05, M(gn.color)));
+        p.add(ball(0.17, M('#ffffff', { roughness: 0.15 }), x, 0.8, 0.2));
+        p.add(ball(0.09, M('#111', { roughness: 0.1 }), x, 0.82, 0.34));
+        A.push((c, t) => { p.rotation.z = Math.sin(t * 2.5 + i * 2) * 0.2; p.rotation.x = Math.cos(t * 2 + i) * 0.12; });
+      });
+    } },
+  stretch: { slot: 'arms', em: '🤸', name: 'Stretchy Arms', word: 'Stretch', pow: 'Bonk critters from farther away!', reach: 1.6,
+    build(rig, gn, A) {
+      for (const s of [-1, 1]) {
+        const p = pivot(rig, s * 0.9, 1.3, 0.1);
+        p.add(tube([[0, 0, 0], [s * 0.5, -0.1, 0.3], [s * 0.9, -0.3, 0.8], [s * 0.9, -0.5, 1.3]], 0.08, M(gn.color)));
+        p.add(ball(0.22, M(gn.color2), s * 0.9, -0.5, 1.35));
+        A.push((c, t) => { p.rotation.y = Math.sin(c.phase + (s > 0 ? 0 : 3)) * 0.4 * c.move + Math.sin(t * 2) * 0.05; });
+      }
+    } },
+  pincers: { slot: 'arms', em: '🦀', name: 'Snippy Pincers', word: 'Snip', pow: 'Bonk critters 2 levels bigger than you!', strong: 2,
+    build(rig, gn, A) {
+      for (const s of [-1, 1]) {
+        const p = pivot(rig, s * 0.9, 1.2, 0.3);
+        p.add(tube([[0, 0, 0], [s * 0.4, 0, 0.3], [s * 0.5, 0.1, 0.7]], 0.09, M('#e8542c')));
+        const jaw = pivot(p, s * 0.5, 0.1, 0.75), shell = M('#ff6a3a', { clearcoat: 1, roughness: 0.25 });
+        const up = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.6, 12), shell); up.rotation.x = Math.PI / 2; up.position.z = 0.25; up.scale.set(1, 1, 0.5);
+        const upP = pivot(jaw, 0, 0.06, 0); upP.add(up);
+        const lo = up.clone(); const loP = pivot(jaw, 0, -0.06, 0); loP.add(lo);
+        A.push((c, t) => { const o = 0.15 + 0.3 * Math.max(0, Math.sin(t * 6 + s)); upP.rotation.x = -o; loP.rotation.x = o; });
+      }
+    } },
+  jelly: { slot: 'arms', em: '🥊', name: 'Jelly Punchers', word: 'Jelly', pow: 'Bonks give double DNA!', doubleBonk: true,
+    build(rig, gn, A) {
+      for (const s of [-1, 1]) {
+        const p = pivot(rig, s * 0.92, 1.2, 0.2);
+        p.add(tube([[0, 0, 0], [s * 0.35, -0.05, 0.25], [s * 0.45, 0, 0.5]], 0.08, M(gn.color)));
+        const f = ball(0.34, new THREE.MeshPhysicalMaterial({ color: gn.color2, emissive: gn.color2, emissiveIntensity: 0.4, transparent: true, opacity: 0.75, roughness: 0.05, clearcoat: 1 }), s * 0.5, 0, 0.65); p.add(f);
+        A.push((c, t) => { f.position.z = 0.65 + Math.max(0, Math.sin(t * 7 + s * 1.5)) * 0.25 * (0.3 + c.move); f.scale.setScalar(1 + 0.06 * Math.sin(t * 9)); });
+      }
+    } },
+  rainbow: { slot: 'tail', em: '🌈', name: 'Rainbow Swish Tail', word: 'Rainbow', pow: 'A little faster, and sparkly!', speed: 0.2, trail: true,
+    build(rig, gn, A) {
+      const p = pivot(rig, 0, 1.0, -1.0), cols = ['#ff3b3b', '#ff9a2e', '#ffe23a', '#4fdc4a', '#3aa8ff', '#7a5cff', '#d45cff'];
+      cols.forEach((col, i) => { const k = i / 6; p.add(ball(0.26 - k * 0.14, GLOW(col, 0.35), 0, Math.sin(k * 2.6) * 0.9, -0.2 - k * 1.3)); });
+      A.push((c, t) => { p.rotation.y = Math.sin(t * (3 + c.move * 6)) * 0.5; });
+    } },
+  hammer: { slot: 'tail', em: '🔨', name: 'Thump Hammer Tail', word: 'Thump', pow: 'Power: GROUND POUND shockwave!', power: 'pound',
+    build(rig, gn, A) {
+      const p = pivot(rig, 0, 1.0, -1.0);
+      p.add(tube([[0, 0, 0], [0, 0.1, -0.5], [0, 0.4, -1.0], [0, 0.6, -1.3]], 0.1, M(gn.color)));
+      const head = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.75, 16), M('#9aa0a8', { metalness: 0.7, roughness: 0.35 })); head.rotation.z = Math.PI / 2; head.position.set(0, 0.65, -1.4); p.add(head);
+      A.push((c, t) => { p.rotation.x = c.pound > 0 ? -0.6 + (0.5 - c.pound) * 3 : Math.sin(t * 2) * 0.1; p.rotation.y = Math.sin(t * 2.4) * 0.25; });
+    } },
+  propeller: { slot: 'tail', em: '🚁', name: 'Whirly Propeller Tail', word: 'Whirl', pow: 'Faster, and glide in the air!', speed: 0.25, glide: true,
+    build(rig, gn, A) {
+      const p = pivot(rig, 0, 1.0, -1.0);
+      p.add(tube([[0, 0, 0], [0, 0.2, -0.5], [0, 0.4, -0.9]], 0.07, M(gn.color)));
+      const hub = pivot(p, 0, 0.4, -0.95); hub.add(ball(0.12, M('#ddd', { metalness: 1 })));
+      for (let i = 0; i < 3; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.75, 0.03), M(gn.color2)); b.position.y = 0.38; const bp = pivot(hub, 0, 0, 0); bp.rotation.z = i * 2.094; bp.add(b); }
+      A.push((c, t, dt) => { hub.rotation.z += dt * (8 + c.move * 25 + (c.air ? 20 : 0)); });
+    } },
+};
+const POWERS = {
+  dash:   { em: '💨', name: 'Dash', cd: 2.5 },
+  shield: { em: '🫧', name: 'Shield', cd: 12 },
+  zap:    { em: '⚡', name: 'Zap', cd: 6 },
+  beam:   { em: '✨', name: 'Beam', cd: 3.5 },
+  pound:  { em: '💥', name: 'Pound', cd: 5 },
+};
+const COLORS = ['#7dd94a', '#4fb3ff', '#ff6fae', '#ffb43a', '#a66bff', '#3fd6c2', '#ff5a4a', '#f2e14a', '#6b7cff', '#e9e3d6'];
+const PATTERNS = { plain: 'Plain', spots: 'Spots', stripes: 'Stripes', swirl: 'Swirls' };
+const skinCache = new Map();
+function skin(gn) {
+  const key = gn.color + gn.color2 + gn.pattern;
+  if (skinCache.has(key)) return skinCache.get(key);
+  const tex = canvasTex(512, 256, (g, w, h) => {
+    g.fillStyle = gn.color; g.fillRect(0, 0, w, h);
+    const belly = g.createLinearGradient(0, h * 0.55, 0, h); belly.addColorStop(0, 'rgba(255,255,255,0)'); belly.addColorStop(1, 'rgba(255,255,240,.45)'); g.fillStyle = belly; g.fillRect(0, 0, w, h);
+    g.fillStyle = gn.color2; g.strokeStyle = gn.color2;
+    if (gn.pattern === 'spots') for (let i = 0; i < 40; i++) { g.beginPath(); g.ellipse(Math.random() * w, rand(h * 0.08, h * 0.7), rand(8, 22), rand(6, 16), Math.random() * 3, 0, 7); g.fill(); }
+    if (gn.pattern === 'stripes') for (let i = 0; i < 14; i++) { const x = i * w / 14; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 14, 0); g.lineTo(x + 6, h * 0.75); g.lineTo(x - 2, h * 0.75); g.fill(); }
+    if (gn.pattern === 'swirl') { g.lineWidth = 9; for (let i = 0; i < 5; i++) { g.beginPath(); for (let x = 0; x <= w; x += 8) g.lineTo(x, h * (0.12 + i * 0.13) + Math.sin(x / 30 + i) * 10); g.stroke(); } }
+    for (let i = 0; i < 4000; i++) { g.fillStyle = `rgba(${Math.random() < 0.5 ? '0,0,0' : '255,255,255'},.06)`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+  });
+  const m = new THREE.MeshPhysicalMaterial({ map: tex, roughness: 0.5, clearcoat: 0.7, clearcoatRoughness: 0.25, sheen: 0.6, sheenColor: new THREE.Color('#ffffff'), bumpMap: noiseTex, bumpScale: 0.3 });
+  skinCache.set(key, m); return m;
+}
+// No legs yet? Then you're a sea blob, with fins and a fishy tail.
+function buildFins(rig, gn, A, tail) {
+  const finMat = new THREE.MeshPhysicalMaterial({ color: gn.color2, transparent: true, opacity: 0.85, side: THREE.DoubleSide, roughness: 0.3, iridescence: 0.6, clearcoat: 0.5 });
+  for (const s of [-1, 1]) {
+    const p = pivot(rig, s * 0.9, 1.0, 0.1), f = ball(0.5, finMat); f.scale.set(0.12, 0.45, 0.9); f.position.set(s * 0.15, -0.1, -0.15); p.add(f);
+    A.push((c, t) => { p.rotation.z = s * (0.3 + 0.35 * Math.sin(t * 6 + s)); });
+  }
+  const top = ball(0.5, finMat, 0, 2.05, -0.2); top.scale.set(0.08, 0.5, 0.9); rig.add(top);
+  if (tail) {
+    const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.quadraticCurveTo(0.5, 0.2, 1.0, 0.75); sh.quadraticCurveTo(0.75, 0, 1.0, -0.75); sh.quadraticCurveTo(0.5, -0.2, 0, 0);
+    const p = pivot(rig, 0, 1.2, -1.0), f = new THREE.Mesh(new THREE.ShapeGeometry(sh, 12), finMat); f.rotation.y = Math.PI / 2; p.add(f);
+    A.push((c, t) => { p.rotation.y = Math.sin(t * (5 + c.move * 6)) * (0.25 + 0.3 * c.move); });
+  }
+  A.push((c, t) => { c.bob = -0.3 + 0.06 * Math.sin(t * 2.5); });
+}
+// Crazy extra bits that can grow ANYWHERE on you. They pile up, so you turn into a crazy monster.
+// Each one is built pointing up (+y = straight out of your skin).
+const EXTRAS = {
+  foot: { em: '🦶', name: 'a FOOT', pow: 'A little faster!', stat: { speed: 0.05 },
+    build(g, gn, A) {
+      g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 0.5, 10).translate(0, 0.25, 0), M(gn.color)));
+      const foot = ball(0.2, M(gn.color2), 0, 0.55, 0.12); foot.scale.set(1, 0.55, 1.5); g.add(foot);
+      for (let i = -1; i <= 1; i++) g.add(ball(0.06, M(gn.color2), i * 0.09, 0.58, 0.4));
+      A.push((c, t) => { g.rotation.x = Math.sin(t * 3 + g.id) * 0.3; });
+    } },
+  eye: { em: '👁️', name: 'an EYEBALL', pow: '+10% DNA from everything!', stat: { dnaMul: 0.1 },
+    build(g, gn, A) {
+      g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 0.35, 8).translate(0, 0.17, 0), M(gn.color)));
+      const e = pivot(g, 0, 0.45, 0); e.add(ball(0.2, eyeWhite)); e.add(ball(0.1, pupil, 0, 0.13, 0.08));
+      A.push((c, t) => { e.rotation.x = Math.sin(t * 1.7 + g.id) * 0.5; e.rotation.z = Math.cos(t * 1.3 + g.id) * 0.4; });
+    } },
+  hand: { em: '✋', name: 'a HAND', pow: 'Bonk from a bit farther!', stat: { reach: 0.3 },
+    build(g, gn, A) {
+      g.add(tube([[0, 0, 0], [0, 0.3, 0.1], [0.1, 0.6, 0]], 0.07, M(gn.color)));
+      const h = ball(0.15, M(gn.color2), 0.1, 0.68, 0); h.scale.set(1, 0.8, 0.5); g.add(h);
+      for (let i = 0; i < 4; i++) { const f = new THREE.Mesh(new THREE.CapsuleGeometry(0.035, 0.14, 4, 6), M(gn.color2)); f.position.set(0.1 + (i - 1.5) * 0.07, 0.86, 0); g.add(f); }
+      A.push((c, t) => { g.rotation.z = Math.sin(t * 4 + g.id) * 0.35; }); // waving hello!
+    } },
+  mouth: { em: '👄', name: 'a MOUTH', pow: 'Goo berries give +1 DNA!', stat: { berryPlus: 1 },
+    build(g, gn, A) {
+      const lips = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.06, 8, 20), M('#e0405a')); lips.rotation.x = Math.PI / 2; lips.position.y = 0.04; lips.scale.y = 0.6; g.add(lips);
+      const hole = new THREE.Mesh(new THREE.CircleGeometry(0.16, 16).rotateX(-Math.PI / 2), M('#3a0c18')); hole.position.y = 0.05; hole.scale.z = 0.6; g.add(hole);
+      for (let i = -1; i <= 1; i += 2) { const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.04, 0.05), eyeWhite); tooth.position.set(i * 0.04, 0.07, 0.07); g.add(tooth); }
+      A.push((c, t) => { const k = 0.5 + 0.5 * Math.abs(Math.sin(t * 5 + g.id)); lips.scale.y = 0.3 + 0.5 * k; hole.scale.z = 0.3 + 0.5 * k; });
+    } },
+  horn: { em: '🦏', name: 'a HORN', pow: 'Bonks give +2 DNA!', stat: { bonkPlus: 2 },
+    build(g, gn, A) { const h = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.55, 12).translate(0, 0.27, 0), M('#f2ead6', { roughness: 0.5 })); h.rotation.x = 0.25; g.add(h); } },
+  tentacle: { em: '🐙', name: 'a TENTACLE', pow: 'A little faster, and wiggly!', stat: { speed: 0.05 },
+    build(g, gn, A) {
+      const segs = []; let par = g;
+      for (let i = 0; i < 6; i++) { const sg = pivot(par, 0, i ? 0.16 : 0, 0); sg.add(ball(0.11 - i * 0.012, M(gn.color2), 0, 0.08, 0)); par = sg; segs.push(sg); }
+      A.push((c, t) => segs.forEach((sg, i) => { sg.rotation.x = Math.sin(t * 3 - i * 0.7 + g.id) * 0.35; sg.rotation.z = Math.cos(t * 2 - i * 0.6) * 0.2; }));
+    } },
+};
+const EYE_DIRS = [new THREE.Vector3(-0.36, 0.39, 0.82).normalize(), new THREE.Vector3(0.36, 0.39, 0.82).normalize()];
+function randomExtra(type) {
+  const d = new THREE.Vector3();
+  for (let i = 0; i < 50; i++) {
+    d.set(rand(-1, 1), rand(-1, 1), rand(-1, 1)); if (d.lengthSq() > 1 || d.lengthSq() < 0.05) continue; d.normalize();
+    if (d.y < -0.35 || EYE_DIRS.some((e) => e.angleTo(d) < 0.45)) continue;
+    break;
+  }
+  return { t: type || pick(Object.keys(EXTRAS)), d: [+d.x.toFixed(3), +d.y.toFixed(3), +d.z.toFixed(3)] };
+}
+function spotName(d) {
+  const [x, y, z] = d;
+  if (y > 0.6) return 'HEAD'; if (z > 0.45) return y < 0 ? 'CHIN' : 'FACE'; if (z < -0.5) return 'BACK'; if (y < -0.1) return 'BELLY';
+  return x < 0 ? 'RIGHT SIDE' : 'LEFT SIDE';
+}
+const UP = new THREE.Vector3(0, 1, 0);
+function buildExtra(rig, gn, A, e) {
+  const X = EXTRAS[e.t]; if (!X) return;
+  const [x, y, z] = e.d, g = new THREE.Group();
+  g.position.set(x * 0.97, 1.25 + y * 0.9 * 0.97, z * 1.1 * 0.97);
+  g.quaternion.setFromUnitVectors(UP, new THREE.Vector3(x, y / 0.9, z / 1.1).normalize());
+  const inner = new THREE.Group(); inner.scale.setScalar(1.4); g.add(inner); rig.add(g);
+  X.build(inner, gn, A);
+}
+const eyeWhite = M('#ffffff', { roughness: 0.1, clearcoat: 1 }), pupil = M('#101018', { roughness: 0.05, clearcoat: 1 }), shine = new THREE.MeshBasicMaterial({ color: '#ffffff' });
+function buildCreature(gn) {
+  const root = new THREE.Group(), rig = new THREE.Group(); root.add(rig);
+  const anims = [];
+  const body = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 28), skin(gn)); body.position.y = 1.25; body.scale.set(1, 0.9, 1.1); rig.add(body);
+  for (const s of [-1, 1]) {
+    const e = ball(0.28, eyeWhite, s * 0.36, 1.6, 0.82); rig.add(e);
+    rig.add(ball(0.15, pupil, s * 0.38, 1.62, 1.05));
+    const sh = ball(0.05, shine, s * 0.32, 1.7, 1.15); rig.add(sh);
+  }
+  const mouth = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.04, 8, 16, Math.PI), M('#5a1f2a')); mouth.rotation.z = Math.PI; mouth.position.set(0, 1.3, 1.1); mouth.rotation.x = 0.15; rig.add(mouth);
+  for (const slot of SLOTS) { const id = gn.parts[slot]; if (id && PARTS[id]) PARTS[id].build(rig, gn, anims); }
+  if (!gn.parts.legs) buildFins(rig, gn, anims, !gn.parts.tail);
+  for (const e of gn.extras || []) buildExtra(rig, gn, anims, e);
+  shade(root);
+  return { root, rig, anims };
+}
+
+// ---------- creatures ----------
+const scaleOf = (lvl) => 0.75 + 0.2 * Math.pow(lvl, 0.82);
+class Creature {
+  constructor(gn, lvl, isPlayer = false) {
+    this.isPlayer = isPlayer; this.pos = new THREE.Vector3(); this.vy = 0; this.yaw = Math.random() * 6; this.phase = 0; this.move = 0; this.air = false; this.bob = 0;
+    this.stun = 0; this.inv = 0; this.dash = 0; this.pound = 0; this.shield = 0; this.jumps = 0; this.kx = 0; this.kz = 0;
+    this.setLook(gn, lvl);
+  }
+  setLook(gn, lvl) {
+    if (this.mesh) { scene.remove(this.mesh.root); }
+    this.gn = gn; this.lvl = lvl; this.scale = scaleOf(lvl); this.r = 1.05 * this.scale;
+    this.mesh = buildCreature(gn); this.mesh.root.scale.setScalar(this.scale); scene.add(this.mesh.root);
+    this.stats = { speed: 1, jump: 1, reach: 0, strong: 0, dnaMul: 1, berryPlus: 0, bonkPlus: 0 };
+    for (const e of gn.extras || []) { const st = EXTRAS[e.t] && EXTRAS[e.t].stat; if (st) for (const k in st) this.stats[k] += st[k]; }
+    for (const id of Object.values(gn.parts)) { const p = PARTS[id]; if (!p) continue;
+      if (p.speed) this.stats.speed += p.speed; if (p.jump) this.stats.jump = Math.max(this.stats.jump, p.jump);
+      if (p.reach) this.stats.reach = p.reach; if (p.strong) this.stats.strong = p.strong;
+      for (const k of ['fly', 'double', 'spiky', 'magnet', 'doubleBerry', 'doubleBonk', 'glide', 'trail']) if (p[k]) this.stats[k] = true; }
+  }
+  has(power) { return Object.values(this.gn.parts).some((id) => PARTS[id] && PARTS[id].power === power); }
+  ground() { return hAt(this.pos.x, this.pos.z); }
+  place() {
+    const m = this.mesh.root; m.position.set(this.pos.x, this.pos.y + this.bob * this.scale, this.pos.z); m.rotation.y = this.yaw;
+    if (this.stun > 0) m.rotation.z = Math.sin(performance.now() / 90) * 0.15; else m.rotation.z = 0;
+  }
+  animate(t, dt) {
+    this.phase += dt * (4 + 6 * this.move) / Math.sqrt(this.scale);
+    this.bob = 0; for (const a of this.mesh.anims) a(this, t, dt);
+    const sq = this.air ? 1 : 1 + Math.sin(this.phase * 2) * 0.03 * this.move; this.mesh.rig.scale.set(1 / Math.sqrt(sq), sq, 1 / Math.sqrt(sq));
+  }
+  remove() { scene.remove(this.mesh.root); if (this.ring) scene.remove(this.ring); if (this.tag) scene.remove(this.tag); if (this.dizzy) scene.remove(this.dizzy); }
+}
+const WATER = 0.15;
+function pushOut(c) {
+  for (const b of BLOCK) {
+    const dx = c.pos.x - b.x, dz = c.pos.z - b.z, d = Math.hypot(dx, dz), min = b.r + c.r * 0.7;
+    if (d < min && d > 0.001 && c.pos.y < c.ground() + 6) { c.pos.x = b.x + dx / d * min; c.pos.z = b.z + dz / d * min; }
+  }
+  const lim = c.isPlayer ? ISLAND + 8 : EDGE, r = Math.hypot(c.pos.x, c.pos.z); if (r > lim) { c.pos.x *= lim / r; c.pos.z *= lim / r; }
+}
+function turnTo(c, yaw, dt, k = 10) { let d = yaw - c.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); c.yaw += d * Math.min(1, dt * k); }
+
+// ---------- level tags and rings over wild critters ----------
+const tagCache = new Map();
+function tagTex(lvl, ok) {
+  const key = lvl + (ok ? 'g' : 'r');
+  if (!tagCache.has(key)) tagCache.set(key, canvasTex(128, 64, (g) => {
+    g.fillStyle = ok ? '#2fbf5a' : '#e23b3b'; g.strokeStyle = '#fff'; g.lineWidth = 6; g.beginPath(); g.roundRect(6, 6, 116, 52, 26); g.fill(); g.stroke();
+    g.fillStyle = '#fff'; g.font = 'bold 34px Sniglet, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Lv ' + lvl, 64, 34);
+  }));
+  return tagCache.get(key);
+}
+const ringGeo = new THREE.RingGeometry(0.85, 1, 40).rotateX(-Math.PI / 2);
+const ringMat = { g: new THREE.MeshBasicMaterial({ color: '#4dff6a', transparent: true, opacity: 0.75, depthWrite: false }), r: new THREE.MeshBasicMaterial({ color: '#ff4a4a', transparent: true, opacity: 0.75, depthWrite: false }) };
+function dizzyStars(c) {
+  if (!c.dizzy) {
+    c.dizzy = new THREE.Group();
+    for (let i = 0; i < 3; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: starTex, color: '#ffe23a', depthWrite: false })); s.scale.setScalar(0.5); s.position.set(Math.cos(i * 2.09) * 0.7, 0, Math.sin(i * 2.09) * 0.7); c.dizzy.add(s); }
+    scene.add(c.dizzy);
+  }
+  return c.dizzy;
+}
+
+// ---------- the game ----------
+let P = null, critters = [], berries = [], state = 'menu', saveData = null, playerName = 'Blobby', dna = 0, best = 1, evolving = false;
+const need = (lvl) => Math.round(10 + 6 * lvl + 0.5 * lvl * lvl);
+let respawnQ = [];
+function randomGenes(lvl) {
+  const parts = {}, ids = Object.keys(PARTS).filter((k) => !PARTS[k].starter);
+  const n = Math.min(5, Math.floor(lvl / 2) + randi(0, 1));
+  for (let i = 0; i < n; i++) { const id = pick(ids); parts[PARTS[id].slot] = id; }
+  if (!parts.legs) parts.legs = 'stubby';
+  const extras = []; for (let i = randi(0, Math.min(5, Math.floor(lvl / 3))); i > 0; i--) extras.push(randomExtra());
+  const [a, b] = [pick(COLORS), pick(COLORS)];
+  return { color: a, color2: b === a ? '#ffffff' : b, pattern: pick(Object.keys(PATTERNS)), parts, extras };
+}
+// Wild critters live around your size: some smaller (bonk them!), some bigger (run!)
+function wildLevel() {
+  const L = P.lvl, r = Math.random();
+  if (r < 0.58) return Math.max(1, L - randi(0, 4));
+  if (r < 0.92) return L + randi(1, 4);
+  return L + randi(5, 8);
+}
+function spawnCritter(near = false) {
+  const lvl = wildLevel(), c = new Creature(randomGenes(lvl), lvl);
+  let s = null;
+  for (let t = 0; t < 30; t++) { s = freeSpot(5, EDGE - 5, 1); if (!s) continue; const d = Math.hypot(s.x - P.pos.x, s.z - P.pos.z); if (d > (near ? 18 : 40)) break; }
+  if (!s) s = { x: 0, z: 0 };
+  c.pos.set(s.x, hAt(s.x, s.z), s.z); c.target = null; c.think = 0;
+  c.ring = new THREE.Mesh(ringGeo, ringMat.g); scene.add(c.ring);
+  c.tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: tagTex(lvl, true), depthWrite: false })); scene.add(c.tag);
+  c.place(); critters.push(c); return c;
+}
+const berryGeo = new THREE.SphereGeometry(0.38, 20, 14);
+const berryMat = new THREE.MeshPhysicalMaterial({ color: '#4fe6ff', emissive: '#29c8ff', emissiveIntensity: 0.9, roughness: 0.1, transmission: 0, clearcoat: 1, transparent: true, opacity: 0.92 });
+const goldMat = new THREE.MeshPhysicalMaterial({ color: '#ffd23f', emissive: '#ffb000', emissiveIntensity: 1, roughness: 0.15, metalness: 0.6, clearcoat: 1 });
+const berryY = (x, z) => Math.max(hAt(x, z) + 0.7, WATER + 0.35);
+function placeBerry(b) {
+  let s;
+  if (b.sea) { const a = b.near ? Math.PI / 2 + rand(-0.7, 0.7) : Math.random() * 6.283, r = rand(EDGE + 2, ISLAND + 6); s = { x: Math.cos(a) * r, z: Math.sin(a) * r }; }
+  else s = freeSpot(3, EDGE - 3, 0.5) || { x: 0, z: 0 };
+  b.x = s.x; b.z = s.z; b.y0 = berryY(s.x, s.z); b.gold = Math.random() < 0.08; b.mesh.material = b.gold ? goldMat : berryMat; b.halo.material.color.set(b.gold ? '#ffcf3a' : '#5ae0ff');
+  b.mesh.scale.setScalar(b.gold ? 1.3 : 1); b.wait = 0; b.mesh.visible = b.halo.visible = true; b.mesh.position.set(b.x, b.y0, b.z);
+}
+function makeBerries() {
+  for (let i = 0; i < 110; i++) {
+    const mesh = new THREE.Mesh(berryGeo, berryMat); mesh.castShadow = true;
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: '#5ae0ff', transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending })); halo.scale.setScalar(2);
+    scene.add(mesh); scene.add(halo);
+    const b = { mesh, halo, t: Math.random() * 6, sea: i < 24, near: i < 14 }; placeBerry(b); berries.push(b);
+  }
+}
+makeBerries();
+
+// effects: beam, shockwave ring, zap ball, shield bubble
+const fx = [];
+function addFx(mesh, life, upd) { scene.add(mesh); fx.push({ mesh, life, max: life, upd }); }
+function updateFx(dt) { for (let i = fx.length - 1; i >= 0; i--) { const f = fx[i]; f.life -= dt; f.upd(f, 1 - f.life / f.max); if (f.life <= 0) { scene.remove(f.mesh); fx.splice(i, 1); } } }
+const shieldBall = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), new THREE.MeshPhysicalMaterial({ color: '#bff4ff', transparent: true, opacity: 0.28, roughness: 0, iridescence: 1, iridescenceIOR: 1.8, clearcoat: 1, depthWrite: false }));
+shieldBall.visible = false; scene.add(shieldBall);
+
+function creatureName() {
+  const order = (P.gn.order || []).filter((id) => P.gn.parts[PARTS[id].slot] === id);
+  const words = order.slice(-2).map((id) => PARTS[id].word);
+  const ends = ['ling', 'ling', 'let', 'oid', 'zoid', 'beast', 'saur', 'tron', 'mega', 'titan', 'king'];
+  const end = ends[Math.min(ends.length - 1, Math.floor((P.lvl - 1) / 3))];
+  const n = (P.gn.extras || []).length, crazy = n >= 15 ? 'MEGA Crazy ' : n >= 8 ? 'Super Crazy ' : n >= 3 ? 'Crazy ' : '';
+  return crazy + (words.length ? words.join('-') : 'Blob') + (P.gn.parts.legs ? end : 'fish');
+}
+function updateHud() {
+  $('lvl').textContent = 'Lv ' + P.lvl;
+  $('cname').textContent = playerName + ' the ' + creatureName();
+  const n = need(P.lvl); $('dnaFill').style.width = Math.min(100, dna / n * 100) + '%'; $('dnaText').textContent = `🧬 ${Math.floor(dna)} / ${n}`;
+  $('evolveBtn').classList.toggle('show', dna >= n && state === 'play');
+}
+let hintT = 0;
+function hint(msg, t = 3) { $('hint').textContent = msg; $('hint').classList.add('show'); hintT = t; }
+function gainDna(n) {
+  const full = dna >= need(P.lvl); dna = Math.min(need(P.lvl), dna + n);
+  if (!full && dna >= need(P.lvl)) { SFX.full(); hint('🧬 DNA full! Tap EVOLVE!', 4); }
+  updateHud();
+}
+function buildPowerButtons() {
+  const box = $('powers'); box.querySelectorAll('.pw:not(#jumpBtn)').forEach((b) => b.remove());
+  let k = 1;
+  for (const slot of SLOTS) {
+    const id = P.gn.parts[slot], pw = id && PARTS[id].power; if (!pw) continue;
+    const b = document.createElement('button'); b.className = 'pw'; b.dataset.power = pw;
+    b.innerHTML = `${POWERS[pw].em}<small>${POWERS[pw].name}</small><kbd>${k++}</kbd><span class="cd"></span>`;
+    const go = (e) => { e.preventDefault(); unlockAudio(); usePower(pw); b.classList.add('on'); setTimeout(() => b.classList.remove('on'), 120); };
+    b.addEventListener('pointerdown', go);
+    box.insertBefore(b, $('jumpBtn'));
+  }
+}
+const cool = {};
+function usePower(pw) {
+  if (state !== 'play' || (cool[pw] || 0) > 0 || !P.has(pw)) return;
+  cool[pw] = POWERS[pw].cd;
+  const S = P.scale, fwd = new THREE.Vector3(Math.sin(P.yaw), 0, Math.cos(P.yaw));
+  if (pw === 'dash') { P.dash = 0.45; SFX.dash(); burst(P.pos.x, P.pos.y + S, P.pos.z, '#ffb02e', 14, 6, 0.8 * S); }
+  if (pw === 'shield') { P.shield = 5; SFX.shield(); }
+  if (pw === 'zap') {
+    SFX.zap(); const R = 14 + 4 * S;
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), new THREE.MeshBasicMaterial({ color: '#e4ff5a', transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false }));
+    ball.position.copy(P.pos).y += S; addFx(ball, 0.5, (f, k) => { f.mesh.scale.setScalar(R * k); f.mesh.material.opacity = 0.5 * (1 - k); });
+    for (const c of critters) if (dist2(c, P) < R) { c.stun = 4; burst(c.pos.x, c.pos.y + 2 * c.scale, c.pos.z, '#e4ff5a', 6, 4, 0.5); }
+    burst(P.pos.x, P.pos.y + 2 * S, P.pos.z, '#e4ff5a', 20, 12, 0.6);
+  }
+  if (pw === 'beam') {
+    SFX.beam(); const L = 28 + 4 * S;
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.35 * S, 0.35 * S, L, 12, 1, true).rotateX(Math.PI / 2).translate(0, 0, L / 2),
+      new THREE.MeshBasicMaterial({ color: '#ffe6a0', transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    beam.position.set(P.pos.x, P.pos.y + 2.2 * S, P.pos.z); beam.rotation.y = P.yaw;
+    addFx(beam, 0.4, (f, k) => { f.mesh.material.opacity = 0.8 * (1 - k); f.mesh.scale.x = f.mesh.scale.y = 1 + k; });
+    for (const c of [...critters]) {
+      const dx = c.pos.x - P.pos.x, dz = c.pos.z - P.pos.z, along = dx * fwd.x + dz * fwd.z, side = Math.abs(dx * fwd.z - dz * fwd.x);
+      if (along > 0 && along < L && side < c.r + 1.2 * S) { if (canBonk(c)) bonk(c, 'beam'); else { c.stun = 3.5; burst(c.pos.x, c.pos.y + 2 * c.scale, c.pos.z, '#ffe6a0', 10, 6, 0.6); gainDna(1 + Math.floor(P.lvl / 4)); hint('Hee hee! A tickled critter is dizzy: bonk it!', 2.5); } }
+    }
+  }
+  if (pw === 'pound') {
+    P.pound = 0.5; if (!P.air) P.vy = 7 * Math.sqrt(S);
+    setTimeout(() => {
+      if (state !== 'play') return;
+      SFX.pound(); const R = 10 + 3 * S;
+      const ring = new THREE.Mesh(new THREE.RingGeometry(0.8, 1, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#fff3d0', transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide }));
+      ring.position.set(P.pos.x, P.ground() + 0.3, P.pos.z); addFx(ring, 0.5, (f, k) => { f.mesh.scale.setScalar(R * k); f.mesh.material.opacity = 0.9 * (1 - k); });
+      burst(P.pos.x, P.ground() + 0.3, P.pos.z, '#c9b38a', 26, 10, 0.9 * S);
+      for (const c of [...critters]) if (dist2(c, P) < R) { if (canBonk(c)) bonk(c, 'pound'); else c.stun = 3; }
+    }, 450);
+  }
+}
+const dist2 = (a, b) => Math.hypot(a.pos.x - b.pos.x, a.pos.z - b.pos.z);
+const canBonk = (c) => c.lvl <= P.lvl + P.stats.strong || c.stun > 0;
+function bonk(c, how) {
+  SFX.bonk();
+  const val = Math.round((2 + c.lvl + P.stats.bonkPlus) * (P.stats.doubleBonk ? 2 : 1) * P.stats.dnaMul);
+  burst(c.pos.x, c.pos.y + c.scale, c.pos.z, '#ffffff', 10, 7, 0.7 * c.scale, true);
+  burst(c.pos.x, c.pos.y + c.scale, c.pos.z, '#7dff6a', Math.min(18, 4 + c.lvl), 5, 0.45, false, true);
+  c.remove(); critters.splice(critters.indexOf(c), 1);
+  gainDna(val);
+  respawnQ.push(T + 3.5);
+}
+function ouch(c) {
+  if (P.inv > 0 || P.shield > 0) return;
+  const dx = P.pos.x - c.pos.x, dz = P.pos.z - c.pos.z, d = Math.hypot(dx, dz) || 1;
+  if (P.stats.spiky) {
+    c.stun = 3; c.kx = -dx / d * 14; c.kz = -dz / d * 14; P.inv = 1; SFX.bonk();
+    burst(c.pos.x, c.pos.y + 2 * c.scale, c.pos.z, '#ffffff', 8, 6, 0.6, true); hint('💎 Spiky! That big critter is dizzy now: bonk it!', 2.5); return;
+  }
+  SFX.ouch(); P.inv = 2; P.kx = dx / d * 18; P.kz = dz / d * 18; P.vy = 6;
+  const lost = Math.floor(dna * 0.25); dna -= lost; updateHud();
+  burst(P.pos.x, P.pos.y + 2 * P.scale, P.pos.z, '#ffe23a', 6, 4, 0.5, true);
+  hint(lost ? `Bonked! Lost ${lost} DNA. Red-ring critters are too big!` : 'Bonked! Run from red-ring critters!', 2.5);
+}
+
+// ---------- input ----------
+const keys = {}, stick = { x: 0, y: 0, id: null, ox: 0, oy: 0 };
+let jumpHeld = false, jumpPressed = false, isTouch = false;
+addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT') return;
+  keys[e.code] = true; unlockAudio();
+  if (e.code === 'Space') { if (!jumpHeld) jumpPressed = true; jumpHeld = true; e.preventDefault(); }
+  if (state === 'play') {
+    const btns = [...document.querySelectorAll('.pw[data-power]')];
+    const n = { Digit1: 0, Digit2: 1, Digit3: 2, KeyJ: 0, KeyK: 1, KeyL: 2 }[e.code];
+    if (n !== undefined && btns[n]) usePower(btns[n].dataset.power);
+    if (e.code === 'KeyE' || e.code === 'Enter') openEvolve();
+    if (e.code === 'Escape' || e.code === 'KeyP') pause();
+  }
+});
+addEventListener('keyup', (e) => { keys[e.code] = false; if (e.code === 'Space') jumpHeld = false; });
+function setTouch() { if (!isTouch) { isTouch = true; document.body.classList.add('touch'); } }
+if (matchMedia('(pointer: coarse)').matches) setTouch();
+canvas.addEventListener('pointerdown', (e) => {
+  unlockAudio(); if (e.pointerType === 'touch') setTouch();
+  if (state !== 'play' || stick.id !== null || e.pointerType === 'mouse') return;
+  stick.id = e.pointerId; stick.ox = e.clientX; stick.oy = e.clientY; stick.x = stick.y = 0;
+  const s = $('stick'); s.style.display = 'block'; s.style.left = e.clientX + 'px'; s.style.top = e.clientY + 'px'; s.firstElementChild.style.transform = '';
+});
+addEventListener('pointermove', (e) => {
+  if (e.pointerId !== stick.id) return;
+  let dx = e.clientX - stick.ox, dy = e.clientY - stick.oy; const d = Math.hypot(dx, dy), m = 50;
+  if (d > m) { dx *= m / d; dy *= m / d; }
+  stick.x = dx / m; stick.y = dy / m; $('stick').firstElementChild.style.transform = `translate(${dx}px,${dy}px)`;
+});
+const endStick = (e) => { if (e.pointerId !== stick.id) return; stick.id = null; stick.x = stick.y = 0; $('stick').style.display = 'none'; };
+addEventListener('pointerup', endStick); addEventListener('pointercancel', endStick);
+// mouse: hold the button down to walk towards the pointer
+let mouseHeld = false, mouseX = 0, mouseY = 0;
+canvas.addEventListener('mousedown', (e) => { if (state === 'play') { mouseHeld = true; mouseX = e.clientX; mouseY = e.clientY; } });
+addEventListener('mousemove', (e) => { mouseX = e.clientX; mouseY = e.clientY; });
+addEventListener('mouseup', () => { mouseHeld = false; });
+const jb = $('jumpBtn');
+jb.addEventListener('pointerdown', (e) => { e.preventDefault(); unlockAudio(); if (!jumpHeld) jumpPressed = true; jumpHeld = true; jb.classList.add('on'); });
+const jbUp = () => { jumpHeld = false; jb.classList.remove('on'); };
+jb.addEventListener('pointerup', jbUp); jb.addEventListener('pointercancel', jbUp); jb.addEventListener('pointerleave', jbUp);
+
+// ---------- update ----------
+const camPos = new THREE.Vector3(0, 20, 30), camLook = new THREE.Vector3();
+let trailT = 0, saveT = 0;
+function updatePlayer(dt) {
+  let ix = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
+  let iz = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0);
+  if (stick.id !== null) { ix = stick.x; iz = stick.y; }
+  if (autopilot) [ix, iz] = botThink();
+  if (mouseHeld && stick.id === null) {
+    const v = new THREE.Vector3(P.pos.x, P.pos.y + P.scale, P.pos.z).project(camera);
+    const sx = (v.x + 1) / 2 * innerWidth, sy = (1 - v.y) / 2 * innerHeight, dx = mouseX - sx, dy = mouseY - sy, d = Math.hypot(dx, dy);
+    if (d > 30) { ix = dx / d; iz = dy / d; }
+  }
+  const len = Math.hypot(ix, iz); if (len > 1) { ix /= len; iz /= len; }
+  const S = P.scale, legless = !P.gn.parts.legs, land = P.ground();
+  P.swim = land < WATER - 0.3 * S;
+  const env = legless ? (P.swim ? 1.25 : 0.3) : (P.swim ? 0.75 : 1);
+  const sp = 9.5 * P.stats.speed * env * Math.pow(S, 0.45) * (P.dash > 0 ? 3 : 1);
+  let mx = ix * sp, mz = iz * sp;
+  if (P.dash > 0 && len < 0.1) { mx = Math.sin(P.yaw) * sp; mz = Math.cos(P.yaw) * sp; }
+  P.move = clamp(Math.hypot(mx, mz) / (9.5 * Math.pow(S, 0.45)), 0, 1);
+  if (Math.hypot(mx, mz) > 0.5) turnTo(P, Math.atan2(mx, mz), dt, 12);
+  P.pos.x += (mx + P.kx) * dt; P.pos.z += (mz + P.kz) * dt; P.kx *= 1 - Math.min(1, dt * 5); P.kz *= 1 - Math.min(1, dt * 5);
+  // jumping, flying, floating
+  const g = Math.max(P.ground(), WATER - 0.55 * S);
+  if (legless && !P.swim && len > 0.3 && hintT <= 0) hint('Flop, flop! Grow LEGS to walk on land fast!', 2.5);
+  if (P.swim && len > 0.3 && !P.air && (trailT -= dt) < 0) { trailT = 0.12; burst(P.pos.x, WATER + 0.2, P.pos.z, '#e8fbff', 2, 2.5, 0.5 * S); }
+  if (jumpPressed) {
+    if (!P.air) { P.vy = 11 * P.stats.jump * Math.pow(S, 0.4); P.air = true; P.jumps = 1; SFX.jump(); }
+    else if (P.stats.double && P.jumps < 2) { P.vy = 10 * P.stats.jump * Math.pow(S, 0.4); P.jumps = 2; SFX.jump(); burst(P.pos.x, P.pos.y, P.pos.z, '#ffffff', 8, 3, 0.8 * S); }
+  }
+  jumpPressed = false;
+  let grav = 28;
+  if (P.air && jumpHeld && P.stats.fly && P.pos.y < g + 30 * Math.sqrt(S)) { P.vy = Math.min(P.vy + 45 * dt, 8); }
+  if (P.vy < 0 && (P.stats.double || P.stats.glide) && jumpHeld) grav = 8;
+  P.vy -= grav * dt; P.pos.y += P.vy * dt;
+  if (P.pos.y <= g) { if (P.air && P.vy < -14) burst(P.pos.x, g + 0.2, P.pos.z, '#c9b38a', 8, 4, 0.7 * S); P.pos.y = g; P.vy = 0; P.air = false; P.jumps = 0; }
+  else P.air = P.pos.y > g + 0.05;
+  pushOut(P);
+  P.inv = Math.max(0, P.inv - dt); P.dash = Math.max(0, P.dash - dt); P.pound = Math.max(0, P.pound - dt); P.shield = Math.max(0, P.shield - dt);
+  shieldBall.visible = P.shield > 0; if (P.shield > 0) { shieldBall.position.set(P.pos.x, P.pos.y + 1.3 * S, P.pos.z); shieldBall.scale.setScalar(2 * S * (1 + 0.04 * Math.sin(performance.now() / 120))); shieldBall.material.opacity = P.shield < 1 ? 0.28 * P.shield : 0.28; }
+  P.mesh.root.visible = !(P.inv > 0 && !P.stats.spiky && Math.floor(P.inv * 10) % 2);
+  if (P.stats.trail && P.move > 0.3 && (trailT -= dt) < 0) { trailT = 0.05; burst(P.pos.x - Math.sin(P.yaw) * 1.6 * S, P.pos.y + 1.2 * S, P.pos.z - Math.cos(P.yaw) * 1.6 * S, `hsl(${(performance.now() / 5) % 360},100%,65%)`, 1, 1, 0.5 * S); }
+}
+// a simple robot player, used to test the game and record the clip for the home page
+let autopilot = false;
+function botThink() {
+  let best = null, bd = 1e9, fx = 0, fz = 0;
+  for (const c of critters) { const d = dist2(c, P); if (canBonk(c)) { if (d < bd) { bd = d; best = c.pos; } } else if (d < 12 + 3 * c.scale) { fx -= (c.pos.x - P.pos.x) / d * 3; fz -= (c.pos.z - P.pos.z) / d * 3; } }
+  for (const b of berries) if (b.wait <= 0) { const d = Math.hypot(b.x - P.pos.x, b.z - P.pos.z) * 1.4; if (d < bd) { bd = d; best = { x: b.x, z: b.z }; } }
+  let x = fx, z = fz; if (best) { const d = Math.hypot(best.x - P.pos.x, best.z - P.pos.z) || 1; x += (best.x - P.pos.x) / d; z += (best.z - P.pos.z) / d; }
+  return [x, z];
+}
+function updateCritters(dt, t) {
+  for (const c of [...critters]) {
+    const dx = P.pos.x - c.pos.x, dz = P.pos.z - c.pos.z, d = Math.hypot(dx, dz), ok = canBonk(c);
+    let mx = 0, mz = 0;
+    const base = 7 * Math.pow(c.scale, 0.45) * c.stats.speed;
+    if (c.stun > 0) { c.stun -= dt; }
+    else if (!ok && d < 14 + 3 * c.scale && P.inv <= 0 && P.shield <= 0 && !P.swim) { const sp = Math.min(base * 0.95, 8.3 * Math.pow(P.scale, 0.45) * P.stats.speed); mx = dx / d * sp; mz = dz / d * sp; }
+    else if (ok && d < 11 + 2 * P.scale) { const sp = base * 0.85; mx = -dx / d * sp; mz = -dz / d * sp; }
+    else {
+      c.think -= dt;
+      if (!c.target || c.think < 0) { c.target = freeSpot(5, EDGE - 5, 1) || { x: 0, z: 0 }; c.think = rand(4, 9); c.idle = Math.random() < 0.3; }
+      const tx = c.target.x - c.pos.x, tz = c.target.z - c.pos.z, td = Math.hypot(tx, tz);
+      if (td > 2 && !c.idle) { mx = tx / td * base * 0.4; mz = tz / td * base * 0.4; }
+    }
+    c.move = clamp(Math.hypot(mx, mz) / base, 0, 1);
+    if (Math.hypot(mx, mz) > 0.3) turnTo(c, Math.atan2(mx, mz), dt, 6);
+    c.pos.x += (mx + c.kx) * dt; c.pos.z += (mz + c.kz) * dt; c.kx *= 1 - Math.min(1, dt * 4); c.kz *= 1 - Math.min(1, dt * 4);
+    pushOut(c); c.pos.y = c.ground(); c.air = false;
+    c.animate(t, dt); c.place();
+    // touch!
+    const hy = Math.abs((P.pos.y + P.scale) - (c.pos.y + c.scale));
+    if (d < P.r + c.r + (ok ? P.stats.reach * P.scale : 0) && hy < (P.r + c.r) * 1.2) { if (ok || P.shield > 0 && c.stun > 0) bonk(c, 'touch'); else if (P.shield > 0) { c.kx = -dx / d * 16; c.kz = -dz / d * 16; } else ouch(c); }
+    if (!c.mesh.root.parent) continue;
+    // ring + tag
+    c.ring.material = ok ? ringMat.g : ringMat.r; c.ring.position.set(c.pos.x, c.pos.y + 0.12, c.pos.z); c.ring.scale.setScalar(c.r * 1.25);
+    c.tag.material.map = tagTex(c.lvl, ok); c.tag.position.set(c.pos.x, c.pos.y + 2.9 * c.scale + 0.6, c.pos.z); const ts = Math.max(1, d / 22); c.tag.scale.set(2.2 * ts, 1.1 * ts, 1);
+    c.tag.visible = d < 60;
+    if (c.stun > 0) { const z = dizzyStars(c); z.visible = true; z.position.set(c.pos.x, c.pos.y + 2.5 * c.scale, c.pos.z); z.rotation.y += dt * 4; z.scale.setScalar(c.scale); }
+    else if (c.dizzy) c.dizzy.visible = false;
+  }
+  // as you grow, critters far away that are now tiny get swapped for ones your size
+  for (const c of critters) if (c.lvl < P.lvl - 5 && dist2(c, P) > 50) { c.remove(); critters.splice(critters.indexOf(c), 1); spawnCritter(); break; }
+}
+function updateBerries(dt, t) {
+  const S = P.scale;
+  for (const b of berries) {
+    if (b.wait > 0) { b.wait -= dt; if (b.wait <= 0) placeBerry(b); continue; }
+    b.t += dt;
+    const dx = P.pos.x - b.x, dz = P.pos.z - b.z, d = Math.hypot(dx, dz);
+    if (P.stats.magnet && d < 18 + 2 * S && d > 0.1) { const k = Math.min(d, dt * 22); b.x += dx / d * k; b.z += dz / d * k; b.y0 += (berryY(b.x, b.z) - b.y0) * Math.min(1, dt * 6); }
+    const y = b.y0 + Math.sin(b.t * 2.5) * 0.18;
+    b.mesh.position.set(b.x, y, b.z); b.mesh.rotation.y = b.t; b.halo.position.set(b.x, y, b.z);
+    if (d < P.r + 0.7 && Math.abs(P.pos.y + P.scale - y) < 1.5 * S + 1.2) {
+      b.mesh.visible = b.halo.visible = false; b.wait = rand(5, 9);
+      const v = Math.round(((b.gold ? 5 : 1) * (1 + Math.floor(P.lvl / 4)) + P.stats.berryPlus) * (P.stats.doubleBerry ? 2 : 1) * P.stats.dnaMul);
+      (b.gold ? SFX.gold : SFX.berry)(); burst(b.x, y, b.z, b.gold ? '#ffcf3a' : '#5ae0ff', b.gold ? 14 : 6, 4, 0.45, false, true); gainDna(v);
+    }
+  }
+}
+function updateCamera(dt, snap) {
+  const S = P.scale, k = 0.75 + 0.35 * S;
+  const want = new THREE.Vector3(P.pos.x, Math.max(P.pos.y, P.ground()) + 10 * k, P.pos.z + 15 * k);
+  const look = new THREE.Vector3(P.pos.x, P.pos.y + 1.4 * S, P.pos.z - 2 * k);
+  const a = snap ? 1 : Math.min(1, dt * 5);
+  camPos.lerp(want, a); camLook.lerp(look, a); camera.position.copy(camPos); camera.lookAt(camLook);
+  aimSun(P.pos.x, P.pos.z - 6 * k, 30 + 10 * k);
+}
+function updateCooldowns(dt) {
+  for (const b of document.querySelectorAll('.pw[data-power]')) {
+    const pw = b.dataset.power; cool[pw] = Math.max(0, (cool[pw] || 0) - dt);
+    b.querySelector('.cd').style.setProperty('--p', (cool[pw] / POWERS[pw].cd * 100).toFixed(1) + '%');
+  }
+}
+let last = performance.now(), T = 0;
+function step(dt) {
+  T += dt;
+  water.material.bumpMap.offset.set(T * 0.01, T * 0.006);
+  for (const b of berries) b.halo.material.opacity = 0.45 + 0.15 * Math.sin(T * 3 + b.t);
+  if (state === 'play') {
+    updatePlayer(dt); P.animate(T, dt); P.place();
+    updateCritters(dt, T); updateBerries(dt, T); updateCooldowns(dt);
+    while (respawnQ.length && respawnQ[0] <= T) { respawnQ.shift(); spawnCritter(); }
+    if (hintT > 0 && (hintT -= dt) <= 0) $('hint').classList.remove('show');
+    if ((saveT += dt) > 10) { saveT = 0; save(); }
+  } else if (P) {
+    for (const c of critters) { c.animate(T, dt); c.place(); }
+    P.animate(T, dt); P.place();
+  }
+  updateParticles(dt); updateFx(dt);
+  if (P) updateCamera(dt);
+  else { camera.position.set(Math.cos(T * 0.05) * 60, 40, Math.sin(T * 0.05) * 60); camera.lookAt(0, 3, 0); aimSun(0, 0, 70); }
+}
+function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.fov = innerWidth < innerHeight ? 70 : 55; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+
+// ---------- evolving ----------
+function openEvolve() {
+  if (state !== 'play' || dna < need(P.lvl)) return;
+  state = 'evolve'; $('evolveBtn').classList.remove('show'); unlockAudio();
+  const cur = P.gn.parts, all = Object.keys(PARTS).filter((id) => !PARTS[id].starter && cur[PARTS[id].slot] !== id);
+  const shuffle = (a) => a.sort(() => Math.random() - 0.5);
+  const empty = shuffle(all.filter((id) => !cur[PARTS[id].slot]));
+  // first grow legs (to crawl out of the water), then arms, then anything
+  const first = !cur.legs ? empty.filter((id) => PARTS[id].slot === 'legs') : !cur.arms ? empty.filter((id) => PARTS[id].slot === 'arms').slice(0, 1) : [];
+  const pickFrom = !cur.legs ? first : [...first, ...empty, ...shuffle(all)];
+  $('evWhat').textContent = !cur.legs ? `${playerName}, grow LEGS to crawl out of the water!` : !cur.arms ? `Grow some ARMS for ${playerName}?` : `Pick a new part for ${playerName}!`;
+  const chosen = [], slotsUsed = new Set();
+  for (const id of pickFrom) { if (chosen.length >= 3) break; if (chosen.includes(id) || cur.legs && slotsUsed.has(PARTS[id].slot) && pickFrom.some((o) => !chosen.includes(o) && !slotsUsed.has(PARTS[o].slot))) continue; chosen.push(id); slotsUsed.add(PARTS[id].slot); }
+  const box = $('choices'); box.innerHTML = '';
+  for (const id of chosen) {
+    const p = PARTS[id], old = cur[p.slot], d = document.createElement('div'); d.className = 'choice';
+    d.innerHTML = `<div class="em">${p.em}</div><b>${p.name}</b><span class="slot">${SLOT_NAME[p.slot]}</span><div class="pow">${p.pow}</div>${old ? `<div class="swap">swaps out ${PARTS[old].name}</div>` : ''}`;
+    d.onclick = () => evolveTo(id);
+    box.appendChild(d);
+  }
+  if ((P.gn.extras || []).length < 30) {
+    const e = randomExtra(), X = EXTRAS[e.t], d = document.createElement('div'); d.className = 'choice crazy';
+    d.innerHTML = `<div class="em">${X.em}</div><b>CRAZY! Grow ${X.name} on your ${spotName(e.d)}!</b><span class="slot">Extra</span><div class="pow">${X.pow}</div>`;
+    d.onclick = () => evolveExtra(e);
+    box.appendChild(d);
+  }
+  drawSwatches();
+  $('evolve').classList.add('show');
+}
+function drawSwatches() {
+  const sw = $('swatches'); sw.innerHTML = '';
+  for (const which of ['color', 'color2']) for (const c of COLORS) {
+    if (c === COLORS[0]) { if (which === 'color2') sw.appendChild(document.createElement('br')); const sp = document.createElement('b'); sp.textContent = which === 'color' ? 'Body:' : 'Spots & parts:'; sp.style.cssText = 'width:100%;font-size:14px'; sw.appendChild(sp); }
+    const b = document.createElement('button'); b.className = 'sw' + (P.gn[which] === c ? ' on' : ''); b.style.background = c; b.title = which === 'color' ? 'Body color' : 'Pattern color';
+    if (which === 'color2') b.style.borderRadius = '10px';
+    b.onclick = () => { P.gn[which] = c; drawSwatches(); P.setLook(P.gn, P.lvl); };
+    sw.appendChild(b);
+  }
+  const pt = $('patterns'); pt.innerHTML = '';
+  for (const [k, name] of Object.entries(PATTERNS)) { const b = document.createElement('button'); b.className = 'pat' + (P.gn.pattern === k ? ' on' : ''); b.textContent = name; b.onclick = () => { P.gn.pattern = k; drawSwatches(); P.setLook(P.gn, P.lvl); }; pt.appendChild(b); }
+}
+function evolveExtra(e) {
+  P.gn.extras = [...(P.gn.extras || []), e];
+  const X = EXTRAS[e.t];
+  grow(); hint(`${X.em} You grew ${X.name} on your ${spotName(e.d).toLowerCase()}! ${X.pow}`, 5);
+}
+function evolveTo(id) {
+  const p = PARTS[id], wasFish = !P.gn.parts.legs;
+  P.gn.parts[p.slot] = id; P.gn.order = [...(P.gn.order || []).filter((x) => x !== id), id];
+  grow();
+  if (wasFish && p.slot === 'legs') { hint(`${p.em} LEGS! Now crawl out of the water onto the island!`, 5); return; }
+  hint(`${p.em} ${p.name}! ${p.pow.replace('Power: ', 'New power: ')}${p.power ? ` (${isTouch ? 'tap ' + POWERS[p.power].em : 'press ' + powerKey(p.power)})` : ''}`, 5);
+}
+function grow() {
+  const lvl = P.lvl + 1; dna = 0; best = Math.max(best, lvl);
+  P.setLook(P.gn, lvl); P.inv = 1.5;
+  $('evolve').classList.remove('show'); state = 'play';
+  const f = $('flash'); f.classList.add('on'); setTimeout(() => f.classList.remove('on'), 60);
+  SFX.evolve();
+  for (let i = 0; i < 4; i++) setTimeout(() => burst(P.pos.x, P.pos.y + P.scale * 1.3, P.pos.z, pick(['#ff7af0', '#ffd23f', '#7dff6a', '#4fd0ff']), 16, 10, 0.7 * P.scale, i % 2 === 0), i * 120);
+  buildPowerButtons(); updateHud(); save();
+}
+function powerKey(pw) { const btns = [...document.querySelectorAll('.pw[data-power]')]; return String(btns.findIndex((b) => b.dataset.power === pw) + 1); }
+$('evolveBtn').addEventListener('click', openEvolve);
+
+// ---------- start / save ----------
+function save() {
+  if (!P) return;
+  const data = { v: 1, name: playerName, lvl: P.lvl, dna: Math.floor(dna), gn: P.gn, best };
+  saveData = data;
+  if (window.Family) Family.save(SAVE_ID, data); else try { localStorage.setItem('evolvo-v1', JSON.stringify(data)); } catch (e) {}
+}
+function clearWorld() { for (const c of critters) c.remove(); critters = []; respawnQ = []; if (P) scene.remove(P.mesh.root); }
+function startGame(data) {
+  clearWorld();
+  const gn = data ? data.gn : { color: pick(COLORS), color2: '#e9e3d6', pattern: 'spots', parts: {}, order: [], extras: [] };
+  playerName = data ? data.name : (($('nameIn').value || '').trim() || 'Blobby');
+  P = new Creature(gn, data ? data.lvl : 1, true); dna = data ? data.dna : 0; best = data ? data.best || data.lvl : 1;
+  // sea blobs start out in the water; once you have legs, you start on the beach
+  if (gn.parts.legs) P.pos.set(0, 0, EDGE - 12); else P.pos.set(0, 0, EDGE + 16);
+  P.pos.y = Math.max(P.ground(), WATER - 0.55 * P.scale); P.yaw = Math.PI;
+  for (let i = 0; i < 22; i++) spawnCritter(i < 4);
+  Object.keys(cool).forEach((k) => (cool[k] = 0));
+  buildPowerButtons(); state = 'play'; document.body.classList.add('playing');
+  $('start').classList.remove('show'); updateHud(); updateCamera(0, true); save();
+  hint(data ? `Welcome back, ${playerName}!` : 'You are a little sea blob! Eat glowing berries 🫐 to fill your DNA and grow legs!', 5);
+}
+function showResume() {
+  const ok = saveData && saveData.gn;
+  $('resume').style.display = ok ? '' : 'none'; $('fresh').style.display = ok ? 'none' : '';
+  if (ok) $('resumeInfo').textContent = `${saveData.name} is Level ${saveData.lvl}.`;
+}
+$('contBtn').onclick = () => { unlockAudio(); startGame(saveData); };
+$('newBtn').onclick = () => { $('resume').style.display = 'none'; $('fresh').style.display = ''; $('nameIn').focus(); };
+$('goBtn').onclick = () => { unlockAudio(); startGame(null); };
+$('nameIn').addEventListener('keydown', (e) => { if (e.key === 'Enter') startGame(null); });
+function pause() { if (state !== 'play') return; state = 'pause'; $('pauseInfo').textContent = `${playerName} the ${creatureName()} · Level ${P.lvl}`; $('pause').classList.add('show'); save(); }
+$('pauseBtn').onclick = pause;
+$('resumeBtn').onclick = () => { $('pause').classList.remove('show'); state = 'play'; last = performance.now(); };
+$('restartBtn').onclick = () => {
+  if (!confirm('Start over with a brand new baby creature?')) return;
+  $('pause').classList.remove('show'); document.body.classList.remove('playing'); state = 'menu';
+  saveData = null; clearWorld(); P = null; showResume(); $('start').classList.add('show');
+};
+addEventListener('visibilitychange', () => { if (document.hidden) { if (state === 'play') pause(); else save(); } });
+
+if (window.Family) {
+  Family.hideBadge();
+  Family.load(SAVE_ID, { legacy: () => { try { return JSON.parse(localStorage.getItem('evolvo-v1')); } catch (e) { return null; } } }).then((sv) => {
+    saveData = sv; showResume();
+    $('whoName').textContent = Family.player().name; $('who').style.display = '';
+  });
+  $('whoBtn').onclick = (e) => { e.preventDefault(); Family.showPicker(); };
+} else {
+  try { saveData = JSON.parse(localStorage.getItem('evolvo-v1')); } catch (e) {}
+  showResume();
+}
+
+// for testing
+window.__game = { get P() { return P; }, get critters() { return critters; }, get dna() { return dna; }, step, start: startGame, gainDna, openEvolve, evolveTo, evolveExtra, randomExtra, usePower, PARTS,
+  render: () => renderer.render(scene, camera), pauseLoop: () => { paused = true; }, set autopilot(v) { autopilot = v; },
+  closeup: () => { const S = P.scale; camera.position.set(P.pos.x + 2.5 * S, P.pos.y + 3 * S, P.pos.z + 5.5 * S); camera.lookAt(P.pos.x, P.pos.y + 1.3 * S, P.pos.z); aimSun(P.pos.x, P.pos.z, 30); renderer.render(scene, camera); } };
+let paused = false;
+requestAnimationFrame(function loop(now) { if (paused) return; requestAnimationFrame(loop); const dt = Math.min(0.05, (now - last) / 1000); last = now; step(dt); renderer.render(scene, camera); });
+</script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+{
+  "name": "Evolvo",
+  "short_name": "Evolvo",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "background_color": "#a6c88f",
+  "theme_color": "#a6c88f",
+  "icons": [
+    {
+      "src": "../img/app/evolvo-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "../img/app/evolvo-512.webp",
+      "sizes": "512x512",
+      "type": "image/webp",
+      "purpose": "any"
+    },
+    {
+      "src": "../img/app/evolvo-512.webp",
+      "sizes": "512x512",
+      "type": "image/webp",
+      "purpose": "maskable"
+    }
+  ]
+}
