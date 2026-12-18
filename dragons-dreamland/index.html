@@ -46,7 +46,7 @@ input[type=text]{font-size:22px;padding:8px 12px;border-radius:14px;border:3px s
 .bar i{display:block;height:100%;border-radius:7px;transition:width .3s}
 .need.low{animation:wig .8s infinite}
 #lcol{display:flex;flex-direction:column;align-items:flex-start;gap:6px;max-width:64vw}
-#babyHud{display:flex;flex-direction:column;gap:4px}
+#babyHud{display:flex;flex-direction:column;gap:4px;max-height:46vh;overflow-y:auto;pointer-events:auto;-webkit-overflow-scrolling:touch}
 .bcard{display:flex;align-items:center;gap:6px;background:rgba(253,246,255,.9);border-radius:14px;padding:4px 10px;box-shadow:0 3px 8px rgba(0,0,0,.2);font-size:14px;font-weight:bold;color:#4a2a6a}
 .bcard{pointer-events:auto;cursor:pointer;border:3px solid transparent}.bcard.sel{border-color:#ff5fb0;background:#fff}
 .bcard .bn{min-width:70px;white-space:nowrap}.bcard .sk{display:flex;gap:2px;font-size:13px}
@@ -172,10 +172,10 @@ const LAKE={x:1300,y:1000,rx:330,ry:200};
 const FALLS={x:2080,y:1520};
 const SHOP={x:2000,y:470};
 const SCHOOL={x:1300,y:380};
-const HOMES=[{x:250,y:1070},{x:470,y:1170},{x:280,y:1310}];
+const HOMES=[{x:250,y:1070},{x:470,y:1170},{x:280,y:1310},{x:110,y:1190},{x:620,y:1060},{x:140,y:1440},{x:460,y:1390},{x:300,y:1880},{x:560,y:1880},{x:820,y:1880},{x:1080,y:1880},{x:1340,y:1880}];
 const PATCH={x:700,y:1500};
 function inLake(x,y,s){s=s||1;const dx=(x-LAKE.x)/(LAKE.rx*s),dy=(y-LAKE.y)/(LAKE.ry*s);return dx*dx+dy*dy<1}
-const OBS=[{x:SCHOOL.x,y:SCHOOL.y-60,r:95},{x:SCHOOL.x-95,y:SCHOOL.y-50,r:40},{x:SCHOOL.x+95,y:SCHOOL.y-50,r:40},{x:HOMES[0].x,y:HOMES[0].y-25,r:42},{x:HOMES[1].x,y:HOMES[1].y-25,r:42},{x:HOMES[2].x,y:HOMES[2].y-25,r:42},{x:420,y:290,r:120},{x:300,y:345,r:58},{x:540,y:345,r:58},{x:1950,y:405,r:62},{x:2050,y:405,r:62},{x:FALLS.x,y:FALLS.y-130,r:95}];
+const OBS=[{x:SCHOOL.x,y:SCHOOL.y-60,r:95},{x:SCHOOL.x-95,y:SCHOOL.y-50,r:40},{x:SCHOOL.x+95,y:SCHOOL.y-50,r:40},...HOMES.map(h=>({x:h.x,y:h.y-25,r:42})),{x:420,y:290,r:120},{x:300,y:345,r:58},{x:540,y:345,r:58},{x:1950,y:405,r:62},{x:2050,y:405,r:62},{x:FALLS.x,y:FALLS.y-130,r:95}];
 const APPLE=[[800,300],[960,560],[640,740],[1720,700],[1880,1040],[900,1330]].map(([x,y])=>({x,y,apples:4,regrow:0,shake:0}));
 APPLE.forEach(a=>OBS.push({x:a.x,y:a.y,r:22}));
 const BUSH=[[1030,330],[560,940],[1560,520],[1660,1380],[1150,1540],[380,1200],[2230,840],[2330,1250],[1500,240]].map(([x,y])=>({x,y,ok:true,regrow:0}));
@@ -185,7 +185,7 @@ const PUMPS=[];for(let i=0;i<8;i++)PUMPS.push({x:PATCH.x-120+(i%4)*80+(i>3?35:0)
 const PATHS=[[[BED.x,BED.y+40],[700,620],[1000,800],[LAKE.x-200,LAKE.y-175]],[[LAKE.x+200,LAKE.y-175],[1700,820],[1950,620],[SHOP.x,SHOP.y+40]],[[LAKE.x+260,LAKE.y+150],[1800,1330],[FALLS.x-80,FALLS.y-10]],[[LAKE.x-260,LAKE.y+140],[950,1360],[PATCH.x+80,PATCH.y-90]]];
 function segD(px,py,ax,ay,bx,by){const dx=bx-ax,dy=by-ay;let t=((px-ax)*dx+(py-ay)*dy)/(dx*dx+dy*dy);t=clamp(t,0,1);return dist(px,py,ax+dx*t,ay+dy*t)}
 function pathD(x,y){let m=1e9;for(const p of PATHS)for(let i=0;i<p.length-1;i++)m=Math.min(m,segD(x,y,p[i][0],p[i][1],p[i+1][0],p[i+1][1]));return m}
-const KEY=[[SCHOOL.x,SCHOOL.y-20,230],[HOMES[0].x,HOMES[0].y,120],[HOMES[1].x,HOMES[1].y,120],[HOMES[2].x,HOMES[2].y,120],[CAVE.x,CAVE.y+60,280],[NEST.x,NEST.y,120],[SHOP.x,SHOP.y-40,200],[FALLS.x,FALLS.y-60,230],[PATCH.x,PATCH.y,220]];
+const KEY=[[SCHOOL.x,SCHOOL.y-20,230],...HOMES.map(h=>[h.x,h.y,120]),[CAVE.x,CAVE.y+60,280],[NEST.x,NEST.y,120],[SHOP.x,SHOP.y-40,200],[FALLS.x,FALLS.y-60,230],[PATCH.x,PATCH.y,220]];
 APPLE.forEach(a=>KEY.push([a.x,a.y,110]));BUSH.forEach(a=>KEY.push([a.x,a.y,90]));FIRES.forEach(a=>KEY.push([a.x,a.y,110]));MUD.forEach(a=>KEY.push([a.x,a.y,120]));
 function freeSpot(x,y,extra){if(inLake(x,y,1.35))return false;for(const k of KEY)if(dist(x,y,k[0],k[1])<k[2]+(extra||0))return false;if(pathD(x,y)<60)return false;return true}
 const TREES=[],ROCKS=[],SHROOMS=[],CRYST=[];
@@ -302,7 +302,7 @@ function drawHop(g,h){if(h.back>0)return;const up=h.hop<.55?Math.sin(h.hop/.55*M
 const BST=[null,{n:'Baby',i:'🐣',s:.48,need:120},{n:'Little',i:'🐲',s:.6,need:300},{n:'Teen',i:'🐉',s:.72,need:600},{n:'Grown-up',i:'👑',s:.86,need:0}];
 const BNEEDS=[['food','🍎','#ff7a59'],['water','💧','#4aa8ff'],['energy','😴','#ffc93c'],['fun','🎉','#c07bff']];
 const BDECAY={food:.2,water:.24,energy:.12,fun:.16};
-function moveOut(b){if(b.home!=null)return;const used=W.babies.map(x=>x.home);for(let i=0;i<HOMES.length;i++)if(!used.includes(i)){b.home=i;break}if(b.home==null)b.home=0;b.learn={hunt:3,drink:3,nap:3,swim:3};b.task=null;b.nap=0;b.cls=0;const H=HOMES[b.home];b.x=H.x+30;b.y=H.y+45;b.alt=0;b.wt=0;if(W.babies[W.selB|0]===b){const j=W.babies.findIndex(x=>x.home==null);W.selB=j<0?0:j}}
+function moveOut(b){if(b.home!=null)return;const cnt=HOMES.map((_,i)=>W.babies.filter(x=>x.home===i).length);let best=0;for(let i=1;i<HOMES.length;i++)if(cnt[i]<cnt[best])best=i;b.home=best;b.learn={hunt:3,drink:3,nap:3,swim:3};b.task=null;b.nap=0;b.cls=0;const H=HOMES[b.home];b.x=H.x+30;b.y=H.y+45;b.alt=0;b.wt=0;if(W.babies[W.selB|0]===b){const j=W.babies.findIndex(x=>x.home==null);W.selB=j<0?0:j}}
 function atHome(b){return b.home!=null}
 // Teens live in their own house: wander nearby, look after themselves, sleep there at night.
 function teenUpd(b,dt){const H=HOMES[b.home];b.alt+=(0-b.alt)*Math.min(1,dt*4);
@@ -339,7 +339,7 @@ function nextClass(b){for(const k of ['swim','hunt','drink','nap'])if(!(b.learn[
 function swimLesson(){P.busy=6;P.f=1;PROF.talk=6;PROF.msg='Paddle with your feet, flap your tail! 🏊';toast('Swimming lesson with Professor Scales! 🏊');toastT=4;snd(880,.15,'triangle',.06);
  const me=W;let n=0;const iv=setInterval(()=>{if(W!==me){clearInterval(iv);return}n++;for(let i=0;i<8;i++)PARTS.push({x:P.x+(Math.random()-.5)*60,y:P.y-10,vx:(Math.random()-.5)*60,vy:-80,life:.7,t:0,c:'#bfe8ff',r:3,g:200});if(n>=5){clearInterval(iv);W.swim=true;give('fun',20);addGems(2);burst(P.x,P.y-60,['#ffd24a','#9fe8ff','#fff'],24,120);sfx.happy();floatTxt(P.x,P.y-130,'Gold star! ⭐');toast('You learned to swim! 🏊 Walk right into the pond!');toastT=4.5;saveNow()}},1000)}
 function startClass(b){b.cls=14;b.task=null;b.nap=0;b.schoolDay=W.day;b.ck=nextClass(b);const k=b.ck;toast(b.name+' went to '+(k==='fly'?'Flying class 🪽':CLASSES[k][0]+' '+CLASSES[k][1])+'! Professor Scales will teach them 🎓');toastT=3.5;snd(880,.15,'triangle',.06);setTimeout(()=>snd(1100,.2,'triangle',.06),150);PROF.talk=3;PROF.msg='Welcome, '+b.name+'! 🎓'}
-function classUpd(b,dt){const sx=SCHOOL.x-70+(W.babies.indexOf(b)*45),sy=SCHOOL.y+70,d=dist(b.x,b.y,sx,sy);b.alt+=(0-b.alt)*Math.min(1,dt*4);if(d>6){b.x+=(sx-b.x)/d*Math.min(d,220*dt);b.y+=(sy-b.y)/d*Math.min(d,220*dt);b.mv=true;if(Math.abs(sx-b.x)>3)b.f=sx>b.x?1:-1;return}b.mv=false;b.f=1;b.cls-=dt;if(Math.random()<dt*.6)b.flip=1;if(b.ck==='swim'&&Math.random()<dt*3)PARTS.push({x:b.x+(Math.random()-.5)*30,y:b.y-10,vx:(Math.random()-.5)*40,vy:-60,life:.6,t:0,c:'#bfe8ff',r:3,g:200});
+function classUpd(b,dt){const ci=W.babies.indexOf(b),sx=SCHOOL.x-110+(ci%6)*44,sy=SCHOOL.y+70+Math.floor(ci/6)%3*30,d=dist(b.x,b.y,sx,sy);b.alt+=(0-b.alt)*Math.min(1,dt*4);if(d>6){b.x+=(sx-b.x)/d*Math.min(d,220*dt);b.y+=(sy-b.y)/d*Math.min(d,220*dt);b.mv=true;if(Math.abs(sx-b.x)>3)b.f=sx>b.x?1:-1;return}b.mv=false;b.f=1;b.cls-=dt;if(Math.random()<dt*.6)b.flip=1;if(b.ck==='swim'&&Math.random()<dt*3)PARTS.push({x:b.x+(Math.random()-.5)*30,y:b.y-10,vx:(Math.random()-.5)*40,vy:-60,life:.6,t:0,c:'#bfe8ff',r:3,g:200});
  if(b.cls<=0){b.cls=0;const k=b.ck||nextClass(b);if(k!=='fly'){b.learn[k]=3;toast(b.name+' finished '+CLASSES[k][0]+' and can '+SKILL[k][1]+' on their own now! '+CLASSES[k][1]+'🎓')}else{toast(b.name+' had a super Flying class! ⭐ Growing fast!')}toastT=4;babyGrow(b,k==='fly'?60:25);addGems(1);floatTxt(b.x,b.y-b.alt-80,'Gold star! ⭐');burst(b.x,b.y-30,['#ffd24a','#fff'],16,90);sfx.happy();saveNow()}}
 function babyCare(b){const lo=babyLow(b),nm=b.name;
  if(lo==='food'){if(!W.bag)return{l:nm+' is hungry! Go hunt',i:'🏹',fn:()=>{toast('Catch hopberries or fish to feed '+nm+'! 🫐🐟 If '+nm+' watches you hunt 3 times, they learn to hunt too! 🏹')}};return{l:'Feed '+nm+' (🍖'+W.bag+')',i:'🍖',fn:()=>{W.bag--;babyGive(b,'food',50);b.flip=1;sfx.yum();floatTxt(b.x,b.y-50,'Nom nom! 🍖');give('fun',4)}}}
@@ -407,7 +407,7 @@ function nearFree(x,y){for(let r=10;r<300;r+=10)for(let a=0;a<TAU;a+=.4){const n
 
 // ---------- shop ----------
 const SHOPI=[
- {id:'egg',n:'Dragon egg',i:'🥚',p:25,k:'egg',d:'Hatches a baby dragon!'},
+ {id:'egg',n:'Dragon egg',i:'🥚',p:25,k:'egg',d:'Hatches a baby dragon! As many as you like!'},
  {id:'crown',n:'Royal crown',i:'👑',p:20,k:'wear',d:'For a dragon queen or king'},
  {id:'bow',n:'Pretty bow',i:'🎀',p:6,k:'wear',d:'So cute!'},
  {id:'scarf',n:'Cozy scarf',i:'🧣',p:8,k:'wear',d:'Warm and snuggly'},
@@ -423,7 +423,7 @@ const SHOPI=[
  {id:'lanterns',n:'Fairy lanterns',i:'🏮',p:18,k:'home',d:'Twinkly lights at your cave'}];
 function openShop(){paused=true;$('hootSay').textContent='Hoo-hoo! Welcome, '+W.name+'! What would you like today?';drawShop();showOv('shop',true)}
 function drawShop(){$('shopGems').textContent='💎 '+W.gems;const L=$('shopList');L.innerHTML='';SHOPI.forEach(it=>{const d=document.createElement('div');d.className='item';d.innerHTML='<div class="ic">'+it.i+'</div><div class="nm">'+it.n+'</div><div class="ds">'+it.d+'</div>';const b=document.createElement('button');b.className='buy';
- if(it.k==='egg'){if(W.egg){b.textContent='Egg in your nest 🥚';b.className='buy own'}else if(W.babies.length>=3){b.textContent='3 babies is a full nest!';b.className='buy own'}else if(W.stage<4){b.textContent='Grow up first! 👑';b.className='buy own'}else if(W.gems>=it.p){b.textContent='Buy 💎'+it.p;b.onclick=()=>{W.gems-=it.p;W.egg={t:45,c:BODYC[Math.floor(Math.random()*BODYC.length)]};sfx.buy();saveNow();drawShop();toast('Your egg is in the nest by your cave! 🥚')}}else{b.textContent='💎'+it.p;b.className='buy no'}}
+ if(it.k==='egg'){if(W.egg){b.textContent='Egg in your nest 🥚';b.className='buy own'}else if(W.stage<4){b.textContent='Grow up first! 👑';b.className='buy own'}else if(W.gems>=it.p){b.textContent='Buy 💎'+it.p;b.onclick=()=>{W.gems-=it.p;W.egg={t:45,c:BODYC[Math.floor(Math.random()*BODYC.length)]};sfx.buy();saveNow();drawShop();toast('Your egg is in the nest by your cave! 🥚')}}else{b.textContent='💎'+it.p;b.className='buy no'}}
  else if(W.own[it.id]){if(it.k==='wear'){b.textContent=W.wear[it.id]?'Take off':'Wear it';b.className='buy own';b.onclick=()=>{W.wear[it.id]=!W.wear[it.id];saveNow();drawShop()}}else if(it.k==='fire'){b.textContent=W.fire===it.id?'Using it! (tap for normal)':'Use it';b.className='buy own';b.onclick=()=>{W.fire=W.fire===it.id?'normal':it.id;saveNow();drawShop()}}else{b.textContent='✓ At your cave';b.className='buy own'}}
  else if(W.gems>=it.p){b.textContent='Buy 💎'+it.p;b.onclick=()=>{W.gems-=it.p;W.own[it.id]=true;if(it.k==='wear')W.wear[it.id]=true;if(it.k==='fire')W.fire=it.id;sfx.buy();saveNow();drawShop();toast(it.k==='home'?'Hoot sent it to your cave! 🦉':'Ooh, fancy! ✨')}}
  else{b.textContent='💎'+it.p;b.className='buy no'}
@@ -505,7 +505,7 @@ function step(dt){
   if(atHome(b)){teenUpd(b,dt);return}
   if(b.cls>0){classUpd(b,dt);return}
   if(babyTask(b,dt)){if(b.flip>0)b.flip-=dt*1.5;return}
-  const sel=W.babies.length>1&&(W.selB|0)===k;let tx=sel?P.x+P.f*55:P.x-P.f*(60+k*38),ty=sel?P.y+25:P.y+18+(k%2)*16;if(!(b.learn.swim>=3)&&!(P.alt>25&&b.stage>=2)&&inLake(tx,ty,.97)){const a=Math.atan2((ty-LAKE.y)/LAKE.ry,(tx-LAKE.x)/LAKE.rx);tx=LAKE.x+Math.cos(a)*LAKE.rx*1.08;ty=LAKE.y+Math.sin(a)*LAKE.ry*1.08;if(!b.shoreT||T-b.shoreT>20){b.shoreT=T;floatTxt(tx,ty-50,'I can\'t swim yet! 🎓')}}const d=dist(b.x,b.y,tx,ty);const sp=Math.min(1,dt*(d>200?4:2.2))*(b.n.energy<10&&d<200?.6:1);b.x+=(tx-b.x)*sp;b.y+=(ty-b.y)*sp;b.mv=d>8;if(Math.abs(tx-b.x)>4)b.f=tx>b.x?1:-1;b.alt+=((P.alt>25&&b.stage>=2?P.alt*.8:0)-b.alt)*Math.min(1,dt*3);if(b.flip>0)b.flip-=dt*1.5});
+  const sel=W.babies.length>1&&(W.selB|0)===k;let tx=sel?P.x+P.f*55:P.x-P.f*(60+(k%4)*38),ty=sel?P.y+25:P.y+18+(k%2)*16+Math.floor(k/4)*30;if(!(b.learn.swim>=3)&&!(P.alt>25&&b.stage>=2)&&inLake(tx,ty,.97)){const a=Math.atan2((ty-LAKE.y)/LAKE.ry,(tx-LAKE.x)/LAKE.rx);tx=LAKE.x+Math.cos(a)*LAKE.rx*1.08;ty=LAKE.y+Math.sin(a)*LAKE.ry*1.08;if(!b.shoreT||T-b.shoreT>20){b.shoreT=T;floatTxt(tx,ty-50,'I can\'t swim yet! 🎓')}}const d=dist(b.x,b.y,tx,ty);const sp=Math.min(1,dt*(d>200?4:2.2))*(b.n.energy<10&&d<200?.6:1);b.x+=(tx-b.x)*sp;b.y+=(ty-b.y)*sp;b.mv=d>8;if(Math.abs(tx-b.x)>4)b.f=tx>b.x?1:-1;b.alt+=((P.alt>25&&b.stage>=2?P.alt*.8:0)-b.alt)*Math.min(1,dt*3);if(b.flip>0)b.flip-=dt*1.5});
  saveT+=dt;if(saveT>5){saveT=0;saveNow()}
  hudT+=dt;if(hudT>.2){hudT=0;updHud();curAct=findAction();const a=$('actB');setBtn(a,curAct?curAct.i:'✋',curAct?curAct.l:P.flying?'Fly over the pond to fish':'Walk up to things');a.classList.toggle('off',!curAct);$('flyB').innerHTML=P.flying?'⬇️<small>Land</small>':'🪽<small>Fly</small>';$('flyB').classList.toggle('on',P.flying);$('flyB').classList.toggle('lock',W.stage<2);$('fireB').classList.toggle('lock',W.stage<1)}
 }
