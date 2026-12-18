@@ -13,7 +13,8 @@
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html,body { margin:0; height:100%; overflow:hidden; background:#bfe6ff; font-family:'Nunito',system-ui,sans-serif; color:var(--ink);
     -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; touch-action:none; }
-  canvas#cv { position:fixed; inset:0; width:100%; height:100%; display:block; touch-action:none; }
+  canvas#cv, canvas#gl { position:fixed; inset:0; width:100%; height:100%; display:block; touch-action:none; }
+  canvas#gl { pointer-events:none; }
   button { font-family:inherit; color:inherit; }
 
   #top { position:fixed; left:0; right:0; top:0; display:flex; gap:8px; align-items:center; padding:calc(8px + env(safe-area-inset-top)) 10px 0; z-index:5; pointer-events:none; }
@@ -103,6 +104,7 @@
 <!-- /app -->
 </head>
 <body>
+<canvas id="gl"></canvas>
 <canvas id="cv"></canvas>
 <div id="top">
   <div class="pill" id="coinPill"><span class="coin-ic"></span><b id="coins">0</b></div>
@@ -362,6 +364,7 @@ function buildScene() {
     plants.push({ x, h: hh, kind, ph: sr() * TAU, col: pick2(['#3fae4a', '#2e8b3e', '#5cc45a', '#6bbf3a']), w: 4 + sr() * 5 });
   }
   decorSpots = [0.16, 0.84, 0.5, 0.32, 0.68, 0.06, 0.94, 0.41, 0.59, 0.24];
+  if (G3) G3.build();
 }
 function pick2(a) { return a[Math.floor(sr() * a.length)]; }
 
@@ -1171,7 +1174,31 @@ function dirtPos(d) {
 }
 
 // ================= drawing everything =================
+// The 3D look (world3d.js) draws the water, fish, coins and food; this canvas then adds the
+// gunk, bubbles, labels and sparkles on top. Without WebGL the game draws everything in 2D below.
+let G3 = null;
 function draw() {
+  if (G3) {
+    try { G3.render(); drawOverlay(ctx); return; }
+    catch (e) { console.error(e); G3 = null; document.getElementById('gl').style.display = 'none'; }
+  }
+  draw2D();
+}
+function drawOverlay(c) {
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.clearRect(0, 0, cv.width, cv.height);
+  c.setTransform(DPR, 0, 0, DPR, 0, 0);
+  for (const d of dirt) drawDirt(c, d);
+  for (const f of fish) fishUI(c, f, fishSize(f));
+  for (const co of coins) if (co.v >= 2 && !(co.t > 13 && Math.sin(T * 20) < 0)) {
+    const y = co.y + Math.sin(T * 2 + co.wob) * 2 - co.r - 9;
+    c.font = `bold ${Math.round(11 + Math.min(5, co.r * 0.25))}px Nunito, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.lineWidth = 3; c.strokeStyle = 'rgba(70,40,0,.85)'; const t = co.v >= 1000 ? Math.round(co.v / 1000) + 'k' : String(co.v);
+    c.strokeText(t, co.x, y); c.fillStyle = '#ffe680'; c.fillText(t, co.x, y);
+  }
+  drawParts(c);
+}
+function draw2D() {
   const c = ctx;
   c.setTransform(1, 0, 0, 1, 0, 0);
   c.drawImage(bg, 0, 0);
@@ -1211,26 +1238,7 @@ function draw() {
     c.scale(f.sp.shape === 'jelly' ? 1 : f.fx, 1);
     drawFish(c, f.sp, L, f.t, { sad: playing && !happy(f), love: f.love, puff: f.puff });
     c.restore();
-    // hungry thought bubble
-    if (playing && f.hunger < 0.25 && !f.jump) {
-      const bx = f.x + L * 0.2, by = f.y - L * 0.45 - 18 + Math.sin(T * 3) * 2;
-      c.fillStyle = 'rgba(255,255,255,.92)';
-      c.beginPath(); c.arc(bx, by, 13, 0, TAU); c.fill();
-      c.beginPath(); c.arc(bx - 9, by + 14, 3.5, 0, TAU); c.fill();
-      c.font = '15px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('🍤', bx, by + 1);
-    }
-    if (f.label > 0) {
-      c.globalAlpha = Math.min(1, f.label * 2);
-      const txt = `${f.name} the ${f.sp.name}`;
-      const sub = f.hunger < 0.25 ? 'Hungry!' : !happy(f) ? 'Yucky water!' : f.grow >= 1 ? 'Grown up ❤' : `Growing ${Math.round(f.grow * 100)}%`;
-      c.font = "bold 15px Sniglet, sans-serif";
-      const w = Math.max(c.measureText(txt).width, c.measureText(sub).width) + 20;
-      const lx = clamp(f.x, w / 2 + 4, W - w / 2 - 4), ly = Math.max(70, f.y - L * 0.5 - 46);
-      c.fillStyle = 'rgba(255,255,255,.95)'; roundRect(c, lx - w / 2, ly, w, 40, 12); c.fill();
-      c.fillStyle = '#16324f'; c.textAlign = 'center'; c.textBaseline = 'middle';
-      c.fillText(txt, lx, ly + 13); c.font = "13px Nunito, sans-serif"; c.fillText(sub, lx, ly + 29);
-      c.globalAlpha = 1;
-    }
+    fishUI(c, f, L);
   }
   // murky water tint when dirty
   const cl = cleanliness();
@@ -1246,9 +1254,34 @@ function draw() {
   c.beginPath();
   for (let x = R.x; x <= R.x + R.w; x += 8) c.lineTo(x, R.y + Math.sin(x * 0.04 + T * 2) * 1.5);
   c.stroke();
-  // particles
+  drawParts(c);
+  ({ tank: fgTank, pool: fgPool, pond: fgPond, lake: fgLake, ocean: () => {} })[R.kind](c, T);
+}
+function fishUI(c, f, L) {
+  // hungry thought bubble
+  if (playing && f.hunger < 0.25 && !f.jump) {
+    const bx = f.x + L * 0.2, by = f.y - L * 0.45 - 18 + Math.sin(T * 3) * 2;
+    c.fillStyle = 'rgba(255,255,255,.92)';
+    c.beginPath(); c.arc(bx, by, 13, 0, TAU); c.fill();
+    c.beginPath(); c.arc(bx - 9, by + 14, 3.5, 0, TAU); c.fill();
+    c.font = '15px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('🍤', bx, by + 1);
+  }
+  if (f.label > 0) {
+    c.globalAlpha = Math.min(1, f.label * 2);
+    const txt = `${f.name} the ${f.sp.name}`;
+    const sub = f.hunger < 0.25 ? 'Hungry!' : !happy(f) ? 'Yucky water!' : f.grow >= 1 ? 'Grown up ❤' : `Growing ${Math.round(f.grow * 100)}%`;
+    c.font = "bold 15px Sniglet, sans-serif";
+    const w = Math.max(c.measureText(txt).width, c.measureText(sub).width) + 20;
+    const lx = clamp(f.x, w / 2 + 4, W - w / 2 - 4), ly = Math.max(70, f.y - L * 0.5 - 46);
+    c.fillStyle = 'rgba(255,255,255,.95)'; roundRect(c, lx - w / 2, ly, w, 40, 12); c.fill();
+    c.fillStyle = '#16324f'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText(txt, lx, ly + 13); c.font = "13px Nunito, sans-serif"; c.fillText(sub, lx, ly + 29);
+    c.globalAlpha = 1;
+  }
+}
+function drawParts(c) {
   for (const p of parts) {
-    if (p.k === 'bub') { c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 1.2; c.beginPath(); c.arc(p.x, p.y, p.r, 0, TAU); c.stroke(); }
+    if (p.k === 'bub') { c.strokeStyle = 'rgba(255,255,255,.65)'; c.lineWidth = 1.2; c.fillStyle = 'rgba(200,240,255,.12)'; c.beginPath(); c.arc(p.x, p.y, p.r, 0, TAU); c.fill(); c.stroke(); c.fillStyle = 'rgba(255,255,255,.85)'; c.beginPath(); c.arc(p.x - p.r * 0.35, p.y - p.r * 0.35, p.r * 0.28, 0, TAU); c.fill(); }
     else if (p.k === 'heart') { c.globalAlpha = Math.min(1, p.life); c.font = '20px sans-serif'; c.textAlign = 'center'; c.fillText('💖', p.x, p.y); c.globalAlpha = 1; }
     else if (p.k === 'text') { c.globalAlpha = Math.min(1, p.life * 1.5); c.font = "bold 20px Sniglet, sans-serif"; c.textAlign = 'center'; c.lineWidth = 4; c.strokeStyle = '#16324f'; c.strokeText(p.txt, p.x, p.y); c.fillStyle = p.col || '#ffe14d'; c.fillText(p.txt, p.x, p.y); c.globalAlpha = 1; }
     else if (p.k === 'spark' || p.k === 'star') { c.globalAlpha = clamp(p.life * 2, 0, 1); c.fillStyle = p.col; star(c, p.x, p.y, p.k === 'star' ? 6 : 8 * (1 - p.life)); c.globalAlpha = 1; }
@@ -1258,7 +1291,6 @@ function draw() {
       drawCoin(c, x, y, 10, 1, 1, true);
     }
   }
-  ({ tank: fgTank, pool: fgPool, pond: fgPond, lake: fgLake, ocean: () => {} })[R.kind](c, T);
 }
 function drawPlant(c, p) {
   const y0 = floorAt(p.x) + 3, sway = Math.sin(T * 1.2 + p.ph);
@@ -1411,8 +1443,9 @@ function hints() {
 // ================= shop & menus =================
 const iconCache = {};
 function icon(id, kind = 'fish') {
-  const key = kind + id;
+  const key = kind + id + (G3 ? '3d' : '');
   if (iconCache[key]) return iconCache[key];
+  if (G3) { try { return (iconCache[key] = G3.icon(id, kind)); } catch (e) { console.error(e); } }
   const c = document.createElement('canvas'); c.width = 220; c.height = 140;
   const g = c.getContext('2d');
   if (kind === 'fish') {
@@ -1694,6 +1727,11 @@ if (window.Family) {
   gotBook(d);
 }
 
+// Load the 3D look. If this device can't do it, the game keeps its 2D look.
+if (!/[?&]flat\b/.test(location.search)) import('./world3d.js').then((m) => {
+  try { G3 = m.start(); buildScene(); } catch (e) { console.error(e); G3 = null; }
+  if (!G3) document.getElementById('gl').style.display = 'none';
+}).catch((e) => { console.error(e); document.getElementById('gl').style.display = 'none'; });
 let last = performance.now(), running = true;
 function frame(now) {
   if (!running) return;
@@ -1707,7 +1745,7 @@ requestAnimationFrame(frame);
 // for tests and the home-page clip recorder
 window.__game = {
   get S() { return S; }, get fish() { return fish; }, get coins() { return coins; }, get dirt() { return dirt; },
-  begin, update, draw, get BOOK() { return BOOK; }, playSlot, newSlot, showSlots, toSlots, stop() { running = false; }, buyFish, moveHome, buyDecor, addCoins, openShop, openBook,
+  begin, update, draw, get BOOK() { return BOOK; }, get G3() { return G3; }, playSlot, newSlot, showSlots, toSlots, stop() { running = false; }, buyFish, moveHome, buyDecor, addCoins, openShop, openBook,
   // plays by itself: feeds hungry fish, picks up coins and cleans up
   bot(dt) {
     for (const f of fish) if (f.hunger < 0.4 && food.length < fish.length) dropFood(f.x, R.y + 6, 1);

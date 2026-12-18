@@ -4,8 +4,8 @@
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
-  "background_color": "#a1a79c",
-  "theme_color": "#a1a79c",
+  "background_color": "#c9bdaf",
+  "theme_color": "#c9bdaf",
   "icons": [
     {
       "src": "../img/app/fishtopia-192.png",
