@@ -85,6 +85,13 @@
   .book .tile img { width:80px; height:52px; }
   .book .tile b { font-size:14px; }
   .home-ic { font-size:40px; line-height:1.2; }
+  .slot { display:flex; align-items:center; gap:8px; margin:8px auto; width:min(470px,86vw); }
+  .slot .btn { flex:1; text-align:left; margin:0; font-size:20px; line-height:1.15; padding:10px 16px; }
+  .slot .btn small { font-family:'Nunito',sans-serif; font-size:14px; font-weight:800; opacity:.9; }
+  .slot .btn.empty { background:#fff; color:var(--ink); border:3px dashed #9cc3e0; box-shadow:none; }
+  .slot .del { font-size:20px; padding:10px 12px; border-radius:14px; border:none; background:#dcecf7; cursor:pointer; }
+  .slots-wait .slot { opacity:.5; pointer-events:none; }
+  #nameIn { font-family:'Sniglet',cursive; font-size:22px; padding:8px 14px; border-radius:14px; border:3px solid var(--ink); width:min(320px,80vw); text-align:center; margin:8px 0; }
 </style>
 <!-- app: lets this be installed and played offline. Made by tools/make-apps.py -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -118,8 +125,8 @@
     <div class="ladder">🐠 → 🏊 → 🪷 → ⛵ → 🌊</div>
     <p>Feed your fish, keep the water clean, and collect the coins they make.</p>
     <p>Save up to move from a little tank to a pool, a pond, a lake… and the whole ocean!</p>
+    <div id="slots"></div>
     <p class="small" id="who" style="display:none">Playing as <b id="whoName"></b> · <a href="#" id="whoBtn">switch</a></p>
-    <button class="btn big green" id="playBtn">Play!</button>
   </div>
 </div>
 <div class="overlay" id="pause">
@@ -127,7 +134,8 @@
     <div class="home-ic" style="font-size:64px">😴🐟</div>
     <h2>Paused</h2>
     <p>Your fish are taking a nap. Nobody gets hungry while you're away!</p>
-    <button class="btn big green" id="resumeBtn">Keep playing</button>
+    <button class="btn big green" id="resumeBtn">Keep playing</button><br>
+    <button class="btn" id="slotsBtn">🗂️ Save slots</button>
   </div>
 </div>
 <div class="overlay" id="modal"><div class="card"><button class="x" id="modalX" aria-label="Close">×</button><div id="modalBody"></div></div></div>
@@ -220,17 +228,34 @@ function fixSave(d) {
   s.fish.forEach((f) => { s.seen[f.sp] = 1; });
   return s;
 }
+// Save slots: up to 4 aquariums on one device, so several people can each have their own.
+// The whole set is one save: { v: 2, slots: [aquarium or null, ...] }. cur is the slot being played (-1 = none).
+const NSLOTS = 4;
+let BOOK = { v: 2, slots: Array(NSLOTS).fill(null) }, cur = -1, slotsReady = false;
+function fixBook(d) {
+  const b = { v: 2, slots: Array(NSLOTS).fill(null) };
+  if (d && Array.isArray(d.slots)) d.slots.slice(0, NSLOTS).forEach((x, i) => { if (x && typeof x === 'object') b.slots[i] = fixSave(x); });
+  else if (d && Array.isArray(d.fish)) b.slots[0] = fixSave(Object.assign({ title: 'My Aquarium' }, d));   // a save from before slots
+  return b;
+}
 let saveTimer = 0, dirty = false;
 function save(now) {
   dirty = true;
   if (now) flush();
 }
 function flush() {
-  if (!dirty) return;
+  if (!dirty || !slotsReady) return;
   dirty = false;
-  S.fish = fish.map((f) => ({ sp: f.sp.id, name: f.name, grow: +f.grow.toFixed(3), hunger: +f.hunger.toFixed(3) }));
-  if (window.Family) Family.save(SAVE_ID, S);
-  else try { localStorage.setItem('fishtopia-v1', JSON.stringify(S)); } catch (e) {}
+  if (cur >= 0) {
+    S.fish = fish.map((f) => ({ sp: f.sp.id, name: f.name, grow: +f.grow.toFixed(3), hunger: +f.hunger.toFixed(3) }));
+    S.t = Date.now();
+    BOOK.slots[cur] = S;
+  }
+  storeBook();
+}
+function storeBook() {
+  if (window.Family) Family.save(SAVE_ID, BOOK);
+  else try { localStorage.setItem('fishtopia-v1', JSON.stringify(BOOK)); } catch (e) {}
 }
 
 // ================= sound =================
@@ -1588,24 +1613,85 @@ function loadState(d) {
 function begin() {
   audio();
   $('start').classList.remove('show');
+  closeModal();
   playing = true;
 }
-$('playBtn').onclick = begin;
+function showSlots() {
+  let h = '';
+  BOOK.slots.forEach((a, i) => {
+    if (a) {
+      const hb = HABS[a.hab];
+      h += `<div class="slot"><button class="btn green" data-play="${i}">${hb.icon} <b>${esc(a.title || 'My Aquarium')}</b><br><small>${hb.name} · 🪙 ${fmt(a.coins)} · ${a.fish.length} fish</small></button><button class="del" data-del="${i}" aria-label="Delete">🗑️</button></div>`;
+    } else h += `<div class="slot"><button class="btn empty" data-new="${i}">➕ New aquarium</button></div>`;
+  });
+  const box = $('slots');
+  box.innerHTML = h;
+  box.classList.toggle('slots-wait', !slotsReady);
+  box.querySelectorAll('[data-play]').forEach((b) => b.onclick = () => playSlot(+b.dataset.play));
+  box.querySelectorAll('[data-new]').forEach((b) => b.onclick = () => newSlot(+b.dataset.new));
+  box.querySelectorAll('[data-del]').forEach((b) => b.onclick = () => delSlot(+b.dataset.del));
+  $('start').classList.add('show');
+}
+function playSlot(i) {
+  if (!slotsReady || !BOOK.slots[i]) return;
+  cur = i; loadState(BOOK.slots[i]); begin();
+}
+function newSlot(i) {
+  if (!slotsReady) return;
+  audio();
+  const who = window.Family && Family.player() && !Family.player().guest ? Family.player().name : '';
+  openModal(`<div class="home-ic" style="font-size:60px">🐟</div><h2>Name your aquarium</h2>
+    <input id="nameIn" maxlength="20" value="${esc(who ? who + "'s Aquarium" : 'My Aquarium')}"><br>
+    <button class="btn big green" id="nameGo">Start!</button>`);
+  const inp = $('nameIn');
+  inp.focus(); inp.select();
+  const go = () => {
+    const title = inp.value.trim().slice(0, 20) || 'My Aquarium';
+    cur = i;
+    loadState(Object.assign(freshSave(), { title }));
+    save(true);
+    begin();
+  };
+  $('nameGo').onclick = go;
+  inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
+}
+function delSlot(i) {
+  const a = BOOK.slots[i];
+  if (!slotsReady || !a) return;
+  openModal(`<h2>Delete ${esc(a.title || 'My Aquarium')}?</h2><p>All of its fish and coins will be gone forever.</p>
+    <button class="btn pink" id="delYes">Yes, delete</button><button class="btn" id="delNo">No, keep it</button>`);
+  $('delYes').onclick = () => { BOOK.slots[i] = null; storeBook(); closeModal(); showSlots(); };
+  $('delNo').onclick = closeModal;
+}
+// Back to the save slots from the pause card.
+function toSlots() {
+  save(true);
+  playing = false;
+  setPaused(false);
+  cur = -1;
+  $('hint').classList.remove('show'); toastT = 0;
+  showSlots();
+}
+$('slotsBtn').onclick = () => toSlots();
 addEventListener('resize', resize);
 document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
 addEventListener('pagehide', flush);
 
 resize();
-loadState(null);
+loadState(null);   // a little tank swims behind the start screen
+showSlots();
+function gotBook(d) { BOOK = fixBook(d); slotsReady = true; showSlots(); }
 if (window.Family) {
   Family.hideBadge();
   Family.load(SAVE_ID).then((sv) => {
-    loadState(sv);
+    gotBook(sv);
     $('whoName').textContent = Family.player().name; $('who').style.display = '';
   });
   $('whoBtn').onclick = (e) => { e.preventDefault(); Family.showPicker(); };
 } else {
-  try { loadState(JSON.parse(localStorage.getItem('fishtopia-v1'))); } catch (e) {}
+  let d = null;
+  try { d = JSON.parse(localStorage.getItem('fishtopia-v1')); } catch (e) {}
+  gotBook(d);
 }
 
 let last = performance.now(), running = true;
@@ -1621,7 +1707,7 @@ requestAnimationFrame(frame);
 // for tests and the home-page clip recorder
 window.__game = {
   get S() { return S; }, get fish() { return fish; }, get coins() { return coins; }, get dirt() { return dirt; },
-  begin, update, draw, stop() { running = false; }, buyFish, moveHome, buyDecor, addCoins, openShop, openBook,
+  begin, update, draw, get BOOK() { return BOOK; }, playSlot, newSlot, showSlots, toSlots, stop() { running = false; }, buyFish, moveHome, buyDecor, addCoins, openShop, openBook,
   // plays by itself: feeds hungry fish, picks up coins and cleans up
   bot(dt) {
     for (const f of fish) if (f.hunger < 0.4 && food.length < fish.length) dropFood(f.x, R.y + 6, 1);
