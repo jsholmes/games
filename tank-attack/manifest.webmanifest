@@ -1,6 +1,6 @@
 {
-  "name": "Toy Troops",
-  "short_name": "Toy Troops",
+  "name": "Tank Attack",
+  "short_name": "Tank Attack",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
@@ -8,19 +8,19 @@
   "theme_color": "#88a395",
   "icons": [
     {
-      "src": "../img/app/toy-troops-192.png",
+      "src": "../img/app/tank-attack-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "../img/app/toy-troops-512.webp",
+      "src": "../img/app/tank-attack-512.webp",
       "sizes": "512x512",
       "type": "image/webp",
       "purpose": "any"
     },
     {
-      "src": "../img/app/toy-troops-512.webp",
+      "src": "../img/app/tank-attack-512.webp",
       "sizes": "512x512",
       "type": "image/webp",
       "purpose": "maskable"

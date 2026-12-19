@@ -4,7 +4,7 @@
 <!-- moved --><script>/* The games moved to https://pandafox.games. On the old address, bring the saved games along. */(function(){var L=location;if(L.hostname!=='jsholmes.github.io')return;var p=L.pathname,b='/games';if(p.indexOf(b)!==0||/[?&]stay(=|&|$)/.test(L.search))return;var to=(p.slice(b.length)||'/')+L.search+L.hash,d={},n=0;try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k==='family.session')continue;d[k]=localStorage.getItem(k);n++;}}catch(e){}var u='https://pandafox.games'+(n?'/move/#'+encodeURIComponent(JSON.stringify({to:to,data:d})):to);if(u.length<1500000)L.replace(u);})();</script><!-- /moved -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Toy Troops</title>
+<title>Tank Attack</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Nunito:wght@700;900&display=swap" rel="stylesheet">
 <style>
@@ -70,10 +70,10 @@
 </style>
 <!-- app: lets this be installed and played offline. Made by tools/make-apps.py -->
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="../img/app/toy-troops-180.png">
+<link rel="apple-touch-icon" href="../img/app/tank-attack-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Toy Troops">
+<meta name="apple-mobile-web-app-title" content="Tank Attack">
 <script>if("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("../sw.js", { scope: "../", updateViaCache: "none" }).then(() => navigator.serviceWorker.ready).then((r) => r.active && r.active.postMessage({ type: "save-everything" })).catch(() => {});</script>
 <!-- /app -->
 </head>
@@ -96,7 +96,7 @@
 </div>
 
 <div class="overlay show" id="title"><div class="card">
-  <h1>Toy Troops</h1>
+  <h1>Tank Attack</h1>
   <p>You are a <b style="color:var(--gdark)">Green Army</b> toy! The <b style="color:var(--tdark)">Tan Army</b> wants to take over the backyard.
   Grab their flag and bring it back to your base <b>3 times</b>, or knock down their headquarters, to win!</p>
   <div class="how">
@@ -106,8 +106,8 @@
   </div>
   <div class="lbl">Choose your toy!</div>
   <div class="row" id="unitRow">
-    <button class="btn unit sel" data-u="soldier"><span>🪖</span>Soldier<small>Fast. Can grab the flag!</small></button>
-    <button class="btn unit" data-u="tank"><span>🛡️</span>Tank<small>Tough. Big cannon. Grabs flags too.</small></button>
+    <button class="btn unit" data-u="soldier"><span>🪖</span>Soldier<small>Fast. Can grab the flag!</small></button>
+    <button class="btn unit sel" data-u="tank"><span>🛡️</span>Tank<small>Tough. Big cannon. Grabs flags too.</small></button>
     <button class="btn unit" data-u="plane"><span>✈️</span>Plane<small>Flies over everything and drops paint bombs.</small></button>
   </div>
   <div class="lbl">How tough is the Tan Army?</div>
@@ -162,7 +162,7 @@ const DIFFS = [
 const FLAGS_TO_WIN = 3;
 // how far in front of a plane its paint bombs land (they keep the plane's speed while they fall)
 const BOMB_AHEAD = (() => { const T = TYPES.plane, y0 = T.alt - 12 - 5, t = (-40 + Math.sqrt(1600 + 1040 * y0)) / 520; return 10 + 0.8 * T.speed * t; })();
-let diffIdx = 1, pickedUnit = 'soldier';
+let diffIdx = 1, pickedUnit = 'tank';
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
