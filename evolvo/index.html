@@ -194,6 +194,7 @@ function noise(d, v, freq) {
 const SFX = {
   berry: () => tone(880 + Math.random() * 200, 0.12, 'sine', 0.06, 7),
   gold: () => { tone(988, 0.12, 'triangle', 0.07); setTimeout(() => tone(1319, 0.2, 'triangle', 0.07), 90); },
+  splat: () => { noise(0.35, 0.18, 260); tone(220, 0.25, 'sine', 0.06, -14); },
   bonk: () => { tone(320, 0.15, 'square', 0.05, -12); tone(660, 0.18, 'sine', 0.05, 12); },
   ouch: () => tone(260, 0.35, 'sawtooth', 0.05, -14),
   jump: () => tone(400, 0.18, 'sine', 0.05, 10),
@@ -321,11 +322,18 @@ const barkTex = canvasTex(128, 256, (g, w, h) => {
   g.fillStyle = '#6b4a30'; g.fillRect(0, 0, w, h);
   for (let i = 0; i < 90; i++) { g.strokeStyle = `rgba(${30 + Math.random() * 40},${20 + Math.random() * 20},10,.6)`; g.lineWidth = rand(1, 4); const x = Math.random() * w; g.beginPath(); g.moveTo(x, 0); g.bezierCurveTo(x + rand(-8, 8), h * 0.3, x + rand(-8, 8), h * 0.7, x, h); g.stroke(); }
 }, true);
+// a leafy bump texture so tree tops look like lots of little leaves, not smooth blobs
+const leafBump = canvasTex(256, 256, (g, w, h) => {
+  g.fillStyle = '#606060'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 1400; i++) { const x = Math.random() * w, y = Math.random() * h, a = Math.random() * 6.283, l = rand(5, 11);
+    g.save(); g.translate(x, y); g.rotate(a); const gr = g.createLinearGradient(0, -l, 0, l); gr.addColorStop(0, '#c0c0c0'); gr.addColorStop(1, '#303030'); g.fillStyle = gr; g.beginPath(); g.ellipse(0, 0, l * 0.45, l, 0, 0, 7); g.fill(); g.restore(); }
+}, true);
+leafBump.colorSpace = THREE.NoColorSpace; leafBump.repeat.set(3, 3);
 const std = (color, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.85, bumpMap: noiseTex, bumpScale: 1.2 }, o));
 const MAT = {
   bark: new THREE.MeshStandardMaterial({ map: barkTex, roughness: 1, bumpMap: noiseTex, bumpScale: 1 }),
-  leaf: [std('#3f8a2c', { bumpScale: 1.5 }), std('#2f7428', { bumpScale: 1.5 }), std('#5a9a30', { bumpScale: 1.5 })],
-  nightLeaf: [std('#2a4a6a'), std('#3a3a7a'), std('#245a5a')],
+  leaf: [std('#3f8a2c', { bumpMap: leafBump, bumpScale: 4 }), std('#2f7428', { bumpMap: leafBump, bumpScale: 4 }), std('#5a9a30', { bumpMap: leafBump, bumpScale: 4 })],
+  nightLeaf: [std('#2a4a6a', { bumpMap: leafBump, bumpScale: 4 }), std('#3a3a7a', { bumpMap: leafBump, bumpScale: 4 }), std('#245a5a', { bumpMap: leafBump, bumpScale: 4 })],
   pine: [std('#1f5a32'), std('#2a6a3a')], snowCap: std('#f6faff', { roughness: 0.6 }),
   palm: [std('#3f9a2c', { side: THREE.DoubleSide }), std('#5aae30', { side: THREE.DoubleSide })],
   cactus: std('#4f8a3a', { roughness: 0.6 }),
@@ -352,6 +360,7 @@ function swirlTex(a, b) {
 }
 const lolliMats = [['#ff4fa0', '#ffffff'], ['#4fc8ff', '#ffffff'], ['#ffd23f', '#ff4a4a'], ['#7dff6a', '#ffffff']].map(([a, b]) => new THREE.MeshPhysicalMaterial({ map: swirlTex(a, b), roughness: 0.2, clearcoat: 1 }));
 let world = null;
+const WIND = { value: 0 };
 function freeSpot(minR, maxR, gap) {
   for (let t = 0; t < 40; t++) {
     const a = Math.random() * 6.283, r = minR + Math.sqrt(Math.random()) * (maxR - minR), x = Math.cos(a) * r, z = Math.sin(a) * r;
@@ -369,7 +378,7 @@ const PROPS = {
     const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.35 * k, 0.6 * k, 6 * k, 9), MAT.bark); trunk.position.y = 3 * k; t.add(trunk);
     const leaves = BIOME.night ? MAT.nightLeaf : MAT.leaf;
     for (let j = 0; j < 5; j++) {
-      const b = new THREE.Mesh(lumpy(new THREE.IcosahedronGeometry(rand(2, 3) * k, 3), 0.12), pick(leaves));
+      const b = new THREE.Mesh(lumpy(new THREE.SphereGeometry(rand(2, 3) * k, 18, 12), 0.14), pick(leaves));
       b.position.set(rand(-1.6, 1.6) * k, (6 + rand(-0.5, 2.5)) * k, rand(-1.6, 1.6) * k); b.scale.y = 0.8; t.add(b);
     }
     return 0.8 * k;
@@ -544,7 +553,16 @@ function buildWorld(ix, iz) {
       const blade = new THREE.BufferGeometry();
       blade.setAttribute('position', new THREE.Float32BufferAttribute([-0.07, 0, 0, 0.07, 0, 0, 0, 0.9, 0.05, -0.05, 0, 0.03, 0.05, 0, -0.03, 0.02, 0.75, 0], 3));
       blade.computeVertexNormals();
-      const m = new THREE.InstancedMesh(blade, new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.8, side: THREE.DoubleSide, emissive: BIOME.night ? '#203070' : '#000000' }), B.n);
+      const bm = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.8, side: THREE.DoubleSide, emissive: BIOME.night ? '#203070' : '#000000' });
+      bm.onBeforeCompile = (sh) => { // wind: each blade sways, gusts roll across the island
+        sh.uniforms.uTime = WIND;
+        sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+          vec4 wp = instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+          float gust = 0.6 + 0.4 * sin(uTime * 0.7 + wp.x * 0.05);
+          transformed.x += sin(uTime * 2.2 + wp.x * 0.35 + wp.z * 0.2) * 0.16 * position.y * gust;
+          transformed.z += cos(uTime * 1.7 + wp.z * 0.3) * 0.08 * position.y * gust;`);
+      };
+      const m = new THREE.InstancedMesh(blade, bm, B.n);
       const d = new THREE.Object3D(); let n = 0;
       for (let i = 0; i < B.n * 3 && n < B.n; i++) {
         const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * EDGE, x = Math.cos(a) * r, z = Math.sin(a) * r, y = hAt(x, z);
@@ -762,8 +780,7 @@ const PARTS = {
       [-0.35, 0, 0.35].forEach((x, i) => {
         const p = pivot(rig, x, 1.95, 0.1);
         p.add(tube([[0, 0, 0], [x * 0.4, 0.4, 0], [x, 0.75, 0.15]], 0.05, M(gn.color)));
-        p.add(ball(0.17, M('#ffffff', { roughness: 0.15 }), x, 0.8, 0.2));
-        p.add(ball(0.09, M('#111', { roughness: 0.1 }), x, 0.82, 0.34));
+        const e = eyeball(0.17, gn.eye || IRIS[0]); e.position.set(x, 0.8, 0.2); p.add(e);
         A.push((c, t) => { p.rotation.z = Math.sin(t * 2.5 + i * 2) * 0.2; p.rotation.x = Math.cos(t * 2 + i) * 0.12; });
       });
     } },
@@ -860,6 +877,13 @@ const POWERS = {
 const COLORS = ['#7dd94a', '#4fb3ff', '#ff6fae', '#ffb43a', '#a66bff', '#3fd6c2', '#ff5a4a', '#f2e14a', '#6b7cff', '#e9e3d6'];
 const PATTERNS = { plain: 'Plain', spots: 'Spots', stripes: 'Stripes', swirl: 'Swirls' };
 const skinCache = new Map();
+const skinBump = canvasTex(1024, 512, (g, w, h) => {
+  g.fillStyle = '#808080'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 9000; i++) { const x = Math.random() * w, y = Math.random() * h, r = rand(2, 7), gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(255,255,255,.5)'); gr.addColorStop(1, 'rgba(128,128,128,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }
+  for (let i = 0; i < 6000; i++) { g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(Math.random() * w, Math.random() * h, 1.5, 1.5); }
+  g.strokeStyle = 'rgba(0,0,0,.12)'; g.lineWidth = 1; for (let i = 0; i < 300; i++) { const x = Math.random() * w, y = Math.random() * h; g.beginPath(); g.moveTo(x, y); g.lineTo(x + rand(-20, 20), y + rand(-6, 6)); g.stroke(); }
+});
+skinBump.colorSpace = THREE.NoColorSpace;
 function skin(gn) {
   const key = gn.color + gn.color2 + gn.pattern;
   if (skinCache.has(key)) return skinCache.get(key);
@@ -872,7 +896,7 @@ function skin(gn) {
     if (gn.pattern === 'swirl') { g.lineWidth = 9; for (let i = 0; i < 5; i++) { g.beginPath(); for (let x = 0; x <= w; x += 8) g.lineTo(x, h * (0.12 + i * 0.13) + Math.sin(x / 30 + i) * 10); g.stroke(); } }
     for (let i = 0; i < 4000; i++) { g.fillStyle = `rgba(${Math.random() < 0.5 ? '0,0,0' : '255,255,255'},.06)`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
   });
-  const m = new THREE.MeshPhysicalMaterial({ map: tex, roughness: 0.5, clearcoat: 0.7, clearcoatRoughness: 0.25, sheen: 0.6, sheenColor: new THREE.Color('#ffffff'), bumpMap: noiseTex, bumpScale: 0.3 });
+  const m = new THREE.MeshPhysicalMaterial({ map: tex, roughness: 0.55, clearcoat: 0.45, clearcoatRoughness: 0.35, sheen: 0.8, sheenRoughness: 0.5, sheenColor: new THREE.Color(gn.color).lerp(new THREE.Color('#ffffff'), 0.6), bumpMap: skinBump, bumpScale: 1.4 });
   skinCache.set(key, m); return m;
 }
 // No legs yet? Then you're a sea blob, with fins and a fishy tail.
@@ -903,7 +927,7 @@ const EXTRAS = {
   eye: { em: '👁️', name: 'an EYEBALL', pow: '+10% DNA from everything!', stat: { dnaMul: 0.1 },
     build(g, gn, A) {
       g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 0.35, 8).translate(0, 0.17, 0), M(gn.color)));
-      const e = pivot(g, 0, 0.45, 0); e.add(ball(0.2, eyeWhite)); e.add(ball(0.1, pupil, 0, 0.13, 0.08));
+      const e = pivot(g, 0, 0.45, 0), eb = eyeball(0.2, gn.eye || IRIS[1]); eb.rotation.x = -Math.PI / 2 + 0.4; e.add(eb);
       A.push((c, t) => { e.rotation.x = Math.sin(t * 1.7 + g.id) * 0.5; e.rotation.z = Math.cos(t * 1.3 + g.id) * 0.4; });
     } },
   hand: { em: '✋', name: 'a HAND', pow: 'Bonk from a bit farther!', stat: { reach: 0.3 },
@@ -953,15 +977,34 @@ function buildExtra(rig, gn, A, e) {
   const inner = new THREE.Group(); inner.scale.setScalar(1.4); g.add(inner); rig.add(g);
   X.build(inner, gn, A);
 }
+// Real-looking eyeballs: a white ball with a painted iris (streaky colour ring + dark pupil) and a
+// glossy wet coat. The iris is painted where the sphere faces +z.
+const IRIS = ['#3a7fd0', '#4a9a4a', '#8a5a2a', '#c08a20', '#7a4ab0', '#2aa0a0'];
+const irisCache = new Map();
+function eyeMat(col) {
+  if (irisCache.has(col)) return irisCache.get(col);
+  const tex = canvasTex(512, 256, (g, w, h) => {
+    const bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#f2eee8'); bg.addColorStop(0.5, '#ffffff'); bg.addColorStop(1, '#ece6de'); g.fillStyle = bg; g.fillRect(0, 0, w, h);
+    g.strokeStyle = 'rgba(200,80,80,.25)'; g.lineWidth = 1.2; // tiny veins at the back
+    for (let i = 0; i < 14; i++) { const x = w * 0.75 + rand(-90, 90), y = h / 2 + rand(-70, 70); g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + rand(-30, 30), y + rand(-30, 30), x + rand(-50, 50), y + rand(-50, 50)); g.stroke(); }
+    const cx = w * 0.25, cy = h / 2, R = 46;
+    const ir = g.createRadialGradient(cx, cy, 8, cx, cy, R); ir.addColorStop(0, '#000'); ir.addColorStop(0.32, col); ir.addColorStop(0.85, col); ir.addColorStop(1, '#101010');
+    g.fillStyle = ir; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.fill();
+    for (let i = 0; i < 90; i++) { const a = Math.random() * 6.283, r0 = rand(16, 22), r1 = rand(32, 44); g.strokeStyle = `rgba(${Math.random() < 0.5 ? '255,255,255' : '0,0,0'},${rand(0.1, 0.3)})`; g.lineWidth = 1.5; g.beginPath(); g.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); g.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); g.stroke(); }
+    g.fillStyle = '#050505'; g.beginPath(); g.arc(cx, cy, 15, 0, 7); g.fill();
+  });
+  const m = new THREE.MeshPhysicalMaterial({ map: tex, roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.02, ior: 1.4 });
+  irisCache.set(col, m); return m;
+}
+function eyeball(r, col) { return new THREE.Mesh(new THREE.SphereGeometry(r, 28, 18), eyeMat(col)); }
 const eyeWhite = M('#ffffff', { roughness: 0.1, clearcoat: 1 }), pupil = M('#101018', { roughness: 0.05, clearcoat: 1 }), shine = new THREE.MeshBasicMaterial({ color: '#ffffff' });
 function buildCreature(gn) {
   const root = new THREE.Group(), rig = new THREE.Group(); root.add(rig);
   const anims = [];
   const body = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 28), skin(gn)); body.position.y = 1.25; body.scale.set(1, 0.9, 1.1); rig.add(body);
   for (const s of [-1, 1]) {
-    const e = ball(0.28, eyeWhite, s * 0.36, 1.6, 0.82); rig.add(e);
-    rig.add(ball(0.15, pupil, s * 0.38, 1.62, 1.05));
-    const sh = ball(0.05, shine, s * 0.32, 1.7, 1.15); rig.add(sh);
+    const e = eyeball(0.3, gn.eye || IRIS[0]); e.position.set(s * 0.37, 1.6, 0.8); e.rotation.y = s * 0.25; rig.add(e);
+    const lid = new THREE.Mesh(new THREE.SphereGeometry(0.33, 24, 12, 0, 6.283, 0, 1.15), skin(gn)); lid.position.copy(e.position); lid.rotation.set(-0.35, s * 0.25, 0); rig.add(lid);
   }
   const mouth = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.04, 8, 16, Math.PI), M('#5a1f2a')); mouth.rotation.z = Math.PI; mouth.position.set(0, 1.3, 1.1); mouth.rotation.x = 0.15; rig.add(mouth);
   for (const slot of SLOTS) { const id = gn.parts[slot]; if (id && PARTS[id]) PARTS[id].build(rig, gn, anims); }
@@ -972,6 +1015,9 @@ function buildCreature(gn) {
 }
 
 // ---------- creatures ----------
+const blobTex = canvasTex(128, 128, (g) => { const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.5, 'rgba(255,255,255,.6)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); });
+blobTex.colorSpace = THREE.NoColorSpace;
+const BLOB_GEO = new THREE.PlaneGeometry(2.8, 3.0).rotateX(-Math.PI / 2);
 const scaleOf = (lvl) => 0.75 + 0.2 * Math.pow(lvl, 0.82);
 class Creature {
   constructor(gn, lvl, isPlayer = false) {
@@ -983,6 +1029,7 @@ class Creature {
     if (this.mesh) { scene.remove(this.mesh.root); }
     this.gn = gn; this.lvl = lvl; this.scale = scaleOf(lvl); this.r = 1.05 * this.scale;
     this.mesh = buildCreature(gn); this.mesh.root.scale.setScalar(this.scale); scene.add(this.mesh.root);
+    this.blob = new THREE.Mesh(BLOB_GEO, new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, color: '#000000' })); this.blob.renderOrder = 1; this.mesh.root.add(this.blob);
     this.stats = { speed: 1, jump: 1, reach: 0, strong: 0, dnaMul: 1, berryPlus: 0, bonkPlus: 0 };
     for (const e of gn.extras || []) { const st = EXTRAS[e.t] && EXTRAS[e.t].stat; if (st) for (const k in st) this.stats[k] += st[k]; }
     for (const id of Object.values(gn.parts)) { const p = PARTS[id]; if (!p) continue;
@@ -994,6 +1041,8 @@ class Creature {
   ground() { return hAt(this.pos.x, this.pos.z); }
   place() {
     const m = this.mesh.root; m.position.set(this.pos.x, this.pos.y + this.bob * this.scale, this.pos.z); m.rotation.y = this.yaw;
+    const gy = Math.max(hAt(this.pos.x, this.pos.z), WATER), up = m.position.y - gy;
+    this.blob.position.y = (-up + 0.04) / this.scale; this.blob.material.opacity = 0.55 * clamp(1 - up / (6 * this.scale), 0, 1);
     if (this.stun > 0) m.rotation.z = Math.sin(performance.now() / 90) * 0.15; else m.rotation.z = 0;
   }
   animate(t, dt) {
@@ -1045,7 +1094,7 @@ function randomGenes(lvl) {
   if (!parts.legs) parts.legs = 'stubby';
   const extras = []; for (let i = randi(0, Math.min(5, Math.floor(lvl / 3))); i > 0; i--) extras.push(randomExtra());
   const [a, b] = [pick(COLORS), pick(COLORS)];
-  return { color: a, color2: b === a ? '#ffffff' : b, pattern: pick(Object.keys(PATTERNS)), parts, extras };
+  return { color: a, color2: b === a ? '#ffffff' : b, pattern: pick(Object.keys(PATTERNS)), parts, extras, eye: pick(IRIS) };
 }
 // Wild critters live around your size: some smaller (bonk them!), some bigger (run!)
 function wildLevel() {
@@ -1196,8 +1245,56 @@ function usePower(pw) {
 }
 const dist2 = (a, b) => Math.hypot(a.pos.x - b.pos.x, a.pos.z - b.pos.z);
 const canBonk = (c) => c.lvl <= P.lvl + P.stats.strong || c.stun > 0;
+// ---------- goo splats ----------
+// A bonked critter bursts into a big splash of glowing slime (never blood: this is a kid game).
+// Blobs of goo fly out, land and flatten into shiny puddles that slowly soak away.
+const GOO_COLORS = ['#7dff3a', '#b45cff', '#38e8ff', '#ff5ad2', '#ffe23a', '#3affb0'];
+const gooDrops = [], gooPuddles = [];
+const dropGeo = new THREE.SphereGeometry(1, 14, 10);
+const puddleTex = canvasTex(256, 256, (g) => {
+  g.fillStyle = '#fff'; g.beginPath();
+  for (let i = 0; i <= 40; i++) { const a = i / 40 * 6.283, r = 80 + Math.sin(a * 5) * 14 + Math.sin(a * 11 + 1) * 8; g.lineTo(128 + Math.cos(a) * r, 128 + Math.sin(a) * r); }
+  g.fill();
+  for (let i = 0; i < 10; i++) { const a = Math.random() * 6.283, d = rand(100, 118); g.beginPath(); g.arc(128 + Math.cos(a) * d, 128 + Math.sin(a) * d, rand(5, 10), 0, 7); g.fill(); }
+});
+puddleTex.colorSpace = THREE.NoColorSpace;
+const puddleGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+function gooMat(col) { return new THREE.MeshPhysicalMaterial({ color: col, emissive: col, emissiveIntensity: 0.12, roughness: 0.05, clearcoat: 1, clearcoatRoughness: 0, transparent: true, opacity: 0.92 }); }
+function gooPuddle(x, z, size, col, mat) {
+  if (gooPuddles.length > 26) { const old = gooPuddles.shift(); scene.remove(old.m); old.m.material.dispose(); }
+  const m = new THREE.Mesh(puddleGeo, new THREE.MeshPhysicalMaterial({ color: col, emissive: col, emissiveIntensity: 0.25, roughness: 0.03, clearcoat: 1, alphaMap: puddleTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+  m.position.set(x, Math.max(hAt(x, z), WATER) + 0.05, z); m.rotation.y = Math.random() * 6; m.scale.setScalar(0.01); m.renderOrder = 2; scene.add(m);
+  gooPuddles.push({ m, size, life: rand(7, 10), grow: 0 });
+}
+function gooSplat(c) {
+  const col = pick(GOO_COLORS), mat = gooMat(col), S = c.scale, y = c.pos.y + 1.2 * S;
+  SFX.splat();
+  gooPuddle(c.pos.x, c.pos.z, 3.2 * S, col);
+  for (let i = 0; i < 16; i++) {
+    if (gooDrops.length > 70) break;
+    const m = new THREE.Mesh(dropGeo, mat), r = rand(0.12, 0.35) * S; m.scale.setScalar(r); m.castShadow = true;
+    m.position.set(c.pos.x + rand(-0.5, 0.5) * S, y, c.pos.z + rand(-0.5, 0.5) * S); scene.add(m);
+    const a = Math.random() * 6.283, sp = rand(3, 9) * Math.sqrt(S);
+    gooDrops.push({ m, r, col, v: new THREE.Vector3(Math.cos(a) * sp, rand(5, 11) * Math.sqrt(S), Math.sin(a) * sp) });
+  }
+  burst(c.pos.x, y, c.pos.z, col, 10, 6, 0.6 * S);
+}
+function updateGoo(dt) {
+  for (let i = gooDrops.length - 1; i >= 0; i--) {
+    const d = gooDrops[i], p = d.m.position; d.v.y -= 22 * dt; p.addScaledVector(d.v, dt);
+    const sp = d.v.length(); d.m.scale.set(d.r * (1 - Math.min(0.3, sp * 0.01)), d.r * (1 + Math.min(0.6, sp * 0.03)), d.r); d.m.lookAt(p.x + d.v.x, p.y + d.v.y, p.z + d.v.z); d.m.rotateX(Math.PI / 2);
+    const g = Math.max(hAt(p.x, p.z), WATER);
+    if (p.y <= g) { scene.remove(d.m); gooDrops.splice(i, 1); gooPuddle(p.x, p.z, d.r * rand(3, 5), d.col); }
+  }
+  for (let i = gooPuddles.length - 1; i >= 0; i--) {
+    const q = gooPuddles[i]; q.life -= dt; q.grow = Math.min(1, q.grow + dt * 6);
+    q.m.scale.setScalar(q.size * (0.4 + 0.6 * (1 - Math.pow(1 - q.grow, 3))));
+    q.m.material.opacity = 0.9 * clamp(q.life / 2, 0, 1);
+    if (q.life <= 0) { scene.remove(q.m); q.m.material.dispose(); gooPuddles.splice(i, 1); }
+  }
+}
 function bonk(c, how) {
-  SFX.bonk();
+  SFX.bonk(); gooSplat(c);
   const val = Math.round((2 + c.lvl + P.stats.bonkPlus) * (P.stats.doubleBonk ? 2 : 1) * P.stats.dnaMul);
   burst(c.pos.x, c.pos.y + c.scale, c.pos.z, '#ffffff', 10, 7, 0.7 * c.scale, true);
   burst(c.pos.x, c.pos.y + c.scale, c.pos.z, '#7dff6a', Math.min(18, 4 + c.lvl), 5, 0.45, false, true);
@@ -1381,7 +1478,7 @@ function updateCooldowns(dt) {
 }
 let last = performance.now(), T = 0;
 function step(dt) {
-  T += dt;
+  T += dt; WIND.value = T;
   water.material.bumpMap.offset.set(T * 0.01, T * 0.006);
   for (const b of berries) b.halo.material.opacity = 0.45 + 0.15 * Math.sin(T * 3 + b.t);
   if (state === 'play') {
@@ -1394,7 +1491,7 @@ function step(dt) {
     for (const c of critters) { c.animate(T, dt); c.place(); }
     P.animate(T, dt); P.place();
   }
-  updateParticles(dt); updateFx(dt);
+  updateParticles(dt); updateFx(dt); updateGoo(dt);
   if (P) updateCamera(dt);
   else { camera.position.set(Math.cos(T * 0.05) * 60, 40, Math.sin(T * 0.05) * 60); camera.lookAt(0, 3, 0); aimSun(0, 0, 70); }
 }
@@ -1494,6 +1591,7 @@ function travel(dx, dz) {
 // build a place and put the player on its shore (side = which way the shore is, from the middle)
 function goPlace(ix, iz, side) {
   for (const c of critters) c.remove(); critters = []; respawnQ = [];
+  for (const d of gooDrops) scene.remove(d.m); for (const q of gooPuddles) scene.remove(q.m); gooDrops.length = gooPuddles.length = 0;
   if (PLACE[0] !== ix || PLACE[1] !== iz) buildWorld(ix, iz);
   const S = P.scale, d = P.gn.parts.legs ? EDGE - 10 : EDGE + 14;
   P.pos.set(side[0] * d, 0, side[1] * d); P.pos.y = Math.max(P.ground(), WATER - 0.55 * S) + (P.air ? 2 * S : 0);
@@ -1513,7 +1611,7 @@ function save() {
 function clearWorld() { for (const c of critters) c.remove(); critters = []; respawnQ = []; if (P) scene.remove(P.mesh.root); }
 function startGame(data) {
   clearWorld();
-  const gn = data ? data.gn : { color: pick(COLORS), color2: '#e9e3d6', pattern: 'spots', parts: {}, order: [], extras: [] };
+  const gn = data ? data.gn : { color: pick(COLORS), color2: '#e9e3d6', pattern: 'spots', parts: {}, order: [], extras: [], eye: pick(IRIS) };
   playerName = data ? data.name : (($('nameIn').value || '').trim() || 'Blobby');
   P = new Creature(gn, data ? data.lvl : 1, true); dna = data ? data.dna : 0; best = data ? data.best || data.lvl : 1;
   // sea blobs start out in the water; once you have legs, you start on the beach
