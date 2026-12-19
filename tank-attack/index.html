@@ -166,7 +166,8 @@ const TYPES = {
   tank:    { name: 'Tank', icon: '🛡️', r: 34, speed: 108, turn: 2.0, hp: 280, cd: 1.5, dmg: 46, splash: 70, range: 560, shot: 'shell', respawn: 12 },
   plane:   { name: 'Plane', icon: '✈️', r: 30, speed: 280, turn: 1.8, hp: 110, cd: 0.65, dmg: 40, splash: 80, range: 0, shot: 'bomb', respawn: 14, alt: 270 },
 };
-const ARMY = ['soldier', 'soldier', 'soldier', 'soldier', 'soldier', 'soldier', 'soldier', 'soldier', 'soldier', 'tank', 'tank', 'plane'];
+const ARMY = [...Array(15).fill('soldier'), 'tank', 'tank', 'tank', 'plane', 'plane'];
+const WAVE_TIME = 10;   // seconds between waves of reinforcements
 const DIFFS = [
   { name: 'Easy',   pHp: 1.8, eDmg: 0.6,  eHp: 0.85, eRespawn: 1.4, hq: [1500, 1000] },
   { name: 'Normal', pHp: 1.3, eDmg: 0.8,  eHp: 1.0,  eRespawn: 1.0, hq: [1400, 1200] },
@@ -242,18 +243,30 @@ function tone(f0, f1, dur, type = 'square', vol = 0.08) {
 let noiseBuf = null;
 function boom(vol = 0.25, dur = 0.5) {
   if (!AC || muted) return;
+  if (!vol) { if (!noiseBuf) { noiseBuf = AC.createBuffer(1, AC.sampleRate, AC.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } return; }
   if (!noiseBuf) { noiseBuf = AC.createBuffer(1, AC.sampleRate, AC.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
   const t = AC.currentTime, s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain();
   s.buffer = noiseBuf; f.type = 'lowpass'; f.frequency.setValueAtTime(900, t); f.frequency.exponentialRampToValueAtTime(80, t + dur);
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   s.connect(f).connect(g).connect(AC.destination); s.start(t); s.stop(t + dur);
 }
+function crack(vol) {   // a sharp gunshot: a quick burst of noise
+  if (!AC || muted) return;
+  if (!noiseBuf) boom(0, 0.01);
+  const t = AC.currentTime, s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain();
+  s.buffer = noiseBuf; s.playbackRate.value = 0.9 + Math.random() * 0.3; f.type = 'bandpass'; f.frequency.value = 1400 + Math.random() * 600; f.Q.value = 0.8;
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+  s.connect(f).connect(g).connect(AC.destination); s.start(t, Math.random()); s.stop(t + 0.1);
+}
 const SFX = {
-  dart: () => tone(900, 300, 0.08, 'square', 0.04),
+  dart: () => crack(0.09),
   shell: () => { tone(160, 50, 0.25, 'sawtooth', 0.08); boom(0.12, 0.25); },
   bomb: () => tone(1200, 400, 0.45, 'sine', 0.05),
   boom: (near) => boom(0.3 * near, 0.6),
   pop: () => tone(500, 1200, 0.15, 'triangle', 0.07),
+  whistle: () => tone(1500, 500, 0.7, 'sine', 0.05),
+  siren: () => { for (let k = 0; k < 3; k++) setTimeout(() => tone(500, 900, 0.35, 'sawtooth', 0.04), k * 380); },
+  distant: () => boom(0.06 + Math.random() * 0.06, 1.2),
   zone: () => { tone(220, 440, 0.5, 'sine', 0.08); setTimeout(() => tone(220, 440, 0.5, 'sine', 0.08), 600); },
   flag: () => { tone(523, 523, 0.12, 'triangle', 0.1); setTimeout(() => tone(659, 659, 0.12, 'triangle', 0.1), 120); setTimeout(() => tone(784, 784, 0.25, 'triangle', 0.1), 240); },
   sad: () => { tone(392, 330, 0.25, 'triangle', 0.08); setTimeout(() => tone(330, 262, 0.35, 'triangle', 0.08), 250); },
@@ -848,7 +861,7 @@ const BOMB_MAT = [DARK_METAL, DARK_METAL];
 // The safe zone is a big circle that shrinks in steps. Outside it, everyone slowly loses health.
 const ZONE_STEPS = [1500, 1000, 650, 400, 230, 110];
 const ZONE_WAIT = 22, ZONE_SHRINK = 18;
-const ROYALE_HP = 3.5;   // everyone is tougher in Last Team Standing, so the battle lasts longer
+const ROYALE_HP = 5;   // everyone is tougher in Last Team Standing, so the battle lasts longer
 const zoneTex = paint(64, (g) => { const gr = g.createLinearGradient(0, 64, 0, 0); gr.addColorStop(0, 'rgba(120,200,255,0.9)'); gr.addColorStop(0.4, 'rgba(90,170,255,0.45)'); gr.addColorStop(1, 'rgba(90,170,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
   for (let x = 0; x < 64; x += 8) { g.fillStyle = 'rgba(255,255,255,0.18)'; g.fillRect(x, 0, 2, 64); } });
 const zoneWall = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 420, 96, 1, true),
@@ -953,9 +966,94 @@ function syncShield(u) {
   if (on) { const r = u.type === 'soldier' ? 34 : u.type === 'tank' ? 62 : 70; u.bubble.scale.setScalar(r); u.bubble.position.set(u.x, u.y + (u.type === 'soldier' ? 26 : u.type === 'tank' ? 22 : 0), u.z); }
 }
 
+// ======================= a real war: artillery, reinforcements, a battle-scarred valley =======================
+// Big field guns stand behind each castle. Every so often they fire a barrage at a group of enemies.
+// Red circles on the ground show where the shells will land, so there is time to get out of the way.
+const ART_GUNS = [];
+{
+  const B = (w, h, d) => boxUV(new THREE.BoxGeometry(w, h, d), 40);
+  for (let t = 0; t < 2; t++) for (const z of [-170, 170]) {
+    const g = new THREE.Group(), dir = BASES[t].dir;
+    const carriage = meshes([[CAMO_METAL[t], [[B(46, 10, 26), mtx(0, 16, 0)], [B(60, 5, 6), mtx(-34, 6, 8, 0, 0.18, 0.12)], [B(60, 5, 6), mtx(-34, 6, -8, 0, -0.18, 0.12)], [B(4, 26, 34), mtx(14, 26, 0)]]],
+      [DARK_METAL, [[new THREE.CylinderGeometry(13, 13, 5, 16), mtx(2, 13, 18, Math.PI / 2)], [new THREE.CylinderGeometry(13, 13, 5, 16), mtx(2, 13, -18, Math.PI / 2)]]]]);
+    g.add(carriage);
+    const barrel = meshes([[DARK_METAL, [[new THREE.CylinderGeometry(4, 5.5, 80, 12), mtx(34, 0, 0, 0, 0, -Math.PI / 2)], [new THREE.CylinderGeometry(6, 6, 8, 12), mtx(74, 0, 0, 0, 0, -Math.PI / 2)], [B(24, 13, 13), mtx(0, 0, 0)]]]]);
+    barrel.position.set(4, 28, 0); barrel.rotation.z = 0.55; g.add(barrel);
+    const x = HQ_X[t] + dir * -235;
+    g.position.set(x, groundHeight(x, z), z); g.rotation.y = dir > 0 ? 0 : Math.PI; scene.add(g);
+    ART_GUNS.push({ team: t, g, barrel, x, z, dir });
+  }
+}
+const warnRingG = new THREE.RingGeometry(0.8, 1, 40);
+function launchBarrage(team) {
+  // aim at the biggest bunch of enemies on the ground
+  let best = null, bs = 0;
+  for (const e of G.units) {
+    if (!e.alive || e.team === team || e.type === 'plane') continue;
+    let s = 1; for (const o of G.units) if (o !== e && o.alive && o.team === e.team && o.type !== 'plane' && d2(o, e) < 160 * 160) s++;
+    s *= rnd(0.8, 1.2); if (s > bs) { bs = s; best = e; }
+  }
+  if (!best) return;
+  for (const gun of ART_GUNS) if (gun.team === team) {   // the guns fire
+    const bx = gun.x + gun.dir * 70, by = gun.g.position.y + 60;
+    muzzleFlash(bx, by, gun.z, gun.dir, 0, true); gun.recoil = 0.4;
+    for (let k = 0; k < 8; k++) SMOKE.emit(bx, by, gun.z + R1(10), gun.dir * rnd(60, 160), rnd(20, 60), R1(30), rnd(2, 3), 30, 120, COL.smokeL, COL.smokeM, 0.6, -5, 0.6);
+  }
+  if (near({ x: ART_GUNS[team * 2].x, z: 0 }) > 0.05) SFX.boom(0.5);
+  const n = 4 + ((Math.random() * 3) | 0);
+  for (let k = 0; k < n; k++) {
+    const x = clamp(best.x + R1(130) + Math.cos(best.h) * 60, -HX + 20, HX - 20), z = clamp(best.z + R1(130) + Math.sin(best.h) * 60, -HZ + 20, HZ - 20);
+    const ring = new THREE.Mesh(warnRingG, new THREE.MeshBasicMaterial({ color: '#ff3a2a', transparent: true, opacity: 0.8, depthWrite: false }));
+    ring.rotation.x = -Math.PI / 2; ring.position.set(x, 2.5, z); scene.add(ring);
+    G.strikes.push({ team, x, z, t: 2.4 + k * 0.35, ring, whistled: false });
+  }
+  if (team === 1 && G.player.alive && Math.hypot(G.player.x - best.x, G.player.z - best.z) < 450) { banner('⚠️ Artillery incoming! Get out of the red circles!'); SFX.siren(); }
+  else if (team === 0 && Math.random() < 0.5) banner('💥 Our artillery is firing!');
+}
+function updateWar(dt) {
+  for (let t = 0; t < 2; t++) {
+    G.artT[t] -= dt;
+    if (G.artT[t] <= 0) { G.artT[t] = rnd(16, 26); launchBarrage(t); }
+    // reinforcements: knocked-out soldiers come back together, every few seconds
+    G.waveT[t] -= dt;
+    if (G.waveT[t] <= 0) {
+      G.waveT[t] = WAVE_TIME;
+      let n = 0; for (const u of G.units) if (u.team === t && !u.alive && !u.isPlayer && u.ready) { u.ready = false; respawn(u); n++; }
+      if (n >= 3 && t === 0) banner(`🚚 Reinforcements! ${n} more Green soldiers are here!`);
+    }
+  }
+  for (const gun of ART_GUNS) { gun.recoil = Math.max(0, (gun.recoil || 0) - dt); gun.barrel.position.x = 4 - gun.recoil * 18; }
+  for (let i = G.strikes.length - 1; i >= 0; i--) {
+    const s = G.strikes[i]; s.t -= dt;
+    const k = clamp(1 - s.t / 2.4, 0, 1); s.ring.scale.setScalar(90 * (1.1 - k * 0.3)); s.ring.material.opacity = 0.35 + 0.5 * Math.abs(Math.sin(s.t * 9));
+    if (!s.whistled && s.t < 0.7) { s.whistled = true; if (near(s) > 0.3) SFX.whistle(); }
+    if (s.t <= 0) {
+      explode({ x: s.x, z: s.z, y: 4, kind: 'bomb', team: s.team, dmg: 42, splash: 85, from: { team: s.team } });
+      scene.remove(s.ring); s.ring.material.dispose(); G.strikes.splice(i, 1);
+    }
+  }
+}
+function clearStrikes() { for (const s of (G && G.strikes) || []) { scene.remove(s.ring); s.ring.material.dispose(); } }
+// the valley has seen a lot of fighting: old craters, and smoke from other battles far away
+{
+  const R = rng(77), m = new THREE.MeshStandardMaterial({ map: TX.scorch, transparent: true, depthWrite: false, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1 });
+  for (let k = 0; k < 34; k++) {
+    const x = (R() * 2 - 1) * (HX - 150), z = (R() * 2 - 1) * (HZ - 60);
+    if (BASES.some(b => Math.hypot(x - b.x, z - b.z) < 200)) continue;
+    const c = new THREE.Mesh(scorchG, m); c.position.set(x, 0.5, z); c.rotation.y = R() * 6.3; c.scale.setScalar(40 + R() * 70); c.receiveShadow = true; scene.add(c);
+  }
+}
+const FAR_SMOKE = [[-900, -1900], [700, -2300], [2100, -900], [-2300, 800], [300, 2200], [1800, 1500]];
+let ambientT = 3;
+function farWar(dt) {
+  for (const [x, z] of FAR_SMOKE) if (Math.random() < dt * 5) SMOKE.emit(x + R1(40), groundHeight(x, z) + 20, z + R1(40), 25 + R1(10), rnd(50, 90), R1(10), rnd(7, 10), 80, 420, COL.smokeD, COL.smokeM, 0.55, -2, 0.05);
+  ambientT -= dt; if (ambientT <= 0) { ambientT = rnd(3, 9); SFX.distant(); }
+}
+
 // ======================= game state =======================
 let G = null;
 function newGame() {
+  clearStrikes();
   if (G) { for (const u of G.units) { scene.remove(u.mesh); if (u.bubble) scene.remove(u.bubble); } for (const p of G.shots) scene.remove(p.mesh); for (const c of G.crates) scene.remove(c.g); }
   for (const c of CASTLE) { c.g.visible = true; c.rubble.visible = false; }
   while (SCORCH.length) { const o = SCORCH.pop(); scene.remove(o.m); o.m.material.dispose(); }
@@ -964,7 +1062,8 @@ function newGame() {
         hq: [{ hp: D.hq[0], max: D.hq[0] }, { hp: D.hq[1], max: D.hq[1] }],
         flags: [0, 1].map(team => ({ team, x: BASES[team].x, z: BASES[team].z, carrier: null, home: true, dropT: 0 })),
         player: null, camYaw: 0, camX: BASES[0].x, camZ: 0, bannerT: 0, autoplay: false, wins: null,
-        mode: gameMode, lives: 3, out: false, spec: null, crates: [], crateT: 10 };
+        mode: gameMode, lives: 3, out: false, spec: null, crates: [], crateT: 10,
+        strikes: [], artT: [rnd(18, 24), rnd(22, 28)], waveT: [WAVE_TIME, WAVE_TIME] };
   const royale = G.mode === 'royale';
   if (royale) G.zone = newZone();
   zoneWall.visible = zoneNext.visible = royale;
@@ -1357,7 +1456,7 @@ function step(dt) {
       }
       if (u.type === 'soldier' && u.mesh.visible && u.fallT > 3) { u.mesh.visible = false; for (let k = 0; k < 2; k++) dustTrail({ x: u.x + 40, z: u.z, h: 0 }); }
       if (u.isPlayer) continue;   // you come back when you pick what to be next
-      u.respawnT -= dt; if (u.respawnT <= 0 && !G.over) respawn(u);
+      u.respawnT -= dt; if (u.respawnT <= 0 && !G.over) u.ready = true;   // waits for the next wave of reinforcements
       continue;
     }
     u.cd -= dt;
@@ -1374,9 +1473,10 @@ function step(dt) {
     if (k > 0 && k < 0.7 && Math.random() < dt * (1 - k) * 14) { const a = Math.random() * 6.3, r = Math.random() * 80; smokeFrom(HQ_X[t] + Math.cos(a) * r, 70 + Math.random() * 50, Math.sin(a) * r, k < 0.4, k < 0.35); }
   }
   if (!G.over) {
-    updateShots(dt); updateCrates(dt);
+    updateShots(dt); updateCrates(dt); updateWar(dt);
     if (G.mode === 'royale') { updateZone(dt); checkLastTeam(); } else updateFlags(dt);
   }
+  farWar(dt);
   updateFx(dt);
   const p = G.player;
   if (p && !p.alive && G.pickT > 0 && !G.over) { G.pickT -= dt; if (G.pickT <= 0) { if (G.autoplay) { respawn(p); } else show('pick', true); } }
