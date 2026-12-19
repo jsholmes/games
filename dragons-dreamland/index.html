@@ -49,7 +49,7 @@ input[type=text]{font-size:22px;padding:8px 12px;border-radius:14px;border:3px s
 #babyHud{display:flex;flex-direction:column;gap:4px;max-height:46vh;overflow-y:auto;pointer-events:auto;-webkit-overflow-scrolling:touch}
 .bcard{display:flex;align-items:center;gap:6px;background:rgba(253,246,255,.9);border-radius:14px;padding:4px 10px;box-shadow:0 3px 8px rgba(0,0,0,.2);font-size:14px;font-weight:bold;color:#4a2a6a}
 .bcard{pointer-events:auto;cursor:pointer;border:3px solid transparent}.bcard.sel{border-color:#ff5fb0;background:#fff}
-.bcard .bn{min-width:70px;white-space:nowrap}.bcard .sk{display:flex;gap:2px;font-size:13px}
+.bcard .bn{min-width:70px;white-space:nowrap}.bcard .ed{font-size:13px;background:#efe2ff;border-radius:9px;padding:1px 4px;cursor:pointer}.bcard .sk{display:flex;gap:2px;font-size:13px}
 .bcard .need{font-size:14px;gap:2px}.bcard .bar{width:34px;height:9px}
 @keyframes wig{50%{transform:scale(1.12)}}
 #topr{display:flex;gap:8px;align-items:center;pointer-events:auto}
@@ -140,7 +140,7 @@ input[type=text]{font-size:22px;padding:8px 12px;border-radius:14px;border:3px s
   <h2 id="namerT">Your egg hatched! 🥚✨</h2>
   <p id="namerP">Name your baby dragon:</p>
   <input type="text" id="namerIn" maxlength="14">
-  <br><button class="big green" id="namerB">That's the name! 💖</button>
+  <br><button class="big green" id="namerB">That's the name! 💖</button> <button class="big" id="namerX" style="display:none">Never mind</button>
 </div></div>
 
 <script src="../family/family.js?v=3"></script>
@@ -463,8 +463,11 @@ function drawShop(){$('shopGems').textContent='💎 '+W.gems;const L=$('shopList
  else{b.textContent='💎'+it.p;b.className='buy no'}
  d.append(b);L.append(d)})}
 $('shopX').onclick=()=>{showOv('shop',false);paused=false;P.y=SHOP.y+90};
-let namingBaby=null;
-$('namerB').onclick=()=>{const nm=$('namerIn').value.trim()||'Tiny';if(namingBaby){namingBaby.name=nm;namingBaby=null;saveNow();toast(W.babies.length>1?nm+' is here! Tap a baby\'s card at the top left to pick who to take care of 💖':nm+' will follow you everywhere! 💖');sfx.happy()}showOv('namer',false);paused=false};
+let namingBaby=null,renaming=false;
+function renameBaby(i){const b=W&&W.babies[i];if(!b||paused)return;namingBaby=b;renaming=true;$('namerT').textContent='New name for '+b.name+'? ✏️';$('namerP').textContent='Type a new name for your baby dragon:';$('namerIn').value=b.name;$('namerX').style.display='';showOv('namer',true);paused=true;setTimeout(()=>{try{$('namerIn').focus();$('namerIn').select()}catch(e){}},50)}
+function namerDone(){renaming=false;namingBaby=null;$('namerT').textContent='Your egg hatched! 🥚✨';$('namerP').textContent='Name your baby dragon:';$('namerX').style.display='none';showOv('namer',false);paused=false;$('babyHud')._k='';updBabyHud();curAct=findAction();hudT=1}
+$('namerX').onclick=namerDone;
+$('namerB').onclick=()=>{if(renaming){const b=namingBaby,old=b.name,nm=$('namerIn').value.trim()||old;b.name=nm;saveNow();if(nm!==old){toast(old+' is now called '+nm+'! ✏️💖');sfx.happy();floatTxt(b.x,b.y-b.alt-80,'I\'m '+nm+'! 💖')}namerDone();return}const nm=$('namerIn').value.trim()||'Tiny';if(namingBaby){namingBaby.name=nm;namingBaby=null;saveNow();toast(W.babies.length>1?nm+' is here! Tap a baby\'s card at the top left to pick who to take care of 💖':nm+' will follow you everywhere! 💖');sfx.happy()}showOv('namer',false);paused=false};
 
 // ---------- input ----------
 const joy={x:0,y:0,id:null,ox:0,oy:0};const keys={};
@@ -935,7 +938,7 @@ function render(){
  ctx.setTransform(1,0,0,1,0,0);ctx.globalCompositeOperation='soft-light';ctx.fillStyle='rgba(255,196,120,.22)';ctx.fillRect(0,0,cv.width,cv.height);ctx.globalCompositeOperation='source-over';ctx.drawImage(vignette(),0,0);
 }
  function pickBaby(i){const b=W&&W.babies[i];if(!b)return;if(atHome(b)){const H=HOMES[b.home];if(P.sleeping||P.busy>0)return;P.x=H.x+90;P.y=H.y+70;P.f=-1;W.babies.forEach(o=>{if(!atHome(o)&&!(o.cls>0)){o.x=P.x+20;o.y=P.y+20}});burst(P.x,P.y-40,['#fff','#9fe8ff'],16,90);toast('Visiting '+b.name+'\'s house! 🏠');sfx.happy();return}if(b.cls>0){toast(b.name+' is at school right now 🎓');return}W.selB=i;b.task=null;b.nap=0;const a=Math.random()*TAU;let x=P.x+P.f*55,y=P.y+25;if(dist(b.x,b.y,P.x,P.y)>120&&!blocked(x,y)){b.x=x;b.y=y}b.flip=1;floatTxt(b.x,b.y-b.alt-80,'Here I am! 💖');sfx.happy();toast('Now taking care of '+b.name+' 🐲');$('babyHud')._k='';updBabyHud();curAct=findAction();hudT=1}
-function updBabyHud(){const h=$('babyHud');const key=(W.selB|0)+'#'+W.babies.map(b=>b.name+b.stage+(atHome(b)?'h':'')+(b.cls>0?'c':'')+(b.learn?b.learn.hunt+''+b.learn.drink+b.learn.nap+b.learn.swim:'')).join('|');if(h._k!==key){h._k=key;h.innerHTML='';W.babies.forEach((b,i)=>{const c=document.createElement('div');c.className='bcard';c.onclick=()=>pickBaby(i);const n=document.createElement('span');n.className='bn';n.textContent=BST[b.stage].i+' '+b.name+(atHome(b)?' 🏠':b.cls>0?' 🎓':'');c.append(n);BNEEDS.forEach(([k,e,col])=>{const d=document.createElement('div');d.className='need';d.dataset.k=k;d.innerHTML=e+'<div class="bar"><i style="background:'+col+'"></i></div>';c.append(d)});const sk=document.createElement('span');sk.className='sk';for(const q in SKILL){const e=document.createElement('span');const n=b.learn?b.learn[q]:0;e.textContent=SKILL[q][0];e.title=n>=3?'Can '+SKILL[q][1]:q==='swim'?'Learns at Dragon School':'Learning '+n+'/3';e.style.opacity=n>=3?1:.25+n*.15;e.style.filter=n>=3?'':'grayscale(1)';sk.append(e)}c.append(sk);c.classList.toggle('sel',(W.selB|0)===i&&W.babies.length>1);h.append(c)})}
+function updBabyHud(){const h=$('babyHud');const key=(W.selB|0)+'#'+W.babies.map(b=>b.name+b.stage+(atHome(b)?'h':'')+(b.cls>0?'c':'')+(b.learn?b.learn.hunt+''+b.learn.drink+b.learn.nap+b.learn.swim:'')).join('|');if(h._k!==key){h._k=key;h.innerHTML='';W.babies.forEach((b,i)=>{const c=document.createElement('div');c.className='bcard';c.onclick=()=>pickBaby(i);const n=document.createElement('span');n.className='bn';n.textContent=BST[b.stage].i+' '+b.name+(atHome(b)?' 🏠':b.cls>0?' 🎓':'');c.append(n);const ed=document.createElement('span');ed.className='ed';ed.textContent='✏️';ed.title='Change name';ed.onclick=e=>{e.stopPropagation();renameBaby(i)};c.append(ed);BNEEDS.forEach(([k,e,col])=>{const d=document.createElement('div');d.className='need';d.dataset.k=k;d.innerHTML=e+'<div class="bar"><i style="background:'+col+'"></i></div>';c.append(d)});const sk=document.createElement('span');sk.className='sk';for(const q in SKILL){const e=document.createElement('span');const n=b.learn?b.learn[q]:0;e.textContent=SKILL[q][0];e.title=n>=3?'Can '+SKILL[q][1]:q==='swim'?'Learns at Dragon School':'Learning '+n+'/3';e.style.opacity=n>=3?1:.25+n*.15;e.style.filter=n>=3?'':'grayscale(1)';sk.append(e)}c.append(sk);c.classList.toggle('sel',(W.selB|0)===i&&W.babies.length>1);h.append(c)})}
  W.babies.forEach((b,i)=>{const c=h.children[i];if(!c||!b.n)return;c.querySelectorAll('.need').forEach(d=>{const v=b.n[d.dataset.k];d.querySelector('i').style.width=v+'%';d.classList.toggle('low',v<25)})})}
 function makeSchoolSpr(){const w=360,h=330,c=mkC(w,h),g=c.getContext('2d'),r=rng(77),ox=180,oy=316;
  // stone walls
