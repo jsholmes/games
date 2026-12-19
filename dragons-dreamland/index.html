@@ -366,7 +366,7 @@ function buildFam(){FAMN.length=0;if(!W)return;if(!W.fam)makeFamily(W);const F=W
 function famScale(n){return n.kind==='sib'?(W.stage===0?.42:STAGES[W.stage].s*.95):n.kind==='par'?1.05:1}
 function famWalk(n,tx,ty,sp,dt){const d=dist(n.x,n.y,tx,ty);if(d>6){n.x+=(tx-n.x)/d*Math.min(d,sp*dt);n.y+=(ty-n.y)/d*Math.min(d,sp*dt);n.mv=true;if(Math.abs(tx-n.x)>3)n.f=tx>n.x?1:-1}else n.mv=false;return d}
 function updFam(dt){if(!W)return;const N=W.needs;
- for(const n of FAMN){if(n.flip>0)n.flip-=dt*1.5;if(n.talk>0)n.talk-=dt;
+ for(const n of FAMN){if(n.flip>0)n.flip-=dt*1.5;if(n.talk>0)n.talk-=dt;const wasZ=n.zz;n.zz=false;
   if(n.kind==='sib'&&W.stage===0){n.mv=false;continue}
   if(n.kind==='par'){n.cd-=dt;
    // Parents raise you: while you are young they bring what you need.
@@ -374,7 +374,7 @@ function updFam(dt){if(!W)return;const N=W.needs;
    if(W.stage>=1&&W.stage<4&&n.cd<=0&&!P.sleeping&&!P.flying){let lo=null,lv=40;for(const k in N)if(N[k]<lv){lv=N[k];lo=k}if(lo&&!FAMN.some(o=>o.help)){n.help=lo;continue}}}
   if(n.kind==='sib'&&W.stage<4&&!P.sleeping){const i=W.fam.sib.indexOf(n.d);famWalk(n,P.x+P.f*(70+i*40),P.y-20+i*30,P.flying?300:190,dt);n.alt+=((P.alt>25&&W.stage>=2?P.alt*.8:0)-n.alt)*Math.min(1,dt*3);continue}
   n.alt+=(0-n.alt)*Math.min(1,dt*3);n.zz=false;
-  const fh=n.kind==='par'||n.kind==='sib';if(fh&&isNight()){const d=famWalk(n,FAMHOME.x+(n.kind==='par'?-30:30)+(FAMN.indexOf(n)%2)*24,FAMHOME.y+50,110,dt);if(d<8)n.zz=true;continue}
+  const fh=n.kind==='par'||n.kind==='sib';if(fh&&isNight()){const d=famWalk(n,FAMHOME.x+(n.kind==='par'?-30:30)+(FAMN.indexOf(n)%2)*24,FAMHOME.y+50,110,dt);if(d<8)n.zz=true;continue}if(wasZ&&n.kind!=='cand'){n.msg='Good morning! ☀️';n.talk=2.5}
   const hx=n.hx||(fh?FAMHOME.x:BED.x+200),hy=n.hy||(fh?FAMHOME.y+80:BED.y+140);n.wt-=dt;if(n.wt<=0||n.tx==null){n.wt=3+Math.random()*5;n.tx=hx+(Math.random()-.5)*(n.kind==='cand'?120:260);n.ty=hy+(Math.random()-.5)*(n.kind==='cand'?60:110);if(blocked(n.tx,n.ty)){n.tx=hx;n.ty=hy}}famWalk(n,n.tx,n.ty,60,dt)}}
 function famAct(n){const nm=n.d.name;
  if(n.kind==='cand'&&W.fam.mate)return{l:'Say hi to '+nm,i:'👋',fn:()=>{n.msg='Hi friend! 😊';n.talk=3;give('fun',5)}};
