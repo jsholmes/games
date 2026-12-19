@@ -32,7 +32,13 @@
   .unit { display:inline-flex; flex-direction:column; align-items:center; width:150px; padding:8px 6px; font-size:20px; }
   .unit span { font-size:40px; line-height:1.1; }
   .unit small { font-family:'Nunito',sans-serif; font-size:13px; font-weight:800; opacity:.95; }
-  #unitRow { align-items:stretch; }
+  #unitRow, #modeRow { align-items:stretch; }
+  .unit.mode { width:230px; }
+  #zoneInfo { position:fixed; top:calc(max(8px,env(safe-area-inset-top)) + 46px); left:50%; transform:translateX(-50%); z-index:5; display:none; background:rgba(40,90,150,.88); color:#fff;
+    padding:4px 12px; border-radius:12px; font-weight:900; font-size:14px; box-shadow:0 3px 0 rgba(0,0,0,.2); white-space:nowrap; }
+  #zoneWarn { position:fixed; inset:0; z-index:3; pointer-events:none; display:none; background:radial-gradient(ellipse at center, transparent 50%, rgba(60,140,255,.55));
+    color:#fff; font:900 22px Nunito,sans-serif; text-align:center; padding-top:30vh; -webkit-text-stroke:1px #0a2a55; }
+  @media (max-width:700px) { #zoneInfo { top:calc(max(8px,env(safe-area-inset-top)) + 96px); left:10px; transform:none; } }
   .row { display:flex; gap:4px; align-items:center; justify-content:center; flex-wrap:wrap; }
   .lbl { font-weight:900; margin-top:8px; }
 
@@ -67,6 +73,7 @@
   #pick .unit { color:#fff; }
   @media (max-width:700px) { #top { left:10px; transform:none; font-size:13px; gap:6px; } #top .bar { width:14vw; } #side { top:calc(max(8px,env(safe-area-inset-top)) + 46px); } }
   @media (max-height:520px) { #mini { display:none !important; } }
+  @media (max-height:760px) { .how { display:none; } h1 { font-size:clamp(34px,8vw,56px); } .unit span { font-size:30px; } .card { padding:12px 16px; } }
 </style>
 <!-- app: lets this be installed and played offline. Made by tools/make-apps.py -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -89,6 +96,8 @@
 <div id="side"><button id="muteBtn" title="Sound">🔊</button><button id="pauseBtn" title="Pause (P)">⏸️</button></div>
 <div id="me"><span id="meName">🪖 Soldier</span> <div class="bar" id="hpBar"><i></i></div><div id="carry"></div></div>
 <div id="banner"></div>
+<div id="zoneInfo"></div>
+<div id="zoneWarn">🌀 Get back inside the safe zone!</div>
 <div id="hurt"></div>
 <div id="touch">
   <div id="stick"><i></i></div>
@@ -97,8 +106,12 @@
 
 <div class="overlay show" id="title"><div class="card">
   <h1>Tank Attack</h1>
-  <p>You are in the <b style="color:var(--gdark)">Green Army</b>! The <b style="color:var(--tdark)">Tan Army</b> wants to take over the valley.
-  Grab their flag and bring it back to your castle <b>3 times</b>, or knock down their castle, to win!</p>
+  <p>You are in the <b style="color:var(--gdark)">Green Army</b>! The <b style="color:var(--tdark)">Tan Army</b> wants to take over the valley.</p>
+  <div class="lbl">Choose a battle!</div>
+  <div class="row" id="modeRow">
+    <button class="btn tan unit mode sel" data-m="royale"><span>🌀</span>Last Team Standing<small>Stay inside the shrinking safe zone, open supply crates, and be the last army left! You get 3 lives.</small></button>
+    <button class="btn tan unit mode" data-m="flag"><span>🚩</span>Capture the Flag<small>Bring their flag to your castle 3 times, or knock down their castle.</small></button>
+  </div>
   <div class="how">
     <div><b>Move</b> W A S D or arrow keys</div>
     <div><b>Fire</b> Space or click</div>
@@ -162,7 +175,7 @@ const DIFFS = [
 const FLAGS_TO_WIN = 3;
 // how far in front of a plane its bombs land (they keep the plane's speed while they fall)
 const BOMB_AHEAD = (() => { const T = TYPES.plane, y0 = T.alt - 12 - 5, t = (-40 + Math.sqrt(1600 + 1040 * y0)) / 520; return 10 + 0.8 * T.speed * t; })();
-let diffIdx = 1, pickedUnit = 'tank';
+let diffIdx = 1, pickedUnit = 'tank', gameMode = 'royale';
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -241,6 +254,7 @@ const SFX = {
   bomb: () => tone(1200, 400, 0.45, 'sine', 0.05),
   boom: (near) => boom(0.3 * near, 0.6),
   pop: () => tone(500, 1200, 0.15, 'triangle', 0.07),
+  zone: () => { tone(220, 440, 0.5, 'sine', 0.08); setTimeout(() => tone(220, 440, 0.5, 'sine', 0.08), 600); },
   flag: () => { tone(523, 523, 0.12, 'triangle', 0.1); setTimeout(() => tone(659, 659, 0.12, 'triangle', 0.1), 120); setTimeout(() => tone(784, 784, 0.25, 'triangle', 0.1), 240); },
   sad: () => { tone(392, 330, 0.25, 'triangle', 0.08); setTimeout(() => tone(330, 262, 0.35, 'triangle', 0.08), 250); },
 };
@@ -615,6 +629,7 @@ function makeFlag(team) {
   scene.add(g);
   const ring = new THREE.Mesh(new THREE.RingGeometry(26, 30, 40), new THREE.MeshBasicMaterial({ color: FLAG_COL[team], transparent: true, opacity: 0.55, depthWrite: false }));
   ring.rotation.x = -Math.PI / 2; ring.position.set(BASES[team].x, 1.6, BASES[team].z); scene.add(ring);
+  g.userData.ring = ring;
   return g;
 }
 const FLAG_MESH = [makeFlag(0), makeFlag(1)];
@@ -829,17 +844,131 @@ const DART_MAT = [new THREE.MeshBasicMaterial({ color: '#d4ff9a' }), new THREE.M
 const SHELL_MAT = new THREE.MeshBasicMaterial({ color: '#ffe0a0' });
 const BOMB_MAT = [DARK_METAL, DARK_METAL];
 
+// ======================= Last Team Standing: the safe zone and supply crates =======================
+// The safe zone is a big circle that shrinks in steps. Outside it, everyone slowly loses health.
+const ZONE_STEPS = [1500, 1000, 650, 400, 230, 110];
+const ZONE_WAIT = 22, ZONE_SHRINK = 18;
+const ROYALE_HP = 3.5;   // everyone is tougher in Last Team Standing, so the battle lasts longer
+const zoneTex = paint(64, (g) => { const gr = g.createLinearGradient(0, 64, 0, 0); gr.addColorStop(0, 'rgba(120,200,255,0.9)'); gr.addColorStop(0.4, 'rgba(90,170,255,0.45)'); gr.addColorStop(1, 'rgba(90,170,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  for (let x = 0; x < 64; x += 8) { g.fillStyle = 'rgba(255,255,255,0.18)'; g.fillRect(x, 0, 2, 64); } });
+const zoneWall = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 420, 96, 1, true),
+  new THREE.MeshBasicMaterial({ map: tiled(zoneTex, 60, 1), transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+zoneWall.position.y = 205; zoneWall.visible = false; zoneWall.renderOrder = 4; scene.add(zoneWall);
+const zoneNext = new THREE.Mesh(new THREE.RingGeometry(0.99, 1, 128), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.75, depthWrite: false }));
+zoneNext.rotation.x = -Math.PI / 2; zoneNext.position.y = 2; zoneNext.visible = false; scene.add(zoneNext);
+function newZone() {
+  const z = { x: 0, z: 0, r: ZONE_STEPS[0], stage: 0, t: ZONE_WAIT, shrinking: false };
+  pickNextZone(z); return z;
+}
+function pickNextZone(z) {
+  if (z.stage >= ZONE_STEPS.length - 1) { z.nx = z.x; z.nz = z.z; z.nr = z.r; return; }
+  z.nr = ZONE_STEPS[z.stage + 1];
+  const a = Math.random() * Math.PI * 2, d = Math.random() * (z.r - z.nr) * 0.7;
+  z.nx = clamp(z.x + Math.cos(a) * d, -HX * 0.75, HX * 0.75); z.nz = clamp(z.z + Math.sin(a) * d, -HZ * 0.7, HZ * 0.7);
+}
+function safeSpot() { const z = G.zone; return z.shrinking || z.stage < ZONE_STEPS.length - 1 ? { x: z.nx, z: z.nz, r: z.nr } : { x: z.x, z: z.z, r: z.r }; }
+function outsideZone(u) { const z = G.zone; return Math.hypot(u.x - z.x, u.z - z.z) > z.r; }
+function updateZone(dt) {
+  const z = G.zone;
+  if (z.stage >= ZONE_STEPS.length - 1 && !z.shrinking) z.t = 0;
+  else {
+    z.t -= dt;
+    if (!z.shrinking && z.t <= 0) { z.shrinking = true; z.t = ZONE_SHRINK; z.fx = z.x; z.fz = z.z; z.fr = z.r; banner('The safe zone is shrinking! 🌀'); SFX.zone(); }
+    if (z.shrinking) {
+      const k = 1 - Math.max(0, z.t) / ZONE_SHRINK;
+      z.x = z.fx + (z.nx - z.fx) * k; z.z = z.fz + (z.nz - z.fz) * k; z.r = z.fr + (z.nr - z.fr) * k;
+      if (z.t <= 0) { z.shrinking = false; z.stage++; z.x = z.nx; z.z = z.nz; z.r = z.nr; pickNextZone(z); z.t = ZONE_WAIT; }
+    }
+  }
+  const dps = 5 + z.stage * 3;
+  for (const u of G.units) {
+    if (!u.alive || !outsideZone(u)) continue;
+    u.hp -= dps * dt; if (u.hp <= 0) knockOver(u, null);
+  }
+}
+
+// Supply crates: some lie around at the start, more float down on parachutes. Drive or walk into one to open it.
+const CRATE_KINDS = [
+  { k: 'health', icon: '❤️', say: 'Health! You are all fixed up!' },
+  { k: 'shield', icon: '🛡️', say: 'Shield! It blocks the next hits.' },
+  { k: 'speed', icon: '⚡', say: 'Speed boost! Zoom!' },
+  { k: 'power', icon: '💥', say: 'Power shots! Double damage!' },
+  { k: 'rapid', icon: '🔥', say: 'Rapid fire! Shoot twice as fast!' },
+];
+const BOOST_TIME = 15;
+const crateBox = (() => { const b = boxUV(new THREE.BoxGeometry(30, 26, 30), 30); return b; })();
+const crateStraps = merge([[new THREE.BoxGeometry(31, 4, 31), mtx(0, 6, 0)], [new THREE.BoxGeometry(31, 4, 31), mtx(0, -6, 0)], [new THREE.BoxGeometry(4, 27, 31), mtx(0, 0, 0)]]);
+const CRATE_MAT = mat('#ffffff', { map: TX.wood, roughness: 0.85 }), STRAP_MAT = mat('#3e4428', { roughness: 0.9 });
+const CHUTE_MAT = mat('#e8e2d0', { side: THREE.DoubleSide, roughness: 0.9 });
+const chuteG = new THREE.SphereGeometry(42, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2.4);
+const lineG = new THREE.CylinderGeometry(0.4, 0.4, 62, 3);
+const ICON_TEX = {};
+for (const c of CRATE_KINDS) ICON_TEX[c.k] = paint(128, (g) => {
+  g.fillStyle = 'rgba(255,255,255,0.92)'; g.beginPath(); g.arc(64, 64, 58, 0, 7); g.fill();
+  g.strokeStyle = '#2b3a1c'; g.lineWidth = 6; g.stroke();
+  g.font = '72px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(c.icon, 64, 70);
+});
+function spawnCrate(x, z, fromSky) {
+  const kind = CRATE_KINDS[(Math.random() * CRATE_KINDS.length) | 0];
+  const g = new THREE.Group();
+  const box = new THREE.Mesh(crateBox, CRATE_MAT); box.position.y = 13; box.castShadow = box.receiveShadow = true; g.add(box);
+  const st = new THREE.Mesh(crateStraps, STRAP_MAT); st.position.y = 13; g.add(st);
+  const icon = new THREE.Sprite(new THREE.SpriteMaterial({ map: ICON_TEX[kind.k], depthWrite: false })); icon.scale.setScalar(26); icon.position.y = 52; g.add(icon);
+  const chute = new THREE.Group(); chute.position.y = 92;
+  const canopy = new THREE.Mesh(chuteG, CHUTE_MAT); canopy.scale.y = 0.7; chute.add(canopy);
+  for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { const l = new THREE.Mesh(lineG, STRAP_MAT); l.position.set(a * 18, -34, b * 18); l.rotation.set(b * 0.45, 0, -a * 0.45); chute.add(l); }
+  chute.visible = !!fromSky; g.add(chute);
+  g.position.set(x, fromSky ? 650 : 0, z); g.rotation.y = Math.random() * 6.3; scene.add(g);
+  G.crates.push({ x, z, y: fromSky ? 650 : 0, kind, g, icon, chute, bob: Math.random() * 6 });
+}
+function randomCrateSpot() {
+  if (G.mode === 'royale') { const s = safeSpot(), a = Math.random() * 6.3, d = Math.sqrt(Math.random()) * s.r * 0.85; return [clamp(s.x + Math.cos(a) * d, -HX + 60, HX - 60), clamp(s.z + Math.sin(a) * d, -HZ + 60, HZ - 60)]; }
+  return [rnd(-HX * 0.7, HX * 0.7), rnd(-HZ + 80, HZ - 80)];
+}
+function updateCrates(dt) {
+  G.crateT -= dt;
+  if (G.crateT <= 0) { G.crateT = rnd(12, 18); if (G.crates.length < 9) { const [x, z] = randomCrateSpot(); spawnCrate(x, z, true); } }
+  for (let i = G.crates.length - 1; i >= 0; i--) {
+    const c = G.crates[i];
+    if (c.y > 0) { c.y = Math.max(0, c.y - 75 * dt); c.g.position.y = c.y; c.g.rotation.y += dt * 0.4; if (c.y === 0) { c.chute.visible = false; for (let k = 0; k < 5; k++) dustTrail({ x: c.x + 40 + R1(15), z: c.z + R1(15), h: 0 }); } continue; }
+    for (const u of G.units) {
+      if (!u.alive || u.type === 'plane' || d2(u, c) > (u.T.r + 24) ** 2) continue;
+      openCrate(u, c.kind); scene.remove(c.g); c.icon.material.dispose(); G.crates.splice(i, 1); break;
+    }
+  }
+}
+function openCrate(u, kind) {
+  if (kind.k === 'health') u.hp = u.maxHp;
+  else if (kind.k === 'shield') u.shield = u.maxHp * 0.7;
+  else u.boost[kind.k] = BOOST_TIME;
+  for (let k = 0; k < 14; k++) FIRE.emit(u.x + R1(10), 30, u.z + R1(10), R1(120), rnd(80, 200), R1(120), rnd(0.5, 0.9), 8, 3, COL.spark, COL.ember, 1, 300, 1);
+  if (u.isPlayer) { banner(kind.icon + ' ' + kind.say); SFX.flag(); hudCache = ''; }
+}
+const shieldG = new THREE.SphereGeometry(1, 24, 16);
+const SHIELD_MAT = new THREE.MeshBasicMaterial({ color: '#6fc8ff', transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending });
+function syncShield(u) {
+  const on = u.alive && u.shield > 0;
+  if (!u.bubble) { if (!on) return; u.bubble = new THREE.Mesh(shieldG, SHIELD_MAT); scene.add(u.bubble); }
+  u.bubble.visible = on;
+  if (on) { const r = u.type === 'soldier' ? 34 : u.type === 'tank' ? 62 : 70; u.bubble.scale.setScalar(r); u.bubble.position.set(u.x, u.y + (u.type === 'soldier' ? 26 : u.type === 'tank' ? 22 : 0), u.z); }
+}
+
 // ======================= game state =======================
 let G = null;
 function newGame() {
-  if (G) { for (const u of G.units) scene.remove(u.mesh); for (const p of G.shots) scene.remove(p.mesh); }
+  if (G) { for (const u of G.units) { scene.remove(u.mesh); if (u.bubble) scene.remove(u.bubble); } for (const p of G.shots) scene.remove(p.mesh); for (const c of G.crates) scene.remove(c.g); }
   for (const c of CASTLE) { c.g.visible = true; c.rubble.visible = false; }
   while (SCORCH.length) { const o = SCORCH.pop(); scene.remove(o.m); o.m.material.dispose(); }
   const D = DIFFS[diffIdx];
   G = { running: true, paused: false, over: false, t: 0, units: [], shots: [], score: [0, 0],
         hq: [{ hp: D.hq[0], max: D.hq[0] }, { hp: D.hq[1], max: D.hq[1] }],
         flags: [0, 1].map(team => ({ team, x: BASES[team].x, z: BASES[team].z, carrier: null, home: true, dropT: 0 })),
-        player: null, camYaw: 0, camX: BASES[0].x, camZ: 0, bannerT: 0, autoplay: false, wins: null };
+        player: null, camYaw: 0, camX: BASES[0].x, camZ: 0, bannerT: 0, autoplay: false, wins: null,
+        mode: gameMode, lives: 3, out: false, spec: null, crates: [], crateT: 10 };
+  const royale = G.mode === 'royale';
+  if (royale) G.zone = newZone();
+  zoneWall.visible = zoneNext.visible = royale;
+  for (const fm of FLAG_MESH) fm.visible = fm.userData.ring.visible = !royale;
   for (let team = 0; team < 2; team++) {
     let army = ARMY.slice();
     if (team === 0) army.splice(army.indexOf(pickedUnit), 1);   // you take one of the spots in your army
@@ -847,15 +976,17 @@ function newGame() {
   }
   G.player = spawnUnit(0, pickedUnit, { isPlayer: true });
   G.camYaw = 0; G.camX = G.player.x; G.camZ = G.player.z;
-  updateHud();
+  for (let k = 0; k < 4; k++) { const x = rnd(150, HX * 0.65), z = rnd(-HZ + 100, HZ - 100); spawnCrate(x, z, false); spawnCrate(-x, -z, false); }
+  hudCache = ''; updateHud();
 }
 function spawnUnit(team, type, opts = {}) {
   const T = TYPES[type], D = DIFFS[diffIdx], b = BASES[team];
-  const hpMul = opts.isPlayer ? D.pHp : team === 1 ? D.eHp : 1;
+  const hpMul = (opts.isPlayer ? D.pHp : team === 1 ? D.eHp : 1) * (G.mode === 'royale' ? ROYALE_HP : 1);
   const u = { team, type, T, x: b.x + rnd(-40, 40) * (opts.isPlayer ? 0 : 1), z: b.z + rnd(-260, 260) * (opts.isPlayer ? 0 : 1), h: b.dir > 0 ? 0 : Math.PI,
     hp: T.hp * hpMul, maxHp: T.hp * hpMul, cd: rnd(0, T.cd), alive: true, fallT: 0, respawnT: 0, isPlayer: !!opts.isPlayer, role: opts.role || 'attack',
-    carrying: null, aim: 0, walk: rnd(0, 6), y: 0, wander: rnd(-1, 1), think: 0, goalX: 0, goalZ: 0, hitT: 0, bank: 0 };
+    carrying: null, aim: 0, walk: rnd(0, 6), y: 0, wander: rnd(-1, 1), think: 0, goalX: 0, goalZ: 0, hitT: 0, bank: 0, shield: 0, boost: { speed: 0, power: 0, rapid: 0 } };
   if (type === 'plane') { u.y = T.alt; u.x = b.x - b.dir * 150; }
+  if (G.mode === 'royale' && !opts.isPlayer) { u.x = -b.dir * rnd(250, HX - 120); u.z = rnd(-HZ + 80, HZ - 80); }   // armies start spread out over their half
   u.aim = u.h;
   u.mesh = MAKE[type](team); scene.add(u.mesh);
   G.units.push(u);
@@ -863,28 +994,41 @@ function spawnUnit(team, type, opts = {}) {
 }
 function respawn(u) {
   const b = BASES[u.team];
-  u.alive = true; u.hp = u.maxHp; u.fallT = 0; u.cd = 0.5;
+  u.alive = true; u.hp = u.maxHp; u.fallT = 0; u.cd = 0.5; u.shield = 0; u.boost = { speed: 0, power: 0, rapid: 0 };
   u.x = b.x + (u.isPlayer ? 0 : rnd(-40, 40)); u.z = b.z + (u.isPlayer ? 0 : rnd(-260, 260)); u.h = u.aim = b.dir > 0 ? 0 : Math.PI;
   if (u.type === 'plane') { u.y = u.T.alt; u.x = b.x - b.dir * 150; }
   u.mesh.visible = true; u.mesh.rotation.set(0, 0, 0); u.mesh.userData.body.rotation.set(0, 0, 0); burn(u, false);
+  if (u.isPlayer && G.mode === 'royale') placeSafe(u);
+}
+function placeSafe(u) {   // Last Team Standing: come back next to a teammate who is still in the safe zone
+  const z = G.zone, mates = G.units.filter(m => m.alive && m !== u && m.team === u.team && m.type !== 'plane' && !outsideZone(m));
+  const m = mates[(Math.random() * mates.length) | 0];
+  const s = safeSpot();
+  u.x = m ? m.x + R1(50) : s.x; u.z = m ? m.z + R1(50) : s.z;
+  u.x = clamp(u.x, -HX + 40, HX - 40); u.z = clamp(u.z, -HZ + 40, HZ - 40);
+  u.h = u.aim = Math.atan2(z.z - u.z, z.x - u.x);
+  if (u.type === 'plane') u.y = u.T.alt;
 }
 function changePlayerType(type) {   // after you get knocked out you can pick something different
   const old = G.player;
   scene.remove(old.mesh); G.units.splice(G.units.indexOf(old), 1);
   // swap with someone in your army of that type so the team stays the same size
   const mate = G.units.find(u => u.team === 0 && !u.isPlayer && u.type === type);
-  if (mate && type !== old.type) { scene.remove(mate.mesh); G.units.splice(G.units.indexOf(mate), 1); spawnUnit(0, old.type, { role: 'attack' }).respawnT = 3; G.units[G.units.length - 1].alive = false; G.units[G.units.length - 1].mesh.visible = false; }
+  if (mate && type !== old.type && G.mode !== 'royale') { scene.remove(mate.mesh); G.units.splice(G.units.indexOf(mate), 1); spawnUnit(0, old.type, { role: 'attack' }).respawnT = 3; G.units[G.units.length - 1].alive = false; G.units[G.units.length - 1].mesh.visible = false; }
+  if (old.bubble) scene.remove(old.bubble);
   G.player = spawnUnit(0, type, { isPlayer: true });
+  if (G.mode === 'royale') placeSafe(G.player);
   G.camYaw = G.player.h;
 }
 
 // ======================= combat =======================
 function fire(u, targetPt) {
-  const T = u.T; u.cd = T.cd * (u.isPlayer ? 1 : rnd(1, 1.35));
+  const T = u.T; u.cd = T.cd * (u.isPlayer ? 1 : rnd(1, 1.35)) * (u.boost.rapid > 0 ? 0.5 : 1);
+  const dmg = T.dmg * (u.boost.power > 0 ? 2 : 1);
   const fx = Math.cos(u.aim), fz = Math.sin(u.aim);
   if (T.shot === 'bomb') {
     const fwd = Math.cos(u.h), fwz = Math.sin(u.h);
-    const p = { kind: 'bomb', team: u.team, x: u.x + fwd * 10, z: u.z + fwz * 10, y: u.y - 12, vx: fwd * T.speed * 0.8, vz: fwz * T.speed * 0.8, vy: -40, dmg: T.dmg, splash: T.splash, life: 3, from: u };
+    const p = { kind: 'bomb', team: u.team, x: u.x + fwd * 10, z: u.z + fwz * 10, y: u.y - 12, vx: fwd * T.speed * 0.8, vz: fwz * T.speed * 0.8, vy: -40, dmg, splash: T.splash, life: 3, from: u };
     p.mesh = new THREE.Mesh(bombG, BOMB_MAT[u.team]); p.mesh.castShadow = true; p.mesh.rotation.set(0, -u.h, -0.5); scene.add(p.mesh); G.shots.push(p);
     if (near(u) > 0.2) SFX.bomb();
     return;
@@ -894,7 +1038,7 @@ function fire(u, targetPt) {
   if (targetPt) range = Math.min(range * 1.05, Math.sqrt(d2(u, targetPt)) + (T.shot === 'shell' ? 0 : 60));
   const muzzle = T.shot === 'dart' ? 22 : 66;
   const p = { kind: T.shot, team: u.team, x: u.x + fx * muzzle, z: u.z + fz * muzzle, y: T.shot === 'dart' ? 36 : 40, vx: fx * speed, vz: fz * speed, vy: 0,
-    dmg: T.dmg, splash: T.splash || 0, life: range / speed, from: u, targetY: targetPt && targetPt.type === 'plane' ? targetPt.y : null };
+    dmg, splash: T.splash || 0, life: range / speed, from: u, targetY: targetPt && targetPt.type === 'plane' ? targetPt.y : null };
   if (p.targetY != null) p.vy = (p.targetY - p.y) / p.life;
   p.mesh = new THREE.Mesh(T.shot === 'dart' ? tracerG : shellG, T.shot === 'dart' ? DART_MAT[u.team] : SHELL_MAT);
   p.mesh.rotation.y = -u.aim; scene.add(p.mesh); G.shots.push(p);
@@ -909,6 +1053,7 @@ function damage(u, amt, by) {
   const D = DIFFS[diffIdx];
   if (by && by.team === 1 && u.team === 0) amt *= D.eDmg;
   if (u.carrying) amt *= 0.5;   // carrying a flag makes you extra brave: half damage
+  if (u.shield > 0) { const a = Math.min(u.shield, amt); u.shield -= a; amt -= a; if (u.isPlayer) hudCache = ''; }
   u.hp -= amt; u.hitT = 0.15;
   if (u.isPlayer) { const h = document.getElementById('hurt'); h.style.transition = 'none'; h.style.opacity = '0.9'; requestAnimationFrame(() => { h.style.transition = 'opacity .5s'; h.style.opacity = '0'; }); }
   if (u.hp <= 0) knockOver(u, by);
@@ -916,17 +1061,23 @@ function damage(u, amt, by) {
 function knockOver(u, by) {
   u.alive = false; u.fallT = 0.001; u.hp = 0;
   const D = DIFFS[diffIdx];
-  u.respawnT = u.T.respawn * (u.team === 1 ? D.eRespawn : 1);
+  u.respawnT = G.mode === 'royale' ? Infinity : u.T.respawn * (u.team === 1 ? D.eRespawn : 1);
+  u.shield = 0;
   if (u.carrying) { const f = u.carrying; f.carrier = null; f.x = u.x; f.z = u.z; f.home = false; f.dropT = 0; u.carrying = null;
     if (u.isPlayer || f.team === 0) banner(f.team === 0 ? 'They dropped your flag! Grab it back!' : 'You dropped the flag!'); }
   if (u.type === 'tank') { explosion(u.x, 30, u.z, 40); burn(u, true); if (near(u) > 0.05) SFX.boom(near(u)); }
   if (u.type === 'plane') burn(u, true);
-  if (u.isPlayer) { SFX.sad(); G.pickT = 1.6; }
+  if (u.isPlayer) {
+    SFX.sad();
+    if (G.mode !== 'royale') G.pickT = 1.6;
+    else if (--G.lives > 0) { G.pickT = 1.6; banner(`Knocked out! ${G.lives} ${G.lives === 1 ? 'life' : 'lives'} left`); }
+    else { G.out = true; banner("You're out! Cheer on your team! 📣"); }
+  }
   else if (by && by.isPlayer) SFX.pop();
 }
 function hqHit(team, amt, by) {
   const hq = G.hq[team];
-  if (hq.hp <= 0) return;
+  if (hq.hp <= 0 || G.mode === 'royale') return;   // castles can't be knocked down in Last Team Standing
   if (by && by.team === 1) amt *= DIFFS[diffIdx].eDmg;
   hq.hp -= amt;
   if (hq.hp <= 0) { hq.hp = 0; for (const [x, z] of [[0, 0], [70, 70], [-70, -70], [70, -70], [-70, 70]]) explosion(HQ_X[team] + x, 40, z, 110); CASTLE[team].g.visible = false; CASTLE[team].rubble.visible = true; SFX.boom(1); win(1 - team, 'hq'); }
@@ -979,7 +1130,7 @@ function moveUnit(u, wantH, throttle, dt) {
   u.h = wrap(u.h + clamp(dh, -T.turn * dt, T.turn * dt));
   u.bank = u.bank * 0.9 + clamp(dh, -1, 1) * 0.1;
   if (u.type === 'plane') throttle = 1;
-  const sp = T.speed * throttle * (u.carrying ? 0.95 : 1);
+  const sp = T.speed * throttle * (u.carrying ? 0.95 : 1) * (u.boost.speed > 0 ? 1.5 : 1);
   let nx = u.x + Math.cos(u.h) * sp * dt, nz = u.z + Math.sin(u.h) * sp * dt;
   if (u.type !== 'plane') {
     for (const o of OBST) {
@@ -1025,7 +1176,28 @@ function steerAround(u, gx, gz) {   // head for a goal, sliding around cover in 
   }
   return Math.atan2(az, ax);
 }
+function nearestCrate(u, range) {
+  let best = null, bd = range * range;
+  for (const c of G.crates) { if (c.y > 0) continue; const dd = d2(u, c); if (dd < bd) { bd = dd; best = c; } }
+  return best;
+}
 function aiGoal(u) {
+  if (G.mode === 'royale') {
+    const s = safeSpot(), dz = Math.hypot(u.x - s.x, u.z - s.z);
+    if (dz > s.r * 0.8 || outsideZone(u)) return [s.x + u.wander * s.r * 0.3, s.z + u.wander * s.r * 0.2];   // head for the safe zone
+    const c = nearestCrate(u, u.hp < u.maxHp * 0.6 ? 700 : 450);
+    if (c && Math.hypot(c.x - s.x, c.z - s.z) < s.r * 0.9) return [c.x, c.z];
+    let best = null, bd = 550 * 550;   // hunt an enemy that is close, but don't follow it out of the zone
+    for (const e of G.units) { if (!e.alive || e.team === u.team || e.type === 'plane') continue; const dd = d2(u, e); if (dd < bd) { bd = dd; best = e; } }
+    if (!best) {   // nobody close: scout a spot inside the zone
+      if (u.wx == null || Math.hypot(u.x - u.wx, u.z - u.wz) < 60 || Math.hypot(u.wx - s.x, u.wz - s.z) > s.r * 0.8) { const a = Math.random() * 6.3, d = Math.sqrt(Math.random()) * s.r * 0.7; u.wx = clamp(s.x + Math.cos(a) * d, -HX + 60, HX - 60); u.wz = clamp(s.z + Math.sin(a) * d, -HZ + 60, HZ - 60); }
+      return [u.wx, u.wz];
+    }
+    let gx = best.x, gz = best.z; const L = Math.hypot(gx - s.x, gz - s.z);
+    if (L > s.r * 0.85) { gx = s.x + (gx - s.x) / L * s.r * 0.85; gz = s.z + (gz - s.z) / L * s.r * 0.85; }
+    return [gx + u.wander * 60, gz + u.wander * 60];
+  }
+  { const c = nearestCrate(u, 220); if (c && !u.carrying) return [c.x, c.z]; }
   const me = u.team, foe = 1 - me, myFlag = G.flags[me], theirFlag = G.flags[foe];
   if (u.carrying) return [BASES[me].x, BASES[me].z];
   if (myFlag.carrier && (u.role === 'defend' || d2(u, myFlag.carrier) < 500 * 500)) return [myFlag.carrier.x, myFlag.carrier.z];
@@ -1039,8 +1211,8 @@ function thinkGround(u, dt) {
   const T = u.T;
   u.think -= dt;
   if (u.think <= 0) { u.think = rnd(0.3, 0.6); [u.goalX, u.goalZ] = aiGoal(u); u.target = nearestEnemy(u, T.range * (T.shot === 'dart' ? 0.95 : 0.9), T.shot === 'dart');
-    if (T.shot === 'shell') { const foe = 1 - u.team; if (Math.hypot(u.x - HQ_X[foe], u.z) < T.range * 0.85 && (!u.target || Math.random() < 0.6)) u.target = { x: HQ_X[foe], z: 0, hq: true }; }
-    if (!u.target && T.shot === 'dart') { const foe = 1 - u.team; if (Math.hypot(u.x - HQ_X[foe], u.z) < T.range * 0.8) u.target = { x: HQ_X[foe], z: 0, hq: true }; }
+    if (T.shot === 'shell' && G.mode !== 'royale') { const foe = 1 - u.team; if (Math.hypot(u.x - HQ_X[foe], u.z) < T.range * 0.85 && (!u.target || Math.random() < 0.6)) u.target = { x: HQ_X[foe], z: 0, hq: true }; }
+    if (!u.target && T.shot === 'dart' && G.mode !== 'royale') { const foe = 1 - u.team; if (Math.hypot(u.x - HQ_X[foe], u.z) < T.range * 0.8) u.target = { x: HQ_X[foe], z: 0, hq: true }; }
   }
   if (u.target && !u.target.hq && !u.target.alive) u.target = null;
   const gd = Math.hypot(u.goalX - u.x, u.goalZ - u.z);
@@ -1066,11 +1238,13 @@ function thinkPlane(u, dt) {
       let s = 1; for (const o of G.units) if (o !== e && o.alive && o.team === e.team && o.type !== 'plane' && d2(o, e) < 150 * 150) s++;
       if (e.carrying) s += 4; if (e.isPlayer) s += 1; s *= rnd(0.7, 1.3);
       if (s > bs) { bs = s; best = e; } }
-    u.tgt = best && Math.random() < 0.7 ? { x: best.x, z: best.z } : { x: HQ_X[foe], z: 0 };
+    if (G.mode === 'royale') { const s = safeSpot(); u.tgt = best ? { x: best.x, z: best.z } : { x: s.x, z: s.z }; }
+    else u.tgt = best && Math.random() < 0.7 ? { x: best.x, z: best.z } : { x: HQ_X[foe], z: 0 };
   }
   const t = u.tgt || { x: 0, z: 0 };
   let wantH = Math.atan2(t.z - u.z, t.x - u.x);
   if (Math.abs(u.x) > HX - 120 || Math.abs(u.z) > HZ - 100) wantH = Math.atan2(-u.z, -u.x);
+  if (G.mode === 'royale' && outsideZone(u)) wantH = Math.atan2(G.zone.z - u.z, G.zone.x - u.x);
   moveUnit(u, wantH, 1, dt);
   // drop bombs when the landing spot is close to the target
   const lx = u.x + Math.cos(u.h) * BOMB_AHEAD, lz = u.z + Math.sin(u.h) * BOMB_AHEAD;
@@ -1150,6 +1324,15 @@ function updateFlags(dt) {
   }
 }
 
+function teamLeft(t) {
+  let n = 0; for (const u of G.units) if (u.alive && u.team === t) n++;
+  if (t === 0 && !G.out && !G.player.alive) n++;   // you are still coming back
+  return n;
+}
+function checkLastTeam() {
+  const a = teamLeft(0), b = teamLeft(1);
+  if (!b) win(0, 'last'); else if (!a) win(1, 'last');
+}
 function win(team, how) {
   if (G.over) return;
   G.over = true; G.wins = team; G.endT = 2.2;
@@ -1178,6 +1361,7 @@ function step(dt) {
       continue;
     }
     u.cd -= dt;
+    for (const k in u.boost) if (u.boost[k] > 0) u.boost[k] -= dt;
     if (u.type === 'tank' && (u.moved || 0) > 20 && Math.random() < dt * 9) dustTrail(u);
     if (u.type !== 'soldier' && u.hp < u.maxHp * 0.4 && Math.random() < dt * 10) smokeFrom(u.x, u.y + 30, u.z, false, u.hp < u.maxHp * 0.2);
     if (G.over) continue;
@@ -1189,10 +1373,14 @@ function step(dt) {
     const k = G.hq[t].hp / G.hq[t].max;
     if (k > 0 && k < 0.7 && Math.random() < dt * (1 - k) * 14) { const a = Math.random() * 6.3, r = Math.random() * 80; smokeFrom(HQ_X[t] + Math.cos(a) * r, 70 + Math.random() * 50, Math.sin(a) * r, k < 0.4, k < 0.35); }
   }
-  if (!G.over) { updateShots(dt); updateFlags(dt); }
+  if (!G.over) {
+    updateShots(dt); updateCrates(dt);
+    if (G.mode === 'royale') { updateZone(dt); checkLastTeam(); } else updateFlags(dt);
+  }
   updateFx(dt);
   const p = G.player;
   if (p && !p.alive && G.pickT > 0 && !G.over) { G.pickT -= dt; if (G.pickT <= 0) { if (G.autoplay) { respawn(p); } else show('pick', true); } }
+  if (G.mode === 'royale' && G.out && (!G.spec || !G.spec.alive)) { const m = G.units.filter(u => u.alive && u.team === 0); G.spec = m[(Math.random() * m.length) | 0] || null; }
   if (G.over) { G.endT -= dt; if (G.endT <= 0 && G.running) endScreen(); }
   if (G.bannerT > 0) { G.bannerT -= dt; if (G.bannerT <= 0) document.getElementById('banner').classList.remove('show'); }
 }
@@ -1241,14 +1429,22 @@ function syncMeshes(time) {
     pos.needsUpdate = true;
   }
   skyMat.uniforms.time.value = time;
+  for (const u of G.units) syncShield(u);
+  for (const c of G.crates) { c.bob += 0.05; c.icon.position.y = 52 + Math.sin(c.bob) * 4; }
+  if (G.mode === 'royale') {
+    const z = G.zone; zoneWall.scale.set(z.r, 1, z.r); zoneWall.position.x = z.x; zoneWall.position.z = z.z;
+    zoneWall.material.map.offset.x = time * 0.02;
+    zoneNext.visible = z.stage < ZONE_STEPS.length - 1; zoneNext.scale.set(z.nr, z.nr, 1); zoneNext.position.x = z.nx; zoneNext.position.z = z.nz;
+  }
   const p = G.player;
   meRing.visible = p.alive && p.type !== 'plane';
   const rr = p.T.r + 10; meRing.scale.setScalar(rr); meRing.position.set(p.x, 1.5, p.z);
   planeShadow.visible = p.alive && p.type === 'plane';
   if (p.type === 'plane') { planeShadow.position.set(p.x + Math.cos(p.h) * BOMB_AHEAD, 1.3, p.z + Math.sin(p.h) * BOMB_AHEAD); planeShadow.scale.setScalar(30); planeShadow.material.color.set(p.cd <= 0 ? '#ff3030' : '#000000'); planeShadow.material.opacity = p.cd <= 0 ? 0.6 : 0.25; }
 }
+function camTarget() { return G.mode === 'royale' && G.out && G.spec ? G.spec : G.player; }
 function updateCamera(dt) {
-  const p = G.player, T = p.T;
+  const p = camTarget(), T = p.T;
   const follow = p.alive ? 1 : 0.3;
   G.camYaw = wrap(G.camYaw + wrap(p.h - G.camYaw) * Math.min(1, dt * (p.type === 'plane' ? 2.5 : 3.2) * follow));
   const back = p.type === 'plane' ? 360 : p.type === 'tank' ? 300 : 230, up = p.type === 'plane' ? p.y + 190 : p.type === 'tank' ? 190 : 150;
@@ -1272,42 +1468,58 @@ function drawMini() {
     const r = u.type === 'soldier' ? 2 : 3.5;
     mg.fillRect(X(u.x) - r, Z(u.z) - r, r * 2, r * 2);
   }
-  for (const f of G.flags) { mg.fillStyle = FLAG_COL[f.team]; mg.strokeStyle = '#000'; mg.lineWidth = 1; mg.beginPath(); mg.moveTo(X(f.x), Z(f.z) - 8); mg.lineTo(X(f.x) + 8, Z(f.z) - 5); mg.lineTo(X(f.x), Z(f.z) - 2); mg.closePath(); mg.fill(); mg.stroke(); mg.fillRect(X(f.x) - 1, Z(f.z) - 8, 1.5, 9); }
+  mg.fillStyle = '#e0b050'; for (const c of G.crates) if (c.y === 0) mg.fillRect(X(c.x) - 2.5, Z(c.z) - 2.5, 5, 5);
+  if (G.mode === 'royale') {
+    const z = G.zone; mg.lineWidth = 2;
+    mg.strokeStyle = '#7cc4ff'; mg.beginPath(); mg.ellipse(X(z.x), Z(z.z), z.r * sx, z.r * sz, 0, 0, 7); mg.stroke();
+    if (z.stage < ZONE_STEPS.length - 1) { mg.strokeStyle = '#ffffff'; mg.beginPath(); mg.ellipse(X(z.nx), Z(z.nz), z.nr * sx, z.nr * sz, 0, 0, 7); mg.stroke(); }
+  } else for (const f of G.flags) { mg.fillStyle = FLAG_COL[f.team]; mg.strokeStyle = '#000'; mg.lineWidth = 1; mg.beginPath(); mg.moveTo(X(f.x), Z(f.z) - 8); mg.lineTo(X(f.x) + 8, Z(f.z) - 5); mg.lineTo(X(f.x), Z(f.z) - 2); mg.closePath(); mg.fill(); mg.stroke(); mg.fillRect(X(f.x) - 1, Z(f.z) - 8, 1.5, 9); }
   const p = G.player;
   if (p.alive) { mg.save(); mg.translate(X(p.x), Z(p.z)); mg.rotate(p.h); mg.fillStyle = '#fff36b'; mg.strokeStyle = '#000'; mg.beginPath(); mg.moveTo(7, 0); mg.lineTo(-5, -5); mg.lineTo(-5, 5); mg.closePath(); mg.fill(); mg.stroke(); mg.restore(); }
 }
 let hudCache = '';
 function updateHud() {
-  const p = G.player;
-  const s = [G.hq[0].hp | 0, G.hq[1].hp | 0, G.score[0], G.score[1], Math.ceil(p.hp), p.type, !!p.carrying].join();
+  const p = G.player, royale = G.mode === 'royale', z = G.zone;
+  const zoneText = !royale ? '' : z.shrinking ? '🌀 The safe zone is shrinking!' : z.stage >= ZONE_STEPS.length - 1 ? '🌀 Final safe zone!' : `🌀 Safe zone shrinks in ${Math.ceil(z.t)}`;
+  const boosts = ['speed', 'power', 'rapid'].filter(k => p.boost[k] > 0).map(k => CRATE_KINDS.find(c => c.k === k).icon + Math.ceil(p.boost[k])).join(' ');
+  const warn = royale && p.alive && !G.out && outsideZone(p);
+  const s = [G.hq[0].hp | 0, G.hq[1].hp | 0, G.score[0], G.score[1], Math.ceil(p.hp), Math.ceil(p.shield), p.type, !!p.carrying, zoneText, boosts, warn, G.lives, G.out,
+    royale ? teamLeft(0) + '/' + teamLeft(1) : ''].join();
   if (s === hudCache) return; hudCache = s;
+  for (const id of ['gBar', 'tBar']) document.getElementById(id).style.display = royale ? 'none' : '';
   document.querySelector('#gBar i').style.width = (100 * G.hq[0].hp / G.hq[0].max) + '%';
   document.querySelector('#tBar i').style.width = (100 * G.hq[1].hp / G.hq[1].max) + '%';
-  document.getElementById('gFlags').textContent = '🚩' + G.score[0];
-  document.getElementById('tFlags').textContent = '🚩' + G.score[1];
-  document.getElementById('meName').textContent = p.T.icon + ' ' + p.T.name;
+  document.getElementById('gFlags').textContent = royale ? 'Green ' + teamLeft(0) : '🚩' + G.score[0];
+  document.getElementById('tFlags').textContent = royale ? teamLeft(1) + ' Tan' : '🚩' + G.score[1];
+  const zi = document.getElementById('zoneInfo'); zi.style.display = royale ? 'block' : 'none'; zi.textContent = zoneText;
+  document.getElementById('zoneWarn').style.display = warn ? 'block' : 'none';
+  document.getElementById('meName').textContent = royale && G.out ? '👀 Watching your team' : p.T.icon + ' ' + p.T.name + (royale ? '  ' + '❤️'.repeat(Math.max(0, G.lives)) : '');
   document.querySelector('#hpBar i').style.width = (100 * Math.max(0, p.hp) / p.maxHp) + '%';
-  document.getElementById('carry').textContent = p.carrying ? '🚩 You have their flag! Go home!' : p.type === 'plane' ? 'Red circle = where bombs land' : '';
+  document.querySelector('#hpBar i').style.background = p.shield > 0 ? 'linear-gradient(90deg,#3fbf4a,#6fc8ff)' : '';
+  document.getElementById('carry').textContent = [p.shield > 0 ? '🛡️' + Math.ceil(p.shield) : '', boosts, p.carrying ? '🚩 You have their flag! Go home!' : p.type === 'plane' ? 'Red circle = where bombs land' : ''].filter(Boolean).join('  ');
 }
 function banner(text) { const b = document.getElementById('banner'); b.textContent = text; b.classList.add('show'); G.bannerT = 2.6; }
 
 // ======================= screens =======================
 function show(id, on) { document.getElementById(id).classList.toggle('show', on); }
 function setPaused(on) { if (!G || G.over) return; G.paused = on; show('pause', on); }
-function setPlaying(on) { document.body.classList.toggle('playing', on); for (const id of ['top', 'side', 'me', 'mini']) document.getElementById(id).style.display = on ? (id === 'side' || id === 'top' ? 'flex' : 'block') : 'none'; }
+function setPlaying(on) { document.body.classList.toggle('playing', on); if (!on) { document.getElementById('zoneInfo').style.display = document.getElementById('zoneWarn').style.display = 'none'; } for (const id of ['top', 'side', 'me', 'mini']) document.getElementById(id).style.display = on ? (id === 'side' || id === 'top' ? 'flex' : 'block') : 'none'; }
 function endScreen() {
   G.running = false; setPlaying(false);
   const won = G.wins === 0;
   document.getElementById('endTitle').textContent = won ? '🎉 Green Army Wins! 🎉' : 'The Tan Army Won';
-  document.getElementById('endText').textContent = won
-    ? (G.hq[1].hp <= 0 ? 'You knocked down the Tan headquarters! The backyard is safe!' : `You captured the Tan flag ${FLAGS_TO_WIN} times! Hooray!`)
-    : (G.hq[0].hp <= 0 ? 'They knocked down your headquarters. Build it back up and try again!' : `They took your flag ${FLAGS_TO_WIN} times. Try again!`);
+  document.getElementById('endText').textContent = G.mode === 'royale'
+    ? (won ? `The Green Army is the last army standing, with ${teamLeft(0)} still in the fight!` : 'The Tan Army was the last army standing. Try again!')
+    : won
+    ? (G.hq[1].hp <= 0 ? 'You knocked down the Tan castle! The valley is safe!' : `You captured the Tan flag ${FLAGS_TO_WIN} times! Hooray!`)
+    : (G.hq[0].hp <= 0 ? 'They knocked down your castle. Build it back up and try again!' : `They took your flag ${FLAGS_TO_WIN} times. Try again!`);
   show('end', true);
 }
 function pickSel(rowId, attr, val) { for (const b of document.querySelectorAll(`#${rowId} button`)) b.classList.toggle('sel', b.dataset[attr] === String(val)); }
 for (const b of document.querySelectorAll('#unitRow button')) b.onclick = () => { pickedUnit = b.dataset.u; pickSel('unitRow', 'u', pickedUnit); };
+for (const b of document.querySelectorAll('#modeRow button')) b.onclick = () => { gameMode = b.dataset.m; pickSel('modeRow', 'm', gameMode); };
 for (const b of document.querySelectorAll('#diffRow button')) b.onclick = () => { diffIdx = +b.dataset.d; pickSel('diffRow', 'd', diffIdx); };
-function start() { audio(); show('title', false); show('end', false); show('pause', false); newGame(); setPlaying(true); banner('Grab the Tan flag! 🚩'); }
+function start() { audio(); show('title', false); show('end', false); show('pause', false); newGame(); setPlaying(true); banner(G.mode === 'royale' ? 'Be the last army standing! 🌀' : 'Grab the Tan flag! 🚩'); }
 document.getElementById('startBtn').onclick = start;
 document.getElementById('againBtn').onclick = start;
 document.getElementById('menuBtn').onclick = () => { show('end', false); show('title', true); };
@@ -1339,8 +1551,8 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 // for testing and for recording the home-page clip
-window.__game = { get G() { return G; }, step, newGame, start, setDiff: d => diffIdx = d, setUnit: u => pickedUnit = u,
-  render: t => { syncMeshes(t); updateCamera(1 / 30); renderer.render(scene, camera); }, stopLoop: () => { looping = false; } };
+window.__game = { get G() { return G; }, step, newGame, start, setDiff: d => diffIdx = d, setUnit: u => pickedUnit = u, setMode: m => gameMode = m, spawnCrate,
+  render: t => { syncMeshes(t); updateCamera(1 / 30); updateHud(); drawMini(); renderer.render(scene, camera); }, stopLoop: () => { looping = false; } };
 </script>
 </body>
 </html>
