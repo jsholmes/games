@@ -1,0 +1,1002 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- moved --><script>/* The games moved to https://pandafox.games. On the old address, bring the saved games along. */(function(){var L=location;if(L.hostname!=='jsholmes.github.io')return;var p=L.pathname,b='/games';if(p.indexOf(b)!==0||/[?&]stay(=|&|$)/.test(L.search))return;var to=(p.slice(b.length)||'/')+L.search+L.hash,d={},n=0;try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k==='family.session')continue;d[k]=localStorage.getItem(k);n++;}}catch(e){}var u='https://pandafox.games'+(n?'/move/#'+encodeURIComponent(JSON.stringify({to:to,data:d})):to);if(u.length<1500000)L.replace(u);})();</script><!-- /moved -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Tank Attack</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Nunito:wght@700;900&display=swap" rel="stylesheet">
+<style>
+  :root { --green:#3f9a3a; --gdark:#25661f; --tan:#d8b06a; --tdark:#9c7436; --ink:#232a1c; --paper:#f6f1dc; --gold:#ffcf3f; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; height:100%; overflow:hidden; background:#6fae4a; font-family:'Nunito',system-ui,sans-serif; color:var(--ink);
+    -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; touch-action:none; }
+  canvas#game { position:fixed; inset:0; width:100%; height:100%; display:block; touch-action:none; }
+  .overlay { position:fixed; inset:0; display:none; align-items:center; justify-content:center; padding:16px; z-index:20; background:rgba(20,30,15,.45); }
+  .overlay.show { display:flex; }
+  .card { background:var(--paper); border:6px solid #5f6b3a; border-radius:24px; padding:18px 22px; max-width:min(94vw,660px); max-height:94vh; overflow:auto;
+    text-align:center; box-shadow:0 10px 0 rgba(0,0,0,.25), 0 20px 50px rgba(0,0,0,.35); touch-action:pan-y; }
+  h1 { font-family:'Black Ops One',Impact,sans-serif; font-weight:400; font-size:clamp(40px,10vw,76px); margin:0 0 4px; color:var(--green);
+    -webkit-text-stroke:3px #1d3d14; paint-order:stroke fill; letter-spacing:2px; }
+  h2 { font-family:'Black Ops One',Impact,sans-serif; font-weight:400; font-size:clamp(28px,6vw,44px); margin:0 0 8px; }
+  p { font-size:17px; margin:6px 0; }
+  .how { text-align:left; display:inline-block; font-size:15px; line-height:1.5; margin:6px 0 8px; }
+  .how b { display:inline-block; min-width:130px; }
+  .btn { font-family:'Black Ops One',Impact,sans-serif; font-size:22px; border:none; border-radius:16px; padding:10px 22px; margin:5px; color:#fff;
+    background:var(--green); box-shadow:0 6px 0 var(--gdark); cursor:pointer; }
+  .btn:active { transform:translateY(4px); box-shadow:0 2px 0 var(--gdark); }
+  .btn.gold { background:#d99a00; box-shadow:0 6px 0 #946900; }
+  .btn.tan { background:#b98a3e; box-shadow:0 6px 0 #7d5a22; }
+  .btn.sel { outline:4px solid var(--ink); outline-offset:2px; }
+  .unit { display:inline-flex; flex-direction:column; align-items:center; width:150px; padding:8px 6px; font-size:20px; }
+  .unit span { font-size:40px; line-height:1.1; }
+  .unit small { font-family:'Nunito',sans-serif; font-size:13px; font-weight:800; opacity:.95; }
+  #unitRow { align-items:stretch; }
+  .row { display:flex; gap:4px; align-items:center; justify-content:center; flex-wrap:wrap; }
+  .lbl { font-weight:900; margin-top:8px; }
+
+  #top { position:fixed; top:max(8px,env(safe-area-inset-top)); left:50%; transform:translateX(-50%); z-index:5; display:none; gap:10px; align-items:center;
+    background:rgba(246,241,220,.9); padding:6px 12px; border-radius:16px; font-weight:900; font-size:15px; box-shadow:0 3px 0 rgba(0,0,0,.2); white-space:nowrap; }
+  .bar { width:min(20vw,140px); height:14px; background:#00000030; border-radius:8px; overflow:hidden; border:2px solid #0006; }
+  .bar i { display:block; height:100%; width:100%; transition:width .2s; }
+  #gBar i { background:var(--green); } #tBar i { background:var(--tan); margin-left:auto; }
+  .flags { font-family:'Black Ops One',Impact,sans-serif; font-size:20px; }
+  .flags.g { color:var(--gdark); } .flags.t { color:var(--tdark); }
+  #side { position:fixed; top:max(8px,env(safe-area-inset-top)); right:10px; z-index:6; display:none; gap:8px; }
+  #side button { width:48px; height:48px; border-radius:14px; border:none; background:rgba(246,241,220,.92); font-size:24px; box-shadow:0 3px 0 rgba(0,0,0,.2); cursor:pointer; }
+  #me { position:fixed; left:10px; bottom:max(10px,env(safe-area-inset-bottom)); z-index:5; display:none; background:rgba(246,241,220,.9); padding:6px 10px;
+    border-radius:14px; font-weight:900; font-size:15px; box-shadow:0 3px 0 rgba(0,0,0,.2); }
+  #me .bar { width:150px; } #hpBar i { background:#3fbf4a; }
+  #carry { color:#a46a00; font-size:13px; }
+  #mini { position:fixed; left:10px; bottom:calc(max(10px,env(safe-area-inset-bottom)) + 74px); z-index:4; display:none; border:3px solid #f6f1dc; border-radius:8px;
+    box-shadow:0 3px 0 rgba(0,0,0,.2); }
+  #banner { position:fixed; top:20%; left:50%; transform:translateX(-50%); z-index:8; font-family:'Black Ops One',Impact,sans-serif; font-size:clamp(22px,5vw,40px);
+    color:#fff; -webkit-text-stroke:2px #1d2a12; paint-order:stroke fill; text-align:center; pointer-events:none; opacity:0; transition:opacity .3s; width:94vw; }
+  #banner.show { opacity:1; }
+  #hurt { position:fixed; inset:0; z-index:3; pointer-events:none; opacity:0; background:radial-gradient(ellipse at center, transparent 55%, rgba(255,210,60,.7)); }
+  #touch { display:none; }
+  body.touch.playing #touch { display:block; }
+  .tbtn { position:fixed; z-index:6; border-radius:50%; border:4px solid rgba(0,0,0,.25); background:rgba(246,241,220,.82); font-size:36px;
+    display:grid; place-items:center; touch-action:none; }
+  .tbtn.on { background:rgba(255,215,90,.95); }
+  #tFire { width:100px; height:100px; right:24px; bottom:max(30px,env(safe-area-inset-bottom)); }
+  #stick { position:fixed; z-index:6; width:120px; height:120px; border-radius:50%; background:rgba(255,255,255,.18); border:3px solid rgba(255,255,255,.5);
+    display:none; pointer-events:none; }
+  #stick i { position:absolute; left:35px; top:35px; width:50px; height:50px; border-radius:50%; background:rgba(255,255,255,.75); }
+  #pick .unit { color:#fff; }
+  @media (max-width:700px) { #top { left:10px; transform:none; font-size:13px; gap:6px; } #top .bar { width:14vw; } #side { top:calc(max(8px,env(safe-area-inset-top)) + 46px); } }
+  @media (max-height:520px) { #mini { display:none !important; } }
+</style>
+<!-- app: lets this be installed and played offline. Made by tools/make-apps.py -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="../img/app/tank-attack-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tank Attack">
+<script>if("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("../sw.js", { scope: "../", updateViaCache: "none" }).then(() => navigator.serviceWorker.ready).then((r) => r.active && r.active.postMessage({ type: "save-everything" })).catch(() => {});</script>
+<!-- /app -->
+</head>
+<body>
+<canvas id="game"></canvas>
+<canvas id="mini" width="180" height="104"></canvas>
+
+<div id="top">
+  <span>🟩</span><div class="bar" id="gBar"><i></i></div>
+  <span class="flags g" id="gFlags">🚩0</span><span>vs</span><span class="flags t" id="tFlags">🚩0</span>
+  <div class="bar" id="tBar"><i></i></div><span>🟨</span>
+</div>
+<div id="side"><button id="muteBtn" title="Sound">🔊</button><button id="pauseBtn" title="Pause (P)">⏸️</button></div>
+<div id="me"><span id="meName">🪖 Soldier</span> <div class="bar" id="hpBar"><i></i></div><div id="carry"></div></div>
+<div id="banner"></div>
+<div id="hurt"></div>
+<div id="touch">
+  <div id="stick"><i></i></div>
+  <div class="tbtn" id="tFire">💥</div>
+</div>
+
+<div class="overlay show" id="title"><div class="card">
+  <h1>Tank Attack</h1>
+  <p>You are a <b style="color:var(--gdark)">Green Army</b> toy! The <b style="color:var(--tdark)">Tan Army</b> wants to take over the backyard.
+  Grab their flag and bring it back to your base <b>3 times</b>, or knock down their headquarters, to win!</p>
+  <div class="how">
+    <div><b>Move</b> W A S D or arrow keys</div>
+    <div><b>Fire</b> Space or click</div>
+    <div><b>On a tablet</b> drag to move, tap 💥 to fire</div>
+  </div>
+  <div class="lbl">Choose your toy!</div>
+  <div class="row" id="unitRow">
+    <button class="btn unit" data-u="soldier"><span>🪖</span>Soldier<small>Fast. Can grab the flag!</small></button>
+    <button class="btn unit sel" data-u="tank"><span>🛡️</span>Tank<small>Tough. Big cannon. Grabs flags too.</small></button>
+    <button class="btn unit" data-u="plane"><span>✈️</span>Plane<small>Flies over everything and drops paint bombs.</small></button>
+  </div>
+  <div class="lbl">How tough is the Tan Army?</div>
+  <div class="row" id="diffRow">
+    <button class="btn gold" data-d="0">Easy</button>
+    <button class="btn gold sel" data-d="1">Normal</button>
+    <button class="btn gold" data-d="2">Hard</button>
+  </div>
+  <div class="row"><button class="btn" id="startBtn">⭐ Start the Battle! ⭐</button></div>
+</div></div>
+
+<div class="overlay" id="pick"><div class="card">
+  <h2>Back to the toy box!</h2>
+  <p>You got knocked over. Pick your next toy:</p>
+  <div class="row" id="pickRow">
+    <button class="btn unit" data-u="soldier"><span>🪖</span>Soldier</button>
+    <button class="btn unit" data-u="tank"><span>🛡️</span>Tank</button>
+    <button class="btn unit" data-u="plane"><span>✈️</span>Plane</button>
+  </div>
+</div></div>
+
+<div class="overlay" id="pause"><div class="card">
+  <h2>Paused</h2>
+  <div class="row"><button class="btn" id="resumeBtn">Keep Playing</button><button class="btn tan" id="quitBtn">Main Menu</button></div>
+</div></div>
+
+<div class="overlay" id="end"><div class="card">
+  <h2 id="endTitle">You Win!</h2>
+  <p id="endText"></p>
+  <div class="row"><button class="btn" id="againBtn">Play Again</button><button class="btn gold" id="menuBtn">Main Menu</button></div>
+</div></div>
+
+<script type="module">
+import * as THREE from './lib/three.module.min.js';
+
+// ======================= the battlefield =======================
+const HX = 1300, HZ = 760;               // half size of the backyard (x is left/right between the bases)
+const BASES = [{ x: -1060, z: 0, dir: 1 }, { x: 1060, z: 0, dir: -1 }];   // 0 = Green (you), 1 = Tan
+const HQ_X = [-1190, 1190];
+const TEAM_NAME = ['Green', 'Tan'];
+const TYPES = {
+  soldier: { name: 'Soldier', icon: '🪖', r: 12, speed: 155, turn: 3.4, hp: 60, cd: 0.42, dmg: 12, range: 430, shot: 'dart', respawn: 6 },
+  tank:    { name: 'Tank', icon: '🛡️', r: 34, speed: 108, turn: 2.0, hp: 280, cd: 1.5, dmg: 46, splash: 70, range: 560, shot: 'shell', respawn: 12 },
+  plane:   { name: 'Plane', icon: '✈️', r: 30, speed: 280, turn: 1.8, hp: 110, cd: 0.65, dmg: 40, splash: 80, range: 0, shot: 'bomb', respawn: 14, alt: 270 },
+};
+const ARMY = ['soldier', 'soldier', 'soldier', 'soldier', 'soldier', 'soldier', 'soldier', 'soldier', 'soldier', 'tank', 'tank', 'plane'];
+const DIFFS = [
+  { name: 'Easy',   pHp: 1.8, eDmg: 0.6,  eHp: 0.85, eRespawn: 1.4, hq: [1500, 1000] },
+  { name: 'Normal', pHp: 1.3, eDmg: 0.8,  eHp: 1.0,  eRespawn: 1.0, hq: [1400, 1200] },
+  { name: 'Hard',   pHp: 1.1, eDmg: 0.95, eHp: 1.1, eRespawn: 0.85, hq: [1100, 1200] },
+];
+const FLAGS_TO_WIN = 3;
+// how far in front of a plane its paint bombs land (they keep the plane's speed while they fall)
+const BOMB_AHEAD = (() => { const T = TYPES.plane, y0 = T.alt - 12 - 5, t = (-40 + Math.sqrt(1600 + 1040 * y0)) / 520; return 10 + 0.8 * T.speed * t; })();
+let diffIdx = 1, pickedUnit = 'tank';
+
+const rnd = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const d2 = (a, b) => { const dx = a.x - b.x, dz = a.z - b.z; return dx * dx + dz * dz; };
+const wrap = a => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
+
+// Cover: toy blocks, sandbag walls, a tipped-over bucket. Each is a circle the toys bump into.
+// The layout is mirrored so both armies get the same backyard.
+const OBST = [];
+function addObst(x, z, r, kind, extra) { OBST.push({ x, z, r, kind, ...extra }); OBST.push({ x: -x, z: -z, r, kind, ...extra, mirror: true }); }
+addObst(-560, -300, 46, 'block', { s: 70, col: '#e53b3b', rot: 0.3 });
+addObst(-600, 330, 52, 'block', { s: 80, col: '#3b7be5', rot: -0.2 });
+addObst(-300, 60, 40, 'block', { s: 62, col: '#f2c81f', rot: 0.8 });
+addObst(-220, -480, 44, 'block', { s: 70, col: '#9b4be0', rot: 0.1 });
+addObst(-200, 470, 40, 'block', { s: 62, col: '#ff8a1f', rot: 0.5 });
+addObst(-860, -230, 30, 'bags', { rot: 0.4 });
+addObst(-860, 230, 30, 'bags', { rot: -0.4 });
+addObst(-900, -420, 30, 'bags', { rot: 0.9 });
+addObst(-900, 420, 30, 'bags', { rot: -0.9 });
+OBST.push({ x: 0, z: 0, r: 58, kind: 'bucket' });
+
+// ======================= input =======================
+const keys = {};
+const input = { fire: false, stickX: 0, stickY: 0, mouseFire: false };
+addEventListener('keydown', e => {
+  if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+  if (e.repeat) return;
+  keys[e.code] = true; audio();
+  if (!G || !G.running) return;
+  if (e.code === 'KeyP' || e.code === 'Escape') setPaused(true);
+});
+addEventListener('keyup', e => { keys[e.code] = false; });
+const cv = document.getElementById('game');
+cv.addEventListener('contextmenu', e => e.preventDefault());
+cv.addEventListener('mousedown', e => { audio(); if (e.button === 0) input.mouseFire = true; });
+addEventListener('mouseup', () => { input.mouseFire = false; });
+
+let stickId = null, stickOx = 0, stickOy = 0;
+const stickEl = document.getElementById('stick'), knob = stickEl.querySelector('i');
+const fireBtn = document.getElementById('tFire');
+addEventListener('touchstart', e => {
+  document.body.classList.add('touch'); audio();
+  for (const t of e.changedTouches) {
+    if (t.target.closest && t.target.closest('.tbtn, #side, .overlay.show')) continue;
+    if (stickId === null && t.clientX < innerWidth * 0.65) {
+      stickId = t.identifier; stickOx = t.clientX; stickOy = t.clientY;
+      stickEl.style.display = 'block'; stickEl.style.left = (stickOx - 60) + 'px'; stickEl.style.top = (stickOy - 60) + 'px';
+      knob.style.transform = '';
+    }
+  }
+}, { passive: true });
+addEventListener('touchmove', e => {
+  for (const t of e.changedTouches) if (t.identifier === stickId) {
+    let dx = t.clientX - stickOx, dy = t.clientY - stickOy; const L = Math.hypot(dx, dy), M = 50;
+    if (L > M) { dx *= M / L; dy *= M / L; }
+    input.stickX = dx / M; input.stickY = dy / M;
+    knob.style.transform = `translate(${dx}px,${dy}px)`;
+  }
+}, { passive: true });
+function endTouch(e) {
+  for (const t of e.changedTouches) if (t.identifier === stickId) { stickId = null; input.stickX = input.stickY = 0; stickEl.style.display = 'none'; }
+}
+addEventListener('touchend', endTouch); addEventListener('touchcancel', endTouch);
+fireBtn.addEventListener('pointerdown', e => { e.preventDefault(); input.fire = true; fireBtn.classList.add('on'); audio(); });
+for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) fireBtn.addEventListener(ev, () => { input.fire = false; fireBtn.classList.remove('on'); });
+
+// ======================= sound (made up on the spot, no files) =======================
+let AC = null, muted = false;
+function audio() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (AC && AC.state === 'suspended') AC.resume(); }
+function tone(f0, f1, dur, type = 'square', vol = 0.08) {
+  if (!AC || muted) return;
+  const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(AC.destination); o.start(t); o.stop(t + dur + 0.02);
+}
+let noiseBuf = null;
+function boom(vol = 0.25, dur = 0.5) {
+  if (!AC || muted) return;
+  if (!noiseBuf) { noiseBuf = AC.createBuffer(1, AC.sampleRate, AC.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const t = AC.currentTime, s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain();
+  s.buffer = noiseBuf; f.type = 'lowpass'; f.frequency.setValueAtTime(900, t); f.frequency.exponentialRampToValueAtTime(80, t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(f).connect(g).connect(AC.destination); s.start(t); s.stop(t + dur);
+}
+const SFX = {
+  dart: () => tone(900, 300, 0.08, 'square', 0.04),
+  shell: () => { tone(160, 50, 0.25, 'sawtooth', 0.08); boom(0.12, 0.25); },
+  bomb: () => tone(1200, 400, 0.45, 'sine', 0.05),
+  boom: (near) => boom(0.3 * near, 0.6),
+  pop: () => tone(500, 1200, 0.15, 'triangle', 0.07),
+  flag: () => { tone(523, 523, 0.12, 'triangle', 0.1); setTimeout(() => tone(659, 659, 0.12, 'triangle', 0.1), 120); setTimeout(() => tone(784, 784, 0.25, 'triangle', 0.1), 240); },
+  sad: () => { tone(392, 330, 0.25, 'triangle', 0.08); setTimeout(() => tone(330, 262, 0.35, 'triangle', 0.08), 250); },
+};
+document.getElementById('muteBtn').onclick = e => { muted = !muted; e.target.textContent = muted ? '🔇' : '🔊'; };
+
+// ======================= 3D setup =======================
+const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
+const scene = new THREE.Scene();
+const SKY = new THREE.Color('#a9d6f5');
+scene.background = SKY; scene.fog = new THREE.Fog(SKY, 1500, 4200);
+const camera = new THREE.PerspectiveCamera(50, 1, 5, 8000);
+function resize() {
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5)); renderer.setSize(innerWidth, innerHeight, false);
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize); resize();
+
+scene.add(new THREE.HemisphereLight('#dff0ff', '#4c6b2a', 0.9));
+const sun = new THREE.DirectionalLight('#fff3dc', 2.6);
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -800, right: 800, top: 800, bottom: -800, near: 10, far: 3000 });
+sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.5;
+scene.add(sun, sun.target);
+function aimSun(x, z) { sun.position.set(x - 500, 1100, z + 600); sun.target.position.set(x, 0, z); }
+
+// grass with mowing stripes and a sandy middle
+function grassTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d');
+  g.fillStyle = '#5f9e3c'; g.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 9000; i++) { g.fillStyle = `hsl(${95 + Math.random() * 20},${40 + Math.random() * 25}%,${28 + Math.random() * 20}%)`; g.fillRect(Math.random() * 512, Math.random() * 512, 2, 5); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(14, 9); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(HX * 2 + 1600, HZ * 2 + 1600), new THREE.MeshStandardMaterial({ map: grassTexture(), roughness: 0.95 }));
+ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+for (let i = -6; i <= 6; i++) {   // lighter mowing stripes
+  const s = new THREE.Mesh(new THREE.PlaneGeometry(200, HZ * 2), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: i % 2 ? 0.05 : 0, depthWrite: false }));
+  s.rotation.x = -Math.PI / 2; s.position.set(i * 200, 0.4, 0); scene.add(s);
+}
+const sand = new THREE.Mesh(new THREE.CircleGeometry(230, 48), new THREE.MeshStandardMaterial({ color: '#e6cf98', roughness: 1 }));
+sand.rotation.x = -Math.PI / 2; sand.position.y = 0.8; sand.receiveShadow = true; scene.add(sand);
+for (const b of BASES) {   // dirt pad under each base
+  const pad = new THREE.Mesh(new THREE.CircleGeometry(190, 40), new THREE.MeshStandardMaterial({ color: '#8d7350', roughness: 1 }));
+  pad.rotation.x = -Math.PI / 2; pad.position.set(b.x - b.dir * 40, 0.7, 0); pad.receiveShadow = true; scene.add(pad);
+}
+
+// wooden fence around the backyard
+const fenceMat = new THREE.MeshStandardMaterial({ color: '#c99b62', roughness: 0.8 });
+const plankG = new THREE.BoxGeometry(34, 150, 8);
+const fence = new THREE.InstancedMesh(plankG, fenceMat, 400);
+let fi = 0; const tmpM = new THREE.Matrix4(), tmpQ = new THREE.Quaternion(), tmpS = new THREE.Vector3(1, 1, 1);
+function plank(x, z, ry) { tmpQ.setFromEuler(new THREE.Euler(0, ry, 0)); tmpM.compose(new THREE.Vector3(x, 75, z), tmpQ, tmpS); fence.setMatrixAt(fi++, tmpM); }
+for (let x = -HX - 60; x <= HX + 60; x += 38) { plank(x, -HZ - 60, 0); plank(x, HZ + 60, 0); }
+for (let z = -HZ - 60; z <= HZ + 60; z += 38) { plank(-HX - 60, z, Math.PI / 2); plank(HX + 60, z, Math.PI / 2); }
+fence.count = fi; fence.castShadow = true; fence.receiveShadow = true; scene.add(fence);
+// a few big flowers and a garden hose outside the fence line for fun
+const flowerCols = ['#ff5a8a', '#ffd23f', '#ffffff', '#b05aff'];
+for (let i = 0; i < 26; i++) {
+  const side = i % 2 ? 1 : -1, x = rnd(-HX, HX), z = side * (HZ + rnd(110, 300));
+  const g = new THREE.Group();
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(4, 5, 220, 6), new THREE.MeshStandardMaterial({ color: '#3d7d2a' })); stem.position.y = 110; g.add(stem);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(40, 12, 8), new THREE.MeshStandardMaterial({ color: flowerCols[i % 4], roughness: 0.6 })); head.scale.y = 0.45; head.position.y = 225; g.add(head);
+  const mid = new THREE.Mesh(new THREE.SphereGeometry(14, 10, 8), new THREE.MeshStandardMaterial({ color: '#ffb300' })); mid.position.y = 240; g.add(mid);
+  g.position.set(x, 0, z); g.traverse(m => { if (m.isMesh) m.castShadow = true; }); scene.add(g);
+}
+
+// obstacles
+const bagMat = new THREE.MeshStandardMaterial({ color: '#c8b27c', roughness: 0.95 });
+const bagG = new THREE.SphereGeometry(1, 12, 8);
+function makeBags(ox, oz, rot) {
+  const g = new THREE.Group();
+  for (let row = 0; row < 3; row++) for (let i = 0; i < 4 - row; i++) {
+    const m = new THREE.Mesh(bagG, bagMat); m.scale.set(17, 9, 11);
+    m.position.set((i - (3 - row) / 2) * 30, 9 + row * 16, 0); m.rotation.y = rnd(-0.1, 0.1); m.castShadow = m.receiveShadow = true; g.add(m);
+  }
+  g.position.set(ox, 0, oz); g.rotation.y = rot; scene.add(g);
+}
+for (const o of OBST) {
+  if (o.kind === 'block') {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(o.s, o.s, o.s), new THREE.MeshStandardMaterial({ color: o.col, roughness: 0.35 }));
+    m.position.set(o.x, o.s / 2, o.z); m.rotation.y = o.rot; m.castShadow = m.receiveShadow = true; scene.add(m);
+    const st = new THREE.Mesh(new THREE.TorusGeometry(o.s * 0.26, o.s * 0.06, 6, 20), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.4 }));
+    st.rotation.x = Math.PI / 2; st.position.set(0, o.s / 2 + 0.5, 0); m.add(st);
+  } else if (o.kind === 'bags') makeBags(o.x, o.z, o.rot + Math.PI / 2);
+  else if (o.kind === 'bucket') {
+    const g = new THREE.Group();
+    const b = new THREE.Mesh(new THREE.CylinderGeometry(70, 52, 110, 24, 1, true), new THREE.MeshStandardMaterial({ color: '#1fa3e0', roughness: 0.3, side: THREE.DoubleSide }));
+    b.rotation.z = Math.PI / 2; b.position.y = 55; b.castShadow = true; g.add(b);
+    const bot = new THREE.Mesh(new THREE.CircleGeometry(52, 24), new THREE.MeshStandardMaterial({ color: '#1890c8' })); bot.rotation.y = Math.PI / 2; bot.position.set(-55, 55, 0); g.add(bot);
+    const handle = new THREE.Mesh(new THREE.TorusGeometry(60, 3, 6, 24, Math.PI), new THREE.MeshStandardMaterial({ color: '#ffd23f' })); handle.position.set(20, 55, 0); handle.rotation.y = Math.PI / 2; g.add(handle);
+    const spill = new THREE.Mesh(new THREE.CircleGeometry(80, 20), new THREE.MeshStandardMaterial({ color: '#d9bd80', roughness: 1 })); spill.rotation.x = -Math.PI / 2; spill.position.set(90, 1.2, 0); g.add(spill);
+    g.rotation.y = 0.5; scene.add(g);
+  }
+}
+
+// ======================= toy models =======================
+const PLASTIC = [
+  new THREE.MeshStandardMaterial({ color: '#4c9a3c', roughness: 0.42, metalness: 0.0 }),
+  new THREE.MeshStandardMaterial({ color: '#d4b06e', roughness: 0.42, metalness: 0.0 }),
+];
+const PLASTIC_DARK = [
+  new THREE.MeshStandardMaterial({ color: '#2f6a25', roughness: 0.5 }),
+  new THREE.MeshStandardMaterial({ color: '#a37f40', roughness: 0.5 }),
+];
+const black = new THREE.MeshStandardMaterial({ color: '#2a2a2a', roughness: 0.6 });
+const G_ = {
+  base: new THREE.CylinderGeometry(13, 14, 3, 16), legs: new THREE.BoxGeometry(6, 18, 11), body: new THREE.BoxGeometry(9, 17, 14),
+  head: new THREE.SphereGeometry(5.2, 12, 10), helmet: new THREE.SphereGeometry(6.6, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), rim: new THREE.CylinderGeometry(7.6, 7.6, 1.2, 14),
+  arm: new THREE.BoxGeometry(4, 13, 4), gun: new THREE.BoxGeometry(22, 3, 3), pack: new THREE.BoxGeometry(5, 10, 10),
+};
+function shadowAll(g) { g.traverse(m => { if (m.isMesh) { m.castShadow = true; } }); return g; }
+function makeSoldier(team) {
+  const P = PLASTIC[team], g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+  const base = new THREE.Mesh(G_.base, P); base.position.y = 1.5; body.add(base);
+  const legL = new THREE.Mesh(G_.legs, P); legL.position.set(0, 12, -3.6); body.add(legL);
+  const legR = new THREE.Mesh(G_.legs, P); legR.position.set(0, 12, 3.6); body.add(legR);
+  const torso = new THREE.Mesh(G_.body, P); torso.position.y = 29; body.add(torso);
+  const pack = new THREE.Mesh(G_.pack, P); pack.position.set(-6.5, 30, 0); body.add(pack);
+  const head = new THREE.Mesh(G_.head, P); head.position.y = 42; body.add(head);
+  const helm = new THREE.Mesh(G_.helmet, P); helm.position.y = 43; body.add(helm);
+  const rim = new THREE.Mesh(G_.rim, P); rim.position.y = 43; body.add(rim);
+  const armR = new THREE.Mesh(G_.arm, P); armR.position.set(5, 31, 8.5); armR.rotation.z = 1.25; body.add(armR);
+  const armL = new THREE.Mesh(G_.arm, P); armL.position.set(5, 31, -8.5); armL.rotation.z = 1.25; body.add(armL);
+  const gun = new THREE.Mesh(G_.gun, P); gun.position.set(14, 32, 4); body.add(gun);
+  g.userData = { body, legL, legR, kind: 'soldier' };
+  g.scale.setScalar(1.15);
+  return shadowAll(g);
+}
+function makeTank(team) {
+  const P = PLASTIC[team], D = PLASTIC_DARK[team], g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+  for (const s of [-1, 1]) {
+    const tr = new THREE.Mesh(new THREE.BoxGeometry(76, 16, 16), black); tr.position.set(0, 9, s * 22); body.add(tr);
+    for (let i = 0; i < 5; i++) { const w = new THREE.Mesh(new THREE.CylinderGeometry(6, 6, 17, 10), D); w.rotation.x = Math.PI / 2; w.position.set(-28 + i * 14, 8, s * 22); body.add(w); }
+    const guard = new THREE.Mesh(new THREE.BoxGeometry(80, 3, 19), P); guard.position.set(0, 18, s * 22); body.add(guard);
+  }
+  const hull = new THREE.Mesh(new THREE.BoxGeometry(70, 16, 34), P); hull.position.y = 22; body.add(hull);
+  const nose = new THREE.Mesh(new THREE.BoxGeometry(12, 10, 34), P); nose.position.set(38, 19, 0); nose.rotation.z = -0.5; body.add(nose);
+  const turret = new THREE.Group(); turret.position.y = 30; body.add(turret);
+  const tb = new THREE.Mesh(new THREE.CylinderGeometry(17, 20, 13, 16), P); tb.position.y = 6; turret.add(tb);
+  const hatch = new THREE.Mesh(new THREE.CylinderGeometry(7, 7, 4, 12), D); hatch.position.set(-4, 14, 0); turret.add(hatch);
+  const barrel = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.6, 44, 10), P); barrel.rotation.z = -Math.PI / 2; barrel.position.set(36, 7, 0); turret.add(barrel);
+  const muzzle = new THREE.Mesh(new THREE.CylinderGeometry(4.5, 4.5, 6, 10), D); muzzle.rotation.z = -Math.PI / 2; muzzle.position.set(58, 7, 0); turret.add(muzzle);
+  const star = makeStarMesh(team); star.position.set(0, 22.6, 17.2); star.scale.setScalar(0.9); body.add(star);
+  const star2 = makeStarMesh(team); star2.position.set(0, 22.6, -17.2); star2.rotation.y = Math.PI; star2.scale.setScalar(0.9); body.add(star2);
+  g.userData = { body, turret, kind: 'tank' };
+  g.scale.setScalar(1.1);
+  return shadowAll(g);
+}
+const starShape = (() => { const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 2.6 : 6, a = i / 10 * Math.PI * 2 - Math.PI / 2; i ? s.lineTo(Math.cos(a) * r, Math.sin(a) * r) : s.moveTo(Math.cos(a) * r, Math.sin(a) * r); } return s; })();
+const starG = new THREE.ShapeGeometry(starShape);
+const whiteMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.5, side: THREE.DoubleSide });
+function makeStarMesh() { return new THREE.Mesh(starG, whiteMat); }
+function makePlane(team) {
+  const P = PLASTIC[team], D = PLASTIC_DARK[team], g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+  const fus = new THREE.Mesh(new THREE.CylinderGeometry(7, 9, 70, 12), P); fus.rotation.z = -Math.PI / 2; body.add(fus);
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(9, 12, 8), P); nose.scale.x = 1.4; nose.position.x = 36; body.add(nose);
+  const cock = new THREE.Mesh(new THREE.SphereGeometry(7, 12, 8), new THREE.MeshStandardMaterial({ color: '#9fd6ff', roughness: 0.1, metalness: 0.2 }));
+  cock.scale.set(1.6, 0.9, 0.9); cock.position.set(12, 7, 0); body.add(cock);
+  const wing = new THREE.Mesh(new THREE.BoxGeometry(22, 2.5, 110), P); wing.position.set(6, -2, 0); body.add(wing);
+  const tailW = new THREE.Mesh(new THREE.BoxGeometry(12, 2, 40), P); tailW.position.set(-32, 2, 0); body.add(tailW);
+  const fin = new THREE.Mesh(new THREE.BoxGeometry(12, 18, 2), P); fin.position.set(-32, 11, 0); body.add(fin);
+  const prop = new THREE.Group(); prop.position.x = 49; body.add(prop);
+  const bl = new THREE.Mesh(new THREE.BoxGeometry(1.5, 34, 4), D); prop.add(bl);
+  const bl2 = bl.clone(); bl2.rotation.x = Math.PI / 2; prop.add(bl2);
+  for (const s of [-1, 1]) { const st = makeStarMesh(); st.rotation.x = -Math.PI / 2; st.position.set(6, -0.6, s * 38); st.scale.setScalar(1.1); body.add(st); }
+  g.userData = { body, prop, kind: 'plane' };
+  g.scale.setScalar(1.25);
+  return shadowAll(g);
+}
+const MAKE = { soldier: makeSoldier, tank: makeTank, plane: makePlane };
+
+// a little ring under your own toy so you can always spot it
+const meRing = new THREE.Mesh(new THREE.RingGeometry(1, 1.25, 32), new THREE.MeshBasicMaterial({ color: '#fff36b', transparent: true, opacity: 0.85, depthWrite: false }));
+meRing.rotation.x = -Math.PI / 2; meRing.position.y = 1.5; scene.add(meRing);
+const planeShadow = new THREE.Mesh(new THREE.CircleGeometry(1, 20), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.18, depthWrite: false }));
+planeShadow.rotation.x = -Math.PI / 2; planeShadow.position.y = 1.3; scene.add(planeShadow);
+
+// headquarters: a sandbag fort with a radio tower; flags on tall poles
+const HQ_MESH = [];
+function makeHQ(team) {
+  const g = new THREE.Group(), P = PLASTIC[team], D = PLASTIC_DARK[team];
+  for (let i = 0; i < 14; i++) {
+    const a = i / 14 * Math.PI * 2;
+    for (let row = 0; row < 2; row++) {
+      const m = new THREE.Mesh(bagG, bagMat); m.scale.set(18, 9, 11);
+      const aa = a + row * 0.22; m.position.set(Math.cos(aa) * 70, 9 + row * 16, Math.sin(aa) * 70); m.rotation.y = -aa + Math.PI / 2; g.add(m);
+    }
+  }
+  const hut = new THREE.Mesh(new THREE.BoxGeometry(70, 50, 70), P); hut.position.y = 25; g.add(hut);
+  const roof = new THREE.Mesh(new THREE.CylinderGeometry(0, 58, 30, 4), D); roof.rotation.y = Math.PI / 4; roof.position.y = 65; g.add(roof);
+  const door = new THREE.Mesh(new THREE.BoxGeometry(2, 28, 20), black); door.position.set(BASES[team].dir * 35.5, 14, 0); g.add(door);
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(2, 3, 80, 6), D); mast.position.set(-20, 110, -20); g.add(mast);
+  const dish = new THREE.Mesh(new THREE.SphereGeometry(10, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), whiteMat); dish.position.set(-20, 150, -20); g.add(dish);
+  const st = makeStarMesh(); st.position.set(BASES[team].dir * 35.5, 38, 0); st.rotation.y = BASES[team].dir * Math.PI / 2; st.scale.setScalar(1.4); g.add(st);
+  g.position.set(HQ_X[team], 0, 0); scene.add(shadowAll(g));
+  g.traverse(m => { if (m.isMesh) m.receiveShadow = true; });
+  return g;
+}
+HQ_MESH.push(makeHQ(0), makeHQ(1));
+const FLAG_COL = ['#3fbf3a', '#f0c040'];
+function makeFlag(team) {
+  const g = new THREE.Group();
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 1.8, 110, 6), new THREE.MeshStandardMaterial({ color: '#dddddd', metalness: 0.5, roughness: 0.3 })); pole.position.y = 55; g.add(pole);
+  const knobM = new THREE.Mesh(new THREE.SphereGeometry(4, 8, 6), new THREE.MeshStandardMaterial({ color: '#ffd23f', metalness: 0.4 })); knobM.position.y = 112; g.add(knobM);
+  const clothG = new THREE.PlaneGeometry(46, 30, 8, 1); clothG.translate(23, 0, 0);
+  const cloth = new THREE.Mesh(clothG, new THREE.MeshStandardMaterial({ color: FLAG_COL[team], side: THREE.DoubleSide, roughness: 0.8 })); cloth.position.y = 92; g.add(cloth);
+  const st = makeStarMesh(); st.position.set(22, 92, 0.6); st.scale.setScalar(1.3); g.add(st);
+  const st2 = makeStarMesh(); st2.position.set(22, 92, -0.6); st2.scale.setScalar(1.3); g.add(st2);
+  g.userData = { cloth, base: clothG.attributes.position.array.slice() };
+  scene.add(shadowAll(g));
+  const ring = new THREE.Mesh(new THREE.RingGeometry(26, 32, 32), new THREE.MeshBasicMaterial({ color: FLAG_COL[team], transparent: true, opacity: 0.7, depthWrite: false }));
+  ring.rotation.x = -Math.PI / 2; ring.position.set(BASES[team].x, 1.6, BASES[team].z); scene.add(ring);
+  return g;
+}
+const FLAG_MESH = [makeFlag(0), makeFlag(1)];
+
+// ======================= effects =======================
+const FX = [];
+const fxSphere = new THREE.SphereGeometry(1, 14, 10);
+const FX_COLS = ['#ffe066', '#ff9a3c', '#ff5aa5', '#7ad7ff', '#b4ff5a'];
+function poof(x, y, z, size, colorful) {
+  const m = new THREE.Mesh(fxSphere, new THREE.MeshBasicMaterial({ color: colorful ? FX_COLS[(Math.random() * 5) | 0] : '#fff3b0', transparent: true, opacity: 0.9, depthWrite: false }));
+  m.position.set(x, y, z); scene.add(m); FX.push({ m, t: 0, life: 0.45, size, kind: 'ball' });
+  const n = colorful ? 10 : 5;
+  for (let i = 0; i < n; i++) {
+    const s = new THREE.Mesh(starG, new THREE.MeshBasicMaterial({ color: FX_COLS[i % 5], side: THREE.DoubleSide, transparent: true, depthWrite: false }));
+    s.position.set(x, y, z); s.scale.setScalar(size / 30 + 0.6); scene.add(s);
+    FX.push({ m: s, t: 0, life: rnd(0.6, 1.0), kind: 'star', vx: rnd(-1, 1) * size * 3, vy: rnd(1, 2.5) * size * 2.5, vz: rnd(-1, 1) * size * 3, spin: rnd(-8, 8) });
+  }
+}
+function paintSplat(x, z, r, team) {   // paint bombs leave a splat that fades
+  const m = new THREE.Mesh(new THREE.CircleGeometry(r, 18), new THREE.MeshBasicMaterial({ color: team ? '#ffd23f' : '#56e04a', transparent: true, opacity: 0.6, depthWrite: false }));
+  m.rotation.x = -Math.PI / 2; m.position.set(x, 1.1 + Math.random() * 0.2, z); scene.add(m); FX.push({ m, t: 0, life: 6, kind: 'splat' });
+}
+function updateFx(dt) {
+  for (let i = FX.length - 1; i >= 0; i--) {
+    const f = FX[i]; f.t += dt; const k = f.t / f.life;
+    if (k >= 1) { scene.remove(f.m); f.m.material.dispose(); if (f.kind === 'splat') f.m.geometry.dispose(); FX.splice(i, 1); continue; }
+    if (f.kind === 'ball') { f.m.scale.setScalar(f.size * (0.4 + k * 1.2)); f.m.material.opacity = 0.9 * (1 - k); }
+    else if (f.kind === 'star') { f.vy -= 900 * dt; f.m.position.x += f.vx * dt; f.m.position.y = Math.max(2, f.m.position.y + f.vy * dt); f.m.position.z += f.vz * dt; f.m.rotation.y += f.spin * dt; f.m.rotation.x += f.spin * dt * 0.5; f.m.material.opacity = 1 - k; }
+    else if (f.kind === 'splat') f.m.material.opacity = 0.6 * (1 - k * k);
+  }
+}
+
+// projectiles
+const dartG = new THREE.CapsuleGeometry(2.2, 9, 3, 6); dartG.rotateZ(Math.PI / 2);
+const shellG = new THREE.SphereGeometry(6, 10, 8), bombG = new THREE.SphereGeometry(8, 12, 10);
+const DART_MAT = [new THREE.MeshBasicMaterial({ color: '#7dff6a' }), new THREE.MeshBasicMaterial({ color: '#ffb12e' })];
+const SHELL_MAT = new THREE.MeshStandardMaterial({ color: '#333333', roughness: 0.4 });
+const BOMB_MAT = [new THREE.MeshStandardMaterial({ color: '#56e04a', roughness: 0.3 }), new THREE.MeshStandardMaterial({ color: '#ffd23f', roughness: 0.3 })];
+
+// ======================= game state =======================
+let G = null;
+function newGame() {
+  if (G) { for (const u of G.units) scene.remove(u.mesh); for (const p of G.shots) scene.remove(p.mesh); }
+  const D = DIFFS[diffIdx];
+  G = { running: true, paused: false, over: false, t: 0, units: [], shots: [], score: [0, 0],
+        hq: [{ hp: D.hq[0], max: D.hq[0] }, { hp: D.hq[1], max: D.hq[1] }],
+        flags: [0, 1].map(team => ({ team, x: BASES[team].x, z: BASES[team].z, carrier: null, home: true, dropT: 0 })),
+        player: null, camYaw: 0, camX: BASES[0].x, camZ: 0, bannerT: 0, autoplay: false, wins: null };
+  for (let team = 0; team < 2; team++) {
+    let army = ARMY.slice();
+    if (team === 0) army.splice(army.indexOf(pickedUnit), 1);   // you take one of the spots in your army
+    army.forEach((type, i) => spawnUnit(team, type, { role: type === 'soldier' ? (i % 3 < 2 ? 'attack' : 'defend') : 'attack' }));
+  }
+  G.player = spawnUnit(0, pickedUnit, { isPlayer: true });
+  G.camYaw = 0; G.camX = G.player.x; G.camZ = G.player.z;
+  updateHud();
+}
+function spawnUnit(team, type, opts = {}) {
+  const T = TYPES[type], D = DIFFS[diffIdx], b = BASES[team];
+  const hpMul = opts.isPlayer ? D.pHp : team === 1 ? D.eHp : 1;
+  const u = { team, type, T, x: b.x + rnd(-40, 40) * (opts.isPlayer ? 0 : 1), z: b.z + rnd(-260, 260) * (opts.isPlayer ? 0 : 1), h: b.dir > 0 ? 0 : Math.PI,
+    hp: T.hp * hpMul, maxHp: T.hp * hpMul, cd: rnd(0, T.cd), alive: true, fallT: 0, respawnT: 0, isPlayer: !!opts.isPlayer, role: opts.role || 'attack',
+    carrying: null, aim: 0, walk: rnd(0, 6), y: 0, wander: rnd(-1, 1), think: 0, goalX: 0, goalZ: 0, hitT: 0, bank: 0 };
+  if (type === 'plane') { u.y = T.alt; u.x = b.x - b.dir * 150; }
+  u.aim = u.h;
+  u.mesh = MAKE[type](team); scene.add(u.mesh);
+  G.units.push(u);
+  return u;
+}
+function respawn(u) {
+  const b = BASES[u.team];
+  u.alive = true; u.hp = u.maxHp; u.fallT = 0; u.cd = 0.5;
+  u.x = b.x + (u.isPlayer ? 0 : rnd(-40, 40)); u.z = b.z + (u.isPlayer ? 0 : rnd(-260, 260)); u.h = u.aim = b.dir > 0 ? 0 : Math.PI;
+  if (u.type === 'plane') { u.y = u.T.alt; u.x = b.x - b.dir * 150; }
+  u.mesh.visible = true; u.mesh.rotation.set(0, 0, 0); u.mesh.userData.body.rotation.set(0, 0, 0);
+}
+function changePlayerType(type) {   // after you get knocked over you can pick a different toy
+  const old = G.player;
+  scene.remove(old.mesh); G.units.splice(G.units.indexOf(old), 1);
+  // swap with an army toy of that type so the team stays the same size
+  const mate = G.units.find(u => u.team === 0 && !u.isPlayer && u.type === type);
+  if (mate && type !== old.type) { scene.remove(mate.mesh); G.units.splice(G.units.indexOf(mate), 1); spawnUnit(0, old.type, { role: 'attack' }).respawnT = 3; G.units[G.units.length - 1].alive = false; G.units[G.units.length - 1].mesh.visible = false; }
+  G.player = spawnUnit(0, type, { isPlayer: true });
+  G.camYaw = G.player.h;
+}
+
+// ======================= combat =======================
+function fire(u, targetPt) {
+  const T = u.T; u.cd = T.cd * (u.isPlayer ? 1 : rnd(1, 1.35));
+  const fx = Math.cos(u.aim), fz = Math.sin(u.aim);
+  if (T.shot === 'bomb') {
+    const fwd = Math.cos(u.h), fwz = Math.sin(u.h);
+    const p = { kind: 'bomb', team: u.team, x: u.x + fwd * 10, z: u.z + fwz * 10, y: u.y - 12, vx: fwd * T.speed * 0.8, vz: fwz * T.speed * 0.8, vy: -40, dmg: T.dmg, splash: T.splash, life: 3, from: u };
+    p.mesh = new THREE.Mesh(bombG, BOMB_MAT[u.team]); p.mesh.castShadow = true; scene.add(p.mesh); G.shots.push(p);
+    if (near(u) > 0.2) SFX.bomb();
+    return;
+  }
+  const speed = T.shot === 'dart' ? 720 : 560;
+  let range = T.range;
+  if (targetPt) range = Math.min(range * 1.05, Math.sqrt(d2(u, targetPt)) + (T.shot === 'shell' ? 0 : 60));
+  const muzzle = T.shot === 'dart' ? 22 : 66;
+  const p = { kind: T.shot, team: u.team, x: u.x + fx * muzzle, z: u.z + fz * muzzle, y: T.shot === 'dart' ? 36 : 40, vx: fx * speed, vz: fz * speed, vy: 0,
+    dmg: T.dmg, splash: T.splash || 0, life: range / speed, from: u, targetY: targetPt && targetPt.type === 'plane' ? targetPt.y : null };
+  if (p.targetY != null) p.vy = (p.targetY - p.y) / p.life;
+  p.mesh = new THREE.Mesh(T.shot === 'dart' ? dartG : shellG, T.shot === 'dart' ? DART_MAT[u.team] : SHELL_MAT);
+  p.mesh.rotation.y = -u.aim; scene.add(p.mesh); G.shots.push(p);
+  const n = near(u);
+  if (n > 0.15) (T.shot === 'dart' ? SFX.dart : SFX.shell)();
+  if (T.shot === 'shell') { poof(p.x, p.y, p.z, 8, false); u.recoil = 0.25; }
+}
+function near(o) { if (!G.player) return 1; const d = Math.sqrt(d2(o, { x: G.camX, z: G.camZ })); return clamp(1 - d / 1400, 0, 1); }
+function damage(u, amt, by) {
+  if (!u.alive) return;
+  const D = DIFFS[diffIdx];
+  if (by && by.team === 1 && u.team === 0) amt *= D.eDmg;
+  if (u.carrying) amt *= 0.5;   // carrying a flag makes you extra brave: half damage
+  u.hp -= amt; u.hitT = 0.15;
+  if (u.isPlayer) { const h = document.getElementById('hurt'); h.style.transition = 'none'; h.style.opacity = '0.9'; requestAnimationFrame(() => { h.style.transition = 'opacity .5s'; h.style.opacity = '0'; }); }
+  if (u.hp <= 0) knockOver(u, by);
+}
+function knockOver(u, by) {
+  u.alive = false; u.fallT = 0.001; u.hp = 0;
+  const D = DIFFS[diffIdx];
+  u.respawnT = u.T.respawn * (u.team === 1 ? D.eRespawn : 1);
+  if (u.carrying) { const f = u.carrying; f.carrier = null; f.x = u.x; f.z = u.z; f.home = false; f.dropT = 0; u.carrying = null;
+    if (u.isPlayer || f.team === 0) banner(f.team === 0 ? 'They dropped your flag! Grab it back!' : 'You dropped the flag!'); }
+  if (u.isPlayer) { SFX.sad(); G.pickT = 1.6; }
+  else if (by && by.isPlayer) SFX.pop();
+}
+function hqHit(team, amt, by) {
+  const hq = G.hq[team];
+  if (hq.hp <= 0) return;
+  if (by && by.team === 1) amt *= DIFFS[diffIdx].eDmg;
+  hq.hp -= amt;
+  if (hq.hp <= 0) { hq.hp = 0; poof(HQ_X[team], 60, 0, 120, true); poof(HQ_X[team], 40, 40, 90, true); SFX.boom(1); win(1 - team, 'hq'); }
+}
+function explode(p) {
+  poof(p.x, Math.max(10, p.y), p.z, p.kind === 'bomb' ? 50 : 36, true);
+  if (p.kind === 'bomb') paintSplat(p.x, p.z, p.splash * 0.7, p.team);
+  const n = near(p); if (n > 0.05) SFX.boom(n * (p.kind === 'bomb' ? 1 : 0.7));
+  const r2 = p.splash * p.splash;
+  for (const u of G.units) {
+    if (!u.alive || u.team === p.team || u.type === 'plane') continue;
+    const dd = d2(u, p); if (dd < r2 + u.T.r * u.T.r) damage(u, p.dmg * (1 - 0.5 * Math.sqrt(dd) / (p.splash + u.T.r)), p.from);
+  }
+  const other = 1 - p.team;
+  const hd = Math.hypot(p.x - HQ_X[other], p.z);
+  if (hd < p.splash + 70) hqHit(other, p.dmg * 0.8, p.from);
+}
+function updateShots(dt) {
+  for (let i = G.shots.length - 1; i >= 0; i--) {
+    const p = G.shots[i];
+    p.x += p.vx * dt; p.z += p.vz * dt; p.life -= dt;
+    if (p.kind === 'bomb') { p.vy -= 520 * dt; p.y += p.vy * dt; }
+    else p.y += p.vy * dt;
+    let hit = false;
+    if (p.kind === 'bomb') { if (p.y <= 5) { p.y = 5; explode(p); hit = true; } }
+    else {
+      for (const u of G.units) {
+        if (!u.alive || u.team === p.team) continue;
+        if (u.type === 'plane' && (p.targetY == null || Math.abs(p.y - u.y) > 60)) continue;
+        if (u.type !== 'plane' && p.targetY != null && p.y > 90) continue;
+        const rr = u.T.r + 6;
+        if (d2(u, p) < rr * rr) { if (p.kind === 'shell') explode(p); else { damage(u, p.dmg, p.from); poof(p.x, p.y, p.z, 6, false); } hit = true; break; }
+      }
+      if (!hit && p.y < 90) {
+        for (const o of OBST) { const rr = o.r; if (d2(o, p) < rr * rr) { if (p.kind === 'shell') explode(p); else poof(p.x, p.y, p.z, 5, false); hit = true; break; } }
+        const other = 1 - p.team;
+        if (!hit && Math.hypot(p.x - HQ_X[other], p.z) < 72) { if (p.kind === 'shell') explode(p); else { hqHit(other, p.dmg * 0.5, p.from); poof(p.x, p.y, p.z, 6, false); } hit = true; }
+      }
+      if (!hit && p.life <= 0) { if (p.kind === 'shell') explode(p); hit = true; }
+      if (Math.abs(p.x) > HX + 80 || Math.abs(p.z) > HZ + 80) hit = true;
+    }
+    if (hit || p.life < -2) { scene.remove(p.mesh); G.shots.splice(i, 1); continue; }
+    p.mesh.position.set(p.x, p.y, p.z);
+  }
+}
+
+// ======================= moving and thinking =======================
+function moveUnit(u, wantH, throttle, dt) {
+  const T = u.T;
+  const dh = wrap(wantH - u.h);
+  u.h = wrap(u.h + clamp(dh, -T.turn * dt, T.turn * dt));
+  u.bank = u.bank * 0.9 + clamp(dh, -1, 1) * 0.1;
+  if (u.type === 'plane') throttle = 1;
+  const sp = T.speed * throttle * (u.carrying ? 0.95 : 1);
+  let nx = u.x + Math.cos(u.h) * sp * dt, nz = u.z + Math.sin(u.h) * sp * dt;
+  if (u.type !== 'plane') {
+    for (const o of OBST) {
+      const dx = nx - o.x, dz = nz - o.z, rr = o.r + T.r, L = Math.hypot(dx, dz);
+      if (L < rr && L > 0.01) { nx = o.x + dx / L * rr; nz = o.z + dz / L * rr; }
+    }
+    for (let t = 0; t < 2; t++) {   // bump around HQs
+      const dx = nx - HQ_X[t], L = Math.hypot(dx, nz), rr = 78 + T.r;
+      if (L < rr && L > 0.01) { nx = HQ_X[t] + dx / L * rr; nz = nz / L * rr; }
+    }
+    nx = clamp(nx, -HX + T.r, HX - T.r); nz = clamp(nz, -HZ + T.r, HZ - T.r);
+    u.walk += sp * dt * 0.09;
+  }
+  u.moved = Math.hypot(nx - u.x, nz - u.z) / Math.max(dt, 1e-4);
+  u.x = nx; u.z = nz;
+}
+function nearestEnemy(u, range, antiAir) {
+  let best = null, bd = range * range;
+  for (const e of G.units) {
+    if (!e.alive || e.team === u.team) continue;
+    if (e.type === 'plane' && !antiAir) continue;
+    const dd = d2(u, e); if (dd < bd) { bd = dd; best = e; }
+  }
+  return best;
+}
+function steerAround(u, gx, gz) {   // head for a goal, sliding around cover in the way
+  let ax = gx - u.x, az = gz - u.z; const L = Math.hypot(ax, az) || 1; ax /= L; az /= L;
+  for (const o of OBST) {
+    const dx = u.x - o.x, dz = u.z - o.z, dist = Math.hypot(dx, dz), lim = o.r + u.T.r + 60;
+    if (dist < lim) {
+      const ahead = -(dx * ax + dz * az) / dist;   // >0 when the block is in front of us
+      if (ahead > 0.2) {   // slide past it on whichever side we are already leaning to
+        const side = (dx * az - dz * ax) > 0 ? 1 : -1, k = (1 - dist / lim) * 2.2;
+        const px = az * side, pz = -ax * side; ax += px * k; az += pz * k;
+      }
+      const push = (1 - dist / lim) * 1.2; ax += dx / dist * push; az += dz / dist * push;
+    }
+  }
+  for (const e of G.units) {   // keep a little space from teammates
+    if (e === u || !e.alive || e.team !== u.team || e.type === 'plane') continue;
+    const dx = u.x - e.x, dz = u.z - e.z, dist = Math.hypot(dx, dz), lim = u.T.r + e.T.r + 14;
+    if (dist < lim && dist > 0.01) { ax += dx / dist * 0.6; az += dz / dist * 0.6; }
+  }
+  return Math.atan2(az, ax);
+}
+function aiGoal(u) {
+  const me = u.team, foe = 1 - me, myFlag = G.flags[me], theirFlag = G.flags[foe];
+  if (u.carrying) return [BASES[me].x, BASES[me].z];
+  if (myFlag.carrier && (u.role === 'defend' || d2(u, myFlag.carrier) < 500 * 500)) return [myFlag.carrier.x, myFlag.carrier.z];
+  if (!myFlag.home && !myFlag.carrier && (u.role === 'defend' || d2(u, myFlag) < 600 * 600)) return [myFlag.x, myFlag.z];
+  if (u.role === 'defend') return [BASES[me].x + BASES[me].dir * 230, u.wander * 300];
+  if (u.type === 'tank') return [HQ_X[foe] - BASES[foe].dir * 0 - BASES[me].dir * 300, u.wander * 120];
+  if (theirFlag.carrier) return [theirFlag.carrier.x + BASES[me].dir * -60, theirFlag.carrier.z + u.wander * 80];   // escort our flag carrier
+  return [theirFlag.x, theirFlag.z + u.wander * 30];
+}
+function thinkGround(u, dt) {
+  const T = u.T;
+  u.think -= dt;
+  if (u.think <= 0) { u.think = rnd(0.3, 0.6); [u.goalX, u.goalZ] = aiGoal(u); u.target = nearestEnemy(u, T.range * (T.shot === 'dart' ? 0.95 : 0.9), T.shot === 'dart');
+    if (T.shot === 'shell') { const foe = 1 - u.team; if (Math.hypot(u.x - HQ_X[foe], u.z) < T.range * 0.85 && (!u.target || Math.random() < 0.6)) u.target = { x: HQ_X[foe], z: 0, hq: true }; }
+    if (!u.target && T.shot === 'dart') { const foe = 1 - u.team; if (Math.hypot(u.x - HQ_X[foe], u.z) < T.range * 0.8) u.target = { x: HQ_X[foe], z: 0, hq: true }; }
+  }
+  if (u.target && !u.target.hq && !u.target.alive) u.target = null;
+  const gd = Math.hypot(u.goalX - u.x, u.goalZ - u.z);
+  let wantH = steerAround(u, u.goalX, u.goalZ), thr = gd > 30 ? 1 : 0;
+  if (u.target) {
+    const ta = Math.atan2(u.target.z - u.z, u.target.x - u.x);
+    if (T.shot === 'dart') { if (u.role === 'defend') thr *= 0.55; }
+    else { u.aim = wrap(u.aim + clamp(wrap(ta - u.aim), -2.4 * dt, 2.4 * dt)); }
+    if (T.shot === 'dart') u.aim = ta + rnd(-0.13, 0.13);
+    if (u.cd <= 0 && Math.abs(wrap(ta - u.aim)) < 0.2) fire(u, u.target);
+  } else if (T.shot === 'shell') u.aim = wrap(u.aim + clamp(wrap(u.h - u.aim), -2 * dt, 2 * dt));
+  else u.aim = u.h;
+  moveUnit(u, wantH, thr, dt);
+}
+function thinkPlane(u, dt) {
+  const foe = 1 - u.team;
+  u.think -= dt;
+  if (u.think <= 0) {
+    u.think = rnd(1.5, 3);
+    // find a bunch of enemies to bomb, or the enemy HQ
+    let best = null, bs = 0;
+    for (const e of G.units) { if (!e.alive || e.team === u.team || e.type === 'plane') continue;
+      let s = 1; for (const o of G.units) if (o !== e && o.alive && o.team === e.team && o.type !== 'plane' && d2(o, e) < 150 * 150) s++;
+      if (e.carrying) s += 4; if (e.isPlayer) s += 1; s *= rnd(0.7, 1.3);
+      if (s > bs) { bs = s; best = e; } }
+    u.tgt = best && Math.random() < 0.7 ? { x: best.x, z: best.z } : { x: HQ_X[foe], z: 0 };
+  }
+  const t = u.tgt || { x: 0, z: 0 };
+  let wantH = Math.atan2(t.z - u.z, t.x - u.x);
+  if (Math.abs(u.x) > HX - 120 || Math.abs(u.z) > HZ - 100) wantH = Math.atan2(-u.z, -u.x);
+  moveUnit(u, wantH, 1, dt);
+  // drop bombs when the landing spot is close to the target
+  const lx = u.x + Math.cos(u.h) * BOMB_AHEAD, lz = u.z + Math.sin(u.h) * BOMB_AHEAD;
+  if (u.cd <= 0 && Math.hypot(lx - t.x, lz - t.z) < 110) fire(u);
+}
+function playerControl(u, dt) {
+  const T = u.T;
+  let turn = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
+  let thr = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
+  let wantH = u.h + turn * 1.2;
+  const sm = Math.hypot(input.stickX, input.stickY);
+  if (sm > 0.15) {   // drag on a tablet: go the way you push, seen from the camera
+    const fx = Math.cos(G.camYaw), fz = Math.sin(G.camYaw);
+    const wx = fx * -input.stickY + -fz * input.stickX, wz = fz * -input.stickY + fx * input.stickX;
+    wantH = Math.atan2(wz, wx); thr = Math.min(1, sm);
+  }
+  if (thr < 0 && u.type !== 'plane') {   // backing up
+    const dh = wrap(wantH - u.h); u.h = wrap(u.h + clamp(dh, -T.turn * dt, T.turn * dt));
+    const sp = T.speed * 0.6 * thr; const hx = u.h; moveUnit(u, hx, 0, dt);
+    let nx = u.x + Math.cos(hx) * sp * dt, nz = u.z + Math.sin(hx) * sp * dt;
+    for (const o of OBST) { const dx = nx - o.x, dz = nz - o.z, rr = o.r + T.r, L = Math.hypot(dx, dz); if (L < rr && L > 0.01) { nx = o.x + dx / L * rr; nz = o.z + dz / L * rr; } }
+    u.x = clamp(nx, -HX + T.r, HX - T.r); u.z = clamp(nz, -HZ + T.r, HZ - T.r); u.walk += Math.abs(sp) * dt * 0.09;
+  } else moveUnit(u, wantH, Math.max(0, thr), dt);
+  if (u.type === 'plane') {   // planes keep inside the backyard by curving back
+    if (Math.abs(u.x) > HX - 40 || Math.abs(u.z) > HZ - 40) { const back = Math.atan2(-u.z, -u.x); u.h = wrap(u.h + clamp(wrap(back - u.h), -2.2 * dt, 2.2 * dt)); }
+    u.x = clamp(u.x, -HX - 100, HX + 100); u.z = clamp(u.z, -HZ - 100, HZ + 100);
+  }
+  // aim helper: point at the closest enemy roughly in front of you
+  if (T.shot !== 'bomb') {
+    let best = null, bs = 1e9;
+    for (const e of G.units) {
+      if (!e.alive || e.team === u.team || (e.type === 'plane' && T.shot !== 'dart')) continue;
+      const dd = Math.sqrt(d2(u, e)); if (dd > T.range) continue;
+      const da = Math.abs(wrap(Math.atan2(e.z - u.z, e.x - u.x) - u.h)); if (da > 0.45) continue;
+      const s = dd + da * 600; if (s < bs) { bs = s; best = e; }
+    }
+    const foe = 1 - u.team;
+    if (!best) { const dd = Math.hypot(u.x - HQ_X[foe], u.z); const da = Math.abs(wrap(Math.atan2(-u.z, HQ_X[foe] - u.x) - u.h)); if (dd < T.range && da < 0.5) best = { x: HQ_X[foe], z: 0, hq: true }; }
+    u.target = best;
+    const want = best ? Math.atan2(best.z - u.z, best.x - u.x) : u.h;
+    u.aim = T.shot === 'shell' ? wrap(u.aim + clamp(wrap(want - u.aim), -3 * dt, 3 * dt)) : want;
+  }
+  if ((input.fire || input.mouseFire || keys.Space || keys.KeyF || keys.KeyJ) && u.cd <= 0) fire(u, u.target);
+}
+
+function updateFlags(dt) {
+  for (const f of G.flags) {
+    if (f.carrier) { f.x = f.carrier.x; f.z = f.carrier.z; continue; }
+    if (!f.home) { f.dropT += dt; if (f.dropT > 25) { f.home = true; f.x = BASES[f.team].x; f.z = BASES[f.team].z; } }
+    for (const u of G.units) {
+      if (!u.alive || u.type === 'plane' || d2(u, f) > (u.T.r + 26) ** 2) continue;
+      if (u.team !== f.team && !u.carrying) {   // grab it!
+        f.carrier = u; f.home = false; u.carrying = f;
+        if (u.isPlayer) { banner('You got the Tan flag! Bring it home! 🏃'); SFX.flag(); }
+        else if (f.team === 0) banner('Oh no! The Tan Army took your flag!');
+        else banner('A Green toy grabbed the Tan flag!');
+        break;
+      }
+      if (u.team === f.team && !f.home) {   // bring our own dropped flag back
+        f.home = true; f.x = BASES[f.team].x; f.z = BASES[f.team].z;
+        if (u.team === 0) banner(u.isPlayer ? 'You saved your flag! ⭐' : 'Your flag is safe again!');
+        break;
+      }
+    }
+  }
+  // score: carry their flag to your own base
+  for (const u of G.units) {
+    if (!u.alive || !u.carrying) continue;
+    const b = BASES[u.team];
+    if (Math.hypot(u.x - b.x, u.z - b.z) < 60) {
+      const f = u.carrying; u.carrying = null; f.carrier = null; f.home = true; f.x = BASES[f.team].x; f.z = BASES[f.team].z;
+      G.score[u.team]++; poof(b.x, 80, b.z, 70, true);
+      if (u.team === 0) { SFX.flag(); banner(u.isPlayer ? `YOU CAPTURED THE FLAG! 🚩 ${G.score[0]}/${FLAGS_TO_WIN}` : `Green Army captured the flag! 🚩 ${G.score[0]}/${FLAGS_TO_WIN}`); }
+      else { SFX.sad(); banner(`The Tan Army captured your flag! ${G.score[1]}/${FLAGS_TO_WIN}`); }
+      if (G.score[u.team] >= FLAGS_TO_WIN) win(u.team, 'flags');
+    }
+  }
+}
+
+function win(team, how) {
+  if (G.over) return;
+  G.over = true; G.wins = team; G.endT = 2.2;
+  banner(team === 0 ? 'GREEN ARMY WINS! 🎉' : 'The Tan Army wins this time!');
+}
+function step(dt) {
+  if (!G || !G.running || G.paused) return;
+  G.t += dt;
+  for (const u of G.units) {
+    if (u.hitT > 0) u.hitT -= dt;
+    if (u.recoil > 0) u.recoil -= dt;
+    if (!u.alive) {
+      if (u.fallT > 0) u.fallT += dt;
+      if (u.type === 'plane' && u.fallT > 0 && u.y > 0) { u.y -= 260 * dt; u.x += Math.cos(u.h) * 150 * dt; u.z += Math.sin(u.h) * 150 * dt; }
+      if (u.fallT > 0.55 && u.mesh.visible) { u.mesh.visible = false; poof(u.x, Math.max(20, u.y), u.z, u.type === 'soldier' ? 22 : 44, true); }
+      if (u.isPlayer) continue;   // you come back when you pick your next toy
+      u.respawnT -= dt; if (u.respawnT <= 0 && !G.over) respawn(u);
+      continue;
+    }
+    u.cd -= dt;
+    if (G.over) continue;
+    if (u.isPlayer && !G.autoplay) playerControl(u, dt);
+    else if (u.type === 'plane') thinkPlane(u, dt);
+    else thinkGround(u, dt);
+  }
+  if (!G.over) { updateShots(dt); updateFlags(dt); }
+  updateFx(dt);
+  const p = G.player;
+  if (p && !p.alive && G.pickT > 0 && !G.over) { G.pickT -= dt; if (G.pickT <= 0) { if (G.autoplay) { respawn(p); } else show('pick', true); } }
+  if (G.over) { G.endT -= dt; if (G.endT <= 0 && G.running) endScreen(); }
+  if (G.bannerT > 0) { G.bannerT -= dt; if (G.bannerT <= 0) document.getElementById('banner').classList.remove('show'); }
+}
+
+// ======================= drawing =======================
+function syncMeshes(time) {
+  for (const u of G.units) {
+    const m = u.mesh, ud = m.userData;
+    m.position.set(u.x, u.y, u.z);
+    if (u.type !== 'plane' || u.alive) m.rotation.y = -u.h;
+    if (!u.alive && u.fallT > 0) {   // tip over like a toy
+      const k = Math.min(1, u.fallT / 0.35);
+      if (u.type === 'plane') { ud.body.rotation.x += 0.3; ud.body.rotation.z = -0.6; }
+      else ud.body.rotation.x = k * (u.type === 'tank' ? 0.9 : Math.PI / 2);
+      continue;
+    }
+    if (u.type === 'soldier') {
+      const moving = (u.moved || 0) > 10, s = Math.sin(u.walk * 2);
+      ud.body.position.y = moving ? Math.abs(s) * 4 : 0;
+      ud.body.rotation.x = moving ? s * 0.12 : 0;
+      ud.body.rotation.y = -(wrap(u.aim - u.h)) * 0.8;
+    } else if (u.type === 'tank') {
+      ud.turret.rotation.y = -wrap(u.aim - u.h);
+      ud.body.position.x = u.recoil > 0 ? -u.recoil * 12 : 0;
+      ud.body.position.y = (u.moved || 0) > 10 ? Math.sin(time * 30 + u.walk) * 0.5 : 0;
+    } else if (u.type === 'plane') {
+      ud.prop.rotation.x = time * 40;
+      ud.body.rotation.x = -u.bank * 1.6;
+      m.position.y = u.y + Math.sin(time * 2 + u.walk) * 6;
+    }
+    const flash = u.hitT > 0;
+    if (flash !== !!u.flashing) { u.flashing = flash; m.traverse(o => { if (o.isMesh && o.material.emissive) { if (flash) { o.userData.mat = o.material; o.material = o.material.clone(); o.material.emissive.set('#fff3a0'); o.material.emissiveIntensity = 0.3; } else if (o.userData.mat) { o.material.dispose(); o.material = o.userData.mat; } } }); }
+  }
+  for (const f of G.flags) {
+    const fm = FLAG_MESH[f.team];
+    if (f.carrier) { fm.position.set(f.carrier.x, f.carrier.type === 'tank' ? 40 : 30, f.carrier.z); fm.scale.setScalar(0.7); }
+    else { fm.position.set(f.x, 0, f.z); fm.scale.setScalar(f.home ? 1 : 0.85); }
+    // flutter
+    const ud = fm.userData, pos = ud.cloth.geometry.attributes.position;
+    for (let i = 0; i < pos.count; i++) { const bx = ud.base[i * 3]; pos.array[i * 3 + 2] = Math.sin(bx * 0.15 - time * 7 + f.team) * bx * 0.12; }
+    pos.needsUpdate = true;
+  }
+  for (let t = 0; t < 2; t++) { const k = G.hq[t].hp / G.hq[t].max; HQ_MESH[t].rotation.z = (1 - k) * 0.06 * Math.sin(time * 3); HQ_MESH[t].visible = G.hq[t].hp > 0; }
+  const p = G.player;
+  meRing.visible = p.alive && p.type !== 'plane';
+  const rr = p.T.r + 10; meRing.scale.setScalar(rr); meRing.position.set(p.x, 1.5, p.z);
+  planeShadow.visible = p.alive && p.type === 'plane';
+  if (p.type === 'plane') { planeShadow.position.set(p.x + Math.cos(p.h) * BOMB_AHEAD, 1.3, p.z + Math.sin(p.h) * BOMB_AHEAD); planeShadow.scale.setScalar(26); planeShadow.material.color.set(p.cd <= 0 ? '#ff3030' : '#000000'); planeShadow.material.opacity = p.cd <= 0 ? 0.35 : 0.15; }
+}
+function updateCamera(dt) {
+  const p = G.player, T = p.T;
+  const follow = p.alive ? 1 : 0.3;
+  G.camYaw = wrap(G.camYaw + wrap(p.h - G.camYaw) * Math.min(1, dt * (p.type === 'plane' ? 2.5 : 3.2) * follow));
+  const back = p.type === 'plane' ? 360 : p.type === 'tank' ? 300 : 230, up = p.type === 'plane' ? p.y + 190 : p.type === 'tank' ? 190 : 150;
+  G.camX += (p.x - G.camX) * Math.min(1, dt * 8); G.camZ += (p.z - G.camZ) * Math.min(1, dt * 8);
+  const cx = G.camX - Math.cos(G.camYaw) * back, cz = G.camZ - Math.sin(G.camYaw) * back;
+  camera.position.set(cx, up, cz);
+  const ahead = p.type === 'plane' ? 200 : 120;
+  camera.lookAt(G.camX + Math.cos(G.camYaw) * ahead, p.type === 'plane' ? 20 : 20, G.camZ + Math.sin(G.camYaw) * ahead);
+  aimSun(G.camX + Math.cos(G.camYaw) * 300, G.camZ + Math.sin(G.camYaw) * 300);
+}
+const mini = document.getElementById('mini'), mg = mini.getContext('2d');
+function drawMini() {
+  const W = mini.width, H = mini.height, sx = W / (HX * 2), sz = H / (HZ * 2);
+  const X = x => (x + HX) * sx, Z = z => (z + HZ) * sz;
+  mg.fillStyle = '#5f9e3c'; mg.fillRect(0, 0, W, H);
+  mg.fillStyle = '#e6cf98'; mg.beginPath(); mg.arc(X(0), Z(0), 230 * sx, 0, 7); mg.fill();
+  for (const o of OBST) { mg.fillStyle = o.kind === 'block' ? o.col : '#c8b27c'; mg.fillRect(X(o.x) - o.r * sx, Z(o.z) - o.r * sz, o.r * 2 * sx, o.r * 2 * sz); }
+  for (let t = 0; t < 2; t++) { if (G.hq[t].hp <= 0) continue; mg.fillStyle = t ? '#9c7436' : '#25661f'; mg.fillRect(X(HQ_X[t]) - 6, Z(0) - 6, 12, 12); }
+  for (const u of G.units) {
+    if (!u.alive || u.isPlayer) continue;
+    mg.fillStyle = u.team ? '#f0d08a' : '#2c7a24';
+    const r = u.type === 'soldier' ? 2 : 3.5;
+    mg.fillRect(X(u.x) - r, Z(u.z) - r, r * 2, r * 2);
+  }
+  for (const f of G.flags) { mg.fillStyle = FLAG_COL[f.team]; mg.strokeStyle = '#000'; mg.lineWidth = 1; mg.beginPath(); mg.moveTo(X(f.x), Z(f.z) - 8); mg.lineTo(X(f.x) + 8, Z(f.z) - 5); mg.lineTo(X(f.x), Z(f.z) - 2); mg.closePath(); mg.fill(); mg.stroke(); mg.fillRect(X(f.x) - 1, Z(f.z) - 8, 1.5, 9); }
+  const p = G.player;
+  if (p.alive) { mg.save(); mg.translate(X(p.x), Z(p.z)); mg.rotate(p.h); mg.fillStyle = '#fff36b'; mg.strokeStyle = '#000'; mg.beginPath(); mg.moveTo(7, 0); mg.lineTo(-5, -5); mg.lineTo(-5, 5); mg.closePath(); mg.fill(); mg.stroke(); mg.restore(); }
+}
+let hudCache = '';
+function updateHud() {
+  const p = G.player;
+  const s = [G.hq[0].hp | 0, G.hq[1].hp | 0, G.score[0], G.score[1], Math.ceil(p.hp), p.type, !!p.carrying].join();
+  if (s === hudCache) return; hudCache = s;
+  document.querySelector('#gBar i').style.width = (100 * G.hq[0].hp / G.hq[0].max) + '%';
+  document.querySelector('#tBar i').style.width = (100 * G.hq[1].hp / G.hq[1].max) + '%';
+  document.getElementById('gFlags').textContent = '🚩' + G.score[0];
+  document.getElementById('tFlags').textContent = '🚩' + G.score[1];
+  document.getElementById('meName').textContent = p.T.icon + ' ' + p.T.name;
+  document.querySelector('#hpBar i').style.width = (100 * Math.max(0, p.hp) / p.maxHp) + '%';
+  document.getElementById('carry').textContent = p.carrying ? '🚩 You have their flag! Go home!' : p.type === 'plane' ? 'Red circle = where bombs land' : '';
+}
+function banner(text) { const b = document.getElementById('banner'); b.textContent = text; b.classList.add('show'); G.bannerT = 2.6; }
+
+// ======================= screens =======================
+function show(id, on) { document.getElementById(id).classList.toggle('show', on); }
+function setPaused(on) { if (!G || G.over) return; G.paused = on; show('pause', on); }
+function setPlaying(on) { document.body.classList.toggle('playing', on); for (const id of ['top', 'side', 'me', 'mini']) document.getElementById(id).style.display = on ? (id === 'side' || id === 'top' ? 'flex' : 'block') : 'none'; }
+function endScreen() {
+  G.running = false; setPlaying(false);
+  const won = G.wins === 0;
+  document.getElementById('endTitle').textContent = won ? '🎉 Green Army Wins! 🎉' : 'The Tan Army Won';
+  document.getElementById('endText').textContent = won
+    ? (G.hq[1].hp <= 0 ? 'You knocked down the Tan headquarters! The backyard is safe!' : `You captured the Tan flag ${FLAGS_TO_WIN} times! Hooray!`)
+    : (G.hq[0].hp <= 0 ? 'They knocked down your headquarters. Build it back up and try again!' : `They took your flag ${FLAGS_TO_WIN} times. Try again!`);
+  show('end', true);
+}
+function pickSel(rowId, attr, val) { for (const b of document.querySelectorAll(`#${rowId} button`)) b.classList.toggle('sel', b.dataset[attr] === String(val)); }
+for (const b of document.querySelectorAll('#unitRow button')) b.onclick = () => { pickedUnit = b.dataset.u; pickSel('unitRow', 'u', pickedUnit); };
+for (const b of document.querySelectorAll('#diffRow button')) b.onclick = () => { diffIdx = +b.dataset.d; pickSel('diffRow', 'd', diffIdx); };
+function start() { audio(); show('title', false); show('end', false); show('pause', false); newGame(); setPlaying(true); banner('Grab the Tan flag! 🚩'); }
+document.getElementById('startBtn').onclick = start;
+document.getElementById('againBtn').onclick = start;
+document.getElementById('menuBtn').onclick = () => { show('end', false); show('title', true); };
+document.getElementById('resumeBtn').onclick = () => setPaused(false);
+document.getElementById('pauseBtn').onclick = () => setPaused(true);
+document.getElementById('quitBtn').onclick = () => { G.running = false; show('pause', false); setPlaying(false); show('title', true); };
+for (const b of document.querySelectorAll('#pickRow button')) b.onclick = () => {
+  show('pick', false);
+  if (b.dataset.u !== G.player.type) changePlayerType(b.dataset.u); else respawn(G.player);
+  G.camX = G.player.x; G.camZ = G.player.z; G.camYaw = G.player.h; hudCache = '';
+};
+addEventListener('blur', () => { if (G && G.running && !G.over && !G.autoplay) setPaused(true); });
+
+// ======================= main loop =======================
+let last = performance.now(), looping = true;
+function frame(now) {
+  if (!looping) return;
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (G) {
+    step(dt);
+    syncMeshes(now / 1000); updateCamera(dt);
+    if (G.running) { updateHud(); drawMini(); }
+  } else {   // title screen: slowly circle the backyard
+    const a = now / 9000; camera.position.set(Math.cos(a) * 1300, 520, Math.sin(a) * 900); camera.lookAt(0, 0, 0); aimSun(0, 0);
+  }
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// for testing and for recording the home-page clip
+window.__game = { get G() { return G; }, step, newGame, start, setDiff: d => diffIdx = d, setUnit: u => pickedUnit = u,
+  render: t => { syncMeshes(t); updateCamera(1 / 30); renderer.render(scene, camera); }, stopLoop: () => { looping = false; } };
+</script>
+</body>
+</html>
