@@ -4,8 +4,8 @@
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
-  "background_color": "#80baa0",
-  "theme_color": "#80baa0",
+  "background_color": "#4a603b",
+  "theme_color": "#4a603b",
   "icons": [
     {
       "src": "../img/app/dragons-dreamland-192.png",
