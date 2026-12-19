@@ -172,10 +172,11 @@ const LAKE={x:1300,y:1000,rx:330,ry:200};
 const FALLS={x:2080,y:1520};
 const SHOP={x:2000,y:470};
 const SCHOOL={x:1300,y:380};
+const FAMHOME={x:190,y:650};
 const HOMES=[{x:250,y:1070},{x:470,y:1170},{x:280,y:1310},{x:110,y:1190},{x:620,y:1060},{x:140,y:1440},{x:460,y:1390},{x:300,y:1880},{x:560,y:1880},{x:820,y:1880},{x:1080,y:1880},{x:1340,y:1880}];
 const PATCH={x:700,y:1500};
 function inLake(x,y,s){s=s||1;const dx=(x-LAKE.x)/(LAKE.rx*s),dy=(y-LAKE.y)/(LAKE.ry*s);return dx*dx+dy*dy<1}
-const OBS=[{x:SCHOOL.x,y:SCHOOL.y-60,r:95},{x:SCHOOL.x-95,y:SCHOOL.y-50,r:40},{x:SCHOOL.x+95,y:SCHOOL.y-50,r:40},...HOMES.map(h=>({x:h.x,y:h.y-25,r:42})),{x:420,y:290,r:120},{x:300,y:345,r:58},{x:540,y:345,r:58},{x:1950,y:405,r:62},{x:2050,y:405,r:62},{x:FALLS.x,y:FALLS.y-130,r:95}];
+const OBS=[{x:SCHOOL.x,y:SCHOOL.y-60,r:95},{x:FAMHOME.x,y:FAMHOME.y-35,r:58},{x:SCHOOL.x-95,y:SCHOOL.y-50,r:40},{x:SCHOOL.x+95,y:SCHOOL.y-50,r:40},...HOMES.map(h=>({x:h.x,y:h.y-25,r:42})),{x:420,y:290,r:120},{x:300,y:345,r:58},{x:540,y:345,r:58},{x:1950,y:405,r:62},{x:2050,y:405,r:62},{x:FALLS.x,y:FALLS.y-130,r:95}];
 const APPLE=[[800,300],[960,560],[640,740],[1720,700],[1880,1040],[900,1330]].map(([x,y])=>({x,y,apples:4,regrow:0,shake:0}));
 APPLE.forEach(a=>OBS.push({x:a.x,y:a.y,r:22}));
 const BUSH=[[1030,330],[560,940],[1560,520],[1660,1380],[1150,1540],[380,1200],[2230,840],[2330,1250],[1500,240]].map(([x,y])=>({x,y,ok:true,regrow:0}));
@@ -185,7 +186,7 @@ const PUMPS=[];for(let i=0;i<8;i++)PUMPS.push({x:PATCH.x-120+(i%4)*80+(i>3?35:0)
 const PATHS=[[[BED.x,BED.y+40],[700,620],[1000,800],[LAKE.x-200,LAKE.y-175]],[[LAKE.x+200,LAKE.y-175],[1700,820],[1950,620],[SHOP.x,SHOP.y+40]],[[LAKE.x+260,LAKE.y+150],[1800,1330],[FALLS.x-80,FALLS.y-10]],[[LAKE.x-260,LAKE.y+140],[950,1360],[PATCH.x+80,PATCH.y-90]]];
 function segD(px,py,ax,ay,bx,by){const dx=bx-ax,dy=by-ay;let t=((px-ax)*dx+(py-ay)*dy)/(dx*dx+dy*dy);t=clamp(t,0,1);return dist(px,py,ax+dx*t,ay+dy*t)}
 function pathD(x,y){let m=1e9;for(const p of PATHS)for(let i=0;i<p.length-1;i++)m=Math.min(m,segD(x,y,p[i][0],p[i][1],p[i+1][0],p[i+1][1]));return m}
-const KEY=[[SCHOOL.x,SCHOOL.y-20,230],...HOMES.map(h=>[h.x,h.y,120]),[CAVE.x,CAVE.y+60,280],[NEST.x,NEST.y,120],[SHOP.x,SHOP.y-40,200],[FALLS.x,FALLS.y-60,230],[PATCH.x,PATCH.y,220]];
+const KEY=[[SCHOOL.x,SCHOOL.y-20,230],[FAMHOME.x,FAMHOME.y,150],...HOMES.map(h=>[h.x,h.y,120]),[CAVE.x,CAVE.y+60,280],[NEST.x,NEST.y,120],[SHOP.x,SHOP.y-40,200],[FALLS.x,FALLS.y-60,230],[PATCH.x,PATCH.y,220]];
 APPLE.forEach(a=>KEY.push([a.x,a.y,110]));BUSH.forEach(a=>KEY.push([a.x,a.y,90]));FIRES.forEach(a=>KEY.push([a.x,a.y,110]));MUD.forEach(a=>KEY.push([a.x,a.y,120]));
 function freeSpot(x,y,extra){if(inLake(x,y,1.35))return false;for(const k of KEY)if(dist(x,y,k[0],k[1])<k[2]+(extra||0))return false;if(pathD(x,y)<60)return false;return true}
 const TREES=[],ROCKS=[],SHROOMS=[],CRYST=[];
@@ -360,8 +361,8 @@ const SIBN=['Ziggy','Coco','Blaze','Pebble','Luna','Fern','Sprout','Maple','Come
 function famL(base,k){const c=k%2?shade(base,.25):shade(base,-.2);return{body:c,belly:'#fff0d0',wing:shade(BODYC[(BODYC.indexOf(base)+k+3)%BODYC.length]||'#b07ae0',0),eyes:['#2fa84f','#3a7ad0','#a0602a','#7a3ab0'][k%4],horns:['long','curly','nubs'][k%3],spots:k===2}}
 function makeFamily(w){const b=w.L.body,r=Math.random;const n=SIBN.slice().sort(()=>r()-.5);w.fam={par:[{name:'Mom',L:famL(b,1)},{name:'Dad',L:famL(b,2)}],sib:[{name:n[0],L:famL(b,3),g:'girl'},{name:n[1],L:famL(b,4),g:'boy'}],mate:null,eggDay:0}}
 const FAMN=[];
-function buildFam(){FAMN.length=0;if(!W)return;if(!W.fam)makeFamily(W);const F=W.fam;F.par.forEach((d,i)=>FAMN.push({kind:'par',d,x:BED.x+(i?140:-120),y:BED.y+90,f:i?-1:1,alt:0,wt:0,cd:20+i*15}));F.sib.forEach((d,i)=>FAMN.push({kind:'sib',d,x:BED.x+(i?50:-50),y:BED.y+40,f:1,alt:0,wt:0}));if(F.mate)FAMN.push({kind:'mate',d:F.mate,x:BED.x+200,y:BED.y+120,f:-1,alt:0,wt:0});
- if(!F.mate)MATEC.forEach((d,i)=>FAMN.push({kind:'cand',d,x:FALLS.x-360+i*110,y:FALLS.y+130,f:i%2?1:-1,alt:0,wt:0,hx:FALLS.x-360+i*110,hy:FALLS.y+130}))}
+function buildFam(){FAMN.length=0;if(!W)return;if(!W.fam)makeFamily(W);const F=W.fam;F.par.forEach((d,i)=>FAMN.push({kind:'par',d,x:BED.x+(i?140:-120),y:BED.y+90,f:i?-1:1,alt:0,wt:0,cd:20+i*15}));F.sib.forEach((d,i)=>FAMN.push({kind:'sib',d,x:BED.x+(i?50:-50),y:BED.y+40,f:1,alt:0,wt:0}));if(F.mate&&!F.mate.pal)FAMN.push({kind:'mate',d:F.mate,x:BED.x+200,y:BED.y+120,f:-1,alt:0,wt:0});
+ MATEC.forEach((d,i)=>{if(!F.mate||F.mate.name!==d.name)FAMN.push({kind:'cand',d,x:FALLS.x-360+i*110,y:FALLS.y+130,f:i%2?1:-1,alt:0,wt:0,hx:FALLS.x-360+i*110,hy:FALLS.y+130})})}
 function famScale(n){return n.kind==='sib'?(W.stage===0?.42:STAGES[W.stage].s*.95):n.kind==='par'?1.05:1}
 function famWalk(n,tx,ty,sp,dt){const d=dist(n.x,n.y,tx,ty);if(d>6){n.x+=(tx-n.x)/d*Math.min(d,sp*dt);n.y+=(ty-n.y)/d*Math.min(d,sp*dt);n.mv=true;if(Math.abs(tx-n.x)>3)n.f=tx>n.x?1:-1}else n.mv=false;return d}
 function updFam(dt){if(!W)return;const N=W.needs;
@@ -372,15 +373,18 @@ function updFam(dt){if(!W)return;const N=W.needs;
    if(n.help){const d=famWalk(n,P.x-P.f*70,P.y+10,230,dt);if(d<20){const k=n.help;n.help=null;n.cd=45;W.needs[k]=Math.min(100,W.needs[k]+45);addGrow(8);n.flip=1;sfx.happy();n.msg=k==='food'?'I brought you a fish, sweetie! 🐟':k==='water'?'Here, have a drink! 💧':k==='energy'?'Little dragons need rest! 💤':k==='clean'?'Let me clean you up! 🫧':'Let\'s play, little one! 🎉';n.talk=3.5;floatTxt(P.x,P.y-110,'+'+NEMO[k])}continue}
    if(W.stage>=1&&W.stage<4&&n.cd<=0&&!P.sleeping&&!P.flying){let lo=null,lv=40;for(const k in N)if(N[k]<lv){lv=N[k];lo=k}if(lo&&!FAMN.some(o=>o.help)){n.help=lo;continue}}}
   if(n.kind==='sib'&&W.stage<4&&!P.sleeping){const i=W.fam.sib.indexOf(n.d);famWalk(n,P.x+P.f*(70+i*40),P.y-20+i*30,P.flying?300:190,dt);n.alt+=((P.alt>25&&W.stage>=2?P.alt*.8:0)-n.alt)*Math.min(1,dt*3);continue}
-  n.alt+=(0-n.alt)*Math.min(1,dt*3);
-  const hx=n.hx||BED.x+(n.kind==='mate'?200:n.kind==='sib'?-60:60),hy=n.hy||BED.y+140;n.wt-=dt;if(n.wt<=0||n.tx==null){n.wt=3+Math.random()*5;n.tx=hx+(Math.random()-.5)*(n.kind==='cand'?120:260);n.ty=hy+(Math.random()-.5)*(n.kind==='cand'?60:110);if(blocked(n.tx,n.ty)){n.tx=hx;n.ty=hy}}famWalk(n,n.tx,n.ty,60,dt)}}
+  n.alt+=(0-n.alt)*Math.min(1,dt*3);n.zz=false;
+  const fh=n.kind==='par'||n.kind==='sib';if(fh&&isNight()){const d=famWalk(n,FAMHOME.x+(n.kind==='par'?-30:30)+(FAMN.indexOf(n)%2)*24,FAMHOME.y+50,110,dt);if(d<8)n.zz=true;continue}
+  const hx=n.hx||(fh?FAMHOME.x:BED.x+200),hy=n.hy||(fh?FAMHOME.y+80:BED.y+140);n.wt-=dt;if(n.wt<=0||n.tx==null){n.wt=3+Math.random()*5;n.tx=hx+(Math.random()-.5)*(n.kind==='cand'?120:260);n.ty=hy+(Math.random()-.5)*(n.kind==='cand'?60:110);if(blocked(n.tx,n.ty)){n.tx=hx;n.ty=hy}}famWalk(n,n.tx,n.ty,60,dt)}}
 function famAct(n){const nm=n.d.name;
+ if(n.kind==='cand'&&W.fam.mate)return{l:'Say hi to '+nm,i:'👋',fn:()=>{n.msg='Hi friend! 😊';n.talk=3;give('fun',5)}};
  if(n.kind==='cand'){if(W.stage<4)return{l:'Say hi to '+nm,i:'👋',fn:()=>{n.msg='Hi! Come back when you\'re grown up! 😊';n.talk=3}};return{l:'Become dragon mates with '+nm,i:'💞',fn:()=>{W.fam.mate=n.d;burst(n.x,n.y-60,['#ff8fd0','#ffd24a','#fff'],26,110);sfx.happy();toast(nm+' is your dragon mate now! 💞 You can build a nest and have an egg together!');toastT=5;saveNow();buildFam()}}}
  if(n.kind==='mate'&&W.stage>=4&&!W.egg&&W.fam.eggDay!==W.day)return{l:'Have an egg with '+nm,i:'🥚',fn:()=>{W.fam.eggDay=W.day;const c=[W.L.body,n.d.L.body][Math.random()<.5?0:1];W.egg={t:45,c};sfx.happy();burst(NEST.x,NEST.y-20,['#ff8fd0','#fff27a','#fff'],24,100);toast('You and '+nm+' have a new egg in the nest! 🥚💞');toastT=4.5;saveNow()}};
  if(n.kind==='sib')return{l:'Play with '+nm,i:'🤸',fn:()=>{give('fun',25);n.flip=1;sfx.happy();n.msg=['Tag, you\'re it! 😆','Race you to the pond!','You\'re the best sibling!'][Math.floor(Math.random()*3)];n.talk=3}};
  return{l:'Hug '+nm,i:'🤗',fn:()=>{give('fun',15);n.flip=1;sfx.happy();if(n.kind==='par'&&W.stage<4){addGrow(10);n.msg='You\'re growing up so fast! 💖'}else n.msg=n.kind==='mate'?'Love you, partner! 💞':'I\'m so proud of you! 💖';n.talk=3}}}
-function drawFam(list,inV){for(const n of FAMN){if(!inV(n.x,n.y))continue;list.push([n.y+(n.alt>20?80:0),()=>{const sc=famScale(n);ctx.save();ctx.translate(n.x,n.y);if(n.kind==='sib'&&W.stage===0)drawEggP(ctx,n.d.L,0,0);else drawDragon(ctx,n.d.L,{f:n.f,s:sc,time:T+n.x*.01,alt:n.alt,moving:n.mv,flip:n.flip,blink:(T+n.x)%4.3<.12});ctx.restore();
-  const tag=n.kind==='par'?n.d.name:n.kind==='mate'?n.d.name+' 💞':n.kind==='sib'?n.d.name+(n.d.g?' ('+(n.d.g==='boy'?'brother':'sister')+')':''):n.d.name+(W.stage>=4?' 💞?':'');ctx.fillStyle='rgba(255,255,255,.9)';ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.fillText(tag,n.x,n.y-n.alt-104*sc);if(n.talk>0)bubble(ctx,n.x,n.y-n.alt-104*sc-26,n.msg)}])}}
+function drawFam(list,inV){if(inV(FAMHOME.x,FAMHOME.y))list.push([FAMHOME.y,()=>{const k='fam'+W.fam.par[0].L.body;if(!HOUSE_SPR[k])HOUSE_SPR[k]=makeHouseSpr(W.fam.par[0].L.body);softShadow(ctx,FAMHOME.x+14,FAMHOME.y+2,120,30,.4);ctx.drawImage(HOUSE_SPR[k],FAMHOME.x-119,FAMHOME.y-210,238,224);ctx.fillStyle='#6e4c2e';ctx.fillRect(FAMHOME.x+80,FAMHOME.y-40,5,40);ctx.fillRect(FAMHOME.x+50,FAMHOME.y-58,66,22);ctx.fillStyle='#fff6d8';ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.fillText('Family home',FAMHOME.x+83,FAMHOME.y-43)}]);
+for(const n of FAMN){if(!inV(n.x,n.y))continue;list.push([n.y+(n.alt>20?80:0),()=>{const sc=famScale(n);ctx.save();ctx.translate(n.x,n.y);if(n.kind==='sib'&&W.stage===0)drawEggP(ctx,n.d.L,0,0);else drawDragon(ctx,n.d.L,{f:n.f,s:sc,time:T+n.x*.01,alt:n.alt,moving:n.mv,flip:n.flip,sleep:n.zz,blink:(T+n.x)%4.3<.12});ctx.restore();
+  const tag=n.kind==='par'?n.d.name:n.kind==='mate'?n.d.name+' 💞':n.kind==='cand'&&W.fam.mate?n.d.name:n.kind==='sib'?n.d.name+(n.d.g?' ('+(n.d.g==='boy'?'brother':'sister')+')':''):n.d.name+(W.stage>=4?' 💞?':'');ctx.fillStyle='rgba(255,255,255,.9)';ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.fillText(tag,n.x,n.y-n.alt-104*sc);if(n.talk>0)bubble(ctx,n.x,n.y-n.alt-104*sc-26,n.msg)}])}}
 function crackEgg(){W.crack++;P.wob=1;snd(900+W.crack*120,.08,'square',.05,500);burst(P.x,P.y-30,['#fff6dc','#fff'],6,60);
  if(W.crack<6){floatTxt(P.x,P.y-90,['Tap!','Crack!','Wiggle!','Almost!','One more!'][W.crack-1]);return}
  W.stage=1;W.grow=0;W.crack=0;P.f=1;P.y=BED.y+50;burst(P.x,P.y-40,['#fff27a','#ff8fd0','#9fe8ff','#ffffff'],40,150);[523,659,784,1047,1319].forEach((f,i)=>setTimeout(()=>snd(f,.22,'triangle',.07),i*110));
@@ -414,7 +418,9 @@ function findAction(){
  for(const m of MUD)add(dist(x,y,m.x,m.y),85,{l:'Roll in mud',i:'🟤',fn:mudRoll});
  if(W.egg)add(dist(x,y,NEST.x,NEST.y),80,{l:'Hug your egg',i:'🥚',fn:()=>{give('fun',6);floatTxt(NEST.x,NEST.y-50,'💖');toast('It wiggled! It will hatch in '+Math.ceil(W.egg.t)+' seconds 🥚')}});
  for(const n of FAMN)if(n.alt<10&&!n.help){const fa=famAct(n),d=dist(x,y,n.x,n.y);if((fa.i==='🥚'||fa.i==='💞')&&d<120)c.push([.05,fa]);else add(d,90,fa)}
- for(const p of PALS)if(p.alt<10)add(dist(x,y,p.x,p.y),95,{l:'Play with '+p.name,i:'🐲',fn:()=>playPal(p)});
+ for(const p of PALS)if(p.alt<10){const d=dist(x,y,p.x,p.y),F=W.fam;if(F&&W.stage>=4&&!F.mate&&d<95&&p.play<=0){c.push([.06,{l:'Become dragon mates with '+p.name,i:'💞',fn:()=>{F.mate={name:p.name,L:p.L,pal:true};p.flip=1;p.msg='Yes! Dragon mates! 💞';p.talk=3;burst(p.x,p.y-60,['#ff8fd0','#ffd24a','#fff'],26,110);sfx.happy();toast(p.name+' is your dragon mate now! 💞 Visit '+p.name+' to have an egg together!');toastT=5;saveNow();buildFam()}}]);c.push([.5,{l:'Play with '+p.name,i:'🐲',fn:()=>playPal(p)}]);continue}
+  if(F&&F.mate&&F.mate.pal&&F.mate.name===p.name&&!W.egg&&F.eggDay!==W.day&&d<110){c.push([.05,{l:'Have an egg with '+p.name,i:'🥚',fn:()=>{F.eggDay=W.day;W.egg={t:45,c:Math.random()<.5?W.L.body:p.L.body};sfx.happy();burst(NEST.x,NEST.y-20,['#ff8fd0','#fff27a','#fff'],24,100);p.msg='Our egg is in your nest! 🥚💞';p.talk=3;toast('You and '+p.name+' have a new egg in the nest! 🥚💞');toastT=4.5;saveNow()}}]);continue}
+  add(d,95,{l:'Play with '+p.name,i:'🐲',fn:()=>playPal(p)})}
  {const sb=W.babies[W.selB|0];if(dist(x,y,SCHOOL.x,SCHOOL.y+60)<170){if(!W.swim&&W.stage>=1)c.push([.1,{l:'Learn to swim',i:'🏊',fn:swimLesson}]);if(sb&&!atHome(sb)&&!(sb.cls>0)){if(sb.schoolDay===W.day)c.push([.2,{l:sb.name+' had class today',i:'🎓',fn:()=>toast(sb.name+' already went to school today. Come back tomorrow! 🌙')}]);else c.push([.2,{l:'Take '+sb.name+' to class',i:'🎓',fn:()=>startClass(sb)}])}else c.push([.3,{l:'Talk to Professor Scales',i:'🦉',fn:()=>{PROF.talk=3;PROF.msg=PROF.say[Math.floor(Math.random()*PROF.say.length)];give('fun',5)}}])}
  for(const tb of W.babies)if(atHome(tb))add(dist(x,y,tb.x,tb.y),90,{l:(tb.gift?'Get a gift from ':'Hang out with ')+tb.name,i:tb.gift?'🎁':'🤗',fn:()=>{babyGive(tb,'fun',50);tb.flip=1;give('fun',15);sfx.happy();floatTxt(tb.x,tb.y-tb.alt-80,'Hi! 💖');if(tb.gift){addGems(tb.gift*2);toast(tb.name+' saved '+(tb.gift*2)+' gems for you! 💎');tb.gift=0}}});
  if(sb&&!(sb.nap>0)&&!atHome(sb)&&!(sb.cls>0))add(dist(x,y,sb.x,sb.y),W.babies.length>1?110:70,babyCare(sb))}
