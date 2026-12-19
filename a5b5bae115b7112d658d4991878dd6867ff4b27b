@@ -1,0 +1,22 @@
+_headers
+  h_bd75cb71bb37cb 18-21
+cat-snuggle/index.html
+  h_bd75cb71bb37cb 1-3668
+cat-snuggle/manifest.webmanifest
+  h_bd75cb71bb37cb 1-29
+functions/api/cat-snuggle.js
+  h_bd75cb71bb37cb 1-211
+index.html
+  h_bd75cb71bb37cb 226
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a5b5bae115b7112d658d4991878dd6867ff4b27b",
+  "prompts": {},
+  "humans": {
+    "h_bd75cb71bb37cb": {
+      "author": "jsholmes <john@hudson-trading.com>"
+    }
+  }
+}
