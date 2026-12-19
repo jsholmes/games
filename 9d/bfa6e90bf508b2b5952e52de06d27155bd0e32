@@ -1,0 +1,19 @@
+index.html
+  s_68f32cb3320744::t_170e0bfb452367 259
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9dbfa6e90bf508b2b5952e52de06d27155bd0e32",
+  "prompts": {},
+  "sessions": {
+    "s_68f32cb3320744": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a28ac5-d144-7ef3-a8b1-e756cd38ea74",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "jsholmes <john@hudson-trading.com>"
+    }
+  }
+}
