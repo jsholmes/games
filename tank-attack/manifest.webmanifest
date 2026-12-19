@@ -4,8 +4,8 @@
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
-  "background_color": "#88a395",
-  "theme_color": "#88a395",
+  "background_color": "#6e804d",
+  "theme_color": "#6e804d",
   "icons": [
     {
       "src": "../img/app/tank-attack-192.png",
