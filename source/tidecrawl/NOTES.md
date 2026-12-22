@@ -342,3 +342,15 @@ John: "sometimes the game says 'too tough for your jaws', but I still eat the th
   - Starving behind a guarding boss (or repeatedly bumping a guarded exit) shows a gentle hint to go back left and feed (or pause to visit an earlier stage).
   - Ordovician drops its post-boss checkpoint (`cps: [140, 228]`) so dying never traps you behind Cameroceras, and adds `hole: [230, 6]` to mark the surface sneak lane once told.
 - `test/pounce.js` (desk, phone, land) covers all three changes.
+
+## Placoderm die-out polish (issues #153, #155, #158)
+- The last swim (`13d-lastswim.js`) also starts by itself at `survival.last` (column 408, just past the last bank of The Dying
+  Seas), so every doomed player sees it and being bitten is not the only way to it. It still starts early at a quarter HP, with
+  nothing lost. Someone who swam all the way is told so.
+- While it runs, the HUD is not drawn, the EVOLVE and GUIDE buttons do not flash, and leaving the window does not open Pause
+  (`awayPauses` in `18-main.js`): "Back to map" there used to cancel the die-out.
+- Cousins are built from the points you spent (`cousinFor` in `05-traits.js`): extra parts (air pouch, lungs) are left off, last
+  one first, until the body fits, and the card names them with their prices. The body plan itself always stays, so nobody is
+  left without a choice. An Armoured fish with nothing extra is worth 575 and a bare Lobe-finned fish 825, so 250 is still
+  a gift in that one case.
+- `test/ten.js` covers the last swim; `test/placo.js` covers the cousins.

@@ -15,7 +15,8 @@ STAGES.push(
   {t:'dead',c0:190,c1:266,r0:37,r1:40,rise:1,rmin:6,p0:40,p1:190},{t:'dead',c0:300,c1:376,r0:37,r1:40,rise:1,rmin:6,p0:40,p1:190},
   {t:'dead',c0:406,c1:460,r0:37,r1:40,rise:1,rmin:6,p0:40,p1:190}],bonus:[[96,146,5],[200,258,6],[310,366,6]],
  cps:[70,172,284,390],exit:452,
- survival:{dieOut:1,lifeline:['pouch','lungs','slowmet'],
+ // last: the column, just past the last bank, where a line that dies out here starts its last swim (13d-lastswim.js)
+ survival:{dieOut:1,last:408,lifeline:['pouch','lungs','slowmet'],
   why:'Fish that could gulp air or live on very little came through best. The biggest bodies did worst.',
   safe:'Your body came through whole. Here is why:',
   shrink:'The water ran out of oxygen and food grew scarce. Big bodies need the most of both, so only the smaller ones of your kind lived.',

@@ -211,7 +211,7 @@ function drawChoiceCard(c){if(c.selT===undefined)c.selT=0;const n=c.choices.leng
     txt(pts,x+cw/2,top+lines.length*9+1+extra,ch.back>0?'#ffe070':'#a0a8c0',1);
     if(hit(x+1,16,cw-2,ph))choose(k);});
   ctx.fillStyle='#0a0e1c';ctx.fillRect(0,hy,W,H-hy);ctx.fillStyle='#fff6b0';ctx.fillRect(0,hy,W,1);
-  let y=hy+6;const note=c.sel<0?c.intro:c.choices[c.sel].c.note;for(const w of wrapTxt(note,W-20)){txt(w,10,y,'#d8e8ff');y+=9;}
+  let y=hy+6;const pk=c.choices[c.sel],note=!pk?c.intro:pk.c.note+(pk.off.length?' You can grow later: '+pk.off.map(id=>TR[id].n+' ('+TR[id].c+')').join(', ')+'.':'');for(const w of wrapTxt(note,W-20)){txt(w,10,y,'#d8e8ff');y+=9;}
   const bw=min(120,W-20),by=H-20,dis=c.sel<0||!ready||c.t-c.selT<.8;if(button(W/2-bw/2,by,bw,15,c.sel<0?'PICK ONE ABOVE':'BECOME THIS COUSIN',!dis,'#2f8a5c',dis)&&!dis)pick=c.sel;
   if(UI.ok&&!dis)pick=c.sel;
   if(pick>=0){sfx('sel');const ch=c.choices[pick];CARD=null;c.pick(ch);}}
@@ -610,8 +610,8 @@ function dieOutCards(def){const d=G.dieOut,sv=G.save,i=G.stageIdx,form=GRADES[sv
     const spent=spentOn(sv.build);
     showCard({title:'CHOOSE A COUSIN',lines:[],art:'cousins',music:'title',sel:-1,
       intro:'Three cousins that survived. Your '+spent+' '+IC.ep+' go into the one you choose: a simpler cousin gives points back to spend, a bigger one has them already grown into its body. Choose the animal you like.',
-      choices:d.cousins.map(c=>{const b=bodyFor(c.g,c.t),body=spentOn(b);return{c,b,n:GRADES[c.g].n,like:GRADES[c.g].like,body,back:max(0,spent-body)};}),
-      pick:ch=>{const back=becomeCousin(d,ch.c);saveGame();const kept=Object.keys(ch.b.t).filter(id=>ch.c.t.includes(id)).map(id=>TR[id].n);
+      choices:d.cousins.map(c=>Object.assign(cousinFor(c,spent),{n:GRADES[c.g].n,like:GRADES[c.g].like})),
+      pick:ch=>{const back=becomeCousin(d,ch.c);saveGame();const kept=ch.kept.map(id=>TR[id].n);
         showCard({title:'A FRESH START',lines:['You are now a '+ch.n.toLowerCase()+', '+ch.like+'.',(kept.length?'It already has: '+kept.join(', ')+'. ':'')+(back>0?'The rest of the points you spent come back: '+IC.ep+' '+back+'.':'All your points went into this body.'),'Try other parts and see what did work. '+form.n+' is now a fossil in your story.'],art:'shore',music:'title',next:after});}});}});}
 // Why a stage's event is happening, as a few questions a curious child might ask, each with a short answer.
 function whyCard(i,next){const def=STAGES[i],sv=G.save;sv.why=sv.why||{};if(!sv.why[def.id]){sv.why[def.id]=1;saveGame();}

@@ -31,8 +31,8 @@ module.exports=async(page,{shot,name,size,errors})=>{
   ok('at the river mouth exit, the game says this lineage stays in the water',/never grew legs/.test(hint),hint);
   await wait(300);await shot(name+'-placo-gate');
   // 3. clearing The Dying Seas as a placoderm: the die-out
-  r=await ev(()=>{const g=window.__game,G=g.G;g.god(false);G.save.ep=40;g.start(9);G.P.x=(G.st.def.exit+1)*8;g.fast(5);return{state:G.state,spent:g.spentOn(G.save.build)};});
-  const spent=r.spent;ok('reaching the far side clears the stage',r.state==='clear',r);
+  r=await ev(()=>{const g=window.__game,G=g.G;g.god(false);G.save.ep=40;g.start(9);G.P.x=(G.st.def.exit+1)*8;g.fast(5);const swim=!!G.lastSwim;for(let k=0;k<600&&G.state==='play';k++)g.fast(1);return{state:G.state,swim,deaths:G.save.deaths,spent:g.spentOn(G.save.build)};});
+  const spent=r.spent;ok('reaching the far side shows the last swim, then clears the stage',r.swim&&r.state==='clear'&&r.deaths===0,r);
   await wait(1700);
   const tap=async()=>{if(size.touch){await page.touchscreen.tap(size.w/2,size.h>size.w?size.h*.25:size.h/2);}else await page.keyboard.press('z');await wait(400);};
   await tap();r=await ev(()=>window.__game.card());
@@ -60,7 +60,7 @@ module.exports=async(page,{shot,name,size,errors})=>{
   await wait(400);
   r=await ev(()=>{const g=window.__game,G=g.G,b=G.save.build;return{card:g.card(),g:b.g,t:Object.keys(b.t),ep:G.save.ep,gone:G.save.gone,spent:g.spentOn(b),
     placo:g.reachable(b,9),fish:g.reachable(b,5)};});
-  ok('you become a lobe-finned fish with an air pouch and lungs',r.g===4&&r.t.includes('pouch')&&r.t.includes('lungs'),r);
+  ok('you become a lobe-finned fish with as much of its body as your points cover: an air pouch, lungs still to grow',r.g===4&&r.t.includes('pouch')&&!r.t.includes('lungs')&&r.spent<=spent,r);
   ok('points spent come back, less the cousin body (free respec)',r.ep===40+Math.max(0,spent-r.spent),{ep:r.ep,before:spent,now:r.spent});
   ok('the placoderm line is marked as gone and cannot be chosen again',r.gone&&r.gone[9]&&!r.placo,r);
   ok('nothing is left pending',!(await ev(()=>window.__game.G.save.dieOut)));
@@ -70,6 +70,11 @@ module.exports=async(page,{shot,name,size,errors})=>{
   for(let k=0;k<10;k++){if(await ev(()=>window.__game.G.state)!=='card')break;await tap();}
   r=await ev(()=>{const G=window.__game.G;return{st:G.state,stage:G.save.stage};});
   ok('then back to the map at the river mouth',r.st==='map'&&r.stage===4,r);
+  // cousins are built from the points spent, so a bigger one is not a free gift (issue #153)
+  r=await ev(()=>{const g=window.__game,cs=g.DIEOUT[0].cousins,at=n=>cs.map(c=>{const o=g.cousinFor(c,n);return{body:o.body,back:o.back,t:o.kept.join('+'),off:o.off.join('+')};});return{small:at(575),mid:at(910),big:at(1200)};});
+  ok('with few points a cousin leaves its extra parts to grow later',r.small[1].off==='pouch'&&r.small[1].body===505&&r.small[1].back===70&&r.small[2].off==='pouch+lungs'&&r.small[0].off==='',r.small);
+  ok('with more points it keeps what they cover',r.mid[2].t==='pouch'&&r.mid[2].off==='lungs'&&r.mid[2].back===5,r.mid);
+  ok('with plenty of points the body is whole and the rest comes back',r.big[2].t==='pouch+lungs'&&r.big[2].back===155,r.big);
   // 4. a fresh jawless start: the Armoured fish form stays gone
   r=await ev(()=>{const g=window.__game,G=g.G,b=G.save.build;b.g=2;b.t={tailfold:1,eyes:1,gills:1,shield:1};return{s:g.optState(b,g.optOf('g9'),999),why:g.lateWhy(b,g.optOf('g9'))};});
   ok('a died-out form says so',r.s==='late'&&/died out/.test(r.why),r);

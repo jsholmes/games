@@ -41,6 +41,31 @@ module.exports=async(page,{shot,name,size,errors})=>{
   await wait(3000);
   r=await ev(()=>{const G=window.__game.G;return{state:G.state,deaths:G.save.deaths,die:G.dieOut};});
   ok('the last swim leads to the clear screen, no death counted',r.state==='clear'&&r.deaths===0,r);
+  // 4b. swimming well leads to the last swim too, just past the last bank and not before; leaving the window does not
+  // open Pause then, and the EVOLVE button does not flash over it (issues #155, #158)
+  const die=await ev(()=>JSON.stringify(window.__game.G.save));
+  r=await ev(()=>{const g=window.__game,G=g.G;G.dieOut=null;G.save.dieOut=null;g.start(9);G.ents.length=0;const L=G.st.def.survival.last;
+    const P=G.P;g.tp(L-12);P.y=G.st.def.sea*8+30;G.cam.y=0;
+    g.fast(20);const before=!!G.lastSwim;G.save.ep=5000;G.canEvo=true;let at=0;for(let k=0;k<600&&!G.lastSwim;k++){g.Input.held.right=1;G.ents.length=0;g.fast(1);at=P.x/8;}g.Input.held.right=0;
+    return{before,at,L,after:!!G.lastSwim,far:G.lastSwim&&G.lastSwim.far,hp:G.P.hp/G.S.hp,left:G.st.def.exit-L};});
+  ok('an unhurt doomed animal starts its last swim just past the last bank',!r.before&&r.after&&r.far&&r.hp>.5&&r.left>0,r);
+  r=await ev(()=>{const G=window.__game.G;G.canEvo=true;window.dispatchEvent(new Event('blur'));const a=G.state;
+    Object.defineProperty(document,'hidden',{value:true,configurable:true});document.dispatchEvent(new Event('visibilitychange'));const b=G.state;
+    delete document.hidden;document.dispatchEvent(new Event('visibilitychange'));
+    return{blur:a,hide:b};});
+  ok('leaving the window during the last swim does not open Pause',r.blur==='play'&&r.hide==='play',r);
+  await page.keyboard.press('p');await wait(100);
+  if(size.touch){const b=await ev(()=>window.__game.rects().bP);if(b.shown)await page.touchscreen.tap(b.x+b.w/2,b.y+b.h/2);await wait(100);}
+  r=await ev(()=>({st:window.__game.G.state,ls:!!window.__game.G.lastSwim}));ok('the pause button does not cut the last swim short',r.st==='play'&&r.ls,r);
+  const seen=await ev(()=>new Promise(res=>{const G=window.__game.G,seen={};let n=0;G.canEvo=true;
+    const el=document.getElementById('bE');const t=()=>{if(el.style.filter)seen.btn=el.style.filter;if(++n<80)requestAnimationFrame(t);else res(seen);};t();}));
+  ok('the EVOLVE button does not flash during the last swim',!seen.btn,seen);
+  await shot(name+'-last-swim-far');
+  await wait(3000);r=await ev(()=>{const G=window.__game.G;return{state:G.state,deaths:G.save.deaths,die:!!G.dieOut};});
+  ok('then the die-out follows, with nothing cancelled',r.state==='clear'&&r.die&&r.deaths===0,r);
+  // outside the last swim, leaving the window still pauses
+  r=await ev(s=>{const g=window.__game,G=g.G,keep=G.dieOut;G.save=JSON.parse(s);G.save.dieOut=null;g.refreshPlayer();g.start(9);window.dispatchEvent(new Event('blur'));const st=G.state;G.state='play';G.P.hp=1;g.fast(2);return{st,ls:!!G.lastSwim};},die);
+  ok('leaving the window at any other time still pauses',r.st==='pause'&&r.ls,r);await wait(4500);
   // 5. cousin cards show what each cousin is worth
   await wait(1700);
   const tap=async()=>{if(size.touch){await page.touchscreen.tap(size.w/2,size.h>size.w?size.h*.25:size.h/2);}else await page.keyboard.press('z');await wait(400);};

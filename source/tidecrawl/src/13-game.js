@@ -74,7 +74,7 @@ function updateWorld(){const P=G.P,st=G.st,dt=DT,def=st.def;G.stageT+=dt;G.far=m
   if(G.lastSwim){updateLastSwim(dt);return;}
   if(G.evoMo){updateEvoMoment(dt);return;}
   computeZone();updatePlayer();if(G.state!=='play')return;
-  if(doomedHere()&&P.hp<=max(1,G.S.hp*.25)){startLastSwim();return;}
+  if(lastSwimDue()){startLastSwim();return;}
   const cx=G.cam.x;
   for(const e of G.ents){if(e.dead)continue;if(e.x<cx-W*.8&&e.sp.ai!=='boss'||e.x>cx+W*1.8&&e.sp.ai!=='boss')continue;updateEnemy(e);
     if(!G.save.seen[e.id]&&abs(e.x-P.x)<W*.45&&abs(e.y-P.y)<H*.5&&!e.hidden){G.save.seen[e.id]=1;G.newSeen=(G.newSeen||0)+1;G.newT=G.time;G.lastStudy=e.id;if(!bossFight())pop(e.x,e.y-e.h/2-10,'New: '+e.sp.n,'#c8f4ff');sfx('guide');}

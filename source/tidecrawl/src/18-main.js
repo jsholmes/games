@@ -97,7 +97,7 @@ function render(dt){
   // A newer save from another device that waited for the run to end is used as soon as the map (or title, or players) shows, before another stage can start.
   if(Store.famNext&&(G.state==='map'||G.state==='title'||G.state==='slots'))famSwap();
   switch(G.state){
-  case'play':drawWorld();drawHUD();drawEvoMoment();drawLastSwim();break;
+  case'play':drawWorld();if(G.lastSwim)drawLastSwim();else{drawHUD();drawEvoMoment();}break;
   case'title':drawTitle(dt);break;case'slots':drawSlots(dt);break;case'name':drawName(dt);break;case'ctl':drawCtl(dt);break;case'map':drawMap(dt);break;case'evolve':drawEvolve(dt);break;case'guide':drawGuide(dt);break;
   case'pause':drawPause(dt);break;case'dead':drawDead(dt);break;case'clear':drawClear(dt);break;case'card':drawCard(dt);break;case'victory':drawVictory(dt);break;}}
 let lastT=0,acc=0;
@@ -111,13 +111,16 @@ function frame(t){requestAnimationFrame(frame);let dt=(t-lastT)/1000;lastT=t;if(
   const p=Input.press;if(was!=='play'||G.state!=='play'){for(const k in p)p[k]=0;}else{p.ok=0;p.back=0;if(n>0){p.bite=0;p.dash=0;}}
   Input.click=null;Input.scroll=0;Input.tapUp=null;
   const cpu=performance.now()-t0,pf=G.perf;pf.n++;pf.sum+=dt*1000;pf.max=max(pf.max,dt*1000);pf.cpu+=cpu;pf.cpuMax=max(pf.cpuMax||0,cpu);
-  if(Lay.touch&&(G.tick&31)===0){drawPadButtons();const tb=tutBtn(),bl=(G.tick>>5)&1;$('bE').style.filter=(G.canEvo||tb==='bE')&&G.state==='play'&&bl?'brightness(1.5)':'';
+  if(Lay.touch&&(G.tick&31)===0){drawPadButtons();const tb=tutBtn(),bl=(G.tick>>5)&1;$('bE').style.filter=(G.canEvo||tb==='bE')&&G.state==='play'&&!G.lastSwim&&bl?'brightness(1.5)':'';
     $('bA').style.filter=tb==='bA'&&bl?'brightness(1.7)':'';$('bB').style.filter=tb==='bB'&&bl?'brightness(1.7)':'';
-    $('bG').style.filter=G.newSeen>0&&G.time-(G.newT||0)<15&&G.state==='play'&&((G.tick>>5)&1)?'brightness(1.6)':'';
-    $('bG').classList.toggle('glow',G.state==='play'&&!G.tut&&nudgeGlow());}
+    $('bG').style.filter=G.newSeen>0&&G.time-(G.newT||0)<15&&G.state==='play'&&!G.lastSwim&&((G.tick>>5)&1)?'brightness(1.6)':'';
+    $('bG').classList.toggle('glow',G.state==='play'&&!G.tut&&!G.lastSwim&&nudgeGlow());}
   if(G.savedT>0)G.savedT-=dt;}
-document.addEventListener('visibilitychange',()=>{if(document.hidden){Input.held={};if(G.state==='play')openPause();saveGame();}else{lastT=performance.now();acc=0;}});
-window.addEventListener('blur',()=>{if(G.state==='play'&&!G.bot)openPause();});
+// Leaving the window pauses the game, but not during the last swim: nothing can hurt you there, and "Back to map" in
+// the pause menu would quietly cancel the die-out.
+function awayPauses(){return G.state==='play'&&!G.lastSwim;}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){Input.held={};if(awayPauses())openPause();saveGame();}else{lastT=performance.now();acc=0;}});
+window.addEventListener('blur',()=>{if(awayPauses()&&!G.bot)openPause();});
 window.addEventListener('pagehide',()=>saveGame());
 // ---- boot ----
 buildItems();
@@ -130,7 +133,7 @@ layout();G.state='title';music('title');requestAnimationFrame(frame);
 // ---- test hook (harmless for players: nothing calls it) ----
 window.__held=o=>{Input.held=Object.assign({},o);};
 window.Input_dbg=()=>{const o={};for(const k in Input.held)if(Input.held[k])o[k]=1;return o;};
-window.__game={quickCards:v=>{CARD_QUICK=!!v;},spawnEnemy,G,guardOn,closeVictory,isWater,warmK,laySpot,eggKind,respawn,Input,whyCard,cardObj:()=>CARD,setCtl,survivalCards,refreshPlayer,zoneBot,reachable,lateWhy,spentOn,DIEOUT,card:()=>CARD&&{title:CARD.title,lines:CARD.lines,pics:CARD.pics&&CARD.pics.length,sel:CARD.sel,n:CARD.choices?CARD.choices.length:0},mapSel:()=>MAP.sel,nextOf,prevOf,stageLock,bottleneck,zoneTop,optOf,optState,childrenOf,applyBuy,lineOf,hasForm,traitActive,audio:()=>({ctx:Snd.ac&&Snd.ac.state,tune:Snd.tune,pos:MUS.M&&MUS.M.pos,step:MUS.M&&MUS.M.step,tier:MUS.tier,order:MUS.M&&MUS.M.order&&MUS.M.order.map(o=>o.id).join(' ')}),music,sprOf,playerSprites,DECO,RNG,ITEM,STAGES,SPECIES,TRAITS,GRADES,
+window.__game={quickCards:v=>{CARD_QUICK=!!v;},spawnEnemy,G,guardOn,closeVictory,isWater,warmK,laySpot,eggKind,respawn,Input,whyCard,cardObj:()=>CARD,setCtl,survivalCards,refreshPlayer,zoneBot,reachable,lateWhy,spentOn,cousinFor,awayPauses,DIEOUT,card:()=>CARD&&{title:CARD.title,lines:CARD.lines,pics:CARD.pics&&CARD.pics.length,sel:CARD.sel,n:CARD.choices?CARD.choices.length:0},mapSel:()=>MAP.sel,nextOf,prevOf,stageLock,bottleneck,zoneTop,optOf,optState,childrenOf,applyBuy,lineOf,hasForm,traitActive,audio:()=>({ctx:Snd.ac&&Snd.ac.state,tune:Snd.tune,pos:MUS.M&&MUS.M.pos,step:MUS.M&&MUS.M.step,tier:MUS.tier,order:MUS.M&&MUS.M.order&&MUS.M.order.map(o=>o.id).join(' ')}),music,sprOf,playerSprites,DECO,RNG,ITEM,STAGES,SPECIES,TRAITS,GRADES,
   state:()=>G.state,view:()=>({W,H,SCALE,DPR,touch:Lay.touch,split:Lay.split}),
   newGame(){Store.cur=0;Store.live=true;G.save=freshSave();G.save.name='Tester';G.tut=null;G.P=newPlayer();refreshPlayer();G.state='map';MAP.sel=0;},
   Store,SL,CT,NM,TI,famEnter,famLeave,famKids,slotRows,KID0,slots(){slotScan();return Store.info;},slotNew,slotUse,slotErase,tutOn(){G.tutWant=true;startStage(0);},tutStep:()=>G.tut?TUT_STEPS[G.tut.i]:null,tutDone,openCtl,openSlots,openName,

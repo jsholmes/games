@@ -95,7 +95,8 @@ module.exports=async(page,{shot,name,size,errors})=>{
     const inCave=P.x/8>226&&P.inWater;return{inCave,col:Math.round(P.x/8),row:Math.round(P.y/8),path};});
   ok('holding down and right from the deep pool swims you into the spring cave',c.inCave,c);
   await wait(100);await shot(name+'-rb-cave');
-  c=await ev(()=>{const g=window.__game,G=g.G,P=G.P,h=g.Input.held;h.left=1;h.down=1;for(let k=0;k<720;k++){g.fast(1);if(P.x/8<199)break;}h.down=0;h.up=1;for(let k=0;k<200;k++){g.fast(1);if(!P.inWater)break;}h.left=0;h.up=0;
+  // this checks the way out, not the fight: the spined shark's bites push you back and sometimes used up the time
+  c=await ev(()=>{const g=window.__game,G=g.G,P=G.P,h=g.Input.held;G.ents.length=0;h.left=1;h.down=1;for(let k=0;k<720;k++){g.fast(1);if(P.x/8<199)break;}h.down=0;h.up=1;for(let k=0;k<200;k++){g.fast(1);if(!P.inWater)break;}h.left=0;h.up=0;
     return{col:Math.round(P.x/8),wet:P.inWater,hp:Math.round(P.hp)};});
   ok('and swimming back left and up brings you out of the pool',!c.wet&&c.col<205,c);
   await ev(()=>{const g=window.__game;g.god(true);});

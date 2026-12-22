@@ -1665,8 +1665,13 @@ function spentOn(b){let c=0;for(const i of lineOf(b.g))c+=GRADES[i].c;for(const 
 // a body of form gi with the parts it needs (and the parts those need), plus extra parts
 function bodyFor(gi,extra){const b={g:gi,t:{}};const add=id=>{if(b.t[id])return;for(const r of TR[id].from)add(r);b.t[id]=1;};
   for(const i of lineOf(gi))for(const r of GRADES[i].req)add(r);for(const id of extra||[])add(id);return b;}
+// Cousin c built from the points spent on the old body: its extra parts are left off, last one first, until it fits,
+// so a bigger cousin is not a free gift (playtest 3). The body plan itself always stays, whatever it is worth, so
+// every cousin can be chosen. Returns the body, its worth, the points left over and the extras kept and left off.
+function cousinFor(c,spent){const t=c.t.slice(),off=[];let b=bodyFor(c.g,t);while(t.length&&spentOn(b)>spent){off.unshift(t.pop());b=bodyFor(c.g,t);}
+  const body=spentOn(b);return{c,b,body,back:max(0,spent-body),kept:t,off};}
 // Turn the build into cousin c of die-out row d. Returns the points given back.
-function becomeCousin(d,c){const sv=G.save,before=spentOn(sv.build),nb=bodyFor(c.g,c.t),back=max(0,before-spentOn(nb));
+function becomeCousin(d,c){const sv=G.save,o=cousinFor(c,spentOn(sv.build)),nb=o.b,back=o.back;
   sv.build=nb;sv.ep+=back;sv.gone=sv.gone||{};sv.gone[d.form]=1;sv.dieOut=null;for(const i of lineOf(nb.g))sv.seen[GRADES[i].id]=1;refreshPlayer();return back;}
 function tooLate(b,o){if(isGradeId(o.id))return!reachable(b,o.i);return traitLost(b,o)||!reachable(b,o.g);}
 // The steps still between the player and option o, in the order to do them: the form before it, then each
@@ -2212,7 +2217,8 @@ STAGES.push(
   {t:'dead',c0:190,c1:266,r0:37,r1:40,rise:1,rmin:6,p0:40,p1:190},{t:'dead',c0:300,c1:376,r0:37,r1:40,rise:1,rmin:6,p0:40,p1:190},
   {t:'dead',c0:406,c1:460,r0:37,r1:40,rise:1,rmin:6,p0:40,p1:190}],bonus:[[96,146,5],[200,258,6],[310,366,6]],
  cps:[70,172,284,390],exit:452,
- survival:{dieOut:1,lifeline:['pouch','lungs','slowmet'],
+ // last: the column, just past the last bank, where a line that dies out here starts its last swim (13d-lastswim.js)
+ survival:{dieOut:1,last:408,lifeline:['pouch','lungs','slowmet'],
   why:'Fish that could gulp air or live on very little came through best. The biggest bodies did worst.',
   safe:'Your body came through whole. Here is why:',
   shrink:'The water ran out of oxygen and food grew scarce. Big bodies need the most of both, so only the smaller ones of your kind lived.',
@@ -3551,7 +3557,7 @@ function updateWorld(){const P=G.P,st=G.st,dt=DT,def=st.def;G.stageT+=dt;G.far=m
   if(G.lastSwim){updateLastSwim(dt);return;}
   if(G.evoMo){updateEvoMoment(dt);return;}
   computeZone();updatePlayer();if(G.state!=='play')return;
-  if(doomedHere()&&P.hp<=max(1,G.S.hp*.25)){startLastSwim();return;}
+  if(lastSwimDue()){startLastSwim();return;}
   const cx=G.cam.x;
   for(const e of G.ents){if(e.dead)continue;if(e.x<cx-W*.8&&e.sp.ai!=='boss'||e.x>cx+W*1.8&&e.sp.ai!=='boss')continue;updateEnemy(e);
     if(!G.save.seen[e.id]&&abs(e.x-P.x)<W*.45&&abs(e.y-P.y)<H*.5&&!e.hidden){G.save.seen[e.id]=1;G.newSeen=(G.newSeen||0)+1;G.newT=G.time;G.lastStudy=e.id;if(!bossFight())pop(e.x,e.y-e.h/2-10,'New: '+e.sp.n,'#c8f4ff');sfx('guide');}
@@ -4015,9 +4021,13 @@ function drylandsUpdate(dt){plantsUpdate(dt);}
 // 1 HP for over a minute, die, lose points, and only then learn that its whole line had died out. Now, once it is
 // badly hurt (or would die), it stops fighting, sinks for a few seconds while the screen says what is happening,
 // and the die-out cards follow at once. No points are lost: nothing the player did could have saved it.
+// Swimming well leads here too (playtest 3): just past the last bank (`survival.last`) the last swim starts by itself,
+// so every player sees it and being bitten is not the only way to it.
 const LAST_T=3.6;
 function doomedHere(){const s=G.st&&G.st.def&&G.st.def.survival;return!!(s&&s.dieOut&&G.save&&dieOutOf(G.save.build))&&!G.tut;}
-function startLastSwim(){if(G.lastSwim)return;const P=G.P;G.lastSwim={t:0};P.inv=99;P.biteT=0;G.hintCur=null;G.ban=null;sfx('die');music(null);}
+function lastFar(){const s=G.st.def.survival;return G.P.x>=(s.last||G.st.def.exit)*T;}
+function lastSwimDue(){return doomedHere()&&(G.P.hp<=max(1,G.S.hp*.25)||lastFar());}
+function startLastSwim(){if(G.lastSwim)return;const P=G.P;G.lastSwim={t:0,far:lastFar(),sy:P.y-G.cam.y};tapReset();P.inv=99;P.biteT=0;G.hintCur=null;G.ban=null;sfx('die');music(null);}
 function updateLastSwim(dt){const L=G.lastSwim,P=G.P,st=G.st;L.t+=dt;P.vx*=.9;P.vy=0;
   if(isWater(st,P.x,P.y+4)&&!solidAt(st,P.x,P.y+P.h/2+2))P.y+=dt*9;P.anim=(P.anim||0)+dt*max(.3,1.5-L.t*.4);
   if((G.tick%9)===0)part(P.x+rnd.r(-3,3),P.y-2,rnd.r(-3,3),-16,1.2,'#d8f6ff',-6);
@@ -4025,8 +4035,8 @@ function updateLastSwim(dt){const L=G.lastSwim,P=G.P,st=G.st;L.t+=dt;P.vx*=.9;P.
   for(let i=G.parts.length-1;i>=0;i--){const p=G.parts[i];p.t-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=p.g*dt;if(p.t<=0)G.parts.splice(i,1);}
   if(L.t>=LAST_T){G.lastSwim=null;stageClear();}}
 function drawLastSwim(){const L=G.lastSwim;if(!L)return;dim(min(.5,L.t*.2));const d=dieOutOf(G.save.build);if(!d||L.t<.5)return;
-  txt('THE SEAS ARE CHANGING',W/2,H*.22,'#fff2c0',1,'#101420');
-  let y=H*.22+12;for(const l of wrapTxt('The water is losing its oxygen. No '+d.n.replace(/s$/,'')+' could survive this. It is not your fault.',W-40)){txt(l,W/2,y,'#d8e8ff',1,'#101420');y+=9;}}
+  // the words keep clear of the sinking fish: below it when it is high on the screen, above it when it is low
+  let y=round(L.sy<H*.5?min(H-44,max(H*.6,L.sy+44)):H*.22);txt('THE SEAS ARE CHANGING',W/2,y,'#fff2c0',1,'#101420');y+=12;for(const l of wrapTxt((L.far?'You swam past the very last bank. But the water has no oxygen left, and no ':'The water is losing its oxygen. No ')+d.n.replace(/s$/,'')+' could survive this. It is not your fault.',W-40)){txt(l,W/2,y,'#d8e8ff',1,'#101420');y+=9;}}
 
 // ---- 13e-evomoment.js ----
 // The evolution moment (playtest, 15 Dec 2026). Buying a part used to swap your body in a flash while the menu was
@@ -4272,7 +4282,7 @@ function drawChoiceCard(c){if(c.selT===undefined)c.selT=0;const n=c.choices.leng
     txt(pts,x+cw/2,top+lines.length*9+1+extra,ch.back>0?'#ffe070':'#a0a8c0',1);
     if(hit(x+1,16,cw-2,ph))choose(k);});
   ctx.fillStyle='#0a0e1c';ctx.fillRect(0,hy,W,H-hy);ctx.fillStyle='#fff6b0';ctx.fillRect(0,hy,W,1);
-  let y=hy+6;const note=c.sel<0?c.intro:c.choices[c.sel].c.note;for(const w of wrapTxt(note,W-20)){txt(w,10,y,'#d8e8ff');y+=9;}
+  let y=hy+6;const pk=c.choices[c.sel],note=!pk?c.intro:pk.c.note+(pk.off.length?' You can grow later: '+pk.off.map(id=>TR[id].n+' ('+TR[id].c+')').join(', ')+'.':'');for(const w of wrapTxt(note,W-20)){txt(w,10,y,'#d8e8ff');y+=9;}
   const bw=min(120,W-20),by=H-20,dis=c.sel<0||!ready||c.t-c.selT<.8;if(button(W/2-bw/2,by,bw,15,c.sel<0?'PICK ONE ABOVE':'BECOME THIS COUSIN',!dis,'#2f8a5c',dis)&&!dis)pick=c.sel;
   if(UI.ok&&!dis)pick=c.sel;
   if(pick>=0){sfx('sel');const ch=c.choices[pick];CARD=null;c.pick(ch);}}
@@ -4671,8 +4681,8 @@ function dieOutCards(def){const d=G.dieOut,sv=G.save,i=G.stageIdx,form=GRADES[sv
     const spent=spentOn(sv.build);
     showCard({title:'CHOOSE A COUSIN',lines:[],art:'cousins',music:'title',sel:-1,
       intro:'Three cousins that survived. Your '+spent+' '+IC.ep+' go into the one you choose: a simpler cousin gives points back to spend, a bigger one has them already grown into its body. Choose the animal you like.',
-      choices:d.cousins.map(c=>{const b=bodyFor(c.g,c.t),body=spentOn(b);return{c,b,n:GRADES[c.g].n,like:GRADES[c.g].like,body,back:max(0,spent-body)};}),
-      pick:ch=>{const back=becomeCousin(d,ch.c);saveGame();const kept=Object.keys(ch.b.t).filter(id=>ch.c.t.includes(id)).map(id=>TR[id].n);
+      choices:d.cousins.map(c=>Object.assign(cousinFor(c,spent),{n:GRADES[c.g].n,like:GRADES[c.g].like})),
+      pick:ch=>{const back=becomeCousin(d,ch.c);saveGame();const kept=ch.kept.map(id=>TR[id].n);
         showCard({title:'A FRESH START',lines:['You are now a '+ch.n.toLowerCase()+', '+ch.like+'.',(kept.length?'It already has: '+kept.join(', ')+'. ':'')+(back>0?'The rest of the points you spent come back: '+IC.ep+' '+back+'.':'All your points went into this body.'),'Try other parts and see what did work. '+form.n+' is now a fossil in your story.'],art:'shore',music:'title',next:after});}});}});}
 // Why a stage's event is happening, as a few questions a curious child might ask, each with a short answer.
 function whyCard(i,next){const def=STAGES[i],sv=G.save;sv.why=sv.why||{};if(!sv.why[def.id]){sv.why[def.id]=1;saveGame();}
@@ -5207,7 +5217,7 @@ function render(dt){
   // A newer save from another device that waited for the run to end is used as soon as the map (or title, or players) shows, before another stage can start.
   if(Store.famNext&&(G.state==='map'||G.state==='title'||G.state==='slots'))famSwap();
   switch(G.state){
-  case'play':drawWorld();drawHUD();drawEvoMoment();drawLastSwim();break;
+  case'play':drawWorld();if(G.lastSwim)drawLastSwim();else{drawHUD();drawEvoMoment();}break;
   case'title':drawTitle(dt);break;case'slots':drawSlots(dt);break;case'name':drawName(dt);break;case'ctl':drawCtl(dt);break;case'map':drawMap(dt);break;case'evolve':drawEvolve(dt);break;case'guide':drawGuide(dt);break;
   case'pause':drawPause(dt);break;case'dead':drawDead(dt);break;case'clear':drawClear(dt);break;case'card':drawCard(dt);break;case'victory':drawVictory(dt);break;}}
 let lastT=0,acc=0;
@@ -5221,13 +5231,16 @@ function frame(t){requestAnimationFrame(frame);let dt=(t-lastT)/1000;lastT=t;if(
   const p=Input.press;if(was!=='play'||G.state!=='play'){for(const k in p)p[k]=0;}else{p.ok=0;p.back=0;if(n>0){p.bite=0;p.dash=0;}}
   Input.click=null;Input.scroll=0;Input.tapUp=null;
   const cpu=performance.now()-t0,pf=G.perf;pf.n++;pf.sum+=dt*1000;pf.max=max(pf.max,dt*1000);pf.cpu+=cpu;pf.cpuMax=max(pf.cpuMax||0,cpu);
-  if(Lay.touch&&(G.tick&31)===0){drawPadButtons();const tb=tutBtn(),bl=(G.tick>>5)&1;$('bE').style.filter=(G.canEvo||tb==='bE')&&G.state==='play'&&bl?'brightness(1.5)':'';
+  if(Lay.touch&&(G.tick&31)===0){drawPadButtons();const tb=tutBtn(),bl=(G.tick>>5)&1;$('bE').style.filter=(G.canEvo||tb==='bE')&&G.state==='play'&&!G.lastSwim&&bl?'brightness(1.5)':'';
     $('bA').style.filter=tb==='bA'&&bl?'brightness(1.7)':'';$('bB').style.filter=tb==='bB'&&bl?'brightness(1.7)':'';
-    $('bG').style.filter=G.newSeen>0&&G.time-(G.newT||0)<15&&G.state==='play'&&((G.tick>>5)&1)?'brightness(1.6)':'';
-    $('bG').classList.toggle('glow',G.state==='play'&&!G.tut&&nudgeGlow());}
+    $('bG').style.filter=G.newSeen>0&&G.time-(G.newT||0)<15&&G.state==='play'&&!G.lastSwim&&((G.tick>>5)&1)?'brightness(1.6)':'';
+    $('bG').classList.toggle('glow',G.state==='play'&&!G.tut&&!G.lastSwim&&nudgeGlow());}
   if(G.savedT>0)G.savedT-=dt;}
-document.addEventListener('visibilitychange',()=>{if(document.hidden){Input.held={};if(G.state==='play')openPause();saveGame();}else{lastT=performance.now();acc=0;}});
-window.addEventListener('blur',()=>{if(G.state==='play'&&!G.bot)openPause();});
+// Leaving the window pauses the game, but not during the last swim: nothing can hurt you there, and "Back to map" in
+// the pause menu would quietly cancel the die-out.
+function awayPauses(){return G.state==='play'&&!G.lastSwim;}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){Input.held={};if(awayPauses())openPause();saveGame();}else{lastT=performance.now();acc=0;}});
+window.addEventListener('blur',()=>{if(awayPauses()&&!G.bot)openPause();});
 window.addEventListener('pagehide',()=>saveGame());
 // ---- boot ----
 buildItems();
@@ -5240,7 +5253,7 @@ layout();G.state='title';music('title');requestAnimationFrame(frame);
 // ---- test hook (harmless for players: nothing calls it) ----
 window.__held=o=>{Input.held=Object.assign({},o);};
 window.Input_dbg=()=>{const o={};for(const k in Input.held)if(Input.held[k])o[k]=1;return o;};
-window.__game={quickCards:v=>{CARD_QUICK=!!v;},spawnEnemy,G,guardOn,closeVictory,isWater,warmK,laySpot,eggKind,respawn,Input,whyCard,cardObj:()=>CARD,setCtl,survivalCards,refreshPlayer,zoneBot,reachable,lateWhy,spentOn,DIEOUT,card:()=>CARD&&{title:CARD.title,lines:CARD.lines,pics:CARD.pics&&CARD.pics.length,sel:CARD.sel,n:CARD.choices?CARD.choices.length:0},mapSel:()=>MAP.sel,nextOf,prevOf,stageLock,bottleneck,zoneTop,optOf,optState,childrenOf,applyBuy,lineOf,hasForm,traitActive,audio:()=>({ctx:Snd.ac&&Snd.ac.state,tune:Snd.tune,pos:MUS.M&&MUS.M.pos,step:MUS.M&&MUS.M.step,tier:MUS.tier,order:MUS.M&&MUS.M.order&&MUS.M.order.map(o=>o.id).join(' ')}),music,sprOf,playerSprites,DECO,RNG,ITEM,STAGES,SPECIES,TRAITS,GRADES,
+window.__game={quickCards:v=>{CARD_QUICK=!!v;},spawnEnemy,G,guardOn,closeVictory,isWater,warmK,laySpot,eggKind,respawn,Input,whyCard,cardObj:()=>CARD,setCtl,survivalCards,refreshPlayer,zoneBot,reachable,lateWhy,spentOn,cousinFor,awayPauses,DIEOUT,card:()=>CARD&&{title:CARD.title,lines:CARD.lines,pics:CARD.pics&&CARD.pics.length,sel:CARD.sel,n:CARD.choices?CARD.choices.length:0},mapSel:()=>MAP.sel,nextOf,prevOf,stageLock,bottleneck,zoneTop,optOf,optState,childrenOf,applyBuy,lineOf,hasForm,traitActive,audio:()=>({ctx:Snd.ac&&Snd.ac.state,tune:Snd.tune,pos:MUS.M&&MUS.M.pos,step:MUS.M&&MUS.M.step,tier:MUS.tier,order:MUS.M&&MUS.M.order&&MUS.M.order.map(o=>o.id).join(' ')}),music,sprOf,playerSprites,DECO,RNG,ITEM,STAGES,SPECIES,TRAITS,GRADES,
   state:()=>G.state,view:()=>({W,H,SCALE,DPR,touch:Lay.touch,split:Lay.split}),
   newGame(){Store.cur=0;Store.live=true;G.save=freshSave();G.save.name='Tester';G.tut=null;G.P=newPlayer();refreshPlayer();G.state='map';MAP.sel=0;},
   Store,SL,CT,NM,TI,famEnter,famLeave,famKids,slotRows,KID0,slots(){slotScan();return Store.info;},slotNew,slotUse,slotErase,tutOn(){G.tutWant=true;startStage(0);},tutStep:()=>G.tut?TUT_STEPS[G.tut.i]:null,tutDone,openCtl,openSlots,openName,

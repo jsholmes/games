@@ -202,8 +202,13 @@ function spentOn(b){let c=0;for(const i of lineOf(b.g))c+=GRADES[i].c;for(const 
 // a body of form gi with the parts it needs (and the parts those need), plus extra parts
 function bodyFor(gi,extra){const b={g:gi,t:{}};const add=id=>{if(b.t[id])return;for(const r of TR[id].from)add(r);b.t[id]=1;};
   for(const i of lineOf(gi))for(const r of GRADES[i].req)add(r);for(const id of extra||[])add(id);return b;}
+// Cousin c built from the points spent on the old body: its extra parts are left off, last one first, until it fits,
+// so a bigger cousin is not a free gift (playtest 3). The body plan itself always stays, whatever it is worth, so
+// every cousin can be chosen. Returns the body, its worth, the points left over and the extras kept and left off.
+function cousinFor(c,spent){const t=c.t.slice(),off=[];let b=bodyFor(c.g,t);while(t.length&&spentOn(b)>spent){off.unshift(t.pop());b=bodyFor(c.g,t);}
+  const body=spentOn(b);return{c,b,body,back:max(0,spent-body),kept:t,off};}
 // Turn the build into cousin c of die-out row d. Returns the points given back.
-function becomeCousin(d,c){const sv=G.save,before=spentOn(sv.build),nb=bodyFor(c.g,c.t),back=max(0,before-spentOn(nb));
+function becomeCousin(d,c){const sv=G.save,o=cousinFor(c,spentOn(sv.build)),nb=o.b,back=o.back;
   sv.build=nb;sv.ep+=back;sv.gone=sv.gone||{};sv.gone[d.form]=1;sv.dieOut=null;for(const i of lineOf(nb.g))sv.seen[GRADES[i].id]=1;refreshPlayer();return back;}
 function tooLate(b,o){if(isGradeId(o.id))return!reachable(b,o.i);return traitLost(b,o)||!reachable(b,o.g);}
 // The steps still between the player and option o, in the order to do them: the form before it, then each
