@@ -15,8 +15,13 @@ module.exports=async(page,{shot,name,errors})=>{
   let a=await ev(()=>{const G=window.__game.G;return{owned:!!G.save.build.t.tailfold,ep:G.save.ep};});
   ok('mashing OK after buying keeps the new part and gives nothing back',a.owned&&a.ep===185,a);
   await shot(name+'-after-mash');
-  // after the purchase lock, a quick double press on GIVE UP does not count as SURE?
+  // however long you wait, the button under the cursor stays OWNED until you look at something else (issue #162)
   await wait(1700);
+  for(let i=0;i<2;i++){await page.keyboard.press('z');await wait(600);}
+  a=await ev(()=>{const G=window.__game.G;return{owned:!!G.save.build.t.tailfold,ep:G.save.ep};});
+  ok('waiting does not turn the button you just pressed into GIVE UP',a.owned&&a.ep===185,a);
+  // look at another part and come back: a quick double press on GIVE UP does not count as SURE?
+  await page.keyboard.press('ArrowDown',{delay:60});await wait(250);await page.keyboard.press('ArrowUp',{delay:60});await wait(250);
   await page.keyboard.press('z');await wait(90);await page.keyboard.press('z');await wait(150);
   a=await ev(()=>{const G=window.__game.G;return{owned:!!G.save.build.t.tailfold,ep:G.save.ep};});
   ok('a quick double press on GIVE UP keeps the part',a.owned&&a.ep===185,a);

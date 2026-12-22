@@ -354,3 +354,17 @@ John: "sometimes the game says 'too tough for your jaws', but I still eat the th
   left without a choice. An Armoured fish with nothing extra is worth 575 and a bare Lobe-finned fish 825, so 250 is still
   a gift in that one case.
 - `test/ten.js` covers the last swim; `test/placo.js` covers the cousins.
+
+## Small screens and leftover screen fixes (issues #157, #160, #161, #162)
+- Evolve menu (`drawEvolve`): tabs go in two rows of five when one row would give each less than 30 pixels. A long name in the
+  list takes a second line when there is room, else the list gets wider (up to 53% of the screen).
+- After buying, the button stays OWNED until you look at another part (`EV.just`), so GIVE UP is never under the finger that bought.
+- Cousin cards (`drawChoiceCard`) are as wide as their longest word needs.
+- Turning the screen on a story card keeps your place: `drawCard` remembers the first line showing (`c.keep`), finds its new page
+  and does not restart the reading wait. Lines that were not on the old page are still typed out.
+- The map is titled MAP (Deep Time is the other game). SEA and RIVER sit above and below the band, clear of their icons.
+- EVOLVE on the touch pad only shows where it does something: play, map and the evolve menu (`noevo` in `drawPadButtons`).
+- Tutorial: the meat step stays up for `MEAT_READ` seconds even if the meat drops into your mouth, and the banner hides during the
+  evolution moment.
+- `placoFossil` draws the die-out fossil as armour plates, jaw blades and a thin backbone, which is what rock keeps of a placoderm.
+- `test/small.js` (mini, phone, ipadl, desk) covers these.

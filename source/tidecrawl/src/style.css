@@ -15,6 +15,7 @@ body.touch.menu:not(.split):not(.tapp) #stk,body.touch.menu:not(.split):not(.tap
 body.touch.split:not(.menu) #bE{opacity:.8}
 body.touch.tap:not(.menu) #stk,body.touch.tap:not(.menu) #bA,body.touch.tap:not(.menu) #bB{display:none}
 body.touch.menu #bG{display:none}
+body.touch.noevo #bE{display:none}
 body.touch.split:not(.menu) #bG{opacity:.8}
 /* unread field-guide pages that have waited a while: a soft, slow glow (never a blink) */
 #bG.glow{animation:gglow 2.4s ease-in-out infinite}

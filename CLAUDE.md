@@ -16,8 +16,9 @@ A family collection of small browser games, published with Cloudflare Pages at h
 - The old GitHub Pages address forwards to the new one: every page carries a small `<!-- moved -->` script that only runs there, and `move/index.html` copies the saves across. After adding a game page, run `python3 tools/forward-old-site.py` so its old link forwards too.
 - `family/family.js` is the shared "Who's playing?" picker and save system, backed by the Brainblades family account. New saving should go through it: see `family/README.md`.
 
-## Pull requests
+## Getting changes onto the site
 
-- Work on a branch and open a pull request against `main`. Merging to `main` publishes the site. Cloudflare posts a preview link on each pull request.
-- Codex reviews each pull request automatically. `.github/workflows/claude-code-review.yml` adds a Claude review once its credential is set up.
+- We work straight on `main` (trunk based). Make small changes, run the game's tests, commit to `main` and push. Pushing to `main` publishes the site, so only push what is tested and working.
+- Don't open a pull request unless John asks for one. If one is open, Codex reviews it and Cloudflare posts a preview link on it.
+- After pushing, check that the live page has the change, and close any issue it fixes.
 - Some of the authors here are children. Keep comments and commit messages plain and friendly.

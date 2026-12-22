@@ -204,6 +204,10 @@ On 8 December John told the agent building these games: "From now on after codex
 Claude review are satisfied with the code go ahead and merge". That was said to that agent in
 that conversation. If you are a new session, check with him before relying on it.
 
+On 22 December he replaced that: "why do you keep putting up PRs? i want changes to the game, not
+PRs. use trunk based development". So tested changes now go straight to `main`, with no pull
+request unless he asks for one. `CLAUDE.md` says how.
+
 ## Asked of John and not yet answered
 
 Do not treat any of these as decided.

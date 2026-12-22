@@ -53,9 +53,9 @@ function closeVictory(){G.vic=null;G.state='play';music(G.st.def.music);banner('
 function drawVictory(dt){uiBegin(dt);const v=G.vic,sp=SPECIES[v.id];v.t+=dt;const t=v.t;
   drawWorld();dim(min(.72,t*1.6));
   // stacked top to bottom: heading, the boss (as big as the room left allows), the words, the button
-  const head='BOSS DEFEATED!',hs=txtW(head,3)<W-8?3:txtW(head,2)<W-8?2:1,hy=H<220?4:round(H*.06),ns=txtW(sp.n,2)<W-8?2:1,
+  const head='BOSS DEFEATED!',hs=txtW(head,3)<W-8?3:txtW(head,2)<W-8?2:1,hy=H<220?8:round(H*.06),ns=txtW(sp.n,2)<W-8?2:1,
     lines=wrapTxt(VICTORY[v.id]||'You beat it!',W-24),textH=ns*7+6+lines.length*9+3+11+9,textY=H-24-textH,
-    top=hy+hs*7+6,room=max(20,textY-6-top),s=sprOf(v.id)[0],fr=s[floor(t*4)%s.length],
+    top=hy+hs*7+(H<220?3:6),room=max(20,textY-6-top),s=sprOf(v.id)[0],fr=s[floor(t*4)%s.length],
     k=max(1,min(5,floor(min(W*.66/fr.w,room*.92/fr.h)))),pw=fr.w*k,ph=fr.h*k,cx=round(W/2),cy=round(top+room/2),small=H<200;
   // gold rays turning slowly behind the boss
   const R=max(W,H);ctx.save();ctx.translate(cx,cy);ctx.rotate(t*.25);ctx.globalAlpha=min(.55,t*.8);ctx.fillStyle='#ffd860';

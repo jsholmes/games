@@ -86,7 +86,9 @@ function btnDraw(el,label,col,dot){const r=el._r;if(!r)return;const w=round(r.w/
   const g=el.getContext('2d'),sp=new Spr(w,h);
   if(abs(w-h)<3)sp.ell(w/2,h/2,w/2-1,h/2-1);else{sp.rect(round(h/2),1,w-h,h-2);sp.ell(h/2,h/2,h/2-1,h/2-1);sp.ell(w-h/2,h/2,h/2-1,h/2-1);}
   sp.fill(M(col));const s=sp.finish();g.drawImage(s.c,0,0);const o=ctx;ctx=g;txt(label,w/2,round(h/2)-3,'#ffffff',1,'#101425');if(dot)guideDot(w-round(h/2)-1,2);ctx=o;}
-function drawPadButtons(force){if(typeof G!=='undefined')document.body.classList.toggle('menu',G.state!=='play');if(!Lay.touch)return;let a='BITE',b='DASH';
+function drawPadButtons(force){if(typeof G!=='undefined'){const c=document.body.classList;c.toggle('menu',G.state!=='play');
+  // EVOLVE only shows where it does something
+  c.toggle('noevo',G.state!=='play'&&G.state!=='map'&&G.state!=='evolve');}if(!Lay.touch)return;let a='BITE',b='DASH';
   if(inPlay()!==Lay.playPad)placePad();
   if(typeof G!=='undefined'){if(G.state!=='play'){a='OK';b='BACK';}else if(G.P&&!G.P.inWater)b='JUMP';}
   const gd=typeof G!=='undefined'&&G.save&&!G.tut&&guideUnread()>0;
