@@ -1,0 +1,48 @@
+source/tidecrawl/NOTES.md
+  s_fb27b7cf8d9648::t_d376d76cce0f43 357-370
+source/tidecrawl/src/12b-victory.js
+  s_fb27b7cf8d9648::t_cc239be81060d9 56,58
+source/tidecrawl/package.json
+  s_fb27b7cf8d9648::t_378f6c1cb269ae 8
+source/tidecrawl/src/style.css
+  s_fb27b7cf8d9648::t_cc239be81060d9 18
+source/tidecrawl/test/mash.js
+  s_fb27b7cf8d9648::t_13e507d055b7a0 18,20-24
+source/tidecrawl/src/03-input.js
+  s_fb27b7cf8d9648::t_cc239be81060d9 89-91
+source/tidecrawl/src/15-tutorial.js
+  s_fb27b7cf8d9648::t_cc239be81060d9 30-33,51,68-70,77
+source/tidecrawl/test/small.js
+  s_fb27b7cf8d9648::t_13e507d055b7a0 1-47
+source/tidecrawl/src/14-ui.js
+  s_fb27b7cf8d9648::t_c0a49b872b322c 359,362,366
+  s_fb27b7cf8d9648::t_cc239be81060d9 153-163,198,207-208,216,237-240,243-247,283,289,293-295,319,321,342-343,346-351,357-358,360-361,364-365,367,370-371,373-374,429-430,434
+  s_fb27b7cf8d9648::t_13e507d055b7a0 209-211,219,221,363
+  s_fb27b7cf8d9648::t_378f6c1cb269ae 387,402
+source/tidecrawl/src/18-main.js
+  s_fb27b7cf8d9648::t_cc239be81060d9 136
+CLAUDE.md
+  s_fb27b7cf8d9648::t_d376d76cce0f43 19,21-23
+source/DIRECTION.md
+  s_fb27b7cf8d9648::t_d376d76cce0f43 207-210
+README.md
+  s_fb27b7cf8d9648::t_d376d76cce0f43 5
+tidecrawl/index.html
+  s_fb27b7cf8d9648::t_378f6c1cb269ae 26,1090-1092,3460,3462,4227-4237,4272,4281-4285,4290,4293,4295,4311-4314,4317-4321,4357,4363,4367-4369,4393,4395,4416-4417,4420-4425,4431-4441,4444-4445,4447-4448,4461,4476,4503-4504,4508,5033-5036,5054,5071-5073,5080,5296
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "96738123d0f2114ddeaab8c0226f1e24e62ca0ff",
+  "prompts": {},
+  "sessions": {
+    "s_fb27b7cf8d9648": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e1f469ab-6bab-4639-8162-8a896263ed95",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "jsholmes <john@hudson-trading.com>"
+    }
+  }
+}
