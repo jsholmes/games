@@ -1,0 +1,49 @@
+source/tidecrawl/NOTES.md
+  s_2ed48663c1edae::t_46130b76eb105c 329-344
+source/tidecrawl/package.json
+  s_2ed48663c1edae::t_8089c161d22a06 8
+source/tidecrawl/src/03-input.js
+  s_6645f427007903::t_341c162ccde19f 38-39,41-42,71
+source/tidecrawl/src/06b-species-land.js
+  s_6645f427007903::t_328fd58b009589 30-31
+source/tidecrawl/src/07a-stages-ocean.js
+  s_6645f427007903::t_7bf3f50ae7a44b 19,21
+source/tidecrawl/src/07b-stages-land.js
+  s_6645f427007903::t_de83048c8bad86 33
+source/tidecrawl/src/11-player.js
+  s_6645f427007903::t_d005a125262155 13-15,35,38-39,41,44-47,50-51,53-54,119-120,122-126,130
+source/tidecrawl/src/12-enemy.js
+  s_6645f427007903::t_3c15d5f8e1d1fb 54
+source/tidecrawl/src/13-game.js
+  s_2ed48663c1edae::t_054ac037deeb3a 15-16,36,44,86-87,107-109,116-117,129-132,137,173-217,220-221,266-268
+source/tidecrawl/src/14-ui.js
+  s_6645f427007903::t_df42e7ac58a2f6 584-586
+source/tidecrawl/test/pounce.js
+  s_2ed48663c1edae::t_5490d126535b10 1-178
+tidecrawl/index.html
+  s_2ed48663c1edae::t_b97e7bb286b900 1038-1039,1041-1042,1071,1939-1940,2089,2091,2171,3042-3044,3064,3067-3068,3070,3073-3076,3079-3080,3082-3083,3148-3149,3151-3155,3159,3249,3492-3493,3513,3521,3563-3564,3584-3586,3593-3594,3606-3609,3614,3650-3694,3697-3698,3743-3745,4645-4647
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "467de6b6c4d9978fcfed4a695eb925227970e0c5",
+  "prompts": {},
+  "sessions": {
+    "s_2ed48663c1edae": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c26432f7-b546-4f75-9de6-a9c12a88deb9",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "jsholmes <john@hudson-trading.com>"
+    },
+    "s_6645f427007903": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29168-e277-7b81-8dc9-71ecc6ce3535",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "jsholmes <john@hudson-trading.com>"
+    }
+  }
+}
