@@ -10,8 +10,9 @@ function moveBox(st,o,dx,dy,step){let hx=false,hy=false;
       if(up)o.y-=up;else{o.x-=dx;const s=sgn(dx);let n=abs(dx);while(n>0){const m=min(1,n);o.x+=s*m;if(boxSolid(st,o.x,o.y,o.w,o.h)){o.x-=s*m;break;}n-=m;}hx=true;}}}
   if(dy){o.y+=dy;if(boxSolid(st,o.x,o.y,o.w,o.h)){o.y-=dy;const s=sgn(dy);let n=abs(dy);while(n>0){const m=min(1,n);o.y+=s*m;if(boxSolid(st,o.x,o.y,o.w,o.h)){o.y-=s*m;break;}n-=m;}hy=true;}}
   return{hx,hy};}
-// a pounce: how soon after a dash or jump a bite still counts, and how much harder it hits
-const POUNCE_T=.4,POUNCE_M=2;
+// a pounce: how soon after a dash or jump a bite still counts, how much harder it hits,
+// and how far down a land jump-pounce reaches so jumping onto ground prey connects
+const POUNCE_T=.4,POUNCE_M=2,POUNCE_DROP=10;
 function newPlayer(){return{x:0,y:0,vx:0,vy:0,w:12,h:5,face:1,hp:1,en:100,breath:100,moist:100,inv:0,biteT:0,biteCd:0,dashT:0,dashCd:0,
   onGround:false,inWater:true,wasWater:true,anim:0,hits:[],flop:0,noDmg:9,envT:0,slow:1,dead:false,morph:0};}
 function refreshPlayer(){const P=G.P;G.S=calcStats(G.save.build);G.spr=playerSprites(G.save.build);P.w=G.S.w;P.h=G.S.h;
@@ -31,21 +32,26 @@ function hurtPlayer(dmg,sx,e){const P=G.P,S=G.S;if(P.inv>0||P.dead||G.god||tutSa
   if(P.hp<1)killPlayer(e&&e.sp?e.id:null);else if(P.hp<S.hp*.4)hint('heal');return true;}
 // ---- tap scheme steering ----
 // The creature under a finger, with a margin so a thumb can hit small animals.
-function tapPick(wx,wy){let best=null,bd=1e9;const m=9;for(const e of G.ents){if(e.dead||e.hidden)continue;
+function tapPick(wx,wy,extra){let best=null,bd=1e9;const m=9+(extra||0);for(const e of G.ents){if(e.dead||e.hidden)continue;
     if(wx<e.x-e.w/2-m||wx>e.x+e.w/2+m||wy<e.y-e.h/2-m||wy>e.y+e.h/2+m)continue;const d=hypot(wx-e.x,wy-e.y);if(d<bd){bd=d;best=e;}}return best;}
 // Turns the tap state into a steering direction. A finger held on one creature locks on: the player closes in and bites
-// for as long as the finger stays down. A plain touch is a destination, kept after the finger lifts.
+// for as long as the finger stays down. Double-tapping a creature locks on at once and dashes/jumps in to pounce.
+// A plain touch is a destination, kept after the finger lifts.
 function tapAxis(){const tp=Input.tap,P=G.P,S=G.S,cam=G.cam,dt=DT,o={x:0,y:0};tp.bite=false;
-  if(tp.down){const wx=cam.x+(tp.sx-Lay.cx)/Lay.cw*W,wy=cam.y+(tp.sy-Lay.cy)/Lay.ch*H;tp.tx=wx;tp.ty=wy;tp.has=true;tp.stall=0;tp.best=1e9;
+  if(tp.down||tp.fresh){const wx=cam.x+(tp.sx-Lay.cx)/Lay.cw*W,wy=cam.y+(tp.sy-Lay.cy)/Lay.ch*H;tp.tx=wx;tp.ty=wy;tp.has=true;tp.stall=0;tp.best=1e9;
     // The creature under the finger when it first lands stays the candidate while the finger keeps still,
     // even though the view scrolls under it as you start to move. Dragging onto a creature also works.
-    if(tp.fresh){tp.fresh=false;tp.overE=tapPick(wx,wy);tp.overT=0;tp.held=!!tp.overE;}
-    if(!tp.lock){const still=hypot(tp.sx-tp.x0,tp.sy-tp.y0)<16;
+    if(tp.fresh){tp.fresh=false;tp.overE=tapPick(wx,wy,tp.dbl?3:0);tp.overT=0;tp.held=!!tp.overE;
+      if(tp.dbl&&tp.overE){tp.lock=tp.overE;tp.plock=P.inWater?.8:1.1;sfx('sel');}
+      tp.dbl=false;}
+    if(tp.down&&!tp.lock){const still=hypot(tp.sx-tp.x0,tp.sy-tp.y0)<16;
       if(tp.held&&still&&tp.overE&&!tp.overE.dead&&!tp.overE.hidden){tp.overT+=dt;if(tp.overT>=.28){tp.lock=tp.overE;sfx('sel');}}
       else{tp.held=false;const e=tapPick(wx,wy);if(e&&e===tp.overE){tp.overT+=dt;if(tp.overT>=.28){tp.lock=e;sfx('sel');}}else{tp.overE=e;tp.overT=0;}}}}
-  if(tp.lock&&(tp.lock.dead||tp.lock.hidden)){tp.lock=null;tp.overE=null;tp.overT=0;}
+  if(tp.plock>0){tp.plock-=dt;if(!tp.down&&!Input.press.dash&&(tp.plock<=0||(!P.inWater&&P.onGround&&P.lunge>.2))){tp.plock=0;tp.lock=null;tp.has=false;}}
+  if(tp.lock&&(tp.lock.dead||tp.lock.hidden)){tp.lock=null;tp.plock=0;tp.overE=null;tp.overT=0;}
   if(tp.lock){const e=tp.lock,dx=e.x-P.x,dy=e.y-P.y,reach=S.reach+(P.inWater?0:S.reachLand)+P.w/2+e.w/2+3;tp.tx=e.x;tp.ty=e.y;
-    if(abs(dx)<reach&&abs(dy)<(P.h+e.h)/2+3){P.face=sgn(dx)||P.face;tp.bite=true;o.y=P.inWater?clamp(dy/8,-1,1):0;return o;}}
+    const airP=!P.inWater&&!P.onGround&&P.lunge<1.2;
+    if(abs(dx)<reach&&dy>-(P.h+e.h)/2-3&&dy<(P.h+e.h)/2+3+(airP?POUNCE_DROP:0)){P.face=sgn(dx)||P.face;tp.bite=true;o.y=P.inWater?clamp(dy/8,-1,1):0;return o;}}
   if(!tp.has)return o;
   const dx=tp.tx-P.x,dy=P.inWater?tp.ty-P.y:0,d=hypot(dx,dy);
   if(d<4){if(!tp.down)tp.has=false;return o;}
@@ -110,14 +116,18 @@ function updatePlayer(){const P=G.P,S=G.S,st=G.st,dt=DT;
   P.biteCd-=dt;P.dashCd-=dt;P.lunge=(P.lunge===undefined?9:P.lunge)+dt;P.inv-=dt;if(P.hurtFlash>0)P.hurtFlash-=dt;if(P.morph>0)P.morph-=dt;
   if((take('bite')||Input.held.bite||(Lay.tap&&Input.tap.bite))&&P.biteCd<=0){P.biteT=.16;P.biteCd=S.bcd;P.hits.length=0;
     // pounce (playtest, 15 Dec): a bite at the end of a dash, or while still in the air from a jump, hits twice as hard
-    P.pounce=P.lunge<(Lay.tap?POUNCE_T+.3:POUNCE_T)||(!P.inWater&&!P.onGround&&P.lunge<1.2);
+    const airP=!P.inWater&&!P.onGround&&P.lunge<1.2;
+    P.pounce=P.lunge<(Lay.tap?POUNCE_T+.3:POUNCE_T)||airP;P.jumpPounce=airP;
     // one pounce per dash or jump, so it rewards timing and not spamming; the dash stops so a close bite lands
-    if(P.pounce){P.lunge=9;if(P.dashT>0){P.dashT=0;P.vx*=.4;P.vy*=.4;}}sfx('bite');if(P.inWater&&P.dashT<=0)P.vx+=P.face*34;hintDone('bite');}
-  if(P.biteT>0){P.biteT-=dt;const reach=S.reach+(land?S.reachLand:0)+5,bx0=P.face>0?P.x:P.x-P.w/2-reach,bx1=P.face>0?P.x+P.w/2+reach:P.x,by0=P.y-P.h/2-4,by1=P.y+P.h/2+4;
+    if(P.pounce){P.lunge=9;if(P.dashT>0){P.dashT=0;P.vx*=.4;P.vy*=.4;}}
+    // a quick double-tap pounce (finger lifted) lands one clean bite and lets go
+    if(Lay.tap&&Input.tap.plock>0){Input.tap.plock=0;if(!Input.tap.down){Input.tap.lock=null;Input.tap.has=false;}}
+    sfx('bite');if(P.inWater&&P.dashT<=0)P.vx+=P.face*34;hintDone('bite');}
+  if(P.biteT>0){P.biteT-=dt;const reach=S.reach+(land?S.reachLand:0)+5,bx0=P.face>0?P.x:P.x-P.w/2-reach,bx1=P.face>0?P.x+P.w/2+reach:P.x,by0=P.y-P.h/2-4,by1=P.y+P.h/2+4+(P.jumpPounce?POUNCE_DROP:0);
     const dmg=S.bite*(P.inWater?S.biteWater:1)*(starving?.8:1)*(P.pounce?POUNCE_M:1);
     for(const e of G.ents){if(e.dead||e.hidden||P.hits.includes(e))continue;
       if(e.x+e.w/2>bx0&&e.x-e.w/2<bx1&&e.y+e.h/2>by0&&e.y-e.h/2<by1){P.hits.push(e);hitEnemy(e,dmg,false,P.pounce);}}}
-  else P.pounce=false;
+  else{P.pounce=false;P.jumpPounce=false;}
   // animation: a fast metabolism beats the tail quicker, a slow one lazier
   const bt=G.save.build.t,met=bt.fastmet?1.5:bt.slowmet?.65:1;
   const mv=hypot(P.vx,P.vy);P.anim+=dt*met*(P.inWater?(3+mv*.09):(P.onGround?mv*.16:2));

@@ -326,3 +326,19 @@ John: "sometimes the game says 'too tough for your jaws', but I still eat the th
   `LAST_T` seconds, then `stageClear()`. No death is counted.
 - Layout: portrait touch screens divide by 240 instead of 256, so a 375-wide iPhone gets scale 3.
 - `test/ten.js` covers pounce, the moment, the last swim and the cousin card.
+
+## Progression & combat feel (issues #151, #152, #159)
+- Pounce in TAP mode and on land (`03-input.js`, `11-player.js`, `12-enemy.js`, `13-game.js`):
+  - Double-tapping a creature in TAP mode locks on at once (no 0.28 s hold) and dashes/jumps in; a quick double-tap (finger lifted) keeps the lock briefly (`plock`) for one clean pounce bite and then lets go.
+  - On land, an airborne jump-pounce (`P.jumpPounce`) stretches the bite area down by `POUNCE_DROP` (10 px) so jumping over ground prey connects; ordinary ground bites and non-jump falls keep their original reach.
+  - `POUNCE!` is drawn at scale 2 with an 8-way dark outline (`#201000`), high enough above `"Tip learned"` not to overlap.
+  - The pounce hint uses sea-only wording in the sea (`pounce`) and land wording on land (`pounceLand`), repeating once per later stage until the player lands their first pounce.
+- Deep Swamp death loop (`13-game.js`, `14-ui.js`, `07b-stages-land.js`, `06b-species-land.js`):
+  - Death EP loss is capped at `PEN_CAP = 40` (scaling proportionally to 21 with Huge clutches), so saving for First amniote (660) or a Permian form (960) cannot spiral backward.
+  - Deep Swamp's fallen-trunk bridge gaps over the black pool narrow from 6 tiles to 4 tiles so an amphibian walker can jump them cleanly, and Proterogyrinus gets a fairer telegraph (`0.68 s`, `atkV: 175`, `dmg: 13`).
+  - After 2+ deaths on a later stage, the death screen (when no guide tip is shown) and respawn hint gently remind the player they can pause and return to the map to gather points in an easier stage.
+- Starving behind a guarded boss (`13-game.js`, `07a-stages-ocean.js`):
+  - `bossFoodUpdate` slowly returns drifting scraps (sea) or a harmless crawler (land) near any non-survival boss/guarded exit when local food runs bare, and narrow spawn groups use a smaller off-screen respawn radius so exit zones stop deadlocking.
+  - Starving behind a guarding boss (or repeatedly bumping a guarded exit) shows a gentle hint to go back left and feed (or pause to visit an earlier stage).
+  - Ordovician drops its post-boss checkpoint (`cps: [140, 228]`) so dying never traps you behind Cameroceras, and adds `hole: [230, 6]` to mark the surface sneak lane once told.
+- `test/pounce.js` (desk, phone, land) covers all three changes.

@@ -12,7 +12,8 @@ const HINTS={
  bite:{key:'Press Z or SPACE to bite. Prey leaves meat',touch:'Tap BITE to attack. Prey leaves meat',tap:'Hold a finger on a creature to bite it. Prey leaves meat'},
  evo:{key:'You can evolve! Press E',touch:'You can evolve! Tap EVOLVE'},
  dash:{key:'Press X or SHIFT for a burst of speed',touch:'Tap DASH for a burst of speed',tap:'Double-tap for a burst of speed'},
- pounce:{key:'Bite just after a dash or jump to POUNCE: twice the bite',touch:'Tap BITE just after DASH or JUMP to POUNCE: twice the bite',tap:'Hold on a creature right after a double-tap to POUNCE: twice the bite'},
+ pounce:{key:'Bite just after a dash to POUNCE: twice the bite',touch:'Tap BITE just after DASH to POUNCE: twice the bite',tap:'Double-tap a creature to dash in and POUNCE: twice the bite'},
+ pounceLand:{key:'Bite while jumping to POUNCE: twice the bite',touch:'Tap BITE while jumping to POUNCE: twice the bite',tap:'Double-tap a creature to jump and POUNCE: twice the bite'},
  jump:{key:'On land, X or SHIFT jumps',touch:'On land, tap JUMP',tap:'On land, double-tap to jump'},
  heal:{key:'Hurt? Eating meat heals you',touch:'Hurt? Eating meat heals you'},
  starve:{key:'Out of energy! Eat to recover',touch:'Out of energy! Eat to recover'},
@@ -32,7 +33,7 @@ function banner(a,b,t){G.ban={a,b,t:t||3.5,T:t||3.5};}
 function part(x,y,vx,vy,t,col,g){if(G.parts.length<220)G.parts.push({x,y,vx,vy,t,col,g:g||0});}
 function burst(x,y,col,n){for(let i=0;i<n;i++){const a=rnd()*TAU,s=rnd.r(20,70);part(x,y,cos(a)*s,sin(a)*s,rnd.r(.2,.5),col,0);}}
 function splash(x,y){sfx('splash');for(let i=0;i<7;i++)part(x+rnd.r(-5,5),y,rnd.r(-30,30),rnd.r(-70,-20),.5,'#e8fbff',260);}
-function pop(x,y,s,col){G.pops.push({x,y,s:String(s),col,t:.9});}
+function pop(x,y,s,col,opt){const o={x,y,s:String(s),col,t:(opt&&opt.t)||.9};if(opt&&opt.sc)o.sc=opt.sc;if(opt&&opt.out)o.out=opt.out;G.pops.push(o);}
 // A zone with rise climbs from r0 up to rmin as you get further into the stage (the dead water of a survival
 // chapter). It follows the furthest point you have reached, never a clock, and is at its highest by 70% of the way.
 function zoneTop(q){if(!q.rise)return q.r0;const p0=q.p0!==undefined?q.p0:q.c0,p1=q.p1!==undefined?q.p1:q.c0+(q.c1-q.c0)*.7,t=clamp(((G.far||0)-p0)/(p1-p0),0,1);return round(lerp(q.r0,q.rmin,t)*4)/4;}
@@ -40,7 +41,7 @@ function zoneTop(q){if(!q.rise)return q.r0;const p0=q.p0!==undefined?q.p0:q.c0,p
 function zoneBot(q){if(!q.sink)return q.r1;const p0=q.p0!==undefined?q.p0:q.c0,p1=q.p1!==undefined?q.p1:q.c1,t=clamp(((G.far||0)-p0)/(p1-p0),0,1);return round(lerp(q.r0,q.rmax,t)*4)/4;}
 G.inDead=(x,y)=>{const zs=G.st.def.zones;if(!zs)return false;const c=x/T,r=y/T;for(const q of zs)if(q.t==='dead'&&c>=q.c0&&c<=q.c1&&r>=zoneTop(q)&&r<=q.r1)return true;return false;};
 function startStage(i,keep){const def=STAGES[i];G.stageIdx=i;G.hatch=null;G.earT=0;MUS.tier=0;const st=G.st=stageCache[def.id]||(stageCache[def.id]=buildStage(def));
-  G.far=0;G.coldT=0;G.ents=[];G.meats=[];G.parts=[];G.pops=[];G.respawns=[];G.scraps=[];G.boss=null;G.bossSeen=false;G.bossDown=false;G.fall=null;G.lastSwim=null;G.evoMo=null;G.vic=null;G.slow=0;G.flashT=0;layReset();G.stageT=0;G.fire=null;st.tide=0;G.hintCur=null;G.gateT=0;G.watch={};G.tut=null;G.killBy={};G.clinks={};G.deathTip=null;G.slip=false;G.side=null;G.crossSeen=false;G.bossSee=false;G.guardT=0;G.guardTold=false;
+  G.far=0;G.coldT=0;G.ents=[];G.meats=[];G.parts=[];G.pops=[];G.respawns=[];G.scraps=[];G.boss=null;G.bossSeen=false;G.bossDown=false;G.fall=null;G.lastSwim=null;G.evoMo=null;G.vic=null;G.slow=0;G.flashT=0;G.hitstop=0;layReset();G.stageT=0;G.fire=null;st.tide=0;G.hintCur=null;G.gateT=0;G.watch={};G.tut=null;G.killBy={};G.clinks={};G.deathTip=null;G.slip=false;G.side=null;G.crossSeen=false;G.bossSee=false;G.guardT=0;G.guardTold=false;G.pounceHinted=false;G.stageDeaths=0;G.bossFoodT=6;G.bossStarveT=0;G.guardBumps=0;G.feedHintT=0;
   for(const s of def.spawns){const sp=SPECIES[s[0]];for(let k=0;k<s[3];k++){const p=spawnPoint(st,sp,s[1],s[2]);if(p)spawnEnemy(s[0],p.x,p.y,{id:s[0],c0:s[1],c1:s[2]});}}
   if(def.boss){const b=def.boss,sp=SPECIES[b.sp];let y=b.r*T;if(sp.boss.gnd)y=groundBelow(st,b.c*T,0)-sp.h/2;G.boss=spawnEnemy(b.sp,b.c*T,y,null);G.bossDef=b;}
   for(let k=0;k<(def.scraps||0);k++)G.scraps.push(newScrap(st,true));
@@ -82,7 +83,8 @@ function updateWorld(){const P=G.P,st=G.st,dt=DT,def=st.def;G.stageT+=dt;G.far=m
   if(G.ents.length&&(G.tick%120)===0)G.ents=G.ents.filter(e=>!e.dead);
   // respawn groups off-screen so stages can be replayed and grazed
   for(let i=G.respawns.length-1;i>=0;i--){const r=G.respawns[i];r.t-=dt;if(r.t>0)continue;const g=r.grp,sp=SPECIES[g.id],p=spawnPoint(st,sp,g.c0,g.c1);
-    if(p&&abs(p.x-P.x)>W*.75){spawnEnemy(g.id,p.x,p.y,g);G.respawns.splice(i,1);}else r.t=3;}
+    const minD=min(W*.6,max(64,(g.c1-g.c0)*T*.42));
+    if(p&&abs(p.x-P.x)>minD){spawnEnemy(g.id,p.x,p.y,g);G.respawns.splice(i,1);}else r.t=3;}
   // meat
   for(let i=G.meats.length-1;i>=0;i--){const m=G.meats[i];m.t-=dt;const wet=isWater(st,m.x,m.y);
     if(wet){m.vx*=.94;m.vy=approach(m.vy,8,60*dt);}else m.vy=min(200,m.vy+GRAV*.7*dt);
@@ -102,15 +104,17 @@ function updateWorld(){const P=G.P,st=G.st,dt=DT,def=st.def;G.stageT+=dt;G.far=m
   // nudges (held back while the hands-on tutorial is running)
   if(G.stageIdx===0){if(G.stageT>7&&!G.S.sight)hint('blind');if(!G.save.hints.bite&&G.stageT>10)for(const e of G.ents)if(!e.dead&&!e.hidden&&abs(e.x-P.x)<46&&abs(e.y-P.y)<36){hint('bite');break;}
     if(G.stageT>70)hint('goal');if(GRADES[G.save.build.g].lvl>=1&&G.stageT>20)hint('dash');}
-  else if(G.save.hints.dash&&!G.save.hints.pounce&&G.stageT>25&&!bossFight())hint('pounce');
+  else if(!G.tut&&!G.pounceHinted&&G.stageT>25&&!bossFight()&&!(G.hintCur&&G.hintCur.t>1.5)){
+    const k=!P.inWater&&G.S.jump>0?'pounceLand':'pounce';
+    if((k==='pounceLand'||G.save.hints.dash)&&!G.save.hints[k]){G.pounceHinted=true;G.hintCur={k,t:6.5};}}
   if(!G.bot){if(!G.save.hints.guide&&G.newSeen>0)hint('guide');
     if(!G.save.hints.marks)for(const e of G.ents)if(!e.dead&&!e.hidden&&abs(e.x-P.x)<40&&abs(e.y-P.y)<34){hint('marks');break;}}
   if((G.tick%30)===0){G.canEvo=anyAffordable();if(G.canEvo)hint('evo');}
   // checkpoints, gate, exit
   updateEggs(dt);drylandsUpdate(dt);
   if(def.gate==='land'&&P.x>(def.exit-64)*T){const need=gateNeeds();if(need.length){G.gateT-=dt;if(G.gateT<=0){G.gateT=7;if(!reachable(G.save.build,5)){hintText(plural(GRADES[G.save.build.g].n)+' never grew legs. Your lineage stays in the water: on the map, the SEA route goes on from the reef.',7);}else{G.evoGo={id:hasForm(G.save.build,5)?'lungs':'g5',at:G.time};hintText('To leave the water you need: '+need.join(' and ')+'. '+(Input.mode==='touch'?'Tap EVOLVE':'Press E')+' to see how.',7);}}}}
-  guardUpdate(dt);
-  if(P.x>def.exit*T&&!G.fall){if(def.gate==='land'&&gateNeeds().length){P.x=def.exit*T;P.vx=-40;}else if(guardOn()){P.x=def.exit*T;P.vx=-40;guardHint();}else stageClear();}
+  guardUpdate(dt);bossFoodUpdate(dt);
+  if(P.x>def.exit*T&&!G.fall){if(def.gate==='land'&&gateNeeds().length){P.x=def.exit*T;P.vx=-40;}else if(guardOn()){P.x=def.exit*T;P.vx=-40;if(G.guardT<=0){G.guardBumps=(G.guardBumps||0)+1;if(G.guardBumps>=2&&G.feedHintT<=0&&!G.bot&&!G.tut)guardFeedHint();else guardHint();}}else stageClear();}
   // camera
   const cam=G.cam,tx=P.x-W/2+P.face*W*.1,ty=P.y-H*(P.inWater?.5:.58);
   cam.x=clamp(lerp(cam.x,tx,.09),0,max(0,st.pw-W));cam.y=clamp(lerp(cam.y,ty,.09),0,max(0,st.ph-H));if(cam.shake>0)cam.shake=max(0,cam.shake-20*dt);
@@ -122,11 +126,15 @@ function affordable(){const b=G.save.build,ep=G.save.ep,o=[];for(const g of chil
   if(!G.bot)for(const id in QUIZ)if(quizReady(optById(id)))o.push('q:'+id);return o;}
 // only nag about options that became affordable since the menu was last looked at
 function anyAffordable(){const seen=G.seenOk||{};return affordable().some(id=>!seen[id]);}
-function killPlayer(by){const P=G.P,sv=G.save;if(doomedHere()){P.hp=max(1,P.hp);startLastSwim();return;}nudgeDeath(by);P.dead=true;P.hp=0;G.pen=floor(sv.ep*G.S.pen);sv.ep-=G.pen;sv.deaths++;G.state='dead';G.deadT=0;sfx('die');burst(P.x,P.y,'#ffffff',16);G.cam.shake=8;saveGame();}
+const PEN_CAP=40;
+function pauseKey(){return Input.mode==='touch'?'II':'P';}
+function easierStageText(){return'Having a tough time? Pause ('+pauseKey()+') and go back to the map to gather points in an easier stage.';}
+function killPlayer(by){const P=G.P,sv=G.save;if(doomedHere()){P.hp=max(1,P.hp);startLastSwim();return;}nudgeDeath(by);G.stageDeaths=(G.stageDeaths||0)+1;P.dead=true;P.hp=0;G.pen=min(round(PEN_CAP*G.S.pen/.15),floor(sv.ep*G.S.pen));sv.ep-=G.pen;sv.deaths++;G.state='dead';G.deadT=0;sfx('die');burst(P.x,P.y,'#ffffff',16);G.cam.shake=8;saveGame();}
 function respawn(){const S=G.S;const P=G.P=newPlayer();refreshPlayer();P.hp=max(1,round(S.hp*S.rhp));P.en=S.emax*.8;P.inv=2.2;placePlayer(G.cp);G.side=null;G.crossSeen=false;
   G.hatch={x:P.x,y:P.y,t:1.3,k:G.clutches[G.cp]?G.clutches[G.cp].k:eggKind()};
   if(G.boss&&!G.boss.dead){const b=G.boss;b.hp=b.mhp;b.x=b.hx;b.y=b.hy;b.st=b.sp.boss.lurk?'lurk':'idle';b.hidden=!!b.sp.boss.lurk;b.vx=b.vy=0;b.t=1;b.heat=undefined;b.flop=0;}G.bossSeen=false;
   if(G.fire&&!G.fire.done){G.fire.on=false;G.fire.warned=false;}
+  if(G.stageIdx>0&&G.stageDeaths>=2&&(G.stageDeaths%2)===0&&!G.bot&&!G.tut)hintText(easierStageText(),8);
   G.state='play';music(G.st.def.music);drawPadButtons();}
 // the stage graph: which stages a stage opens, and which open it
 function nextOf(i){const d=STAGES[i];return d.next||(i+1<STAGES.length?[i+1]:[]);}
@@ -162,9 +170,55 @@ function guardUpdate(dt){if(G.guardT>0)G.guardT-=dt;const see=G.bossSee;G.bossSe
     else guardHint(1);}}
 function guardHint(seen){if(G.guardT>0)return;G.guardT=7;G.guardTold=true;const n=G.boss.sp.n,how=G.st.def.boss.sneak||'slip past without it seeing you.';
   hintText(seen||G.side==='R'?'It saw you! Go back left, then '+how:n+' guards the way on. Beat it, or go back left and '+how,7);}
+function guardFeedHint(){if(G.bot||G.tut||!G.boss)return;G.feedHintT=40;G.bossStarveT=0;G.guardT=max(G.guardT,7);
+  const def=G.st.def,s=G.stageIdx===0?'Low on food here? Swim back left to feed and heal up before taking on '+G.boss.sp.n+'.'
+    :def.walk?'Low on food here? Head back left to feed, or pause ('+pauseKey()+') to visit an earlier stage.'
+    :'Low on food here? Swim back left to feed, or pause ('+pauseKey()+') to visit an earlier sea.';
+  hintText(s,7.5);}
+// Near a boss or guarded exit, food slowly returns so a player saving points or trying to heal never starves
+// in an empty corner; if they run dry behind a guarding boss, nudge them to head back and feed.
+function bossFoodUpdate(dt){const def=G.st&&G.st.def,P=G.P,st=G.st;
+  if(!def||!def.boss||def.survival||G.bossDown||G.slip)return;
+  if(G.feedHintT>0)G.feedHintT-=dt;
+  if(guardOn()&&P.en<=G.S.emax*.15){G.bossStarveT=(G.bossStarveT||0)+dt;
+    if(G.bossStarveT>=6&&G.feedHintT<=0&&!bossFight()&&!(G.hintCur&&G.hintCur.t>1.5))guardFeedHint();}
+  else G.bossStarveT=max(0,(G.bossStarveT||0)-dt*.5);
+  const A=def.boss;if(P.x<(A.a0-45)*T)return;
+  G.bossFoodT-=dt*(P.en<G.S.emax*.25?1.5:1);if(G.bossFoodT>0)return;
+  G.bossFoodT=def.sea!=null?9:16;
+  let nearS=0,nearF=0;
+  for(const s of G.scraps)if(s.x>0&&abs(s.x-P.x)<160)nearS++;
+  for(const m of G.meats)if(abs(m.x-P.x)<160)nearF++;
+  for(const e of G.ents)if(!e.dead&&!e.hidden&&abs(e.x-P.x)<160&&kindOf(e)==='food')nearF++;
+  if(G.S.graze>0&&G.plants)for(const p of G.plants)if(p.t<=0&&abs(p.x-P.x)<160)nearF++;
+  const pc=floor(P.x/T),right=P.x>A.a1*T;
+  const c0=right?max(A.a0,min(A.a1,def.exit-16),pc-22):max(4,A.a0-45,pc-22);
+  const c1=right?min(st.w-3,def.exit-1,pc+22):pc<A.a0?min(A.a0-2,pc+18):min(st.w-3,def.exit-2,pc+18);
+  if(c1<=c0)return;
+  if(def.sea!=null){
+    if((nearF===0&&nearS<3)||(nearS<2&&P.en<G.S.emax*.3)){
+      for(let i=0;i<24;i++){const c=rnd.i(c0,c1),fy=st.floor[c]*T,wt=st.wt[c];if(fy<wt+24)continue;
+        const x=c*T+rnd.r(0,8);if(abs(x-P.x)<(i<14?34:22))continue;
+        const y=rnd.r(max(wt+8,fy-90),fy-5);if(solidAt(st,x,y)||(G.S.lung<1&&G.inDead(x,y)))continue;
+        const sc={x,y,ph:rnd()*TAU,k:rnd.i(0,2)};
+        if(G.scraps.length>=max(10,def.scraps||0)){let far=G.scraps[0],fd=-1;for(const q of G.scraps){const d=abs(q.x-P.x);if(d>fd){fd=d;far=q;}}Object.assign(far,sc);}
+        else G.scraps.push(sc);
+        break;}}
+    if(nearF===0){for(let i=G.respawns.length-1;i>=0;i--){const r=G.respawns[i],g=r.grp,sp=SPECIES[g.id];
+      if(r.t>8||sp.dmg||sp.shell||g.c1<c0-20||g.c0>c1+10)continue;
+      const p=spawnPoint(st,sp,max(g.c0,c0-10),min(g.c1,c1));
+      if(p&&abs(p.x-P.x)>64){spawnEnemy(g.id,p.x,p.y,g);G.respawns.splice(i,1);break;}}}
+  }else if(nearF===0){
+    const row=def.spawns.find(s=>!SPECIES[s[0]].dmg&&!SPECIES[s[0]].shell&&SPECIES[s[0]].ai==='crawl');
+    if(row){const id=row[0],sp=SPECIES[id];let cnt=0;for(const e of G.ents)if(!e.dead&&e.id===id&&abs(e.x-P.x)<240)cnt++;
+      if(cnt<2)for(let i=0;i<12;i++){const p=spawnPoint(st,sp,c0,c1);if(p&&abs(p.x-P.x)>=36){
+        const ri=G.respawns.findIndex(r=>r.grp.id===id);
+        const grp=ri>=0?G.respawns.splice(ri,1)[0].grp:null;
+        spawnEnemy(id,p.x,p.y,grp);break;}}}}}
 // once the way round has been told, mark where it starts (drawn over the darkness, like the tutorial's marks)
 function guardDraw(){const h=G.st.def.boss&&G.st.def.boss.hole;if(!h||!G.guardTold||!guardOn()||G.state!=='play')return;
-  const cam=G.cam,x=h[0]*T,y=h[1]*T;for(let k=0;k<3;k++){const t=(G.time*.7+k/3)%1,bx=round(x-cam.x+sin(k*2+G.time*3)*2),by=round(y-cam.y-t*22);if(bx>0&&bx<W&&by>0&&by<H){ctx.fillStyle='rgba(255,246,176,'+(1-t).toFixed(2)+')';ctx.fillRect(bx,by,2,2);}}
+  const cam=G.cam,x=h[0]*T,y=h[1]*T,rise=min(22,max(8,y-waterTop(G.st,x)-1));
+  for(let k=0;k<3;k++){const t=(G.time*.7+k/3)%1,bx=round(x-cam.x+sin(k*2+G.time*3)*2),by=round(y-cam.y-t*rise);if(bx>0&&bx<W&&by>0&&by<H){ctx.fillStyle='rgba(255,246,176,'+(1-t).toFixed(2)+')';ctx.fillRect(bx,by,2,2);}}
   tutMark(x,y,7,30);}
 // ---------- drawing ----------
 // cold water: faint pale streaks that drift slowly sideways and wobble, like the shimmer where cold and warm water meet
@@ -209,7 +263,9 @@ function drawWorld(){const st=G.st,cam=G.cam,P=G.P,def=st.def;
   drawFG(st,cam,G.time);
   for(const p of G.parts){ctx.fillStyle=p.col;ctx.fillRect(round(p.x-cam.x),round(p.y-cam.y),1,1);}
   drawLayPrompt();
-  for(const p of G.pops){const hw=txtW(p.s)/2+2;txt(p.s,clamp(p.x-cam.x,hw,W-hw),p.y-cam.y,p.col,1,'#101420');}
+  for(const p of G.pops){const sc=p.sc||1,hw=txtW(p.s,sc)/2+2,px=clamp(p.x-cam.x,hw,W-hw),py=sc>1?max(6,p.y-cam.y):p.y-cam.y;
+    if(p.out){for(const o of[[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,-1],[-1,1],[1,1]])txt(p.s,px+o[0],py+o[1],p.out,1,null,sc);txt(p.s,px,py,p.col,1,null,sc);}
+    else txt(p.s,px,py,p.col,1,'#101420',sc);}
   // eyeless vision
   if(!G.S.sight){if(!visionHole){const R=46,sz=R*2+16,c=mkCanvas(sz,sz),g=c.getContext('2d');for(let y=0;y<sz;y++)for(let x=0;x<sz;x++){const d=hypot(x-sz/2,y-sz/2);
         if(d>R||(d>R-9&&((x+y)&1))||(d>R-4)){g.fillStyle=(d>R-9&&d<=R-4)?'rgba(6,10,24,.55)':'rgba(6,10,24,.86)';g.fillRect(x,y,1,1);}}visionHole=c;}

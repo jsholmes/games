@@ -35,11 +35,11 @@ function btnLive(id,play){if(id==='bG')return play;if(Lay.split)return true;
   return play;}
 // ---- tap scheme: touch where to go, double-tap to dash or jump, hold a finger on a creature to bite it ----
 // The finger's screen position is kept here; the player code turns it into a world target each step.
-Input.tap={id:null,down:false,sx:0,sy:0,lastT:-9999,lx:0,ly:0,tx:0,ty:0,has:false,lock:null,overE:null,overT:0,best:1e9,stall:0,bite:false,hop:false};
-function tapReset(){const tp=Input.tap;tp.id=null;tp.down=false;tp.has=false;tp.lock=null;tp.overE=null;tp.overT=0;tp.bite=false;tp.hop=false;tp.lastT=-9999;}
+Input.tap={id:null,down:false,sx:0,sy:0,lastT:-9999,lx:0,ly:0,tx:0,ty:0,has:false,lock:null,overE:null,overT:0,best:1e9,stall:0,bite:false,hop:false,dbl:false,plock:0};
+function tapReset(){const tp=Input.tap;tp.id=null;tp.down=false;tp.has=false;tp.lock=null;tp.overE=null;tp.overT=0;tp.bite=false;tp.hop=false;tp.dbl=false;tp.plock=0;tp.lastT=-9999;}
 function tapDown(e,x,y){const tp=Input.tap,now=performance.now();if(tp.id!==null)return;
-  tp.id=e.pointerId;tp.down=true;tp.sx=x;tp.sy=y;tp.x0=x;tp.y0=y;tp.fresh=true;tp.held=false;tp.has=true;tp.lock=null;tp.overE=null;tp.overT=0;tp.stall=0;tp.best=1e9;
-  if(now-tp.lastT<340&&hypot(x-tp.lx,y-tp.ly)<60){Input.press.dash=1;tp.lastT=-9999;}else tp.lastT=now;
+  tp.id=e.pointerId;tp.down=true;tp.sx=x;tp.sy=y;tp.x0=x;tp.y0=y;tp.fresh=true;tp.held=false;tp.has=true;tp.lock=null;tp.plock=0;tp.overE=null;tp.overT=0;tp.stall=0;tp.best=1e9;
+  if(now-tp.lastT<340&&hypot(x-tp.lx,y-tp.ly)<60){Input.press.dash=1;tp.dbl=true;tp.lastT=-9999;}else{tp.dbl=false;tp.lastT=now;}
   tp.lx=x;tp.ly=y;}
 function stickSet(x,y){const s=Input.stick,h=PAD.stickHome;const r=h.r*0.62;let dx=(x-s.ox)/r,dy=(y-s.oy)/r;const m=hypot(dx,dy);
   if(m>1){dx/=m;dy/=m;}if(m<.2){s.x=0;s.y=0;}else{s.x=dx;s.y=dy;}moveKnob(dx,dy);}
@@ -68,7 +68,7 @@ function ptUp(e){const dg=Input.drag;if(dg&&dg.id===e.pointerId){if(!dg.moved)In
     else if(dg.t&&performance.now()-dg.t<90&&abs(dg.v)>40)Input.fling={v:dg.v,x:(dg.x0-Lay.cx)/Lay.cw*W};Input.drag=null;}
   const a=Input.ptr[e.pointerId];
   if(a){delete Input.ptr[e.pointerId];Input.held[a]=0;for(const id in PBTN)if(PBTN[id]===a)$(id).style.transform='';}
-  if(Input.tap.id===e.pointerId){const tp=Input.tap;tp.id=null;tp.down=false;tp.lock=null;tp.overE=null;tp.overT=0;}
+  if(Input.tap.id===e.pointerId){const tp=Input.tap;tp.id=null;tp.down=false;if(!(tp.plock>0||tp.dbl))tp.lock=null;tp.overE=null;tp.overT=0;}
   if(Input.stick.id===e.pointerId){const s=Input.stick;s.id=null;s.x=0;s.y=0;
     if(!Lay.low){const el=$('stk'),r=el._r;el.style.left=round(r.x)+'px';el.style.top=round(r.y)+'px';}moveKnob(0,0);}}
 const appEl=$('app');

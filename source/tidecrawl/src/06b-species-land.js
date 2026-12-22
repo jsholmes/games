@@ -27,8 +27,8 @@ Object.assign(SPECIES,{
   g:'A griffinfly, a giant relative of dragonflies, which hunted other insects on the wing. The oxygen-rich air of the time may have helped insects grow so large.'},
  eryops:{n:'Eryops',d:'vert',look:{plan:7,len:44,ht:14,body:'#5f6a3a',eye:1,teeth:1,bighead:1},w:40,h:14,hp:110,dmg:13,ep:100,ai:'walk',mood:'hunt',spd:20,aggro:70,amph:1,when:'latest Carboniferous to Early Permian',size:'about 1.5 to 2 m',
   g:'A heavy-built amphibian with a broad flat skull and stout limbs. It lived at the water\'s edge, a little like a crocodile, and was one of the biggest land animals of its day.'},
- protero:{n:'Proterogyrinus',d:'vert',look:{plan:7,len:72,ht:15,body:'#4a4a34',belly:'#a49c72',eye:1,teeth:1,stripes:1,bighead:1},poses:2,w:66,h:15,hp:520,dmg:15,ep:400,ai:'boss',spd:40,aggro:118,when:'Carboniferous, about 325 million years ago',size:'about 2 to 2.5 m',
-  boss:{tele:.5,atkV:200,atkT:.45,rest:1.8,front:.5,vert:1,lurk:1},
+ protero:{n:'Proterogyrinus',d:'vert',look:{plan:7,len:72,ht:15,body:'#4a4a34',belly:'#a49c72',eye:1,teeth:1,stripes:1,bighead:1},poses:2,w:66,h:15,hp:520,dmg:13,ep:400,ai:'boss',spd:40,aggro:118,when:'Carboniferous, about 325 million years ago',size:'about 2 to 2.5 m',
+  boss:{tele:.68,atkV:175,atkT:.45,rest:1.8,front:.5,vert:1,lurk:1},
   g:'A long, crocodile-like animal with strong limbs and a deep tail for swimming. It hunted in and around water, and belonged to a group close to the ancestry of the reptiles.'},
  hylo:{n:'Hylonomus',d:'vert',look:{plan:8,len:22,ht:5,body:'#8c6a3a',eye:1,waterproof:1},w:20,h:6,hp:20,ep:10,ai:'walk',mood:'shy',spd:40,when:'Late Carboniferous, about 312 million years ago',size:'about 20 cm',
   g:'The earliest unquestioned reptile. Its bones were found inside the hollow stumps of fossil trees at Joggins in Nova Scotia. Small and lizard-like, it ate insects, and it is thought to have laid shelled eggs on land. It was already on the reptile side of the family: the first amniote, grandparent of reptiles and mammals alike, has not been found.'}

@@ -1035,11 +1035,11 @@ function btnLive(id,play){if(id==='bG')return play;if(Lay.split)return true;
   return play;}
 // ---- tap scheme: touch where to go, double-tap to dash or jump, hold a finger on a creature to bite it ----
 // The finger's screen position is kept here; the player code turns it into a world target each step.
-Input.tap={id:null,down:false,sx:0,sy:0,lastT:-9999,lx:0,ly:0,tx:0,ty:0,has:false,lock:null,overE:null,overT:0,best:1e9,stall:0,bite:false,hop:false};
-function tapReset(){const tp=Input.tap;tp.id=null;tp.down=false;tp.has=false;tp.lock=null;tp.overE=null;tp.overT=0;tp.bite=false;tp.hop=false;tp.lastT=-9999;}
+Input.tap={id:null,down:false,sx:0,sy:0,lastT:-9999,lx:0,ly:0,tx:0,ty:0,has:false,lock:null,overE:null,overT:0,best:1e9,stall:0,bite:false,hop:false,dbl:false,plock:0};
+function tapReset(){const tp=Input.tap;tp.id=null;tp.down=false;tp.has=false;tp.lock=null;tp.overE=null;tp.overT=0;tp.bite=false;tp.hop=false;tp.dbl=false;tp.plock=0;tp.lastT=-9999;}
 function tapDown(e,x,y){const tp=Input.tap,now=performance.now();if(tp.id!==null)return;
-  tp.id=e.pointerId;tp.down=true;tp.sx=x;tp.sy=y;tp.x0=x;tp.y0=y;tp.fresh=true;tp.held=false;tp.has=true;tp.lock=null;tp.overE=null;tp.overT=0;tp.stall=0;tp.best=1e9;
-  if(now-tp.lastT<340&&hypot(x-tp.lx,y-tp.ly)<60){Input.press.dash=1;tp.lastT=-9999;}else tp.lastT=now;
+  tp.id=e.pointerId;tp.down=true;tp.sx=x;tp.sy=y;tp.x0=x;tp.y0=y;tp.fresh=true;tp.held=false;tp.has=true;tp.lock=null;tp.plock=0;tp.overE=null;tp.overT=0;tp.stall=0;tp.best=1e9;
+  if(now-tp.lastT<340&&hypot(x-tp.lx,y-tp.ly)<60){Input.press.dash=1;tp.dbl=true;tp.lastT=-9999;}else{tp.dbl=false;tp.lastT=now;}
   tp.lx=x;tp.ly=y;}
 function stickSet(x,y){const s=Input.stick,h=PAD.stickHome;const r=h.r*0.62;let dx=(x-s.ox)/r,dy=(y-s.oy)/r;const m=hypot(dx,dy);
   if(m>1){dx/=m;dy/=m;}if(m<.2){s.x=0;s.y=0;}else{s.x=dx;s.y=dy;}moveKnob(dx,dy);}
@@ -1068,7 +1068,7 @@ function ptUp(e){const dg=Input.drag;if(dg&&dg.id===e.pointerId){if(!dg.moved)In
     else if(dg.t&&performance.now()-dg.t<90&&abs(dg.v)>40)Input.fling={v:dg.v,x:(dg.x0-Lay.cx)/Lay.cw*W};Input.drag=null;}
   const a=Input.ptr[e.pointerId];
   if(a){delete Input.ptr[e.pointerId];Input.held[a]=0;for(const id in PBTN)if(PBTN[id]===a)$(id).style.transform='';}
-  if(Input.tap.id===e.pointerId){const tp=Input.tap;tp.id=null;tp.down=false;tp.lock=null;tp.overE=null;tp.overT=0;}
+  if(Input.tap.id===e.pointerId){const tp=Input.tap;tp.id=null;tp.down=false;if(!(tp.plock>0||tp.dbl))tp.lock=null;tp.overE=null;tp.overT=0;}
   if(Input.stick.id===e.pointerId){const s=Input.stick;s.id=null;s.x=0;s.y=0;
     if(!Lay.low){const el=$('stk'),r=el._r;el.style.left=round(r.x)+'px';el.style.top=round(r.y)+'px';}moveKnob(0,0);}}
 const appEl=$('app');
@@ -1936,8 +1936,8 @@ Object.assign(SPECIES,{
   g:'A griffinfly, a giant relative of dragonflies, which hunted other insects on the wing. The oxygen-rich air of the time may have helped insects grow so large.'},
  eryops:{n:'Eryops',d:'vert',look:{plan:7,len:44,ht:14,body:'#5f6a3a',eye:1,teeth:1,bighead:1},w:40,h:14,hp:110,dmg:13,ep:100,ai:'walk',mood:'hunt',spd:20,aggro:70,amph:1,when:'latest Carboniferous to Early Permian',size:'about 1.5 to 2 m',
   g:'A heavy-built amphibian with a broad flat skull and stout limbs. It lived at the water\'s edge, a little like a crocodile, and was one of the biggest land animals of its day.'},
- protero:{n:'Proterogyrinus',d:'vert',look:{plan:7,len:72,ht:15,body:'#4a4a34',belly:'#a49c72',eye:1,teeth:1,stripes:1,bighead:1},poses:2,w:66,h:15,hp:520,dmg:15,ep:400,ai:'boss',spd:40,aggro:118,when:'Carboniferous, about 325 million years ago',size:'about 2 to 2.5 m',
-  boss:{tele:.5,atkV:200,atkT:.45,rest:1.8,front:.5,vert:1,lurk:1},
+ protero:{n:'Proterogyrinus',d:'vert',look:{plan:7,len:72,ht:15,body:'#4a4a34',belly:'#a49c72',eye:1,teeth:1,stripes:1,bighead:1},poses:2,w:66,h:15,hp:520,dmg:13,ep:400,ai:'boss',spd:40,aggro:118,when:'Carboniferous, about 325 million years ago',size:'about 2 to 2.5 m',
+  boss:{tele:.68,atkV:175,atkT:.45,rest:1.8,front:.5,vert:1,lurk:1},
   g:'A long, crocodile-like animal with strong limbs and a deep tail for swimming. It hunted in and around water, and belonged to a group close to the ancestry of the reptiles.'},
  hylo:{n:'Hylonomus',d:'vert',look:{plan:8,len:22,ht:5,body:'#8c6a3a',eye:1,waterproof:1},w:20,h:6,hp:20,ep:10,ai:'walk',mood:'shy',spd:40,when:'Late Carboniferous, about 312 million years ago',size:'about 20 cm',
   g:'The earliest unquestioned reptile. Its bones were found inside the hollow stumps of fossil trees at Joggins in Nova Scotia. Small and lizard-like, it ate insects, and it is thought to have laid shelled eggs on land. It was already on the reptile side of the family: the first amniote, grandparent of reptiles and mammals alike, has not been found.'}
@@ -2086,9 +2086,9 @@ const STAGES=[
  deco:[['crinoidT',.16],['crinoid',.08],['bryo',.05],['brach',.06]],scraps:34,
  spawns:[['conodont',8,200,10],['astraspis',16,220,6],['astraspis',220,312,4],['sacabam',50,300,6],['sacabam',140,230,4],['isotelus',40,300,5],['ortho',80,300,6],['megalo',120,300,4],['jelly',40,230,5],
   ['conodont',325,410,2],['isotelus',325,410,2],['ortho',330,400,1]],
- boss:{sp:'camero',c:268,r:22,a0:232,a1:306,sneak:'sneak past up near the surface.'},guard:1,
+ boss:{sp:'camero',c:268,r:22,a0:232,a1:306,sneak:'sneak past up near the surface.',hole:[230,6]},guard:1,
  zones:[{t:'cold',c0:316,c1:420},{t:'cur',c0:140,c1:230,r0:6,r1:18,fx:14,fy:0}],
- cps:[140,228,312],exit:412,
+ cps:[140,228],exit:412,
  event:{t:'The seas are cooling',d:'Ice is building at the pole and the seas are falling. The last stretch is a cold, shallow shelf: food is thin there and the chill saps your energy. Eat well before you cross.',
   why:[['Why is it getting cold?','The big southern continent has drifted over the South Pole. Snow piles up there year after year and turns to ice. Scientists think new mountains and the first tiny land plants also soaked up carbon dioxide, the gas in the air that keeps Earth warm.'],
    ['Why are the seas falling?','The water in all that ice came out of the sea, as rain and snow. Locked up on land, it cannot flow back, so the sea drops and the shallow seas drain away.'],
@@ -2168,7 +2168,7 @@ STAGES.push(
 {id:'deep',n:'Deep Swamp Forest',per:'Late Carboniferous',ma:'310 million years ago',era:1,w:440,h:36,sea:null,seed:83,music:'swamp',far:'trunks',walk:1,horizon:23,start:8,
  canopy:1,fog:1,tex:{g:'moss'},fg:'lepido',fgGap:[180,300],mid:'trunksD',midTall:1,swim:['fly',3],pal:{sky:['#1a3434','#2c4a44','#4a6a58'],g:['#3a4a2c','#2c2c20','#1c1a14'],r:['#4a4a40','#30302a','#1c1c18'],far:'#10261f',pool:'rgba(4,12,18,.78)'},
  ground:[[0,12],[100,13],[200,12],[300,13],[440,13]],rough:.6,
- feats:[['pool',2,16,5],['pool',52,74,6],['pool',116,136,6],['pool',180,204,7],['pool',250,272,6],['pool',312,384,7],['bridge',325,339],['bridge',346,357],['bridge',364,371],['pool',404,416,5],['log',94,5,1],['log',226,6,1]],
+ feats:[['pool',2,16,5],['pool',52,74,6],['pool',116,136,6],['pool',180,204,7],['pool',250,272,6],['pool',312,384,7],['bridge',322,340],['bridge',345,358],['bridge',363,374],['pool',404,416,5],['log',94,5,1],['log',226,6,1]],
  deco:[['lepido',.07],['calam',.1],['treefern',.07],['fernS',.14],['stump',.03]],
  spawns:[['roach',18,400,9],['mega',40,400,5],['arthro',140,176,1],['arthro',276,308,1],['eryops',76,112,1],['eryops',206,246,1],['eryops',274,308,1],['milli',20,300,4],['pederpes',20,180,2]],
  boss:{sp:'protero',c:350,r:27,a0:313,a1:383},
@@ -3039,8 +3039,9 @@ function moveBox(st,o,dx,dy,step){let hx=false,hy=false;
       if(up)o.y-=up;else{o.x-=dx;const s=sgn(dx);let n=abs(dx);while(n>0){const m=min(1,n);o.x+=s*m;if(boxSolid(st,o.x,o.y,o.w,o.h)){o.x-=s*m;break;}n-=m;}hx=true;}}}
   if(dy){o.y+=dy;if(boxSolid(st,o.x,o.y,o.w,o.h)){o.y-=dy;const s=sgn(dy);let n=abs(dy);while(n>0){const m=min(1,n);o.y+=s*m;if(boxSolid(st,o.x,o.y,o.w,o.h)){o.y-=s*m;break;}n-=m;}hy=true;}}
   return{hx,hy};}
-// a pounce: how soon after a dash or jump a bite still counts, and how much harder it hits
-const POUNCE_T=.4,POUNCE_M=2;
+// a pounce: how soon after a dash or jump a bite still counts, how much harder it hits,
+// and how far down a land jump-pounce reaches so jumping onto ground prey connects
+const POUNCE_T=.4,POUNCE_M=2,POUNCE_DROP=10;
 function newPlayer(){return{x:0,y:0,vx:0,vy:0,w:12,h:5,face:1,hp:1,en:100,breath:100,moist:100,inv:0,biteT:0,biteCd:0,dashT:0,dashCd:0,
   onGround:false,inWater:true,wasWater:true,anim:0,hits:[],flop:0,noDmg:9,envT:0,slow:1,dead:false,morph:0};}
 function refreshPlayer(){const P=G.P;G.S=calcStats(G.save.build);G.spr=playerSprites(G.save.build);P.w=G.S.w;P.h=G.S.h;
@@ -3060,21 +3061,26 @@ function hurtPlayer(dmg,sx,e){const P=G.P,S=G.S;if(P.inv>0||P.dead||G.god||tutSa
   if(P.hp<1)killPlayer(e&&e.sp?e.id:null);else if(P.hp<S.hp*.4)hint('heal');return true;}
 // ---- tap scheme steering ----
 // The creature under a finger, with a margin so a thumb can hit small animals.
-function tapPick(wx,wy){let best=null,bd=1e9;const m=9;for(const e of G.ents){if(e.dead||e.hidden)continue;
+function tapPick(wx,wy,extra){let best=null,bd=1e9;const m=9+(extra||0);for(const e of G.ents){if(e.dead||e.hidden)continue;
     if(wx<e.x-e.w/2-m||wx>e.x+e.w/2+m||wy<e.y-e.h/2-m||wy>e.y+e.h/2+m)continue;const d=hypot(wx-e.x,wy-e.y);if(d<bd){bd=d;best=e;}}return best;}
 // Turns the tap state into a steering direction. A finger held on one creature locks on: the player closes in and bites
-// for as long as the finger stays down. A plain touch is a destination, kept after the finger lifts.
+// for as long as the finger stays down. Double-tapping a creature locks on at once and dashes/jumps in to pounce.
+// A plain touch is a destination, kept after the finger lifts.
 function tapAxis(){const tp=Input.tap,P=G.P,S=G.S,cam=G.cam,dt=DT,o={x:0,y:0};tp.bite=false;
-  if(tp.down){const wx=cam.x+(tp.sx-Lay.cx)/Lay.cw*W,wy=cam.y+(tp.sy-Lay.cy)/Lay.ch*H;tp.tx=wx;tp.ty=wy;tp.has=true;tp.stall=0;tp.best=1e9;
+  if(tp.down||tp.fresh){const wx=cam.x+(tp.sx-Lay.cx)/Lay.cw*W,wy=cam.y+(tp.sy-Lay.cy)/Lay.ch*H;tp.tx=wx;tp.ty=wy;tp.has=true;tp.stall=0;tp.best=1e9;
     // The creature under the finger when it first lands stays the candidate while the finger keeps still,
     // even though the view scrolls under it as you start to move. Dragging onto a creature also works.
-    if(tp.fresh){tp.fresh=false;tp.overE=tapPick(wx,wy);tp.overT=0;tp.held=!!tp.overE;}
-    if(!tp.lock){const still=hypot(tp.sx-tp.x0,tp.sy-tp.y0)<16;
+    if(tp.fresh){tp.fresh=false;tp.overE=tapPick(wx,wy,tp.dbl?3:0);tp.overT=0;tp.held=!!tp.overE;
+      if(tp.dbl&&tp.overE){tp.lock=tp.overE;tp.plock=P.inWater?.8:1.1;sfx('sel');}
+      tp.dbl=false;}
+    if(tp.down&&!tp.lock){const still=hypot(tp.sx-tp.x0,tp.sy-tp.y0)<16;
       if(tp.held&&still&&tp.overE&&!tp.overE.dead&&!tp.overE.hidden){tp.overT+=dt;if(tp.overT>=.28){tp.lock=tp.overE;sfx('sel');}}
       else{tp.held=false;const e=tapPick(wx,wy);if(e&&e===tp.overE){tp.overT+=dt;if(tp.overT>=.28){tp.lock=e;sfx('sel');}}else{tp.overE=e;tp.overT=0;}}}}
-  if(tp.lock&&(tp.lock.dead||tp.lock.hidden)){tp.lock=null;tp.overE=null;tp.overT=0;}
+  if(tp.plock>0){tp.plock-=dt;if(!tp.down&&!Input.press.dash&&(tp.plock<=0||(!P.inWater&&P.onGround&&P.lunge>.2))){tp.plock=0;tp.lock=null;tp.has=false;}}
+  if(tp.lock&&(tp.lock.dead||tp.lock.hidden)){tp.lock=null;tp.plock=0;tp.overE=null;tp.overT=0;}
   if(tp.lock){const e=tp.lock,dx=e.x-P.x,dy=e.y-P.y,reach=S.reach+(P.inWater?0:S.reachLand)+P.w/2+e.w/2+3;tp.tx=e.x;tp.ty=e.y;
-    if(abs(dx)<reach&&abs(dy)<(P.h+e.h)/2+3){P.face=sgn(dx)||P.face;tp.bite=true;o.y=P.inWater?clamp(dy/8,-1,1):0;return o;}}
+    const airP=!P.inWater&&!P.onGround&&P.lunge<1.2;
+    if(abs(dx)<reach&&dy>-(P.h+e.h)/2-3&&dy<(P.h+e.h)/2+3+(airP?POUNCE_DROP:0)){P.face=sgn(dx)||P.face;tp.bite=true;o.y=P.inWater?clamp(dy/8,-1,1):0;return o;}}
   if(!tp.has)return o;
   const dx=tp.tx-P.x,dy=P.inWater?tp.ty-P.y:0,d=hypot(dx,dy);
   if(d<4){if(!tp.down)tp.has=false;return o;}
@@ -3139,14 +3145,18 @@ function updatePlayer(){const P=G.P,S=G.S,st=G.st,dt=DT;
   P.biteCd-=dt;P.dashCd-=dt;P.lunge=(P.lunge===undefined?9:P.lunge)+dt;P.inv-=dt;if(P.hurtFlash>0)P.hurtFlash-=dt;if(P.morph>0)P.morph-=dt;
   if((take('bite')||Input.held.bite||(Lay.tap&&Input.tap.bite))&&P.biteCd<=0){P.biteT=.16;P.biteCd=S.bcd;P.hits.length=0;
     // pounce (playtest, 15 Dec): a bite at the end of a dash, or while still in the air from a jump, hits twice as hard
-    P.pounce=P.lunge<(Lay.tap?POUNCE_T+.3:POUNCE_T)||(!P.inWater&&!P.onGround&&P.lunge<1.2);
+    const airP=!P.inWater&&!P.onGround&&P.lunge<1.2;
+    P.pounce=P.lunge<(Lay.tap?POUNCE_T+.3:POUNCE_T)||airP;P.jumpPounce=airP;
     // one pounce per dash or jump, so it rewards timing and not spamming; the dash stops so a close bite lands
-    if(P.pounce){P.lunge=9;if(P.dashT>0){P.dashT=0;P.vx*=.4;P.vy*=.4;}}sfx('bite');if(P.inWater&&P.dashT<=0)P.vx+=P.face*34;hintDone('bite');}
-  if(P.biteT>0){P.biteT-=dt;const reach=S.reach+(land?S.reachLand:0)+5,bx0=P.face>0?P.x:P.x-P.w/2-reach,bx1=P.face>0?P.x+P.w/2+reach:P.x,by0=P.y-P.h/2-4,by1=P.y+P.h/2+4;
+    if(P.pounce){P.lunge=9;if(P.dashT>0){P.dashT=0;P.vx*=.4;P.vy*=.4;}}
+    // a quick double-tap pounce (finger lifted) lands one clean bite and lets go
+    if(Lay.tap&&Input.tap.plock>0){Input.tap.plock=0;if(!Input.tap.down){Input.tap.lock=null;Input.tap.has=false;}}
+    sfx('bite');if(P.inWater&&P.dashT<=0)P.vx+=P.face*34;hintDone('bite');}
+  if(P.biteT>0){P.biteT-=dt;const reach=S.reach+(land?S.reachLand:0)+5,bx0=P.face>0?P.x:P.x-P.w/2-reach,bx1=P.face>0?P.x+P.w/2+reach:P.x,by0=P.y-P.h/2-4,by1=P.y+P.h/2+4+(P.jumpPounce?POUNCE_DROP:0);
     const dmg=S.bite*(P.inWater?S.biteWater:1)*(starving?.8:1)*(P.pounce?POUNCE_M:1);
     for(const e of G.ents){if(e.dead||e.hidden||P.hits.includes(e))continue;
       if(e.x+e.w/2>bx0&&e.x-e.w/2<bx1&&e.y+e.h/2>by0&&e.y-e.h/2<by1){P.hits.push(e);hitEnemy(e,dmg,false,P.pounce);}}}
-  else P.pounce=false;
+  else{P.pounce=false;P.jumpPounce=false;}
   // animation: a fast metabolism beats the tail quicker, a slow one lazier
   const bt=G.save.build.t,met=bt.fastmet?1.5:bt.slowmet?.65:1;
   const mv=hypot(P.vx,P.vy);P.anim+=dt*met*(P.inWater?(3+mv*.09):(P.onGround?mv*.16:2));
@@ -3236,7 +3246,7 @@ function hitEnemy(e,dmg,thorn,pounce){const P=G.P,S=G.S,sp=e.sp;if(e.dead)return
     if(B.warm){if(e.flop>0)d*=2;}else if(e.st==='rest')d*=1.4;}
   d=max(1,round(d));e.hp-=d;e.flash=.12;e.mad=8;
   if(!thorn){G.hitstop=pounce?.08:.045;G.cam.shake=max(G.cam.shake,pounce?4:2);if(clink)sfx('clink');else chomp(sp);}
-  if(pounce&&!clink){pop(e.x,e.y-e.h/2-12,'POUNCE!','#ffd860');hintDone('pounce');}
+  if(pounce&&!clink){pop(e.x,e.y-e.h/2-28,'POUNCE!','#ffd860',{sc:2,out:'#201000',t:1.05});hintDone('pounce');if(P.jumpPounce)hintDone('pounceLand');}
   pop(e.x,e.y-e.h/2-4,(clink?'':'')+d,clink?'#c8d0e0':'#fff2a0');burst(e.x+rnd.r(-3,3),e.y,clink?'#d8e0f0':'#fff6c8',clink?3:5);
   if(!sp.boss&&!pounce&&sp.ai!=='ambush'&&sp.ai!=='crawl'){e.vx+=sgn(e.x-P.x||1)*70;}
   if(sp.curl&&e.st!=='curl'&&e.hp>0){e.st='curl';e.t=2.2;e.pose=1;}
@@ -3479,7 +3489,8 @@ const HINTS={
  bite:{key:'Press Z or SPACE to bite. Prey leaves meat',touch:'Tap BITE to attack. Prey leaves meat',tap:'Hold a finger on a creature to bite it. Prey leaves meat'},
  evo:{key:'You can evolve! Press E',touch:'You can evolve! Tap EVOLVE'},
  dash:{key:'Press X or SHIFT for a burst of speed',touch:'Tap DASH for a burst of speed',tap:'Double-tap for a burst of speed'},
- pounce:{key:'Bite just after a dash or jump to POUNCE: twice the bite',touch:'Tap BITE just after DASH or JUMP to POUNCE: twice the bite',tap:'Hold on a creature right after a double-tap to POUNCE: twice the bite'},
+ pounce:{key:'Bite just after a dash to POUNCE: twice the bite',touch:'Tap BITE just after DASH to POUNCE: twice the bite',tap:'Double-tap a creature to dash in and POUNCE: twice the bite'},
+ pounceLand:{key:'Bite while jumping to POUNCE: twice the bite',touch:'Tap BITE while jumping to POUNCE: twice the bite',tap:'Double-tap a creature to jump and POUNCE: twice the bite'},
  jump:{key:'On land, X or SHIFT jumps',touch:'On land, tap JUMP',tap:'On land, double-tap to jump'},
  heal:{key:'Hurt? Eating meat heals you',touch:'Hurt? Eating meat heals you'},
  starve:{key:'Out of energy! Eat to recover',touch:'Out of energy! Eat to recover'},
@@ -3499,7 +3510,7 @@ function banner(a,b,t){G.ban={a,b,t:t||3.5,T:t||3.5};}
 function part(x,y,vx,vy,t,col,g){if(G.parts.length<220)G.parts.push({x,y,vx,vy,t,col,g:g||0});}
 function burst(x,y,col,n){for(let i=0;i<n;i++){const a=rnd()*TAU,s=rnd.r(20,70);part(x,y,cos(a)*s,sin(a)*s,rnd.r(.2,.5),col,0);}}
 function splash(x,y){sfx('splash');for(let i=0;i<7;i++)part(x+rnd.r(-5,5),y,rnd.r(-30,30),rnd.r(-70,-20),.5,'#e8fbff',260);}
-function pop(x,y,s,col){G.pops.push({x,y,s:String(s),col,t:.9});}
+function pop(x,y,s,col,opt){const o={x,y,s:String(s),col,t:(opt&&opt.t)||.9};if(opt&&opt.sc)o.sc=opt.sc;if(opt&&opt.out)o.out=opt.out;G.pops.push(o);}
 // A zone with rise climbs from r0 up to rmin as you get further into the stage (the dead water of a survival
 // chapter). It follows the furthest point you have reached, never a clock, and is at its highest by 70% of the way.
 function zoneTop(q){if(!q.rise)return q.r0;const p0=q.p0!==undefined?q.p0:q.c0,p1=q.p1!==undefined?q.p1:q.c0+(q.c1-q.c0)*.7,t=clamp(((G.far||0)-p0)/(p1-p0),0,1);return round(lerp(q.r0,q.rmin,t)*4)/4;}
@@ -3507,7 +3518,7 @@ function zoneTop(q){if(!q.rise)return q.r0;const p0=q.p0!==undefined?q.p0:q.c0,p
 function zoneBot(q){if(!q.sink)return q.r1;const p0=q.p0!==undefined?q.p0:q.c0,p1=q.p1!==undefined?q.p1:q.c1,t=clamp(((G.far||0)-p0)/(p1-p0),0,1);return round(lerp(q.r0,q.rmax,t)*4)/4;}
 G.inDead=(x,y)=>{const zs=G.st.def.zones;if(!zs)return false;const c=x/T,r=y/T;for(const q of zs)if(q.t==='dead'&&c>=q.c0&&c<=q.c1&&r>=zoneTop(q)&&r<=q.r1)return true;return false;};
 function startStage(i,keep){const def=STAGES[i];G.stageIdx=i;G.hatch=null;G.earT=0;MUS.tier=0;const st=G.st=stageCache[def.id]||(stageCache[def.id]=buildStage(def));
-  G.far=0;G.coldT=0;G.ents=[];G.meats=[];G.parts=[];G.pops=[];G.respawns=[];G.scraps=[];G.boss=null;G.bossSeen=false;G.bossDown=false;G.fall=null;G.lastSwim=null;G.evoMo=null;G.vic=null;G.slow=0;G.flashT=0;layReset();G.stageT=0;G.fire=null;st.tide=0;G.hintCur=null;G.gateT=0;G.watch={};G.tut=null;G.killBy={};G.clinks={};G.deathTip=null;G.slip=false;G.side=null;G.crossSeen=false;G.bossSee=false;G.guardT=0;G.guardTold=false;
+  G.far=0;G.coldT=0;G.ents=[];G.meats=[];G.parts=[];G.pops=[];G.respawns=[];G.scraps=[];G.boss=null;G.bossSeen=false;G.bossDown=false;G.fall=null;G.lastSwim=null;G.evoMo=null;G.vic=null;G.slow=0;G.flashT=0;G.hitstop=0;layReset();G.stageT=0;G.fire=null;st.tide=0;G.hintCur=null;G.gateT=0;G.watch={};G.tut=null;G.killBy={};G.clinks={};G.deathTip=null;G.slip=false;G.side=null;G.crossSeen=false;G.bossSee=false;G.guardT=0;G.guardTold=false;G.pounceHinted=false;G.stageDeaths=0;G.bossFoodT=6;G.bossStarveT=0;G.guardBumps=0;G.feedHintT=0;
   for(const s of def.spawns){const sp=SPECIES[s[0]];for(let k=0;k<s[3];k++){const p=spawnPoint(st,sp,s[1],s[2]);if(p)spawnEnemy(s[0],p.x,p.y,{id:s[0],c0:s[1],c1:s[2]});}}
   if(def.boss){const b=def.boss,sp=SPECIES[b.sp];let y=b.r*T;if(sp.boss.gnd)y=groundBelow(st,b.c*T,0)-sp.h/2;G.boss=spawnEnemy(b.sp,b.c*T,y,null);G.bossDef=b;}
   for(let k=0;k<(def.scraps||0);k++)G.scraps.push(newScrap(st,true));
@@ -3549,7 +3560,8 @@ function updateWorld(){const P=G.P,st=G.st,dt=DT,def=st.def;G.stageT+=dt;G.far=m
   if(G.ents.length&&(G.tick%120)===0)G.ents=G.ents.filter(e=>!e.dead);
   // respawn groups off-screen so stages can be replayed and grazed
   for(let i=G.respawns.length-1;i>=0;i--){const r=G.respawns[i];r.t-=dt;if(r.t>0)continue;const g=r.grp,sp=SPECIES[g.id],p=spawnPoint(st,sp,g.c0,g.c1);
-    if(p&&abs(p.x-P.x)>W*.75){spawnEnemy(g.id,p.x,p.y,g);G.respawns.splice(i,1);}else r.t=3;}
+    const minD=min(W*.6,max(64,(g.c1-g.c0)*T*.42));
+    if(p&&abs(p.x-P.x)>minD){spawnEnemy(g.id,p.x,p.y,g);G.respawns.splice(i,1);}else r.t=3;}
   // meat
   for(let i=G.meats.length-1;i>=0;i--){const m=G.meats[i];m.t-=dt;const wet=isWater(st,m.x,m.y);
     if(wet){m.vx*=.94;m.vy=approach(m.vy,8,60*dt);}else m.vy=min(200,m.vy+GRAV*.7*dt);
@@ -3569,15 +3581,17 @@ function updateWorld(){const P=G.P,st=G.st,dt=DT,def=st.def;G.stageT+=dt;G.far=m
   // nudges (held back while the hands-on tutorial is running)
   if(G.stageIdx===0){if(G.stageT>7&&!G.S.sight)hint('blind');if(!G.save.hints.bite&&G.stageT>10)for(const e of G.ents)if(!e.dead&&!e.hidden&&abs(e.x-P.x)<46&&abs(e.y-P.y)<36){hint('bite');break;}
     if(G.stageT>70)hint('goal');if(GRADES[G.save.build.g].lvl>=1&&G.stageT>20)hint('dash');}
-  else if(G.save.hints.dash&&!G.save.hints.pounce&&G.stageT>25&&!bossFight())hint('pounce');
+  else if(!G.tut&&!G.pounceHinted&&G.stageT>25&&!bossFight()&&!(G.hintCur&&G.hintCur.t>1.5)){
+    const k=!P.inWater&&G.S.jump>0?'pounceLand':'pounce';
+    if((k==='pounceLand'||G.save.hints.dash)&&!G.save.hints[k]){G.pounceHinted=true;G.hintCur={k,t:6.5};}}
   if(!G.bot){if(!G.save.hints.guide&&G.newSeen>0)hint('guide');
     if(!G.save.hints.marks)for(const e of G.ents)if(!e.dead&&!e.hidden&&abs(e.x-P.x)<40&&abs(e.y-P.y)<34){hint('marks');break;}}
   if((G.tick%30)===0){G.canEvo=anyAffordable();if(G.canEvo)hint('evo');}
   // checkpoints, gate, exit
   updateEggs(dt);drylandsUpdate(dt);
   if(def.gate==='land'&&P.x>(def.exit-64)*T){const need=gateNeeds();if(need.length){G.gateT-=dt;if(G.gateT<=0){G.gateT=7;if(!reachable(G.save.build,5)){hintText(plural(GRADES[G.save.build.g].n)+' never grew legs. Your lineage stays in the water: on the map, the SEA route goes on from the reef.',7);}else{G.evoGo={id:hasForm(G.save.build,5)?'lungs':'g5',at:G.time};hintText('To leave the water you need: '+need.join(' and ')+'. '+(Input.mode==='touch'?'Tap EVOLVE':'Press E')+' to see how.',7);}}}}
-  guardUpdate(dt);
-  if(P.x>def.exit*T&&!G.fall){if(def.gate==='land'&&gateNeeds().length){P.x=def.exit*T;P.vx=-40;}else if(guardOn()){P.x=def.exit*T;P.vx=-40;guardHint();}else stageClear();}
+  guardUpdate(dt);bossFoodUpdate(dt);
+  if(P.x>def.exit*T&&!G.fall){if(def.gate==='land'&&gateNeeds().length){P.x=def.exit*T;P.vx=-40;}else if(guardOn()){P.x=def.exit*T;P.vx=-40;if(G.guardT<=0){G.guardBumps=(G.guardBumps||0)+1;if(G.guardBumps>=2&&G.feedHintT<=0&&!G.bot&&!G.tut)guardFeedHint();else guardHint();}}else stageClear();}
   // camera
   const cam=G.cam,tx=P.x-W/2+P.face*W*.1,ty=P.y-H*(P.inWater?.5:.58);
   cam.x=clamp(lerp(cam.x,tx,.09),0,max(0,st.pw-W));cam.y=clamp(lerp(cam.y,ty,.09),0,max(0,st.ph-H));if(cam.shake>0)cam.shake=max(0,cam.shake-20*dt);
@@ -3589,11 +3603,15 @@ function affordable(){const b=G.save.build,ep=G.save.ep,o=[];for(const g of chil
   if(!G.bot)for(const id in QUIZ)if(quizReady(optById(id)))o.push('q:'+id);return o;}
 // only nag about options that became affordable since the menu was last looked at
 function anyAffordable(){const seen=G.seenOk||{};return affordable().some(id=>!seen[id]);}
-function killPlayer(by){const P=G.P,sv=G.save;if(doomedHere()){P.hp=max(1,P.hp);startLastSwim();return;}nudgeDeath(by);P.dead=true;P.hp=0;G.pen=floor(sv.ep*G.S.pen);sv.ep-=G.pen;sv.deaths++;G.state='dead';G.deadT=0;sfx('die');burst(P.x,P.y,'#ffffff',16);G.cam.shake=8;saveGame();}
+const PEN_CAP=40;
+function pauseKey(){return Input.mode==='touch'?'II':'P';}
+function easierStageText(){return'Having a tough time? Pause ('+pauseKey()+') and go back to the map to gather points in an easier stage.';}
+function killPlayer(by){const P=G.P,sv=G.save;if(doomedHere()){P.hp=max(1,P.hp);startLastSwim();return;}nudgeDeath(by);G.stageDeaths=(G.stageDeaths||0)+1;P.dead=true;P.hp=0;G.pen=min(round(PEN_CAP*G.S.pen/.15),floor(sv.ep*G.S.pen));sv.ep-=G.pen;sv.deaths++;G.state='dead';G.deadT=0;sfx('die');burst(P.x,P.y,'#ffffff',16);G.cam.shake=8;saveGame();}
 function respawn(){const S=G.S;const P=G.P=newPlayer();refreshPlayer();P.hp=max(1,round(S.hp*S.rhp));P.en=S.emax*.8;P.inv=2.2;placePlayer(G.cp);G.side=null;G.crossSeen=false;
   G.hatch={x:P.x,y:P.y,t:1.3,k:G.clutches[G.cp]?G.clutches[G.cp].k:eggKind()};
   if(G.boss&&!G.boss.dead){const b=G.boss;b.hp=b.mhp;b.x=b.hx;b.y=b.hy;b.st=b.sp.boss.lurk?'lurk':'idle';b.hidden=!!b.sp.boss.lurk;b.vx=b.vy=0;b.t=1;b.heat=undefined;b.flop=0;}G.bossSeen=false;
   if(G.fire&&!G.fire.done){G.fire.on=false;G.fire.warned=false;}
+  if(G.stageIdx>0&&G.stageDeaths>=2&&(G.stageDeaths%2)===0&&!G.bot&&!G.tut)hintText(easierStageText(),8);
   G.state='play';music(G.st.def.music);drawPadButtons();}
 // the stage graph: which stages a stage opens, and which open it
 function nextOf(i){const d=STAGES[i];return d.next||(i+1<STAGES.length?[i+1]:[]);}
@@ -3629,9 +3647,55 @@ function guardUpdate(dt){if(G.guardT>0)G.guardT-=dt;const see=G.bossSee;G.bossSe
     else guardHint(1);}}
 function guardHint(seen){if(G.guardT>0)return;G.guardT=7;G.guardTold=true;const n=G.boss.sp.n,how=G.st.def.boss.sneak||'slip past without it seeing you.';
   hintText(seen||G.side==='R'?'It saw you! Go back left, then '+how:n+' guards the way on. Beat it, or go back left and '+how,7);}
+function guardFeedHint(){if(G.bot||G.tut||!G.boss)return;G.feedHintT=40;G.bossStarveT=0;G.guardT=max(G.guardT,7);
+  const def=G.st.def,s=G.stageIdx===0?'Low on food here? Swim back left to feed and heal up before taking on '+G.boss.sp.n+'.'
+    :def.walk?'Low on food here? Head back left to feed, or pause ('+pauseKey()+') to visit an earlier stage.'
+    :'Low on food here? Swim back left to feed, or pause ('+pauseKey()+') to visit an earlier sea.';
+  hintText(s,7.5);}
+// Near a boss or guarded exit, food slowly returns so a player saving points or trying to heal never starves
+// in an empty corner; if they run dry behind a guarding boss, nudge them to head back and feed.
+function bossFoodUpdate(dt){const def=G.st&&G.st.def,P=G.P,st=G.st;
+  if(!def||!def.boss||def.survival||G.bossDown||G.slip)return;
+  if(G.feedHintT>0)G.feedHintT-=dt;
+  if(guardOn()&&P.en<=G.S.emax*.15){G.bossStarveT=(G.bossStarveT||0)+dt;
+    if(G.bossStarveT>=6&&G.feedHintT<=0&&!bossFight()&&!(G.hintCur&&G.hintCur.t>1.5))guardFeedHint();}
+  else G.bossStarveT=max(0,(G.bossStarveT||0)-dt*.5);
+  const A=def.boss;if(P.x<(A.a0-45)*T)return;
+  G.bossFoodT-=dt*(P.en<G.S.emax*.25?1.5:1);if(G.bossFoodT>0)return;
+  G.bossFoodT=def.sea!=null?9:16;
+  let nearS=0,nearF=0;
+  for(const s of G.scraps)if(s.x>0&&abs(s.x-P.x)<160)nearS++;
+  for(const m of G.meats)if(abs(m.x-P.x)<160)nearF++;
+  for(const e of G.ents)if(!e.dead&&!e.hidden&&abs(e.x-P.x)<160&&kindOf(e)==='food')nearF++;
+  if(G.S.graze>0&&G.plants)for(const p of G.plants)if(p.t<=0&&abs(p.x-P.x)<160)nearF++;
+  const pc=floor(P.x/T),right=P.x>A.a1*T;
+  const c0=right?max(A.a0,min(A.a1,def.exit-16),pc-22):max(4,A.a0-45,pc-22);
+  const c1=right?min(st.w-3,def.exit-1,pc+22):pc<A.a0?min(A.a0-2,pc+18):min(st.w-3,def.exit-2,pc+18);
+  if(c1<=c0)return;
+  if(def.sea!=null){
+    if((nearF===0&&nearS<3)||(nearS<2&&P.en<G.S.emax*.3)){
+      for(let i=0;i<24;i++){const c=rnd.i(c0,c1),fy=st.floor[c]*T,wt=st.wt[c];if(fy<wt+24)continue;
+        const x=c*T+rnd.r(0,8);if(abs(x-P.x)<(i<14?34:22))continue;
+        const y=rnd.r(max(wt+8,fy-90),fy-5);if(solidAt(st,x,y)||(G.S.lung<1&&G.inDead(x,y)))continue;
+        const sc={x,y,ph:rnd()*TAU,k:rnd.i(0,2)};
+        if(G.scraps.length>=max(10,def.scraps||0)){let far=G.scraps[0],fd=-1;for(const q of G.scraps){const d=abs(q.x-P.x);if(d>fd){fd=d;far=q;}}Object.assign(far,sc);}
+        else G.scraps.push(sc);
+        break;}}
+    if(nearF===0){for(let i=G.respawns.length-1;i>=0;i--){const r=G.respawns[i],g=r.grp,sp=SPECIES[g.id];
+      if(r.t>8||sp.dmg||sp.shell||g.c1<c0-20||g.c0>c1+10)continue;
+      const p=spawnPoint(st,sp,max(g.c0,c0-10),min(g.c1,c1));
+      if(p&&abs(p.x-P.x)>64){spawnEnemy(g.id,p.x,p.y,g);G.respawns.splice(i,1);break;}}}
+  }else if(nearF===0){
+    const row=def.spawns.find(s=>!SPECIES[s[0]].dmg&&!SPECIES[s[0]].shell&&SPECIES[s[0]].ai==='crawl');
+    if(row){const id=row[0],sp=SPECIES[id];let cnt=0;for(const e of G.ents)if(!e.dead&&e.id===id&&abs(e.x-P.x)<240)cnt++;
+      if(cnt<2)for(let i=0;i<12;i++){const p=spawnPoint(st,sp,c0,c1);if(p&&abs(p.x-P.x)>=36){
+        const ri=G.respawns.findIndex(r=>r.grp.id===id);
+        const grp=ri>=0?G.respawns.splice(ri,1)[0].grp:null;
+        spawnEnemy(id,p.x,p.y,grp);break;}}}}}
 // once the way round has been told, mark where it starts (drawn over the darkness, like the tutorial's marks)
 function guardDraw(){const h=G.st.def.boss&&G.st.def.boss.hole;if(!h||!G.guardTold||!guardOn()||G.state!=='play')return;
-  const cam=G.cam,x=h[0]*T,y=h[1]*T;for(let k=0;k<3;k++){const t=(G.time*.7+k/3)%1,bx=round(x-cam.x+sin(k*2+G.time*3)*2),by=round(y-cam.y-t*22);if(bx>0&&bx<W&&by>0&&by<H){ctx.fillStyle='rgba(255,246,176,'+(1-t).toFixed(2)+')';ctx.fillRect(bx,by,2,2);}}
+  const cam=G.cam,x=h[0]*T,y=h[1]*T,rise=min(22,max(8,y-waterTop(G.st,x)-1));
+  for(let k=0;k<3;k++){const t=(G.time*.7+k/3)%1,bx=round(x-cam.x+sin(k*2+G.time*3)*2),by=round(y-cam.y-t*rise);if(bx>0&&bx<W&&by>0&&by<H){ctx.fillStyle='rgba(255,246,176,'+(1-t).toFixed(2)+')';ctx.fillRect(bx,by,2,2);}}
   tutMark(x,y,7,30);}
 // ---------- drawing ----------
 // cold water: faint pale streaks that drift slowly sideways and wobble, like the shimmer where cold and warm water meet
@@ -3676,7 +3740,9 @@ function drawWorld(){const st=G.st,cam=G.cam,P=G.P,def=st.def;
   drawFG(st,cam,G.time);
   for(const p of G.parts){ctx.fillStyle=p.col;ctx.fillRect(round(p.x-cam.x),round(p.y-cam.y),1,1);}
   drawLayPrompt();
-  for(const p of G.pops){const hw=txtW(p.s)/2+2;txt(p.s,clamp(p.x-cam.x,hw,W-hw),p.y-cam.y,p.col,1,'#101420');}
+  for(const p of G.pops){const sc=p.sc||1,hw=txtW(p.s,sc)/2+2,px=clamp(p.x-cam.x,hw,W-hw),py=sc>1?max(6,p.y-cam.y):p.y-cam.y;
+    if(p.out){for(const o of[[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,-1],[-1,1],[1,1]])txt(p.s,px+o[0],py+o[1],p.out,1,null,sc);txt(p.s,px,py,p.col,1,null,sc);}
+    else txt(p.s,px,py,p.col,1,'#101420',sc);}
   // eyeless vision
   if(!G.S.sight){if(!visionHole){const R=46,sz=R*2+16,c=mkCanvas(sz,sz),g=c.getContext('2d');for(let y=0;y<sz;y++)for(let x=0;x<sz;x++){const d=hypot(x-sz/2,y-sz/2);
         if(d>R||(d>R-9&&((x+y)&1))||(d>R-4)){g.fillStyle=(d>R-9&&d<=R-4)?'rgba(6,10,24,.55)':'rgba(6,10,24,.86)';g.fillRect(x,y,1,1);}}visionHole=c;}
@@ -4576,7 +4642,9 @@ function drawDead(dt){uiBegin(dt);G.deadT+=dt;drawWorld();dim(min(.7,G.deadT*.6)
   if(G.deadT>.6)txt(G.cp>=0?'A sibling hatches from your last clutch of eggs.':'A sibling hatches back where you started.',W/2,y+24,'#d8e8ff',1);
   if(G.deadT>1)txt(G.pen>0?'Lost on the way: '+IC.ep+G.pen:'Nothing was lost.',W/2,y+36,'#ffb0a0',1);
   if(G.deadT>1.3){if(((G.tick>>4)&1))txt(Input.mode==='touch'?'tap to go on':'press Z or ENTER',W/2,y+54,'#90f090',1);
-    if(drawDeathTip(y+68)){deathToGuide();return;}if(UI.ok||UI.click||G.deadT>(G.deathTip?12:6))respawn();}}
+    if(drawDeathTip(y+68)){deathToGuide();return;}
+    if(!G.deathTip&&G.deadT>=1.6&&G.stageDeaths>=2&&G.stageIdx>0&&!G.bot&&!G.tut)wrapTxt(easierStageText(),W-24).forEach((l,i)=>txt(l,W/2,y+68+i*9,'#bfe8ff',1,'#101420'));
+    if(UI.ok||UI.click||G.deadT>(G.deathTip?12:6))respawn();}}
 const CLEAR_TXT=['Seventy million years pass. The seas deepen and fill with shelled hunters.','Ice comes and goes. In the warm seas that follow, reefs grow and fish learn to bite.','Fifty million years pass. The reefs grow vast, and the fish grow armour and teeth.','The dead water spreads. The river mouths, shallow and warm, offer a way out.','',
  'Forests rise. Their roots hold the mud and their fallen trunks will one day be coal.','The coal forests spread across the world, and the air grows thick with oxygen.','The climate dries. The great rainforest breaks into islands of green.',''];
 function drawClear(dt){uiBegin(dt);G.cardT+=dt;drawWorld();dim(min(.78,G.cardT));const i=G.stageIdx,def=STAGES[i],y=round(H*.2);

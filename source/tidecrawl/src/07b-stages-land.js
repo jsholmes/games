@@ -30,7 +30,7 @@ STAGES.push(
 {id:'deep',n:'Deep Swamp Forest',per:'Late Carboniferous',ma:'310 million years ago',era:1,w:440,h:36,sea:null,seed:83,music:'swamp',far:'trunks',walk:1,horizon:23,start:8,
  canopy:1,fog:1,tex:{g:'moss'},fg:'lepido',fgGap:[180,300],mid:'trunksD',midTall:1,swim:['fly',3],pal:{sky:['#1a3434','#2c4a44','#4a6a58'],g:['#3a4a2c','#2c2c20','#1c1a14'],r:['#4a4a40','#30302a','#1c1c18'],far:'#10261f',pool:'rgba(4,12,18,.78)'},
  ground:[[0,12],[100,13],[200,12],[300,13],[440,13]],rough:.6,
- feats:[['pool',2,16,5],['pool',52,74,6],['pool',116,136,6],['pool',180,204,7],['pool',250,272,6],['pool',312,384,7],['bridge',325,339],['bridge',346,357],['bridge',364,371],['pool',404,416,5],['log',94,5,1],['log',226,6,1]],
+ feats:[['pool',2,16,5],['pool',52,74,6],['pool',116,136,6],['pool',180,204,7],['pool',250,272,6],['pool',312,384,7],['bridge',322,340],['bridge',345,358],['bridge',363,374],['pool',404,416,5],['log',94,5,1],['log',226,6,1]],
  deco:[['lepido',.07],['calam',.1],['treefern',.07],['fernS',.14],['stump',.03]],
  spawns:[['roach',18,400,9],['mega',40,400,5],['arthro',140,176,1],['arthro',276,308,1],['eryops',76,112,1],['eryops',206,246,1],['eryops',274,308,1],['milli',20,300,4],['pederpes',20,180,2]],
  boss:{sp:'protero',c:350,r:27,a0:313,a1:383},

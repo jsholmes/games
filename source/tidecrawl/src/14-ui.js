@@ -581,7 +581,9 @@ function drawDead(dt){uiBegin(dt);G.deadT+=dt;drawWorld();dim(min(.7,G.deadT*.6)
   if(G.deadT>.6)txt(G.cp>=0?'A sibling hatches from your last clutch of eggs.':'A sibling hatches back where you started.',W/2,y+24,'#d8e8ff',1);
   if(G.deadT>1)txt(G.pen>0?'Lost on the way: '+IC.ep+G.pen:'Nothing was lost.',W/2,y+36,'#ffb0a0',1);
   if(G.deadT>1.3){if(((G.tick>>4)&1))txt(Input.mode==='touch'?'tap to go on':'press Z or ENTER',W/2,y+54,'#90f090',1);
-    if(drawDeathTip(y+68)){deathToGuide();return;}if(UI.ok||UI.click||G.deadT>(G.deathTip?12:6))respawn();}}
+    if(drawDeathTip(y+68)){deathToGuide();return;}
+    if(!G.deathTip&&G.deadT>=1.6&&G.stageDeaths>=2&&G.stageIdx>0&&!G.bot&&!G.tut)wrapTxt(easierStageText(),W-24).forEach((l,i)=>txt(l,W/2,y+68+i*9,'#bfe8ff',1,'#101420'));
+    if(UI.ok||UI.click||G.deadT>(G.deathTip?12:6))respawn();}}
 const CLEAR_TXT=['Seventy million years pass. The seas deepen and fill with shelled hunters.','Ice comes and goes. In the warm seas that follow, reefs grow and fish learn to bite.','Fifty million years pass. The reefs grow vast, and the fish grow armour and teeth.','The dead water spreads. The river mouths, shallow and warm, offer a way out.','',
  'Forests rise. Their roots hold the mud and their fallen trunks will one day be coal.','The coal forests spread across the world, and the air grows thick with oxygen.','The climate dries. The great rainforest breaks into islands of green.',''];
 function drawClear(dt){uiBegin(dt);G.cardT+=dt;drawWorld();dim(min(.78,G.cardT));const i=G.stageIdx,def=STAGES[i],y=round(H*.2);
