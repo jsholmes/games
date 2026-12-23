@@ -10,12 +10,12 @@
 // Nothing needs to be listed here when a game is added: the helper finds files by reading
 // the pages themselves (see findLinks below).
 
-const CACHE = 'kit-addie-games-v1';   // other apps on jsholmes.github.io share cache storage, so keep the name ours
+const CACHE = 'kit-addie-games-v2';   // other apps on jsholmes.github.io share cache storage, so keep the name ours
 const SCOPE = self.registration.scope;               // https://jsholmes.github.io/games/
 const CDN_HOSTS = ['cdnjs.cloudflare.com', 'cdn.jsdelivr.net', 'unpkg.com',
   'fonts.googleapis.com', 'fonts.gstatic.com'];
 const PAGE_WAIT_MS = 3000;
-const MAX_FILES = 800;
+const MAX_FILES = 2500;   // a safety stop, well above what the games use today (Fastest Fish alone has over 200)
 
 self.addEventListener('install', () => self.skipWaiting());
 
@@ -38,6 +38,13 @@ self.addEventListener('message', (event) => {
 const inScope = (url) => url.startsWith(SCOPE) && !url.startsWith(SCOPE + 'sw.js') && !url.startsWith(SCOPE + 'move/');
 const onCdn = (url) => { try { return CDN_HOSTS.includes(new URL(url).hostname); } catch { return false; } };
 const storable = (res) => res && res.ok && !res.redirected;
+
+// Cloudflare sends "quiz.html" on to "quiz", and browsers refuse a saved page that was sent on.
+// So such a page is saved as a clean copy under its short address, and looked up there too.
+const shortAddress = (url) => { const u = new URL(url); u.search = u.hash = ''; u.pathname = u.pathname.replace(/\.html$/, ''); return u.href; };
+const sentOnPage = (res, url) => res && res.ok && res.redirected && /\.html$/.test(new URL(url).pathname) && res.url === shortAddress(url);
+const cleanCopy = async (res) => new Response(await res.blob(), { status: res.status, headers: res.headers });
+const findPage = async (cache, url) => (await cache.match(url, { ignoreSearch: true })) || cache.match(shortAddress(url), { ignoreSearch: true });
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;
@@ -63,8 +70,8 @@ async function networkFirst(event, req) {
     fromNet.catch(() => null),
     new Promise((resolve) => setTimeout(resolve, PAGE_WAIT_MS, null)),
   ]);
-  if (quick && quick.ok) return quick;
-  const saved = await cache.match(req.url, { ignoreSearch: true });
+  if (quick && (quick.ok || quick.type === 'opaqueredirect')) return quick;   // the browser follows a "sent on" answer itself
+  const saved = await findPage(cache, req.url);
   if (saved) return saved;
   if (quick) return quick;                 // a real error page (say a 404) when nothing is saved
   return fromNet.catch(() => new Response(
@@ -126,14 +133,17 @@ async function fill() {
   const worker = async () => {
     while (queue.length) {
       const { url, depth } = queue.shift();
-      let res = await cache.match(url);
+      let res = await cache.match(url) || (/\.html$/.test(new URL(url).pathname) && await cache.match(shortAddress(url)));
       if (!res) {
         let unreachable = false;   // a 404 just means a wrong guess; no answer or a server error means try again later
         try {
           res = await fetch(url, { mode: inScope(url) ? 'same-origin' : 'cors', credentials: 'omit',
             signal: AbortSignal.timeout(30000) });
           if (res.status >= 500) unreachable = true;
-          if (storable(res)) await cache.put(url, res.clone()); else res = null;
+          if (sentOnPage(res, url)) {
+            res = await cleanCopy(res);
+            await cache.put(shortAddress(url), res.clone());
+          } else if (storable(res)) await cache.put(url, res.clone()); else res = null;
         } catch { res = null; unreachable = true; }
         if (!res && unreachable && onCdn(url)) missing++;
       }

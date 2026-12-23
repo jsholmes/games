@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>🔍 Fish ID Challenge — Fastest Fish</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Fastest Fish">
+  <link rel="apple-touch-icon" href="../img/app/fastest-fish-180.png">
+  <link rel="icon" type="image/png" href="../img/app/fastest-fish-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-deep: #0a1628;
+      --bg-mid: #0d2137;
+      --text: #e8f4fd;
+      --text-dim: #8ab4d4;
+      --accent: #4fc3f7;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body {
+      min-height: 100%;
+      font-family: 'Fredoka', system-ui, sans-serif;
+      background: linear-gradient(180deg, #0d2137 0%, #0a1628 40%, #071018 100%);
+      color: var(--text);
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+
+    /* Top bar */
+    .top-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 16px;
+      background: rgba(10,22,40,0.92);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      position: sticky; top: 0; z-index: 50;
+    }
+    .top-bar a {
+      color: var(--accent); text-decoration: none; font-weight: 700;
+      font-size: 0.85rem; padding: 6px 14px;
+      border: 1px solid rgba(79,195,247,0.25); border-radius: 10px;
+      transition: background 0.15s;
+    }
+    .top-bar a:hover { background: rgba(79,195,247,0.1); }
+    .top-bar h1 {
+      font-size: 1.1rem; font-weight: 700;
+      background: linear-gradient(135deg, #4fc3f7, #81d4fa, #b3e5fc);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    /* Score bar */
+    .score-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 16px;
+      background: rgba(255,255,255,0.04);
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+    .score-item {
+      text-align: center;
+    }
+    .score-label {
+      font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.05em;
+      color: var(--text-dim); font-weight: 600;
+    }
+    .score-value {
+      font-size: 1.3rem; font-weight: 800;
+    }
+    .score-value.points { color: #ffd54f; }
+    .score-value.round { color: var(--accent); }
+    .score-value.high { color: #66bb6a; }
+
+    /* Game area */
+    .game-area {
+      padding: 20px 16px;
+      display: flex; flex-direction: column; align-items: center;
+    }
+
+    /* Fish image container */
+    .fish-reveal {
+      width: 100%; max-width: 400px; aspect-ratio: 4/3;
+      border-radius: 20px; overflow: hidden;
+      background: rgba(255,255,255,0.05);
+      border: 2px solid rgba(255,255,255,0.1);
+      position: relative; margin-bottom: 20px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+    }
+    .fish-reveal img {
+      width: 100%; height: 100%; object-fit: cover; display: block;
+      transition: filter 4s linear;
+    }
+    .fish-reveal img.blurred {
+      filter: blur(20px);
+    }
+    .fish-reveal img.clearing {
+      filter: blur(0px);
+    }
+    .fish-reveal .timer-bar {
+      position: absolute; bottom: 0; left: 0; height: 4px;
+      background: linear-gradient(90deg, #4fc3f7, #66bb6a);
+      transition: width 4s linear;
+      border-radius: 0 2px 0 0;
+    }
+    .fish-reveal .points-indicator {
+      position: absolute; top: 12px; right: 12px;
+      background: rgba(0,0,0,0.6); backdrop-filter: blur(8px);
+      padding: 6px 14px; border-radius: 20px;
+      font-size: 0.85rem; font-weight: 700; color: #ffd54f;
+    }
+
+    /* Answer buttons */
+    .answers {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+      width: 100%; max-width: 400px; margin-bottom: 20px;
+    }
+    .answer-btn {
+      padding: 16px 12px; border: 2px solid rgba(255,255,255,0.15);
+      border-radius: 14px; background: rgba(255,255,255,0.06);
+      color: #fff; font-family: inherit; font-size: 0.9rem; font-weight: 700;
+      cursor: pointer; transition: all 0.2s; min-height: 56px;
+      text-align: center; line-height: 1.2;
+    }
+    .answer-btn:active { transform: scale(0.96); }
+    .answer-btn:hover { background: rgba(255,255,255,0.1); }
+    .answer-btn.correct {
+      background: rgba(76,175,80,0.3) !important;
+      border-color: #66bb6a !important;
+      color: #fff !important;
+    }
+    .answer-btn.wrong {
+      background: rgba(244,67,54,0.3) !important;
+      border-color: #ef5350 !important;
+      color: #fff !important;
+    }
+    .answer-btn.reveal-correct {
+      background: rgba(76,175,80,0.15);
+      border-color: rgba(76,175,80,0.5);
+    }
+    .answer-btn:disabled {
+      cursor: default; opacity: 0.8;
+    }
+
+    /* Feedback flash */
+    .feedback {
+      text-align: center; font-size: 1.2rem; font-weight: 700;
+      height: 40px; display: flex; align-items: center; justify-content: center;
+      margin-bottom: 16px;
+    }
+    .feedback.correct-fb { color: #66bb6a; }
+    .feedback.wrong-fb { color: #ef5350; }
+
+    /* Game over screen */
+    .game-over {
+      text-align: center; padding: 40px 20px;
+      display: none;
+    }
+    .game-over.visible { display: block; }
+    .game-over h2 {
+      font-size: 2rem; font-weight: 800; margin-bottom: 8px;
+      background: linear-gradient(135deg, #ffd54f, #ff9800);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .game-over .final-score {
+      font-size: 3rem; font-weight: 800; color: #ffd54f;
+      margin: 16px 0;
+    }
+    .game-over .final-label {
+      font-size: 1rem; color: var(--text-dim); margin-bottom: 8px;
+    }
+    .game-over .high-score-msg {
+      font-size: 1rem; font-weight: 700; color: #66bb6a;
+      margin-bottom: 20px;
+    }
+    .game-over .grade {
+      font-size: 1.2rem; font-weight: 700; margin-bottom: 20px;
+      color: var(--text);
+    }
+    .btn-play-again {
+      padding: 16px 40px; border: none; border-radius: 16px;
+      background: linear-gradient(135deg, #66bb6a, #43a047);
+      color: #fff; font-family: inherit; font-size: 1.1rem; font-weight: 700;
+      cursor: pointer; box-shadow: 0 4px 20px rgba(76,175,80,0.4);
+      transition: transform 0.15s;
+    }
+    .btn-play-again:active { transform: scale(0.95); }
+
+    /* Start screen */
+    .start-screen {
+      text-align: center; padding: 60px 20px;
+    }
+    .start-screen h2 {
+      font-size: 1.8rem; font-weight: 800; margin-bottom: 12px;
+      background: linear-gradient(135deg, #4fc3f7, #81d4fa);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .start-screen p {
+      font-size: 1rem; color: var(--text-dim); margin-bottom: 24px;
+      max-width: 340px; margin-left: auto; margin-right: auto;
+      line-height: 1.5;
+    }
+    .start-screen .high-display {
+      font-size: 0.9rem; color: var(--text-dim); margin-bottom: 20px;
+    }
+    .btn-start {
+      padding: 18px 48px; border: none; border-radius: 16px;
+      background: linear-gradient(135deg, #ff9800, #f57c00);
+      color: #fff; font-family: inherit; font-size: 1.2rem; font-weight: 700;
+      cursor: pointer; box-shadow: 0 4px 20px rgba(255,152,0,0.4);
+      transition: transform 0.15s;
+    }
+    .btn-start:active { transform: scale(0.95); }
+  </style>
+</head>
+<body ontouchstart="">
+
+<div class="top-bar">
+  <a href="./">← Back</a>
+  <h1>🔍 Fish ID</h1>
+  <span></span>
+</div>
+
+<div id="startScreen" class="start-screen">
+  <h2>🐟 Fish ID Challenge</h2>
+  <p>A blurry fish image appears and slowly sharpens. Can you identify it before the picture clears? Faster answers earn more points!</p>
+  <div class="high-display" id="startHigh"></div>
+  <button class="btn-start" onclick="startGame()">🎮 Start Game</button>
+</div>
+
+<div id="gameUI" style="display:none">
+  <div class="score-bar">
+    <div class="score-item">
+      <div class="score-label">Score</div>
+      <div class="score-value points" id="scoreDisplay">0</div>
+    </div>
+    <div class="score-item">
+      <div class="score-label">Round</div>
+      <div class="score-value round" id="roundDisplay">1/10</div>
+    </div>
+    <div class="score-item">
+      <div class="score-label">Best</div>
+      <div class="score-value high" id="highDisplay">0</div>
+    </div>
+  </div>
+  <div class="game-area">
+    <div class="fish-reveal" id="fishReveal">
+      <img id="fishImg" src="" alt="Mystery fish">
+      <div class="timer-bar" id="timerBar"></div>
+      <div class="points-indicator" id="pointsIndicator">100 pts</div>
+    </div>
+    <div class="feedback" id="feedback"></div>
+    <div class="answers" id="answers"></div>
+  </div>
+</div>
+
+<div class="game-over" id="gameOver">
+  <h2>Game Over!</h2>
+  <div class="final-label">Your Score</div>
+  <div class="final-score" id="finalScore">0</div>
+  <div class="grade" id="gradeText"></div>
+  <div class="high-score-msg" id="highMsg"></div>
+  <button class="btn-play-again" onclick="startGame()">🔄 Play Again</button>
+</div>
+
+<script src="fish-data.js"></script>
+<script>
+(function() {
+  const TOTAL_ROUNDS = 10;
+  const BLUR_DURATION = 4000; // ms
+  const POINTS_UPDATE_INTERVAL = 50; // ms
+
+  // Categories for distractor selection
+  function getCategory(f) {
+    const n = f.name.toLowerCase();
+    if (n.includes('shark')) return 'sharks';
+    if (n.includes('tuna') || n.includes('tunny') || n.includes('bonito') || n.includes('albacore') || n.includes('skipjack') || n.includes('frigate') || n.includes('bullet')) return 'tuna';
+    if (n.includes('marlin') || n.includes('sailfish') || n.includes('swordfish')) return 'billfish';
+    return 'other';
+  }
+
+  // Difficulty tiers: easy (visually distinct), medium, hard (similar-looking)
+  // Easy: fish from different categories or very distinct appearances
+  // Hard: fish from same category, similar look
+  const easyFish = []; // indices of visually distinct fish
+  const mediumFish = [];
+  const hardFish = [];
+
+  // Build tiers
+  const categories = {};
+  fishData.forEach((f, i) => {
+    const cat = getCategory(f);
+    if (!categories[cat]) categories[cat] = [];
+    categories[cat].push(i);
+  });
+
+  // Easy: unique-looking fish (whale shark, flying fish, mahi-mahi, great white, ocean sunfish, opah, hammerhead, barracuda, golden dorado, tarpon)
+  const easyNames = new Set(['Whale Shark', 'Flying Fish', 'Mahi-Mahi', 'Great White Shark', 'Ocean Sunfish (Mola mola)', 'Opah (Moonfish)', 'Great Hammerhead', 'Great Barracuda', 'Golden Dorado', 'Atlantic Tarpon', 'Peacock Bass', 'Wild Oscar', 'Smallmouth Bass', 'Tiger Trout', 'Dwarf Lantern Shark']);
+  // Hard: similar species within same category
+  const hardNames = new Set(['Atlantic Bluefin Tuna', 'Pacific Bluefin Tuna', 'Southern Bluefin Tuna', 'Skipjack Tuna', 'Bigeye Tuna', 'Yellowfin Tuna', 'Little Tunny', 'Frigate Tuna', 'Bullet Tuna', 'Blackfin Tuna', 'Blue Marlin', 'Striped Marlin', 'White Marlin', 'Shortfin Mako Shark', 'Salmon Shark', 'Porbeagle Shark', 'Blue Shark', 'King Mackerel', 'Narrow-barred Spanish Mackerel', 'Atlantic Bonito', 'Pacific Bonito']);
+
+  fishData.forEach((f, i) => {
+    if (easyNames.has(f.name)) easyFish.push(i);
+    else if (hardNames.has(f.name)) hardFish.push(i);
+    else mediumFish.push(i);
+  });
+
+  // State
+  let round = 0;
+  let score = 0;
+  let highScore = parseInt(localStorage.getItem('fishid-highscore') || '0');
+  let currentFishIdx = -1;
+  let roundStartTime = 0;
+  let pointsTimer = null;
+  let answered = false;
+  let usedFish = new Set();
+
+  // Show high score on start
+  function showStartScreen() {
+    document.getElementById('startScreen').style.display = '';
+    document.getElementById('gameUI').style.display = 'none';
+    document.getElementById('gameOver').classList.remove('visible');
+    document.getElementById('startHigh').textContent = highScore > 0 ? `🏆 High Score: ${highScore}` : '';
+  }
+
+  window.startGame = function() {
+    round = 0;
+    score = 0;
+    usedFish.clear();
+    answered = false;
+
+    document.getElementById('startScreen').style.display = 'none';
+    document.getElementById('gameOver').classList.remove('visible');
+    document.getElementById('gameUI').style.display = '';
+    document.getElementById('highDisplay').textContent = highScore;
+    document.getElementById('scoreDisplay').textContent = '0';
+
+    nextRound();
+  };
+
+  function pickFishForRound(roundNum) {
+    // Rounds 1-3: easy, 4-7: medium, 8-10: hard
+    let pool;
+    if (roundNum <= 3) {
+      pool = easyFish.filter(i => !usedFish.has(i));
+      if (pool.length === 0) pool = mediumFish.filter(i => !usedFish.has(i));
+    } else if (roundNum <= 7) {
+      pool = mediumFish.filter(i => !usedFish.has(i));
+      if (pool.length === 0) pool = hardFish.filter(i => !usedFish.has(i));
+    } else {
+      pool = hardFish.filter(i => !usedFish.has(i));
+      if (pool.length === 0) pool = mediumFish.filter(i => !usedFish.has(i));
+    }
+    // Final fallback
+    if (pool.length === 0) pool = fishData.map((_, i) => i).filter(i => !usedFish.has(i));
+    if (pool.length === 0) pool = fishData.map((_, i) => i); // all used, allow repeats
+
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+
+  function getDistractors(correctIdx) {
+    const correct = fishData[correctIdx];
+    const correctCat = getCategory(correct);
+    const sameCat = fishData
+      .map((f, i) => ({ f, i }))
+      .filter(({ f, i }) => i !== correctIdx && getCategory(f) === correctCat);
+
+    const distractors = [];
+
+    // Try to pick from same category first
+    const shuffledSame = sameCat.sort(() => Math.random() - 0.5);
+    for (const item of shuffledSame) {
+      if (distractors.length >= 3) break;
+      distractors.push(item.i);
+    }
+
+    // Fill remaining from other categories
+    if (distractors.length < 3) {
+      const others = fishData
+        .map((f, i) => i)
+        .filter(i => i !== correctIdx && !distractors.includes(i))
+        .sort(() => Math.random() - 0.5);
+
+      for (const i of others) {
+        if (distractors.length >= 3) break;
+        distractors.push(i);
+      }
+    }
+
+    return distractors;
+  }
+
+  function nextRound() {
+    round++;
+    answered = false;
+
+    if (round > TOTAL_ROUNDS) {
+      endGame();
+      return;
+    }
+
+    document.getElementById('roundDisplay').textContent = `${round}/${TOTAL_ROUNDS}`;
+    document.getElementById('feedback').textContent = '';
+    document.getElementById('feedback').className = 'feedback';
+
+    // Pick fish
+    currentFishIdx = pickFishForRound(round);
+    usedFish.add(currentFishIdx);
+    const fish = fishData[currentFishIdx];
+
+    // Set image blurred
+    const img = document.getElementById('fishImg');
+    img.src = fish.img;
+    img.className = 'blurred';
+
+    // Timer bar
+    const timerBar = document.getElementById('timerBar');
+    timerBar.style.transition = 'none';
+    timerBar.style.width = '100%';
+
+    // Points indicator
+    const pointsInd = document.getElementById('pointsIndicator');
+    pointsInd.textContent = '100 pts';
+
+    // Build answers
+    const distractors = getDistractors(currentFishIdx);
+    const options = [currentFishIdx, ...distractors].sort(() => Math.random() - 0.5);
+
+    const answersEl = document.getElementById('answers');
+    answersEl.innerHTML = '';
+    options.forEach(oi => {
+      const btn = document.createElement('button');
+      btn.className = 'answer-btn';
+      btn.textContent = fishData[oi].name;
+      btn.dataset.idx = oi;
+      btn.onclick = () => handleAnswer(oi, btn);
+      answersEl.appendChild(btn);
+    });
+
+    // Start reveal
+    roundStartTime = Date.now();
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        img.className = 'clearing';
+        timerBar.style.transition = `width ${BLUR_DURATION}ms linear`;
+        timerBar.style.width = '0%';
+      });
+    });
+
+    // Update points display
+    if (pointsTimer) clearInterval(pointsTimer);
+    pointsTimer = setInterval(() => {
+      if (answered) { clearInterval(pointsTimer); return; }
+      const elapsed = Date.now() - roundStartTime;
+      const pts = calcPoints(elapsed);
+      pointsInd.textContent = pts + ' pts';
+    }, POINTS_UPDATE_INTERVAL);
+  }
+
+  function calcPoints(elapsed) {
+    // Max 100, decreasing linearly over BLUR_DURATION, min 10
+    const ratio = Math.min(elapsed / BLUR_DURATION, 1);
+    return Math.max(10, Math.round(100 - (90 * ratio)));
+  }
+
+  function handleAnswer(chosenIdx, btn) {
+    if (answered) return;
+    answered = true;
+    if (pointsTimer) clearInterval(pointsTimer);
+
+    const elapsed = Date.now() - roundStartTime;
+    const isCorrect = chosenIdx === currentFishIdx;
+
+    // Disable all buttons
+    document.querySelectorAll('.answer-btn').forEach(b => {
+      b.disabled = true;
+      if (parseInt(b.dataset.idx) === currentFishIdx) {
+        b.classList.add(isCorrect ? 'correct' : 'reveal-correct');
+      }
+    });
+
+    if (isCorrect) {
+      btn.classList.add('correct');
+      const pts = calcPoints(elapsed);
+      score += pts;
+      document.getElementById('scoreDisplay').textContent = score;
+      document.getElementById('feedback').textContent = `✅ Correct! +${pts} points`;
+      document.getElementById('feedback').className = 'feedback correct-fb';
+    } else {
+      btn.classList.add('wrong');
+      document.getElementById('feedback').textContent = `❌ That's ${fishData[currentFishIdx].name}`;
+      document.getElementById('feedback').className = 'feedback wrong-fb';
+    }
+
+    // Clear blur immediately
+    document.getElementById('fishImg').className = 'clearing';
+    document.getElementById('fishImg').style.transition = 'filter 0.3s ease';
+    document.getElementById('pointsIndicator').textContent = isCorrect ? `+${calcPoints(elapsed)}` : '0 pts';
+
+    // Next round after delay
+    setTimeout(() => {
+      document.getElementById('fishImg').style.transition = '';
+      nextRound();
+    }, 2000);
+  }
+
+  function endGame() {
+    document.getElementById('gameUI').style.display = 'none';
+    if (pointsTimer) clearInterval(pointsTimer);
+
+    const isNewHigh = score > highScore;
+    if (isNewHigh) {
+      highScore = score;
+      localStorage.setItem('fishid-highscore', highScore.toString());
+    }
+
+    document.getElementById('finalScore').textContent = score;
+    document.getElementById('highMsg').textContent = isNewHigh ? '🎉 NEW HIGH SCORE!' : `🏆 High Score: ${highScore}`;
+
+    // Grade
+    let grade = '';
+    if (score >= 900) grade = '🐟 Fish Whisperer! Incredible!';
+    else if (score >= 700) grade = '🦈 Marine Biologist! Amazing!';
+    else if (score >= 500) grade = '🐠 Deep Sea Explorer! Great job!';
+    else if (score >= 300) grade = '🎣 Fisher! Not bad!';
+    else grade = '🌊 Guppy! Keep practicing!';
+    document.getElementById('gradeText').textContent = grade;
+
+    document.getElementById('gameOver').classList.add('visible');
+  }
+
+  // Init
+  showStartScreen();
+})();
+</script>
+
+</body>
+</html>

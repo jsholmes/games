@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>🏁 Speed Race — Fastest Fish</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Fastest Fish">
+  <link rel="apple-touch-icon" href="../img/app/fastest-fish-180.png">
+  <link rel="icon" type="image/png" href="../img/app/fastest-fish-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-deep: #0a1628;
+      --bg-mid: #0d2137;
+      --text: #e8f4fd;
+      --text-dim: #8ab4d4;
+      --accent: #4fc3f7;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body {
+      min-height: 100%;
+      font-family: 'Fredoka', system-ui, sans-serif;
+      background: linear-gradient(180deg, #0d2137 0%, #0a1628 40%, #071018 100%);
+      color: var(--text);
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+
+    /* Top bar */
+    .top-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 16px;
+      background: rgba(10,22,40,0.92);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      position: sticky; top: 0; z-index: 50;
+    }
+    .top-bar a {
+      color: var(--accent); text-decoration: none; font-weight: 700;
+      font-size: 0.85rem; padding: 6px 14px;
+      border: 1px solid rgba(79,195,247,0.25); border-radius: 10px;
+      transition: background 0.15s;
+    }
+    .top-bar a:hover { background: rgba(79,195,247,0.1); }
+    .top-bar h1 {
+      font-size: 1.1rem; font-weight: 700;
+      background: linear-gradient(135deg, #4fc3f7, #81d4fa, #b3e5fc);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    /* Picker section */
+    .picker-section {
+      padding: 16px;
+    }
+    .picker-label {
+      font-size: 0.8rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.06em; color: var(--text-dim); margin-bottom: 8px;
+    }
+    .picker-strip {
+      display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 8px;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .picker-strip::-webkit-scrollbar { display: none; }
+    .pick-card {
+      flex-shrink: 0; width: 90px; cursor: pointer;
+      border-radius: 12px; overflow: hidden;
+      border: 2px solid rgba(255,255,255,0.1);
+      background: rgba(255,255,255,0.05);
+      transition: all 0.2s;
+    }
+    .pick-card:active { transform: scale(0.95); }
+    .pick-card.selected {
+      border-color: var(--accent);
+      box-shadow: 0 0 16px rgba(79,195,247,0.4);
+    }
+    .pick-card img {
+      width: 100%; height: 60px; object-fit: cover; display: block;
+    }
+    .pick-card .pick-name {
+      padding: 4px 6px; font-size: 0.6rem; font-weight: 700;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      text-align: center;
+    }
+    .pick-card .pick-speed {
+      font-size: 0.55rem; color: var(--text-dim); text-align: center;
+      padding-bottom: 4px;
+    }
+
+    /* Action buttons */
+    .actions {
+      display: flex; gap: 10px; padding: 0 16px 16px; flex-wrap: wrap;
+      justify-content: center;
+    }
+    .action-btn {
+      padding: 12px 24px; border: none; border-radius: 14px;
+      font-family: inherit; font-size: 0.95rem; font-weight: 700;
+      cursor: pointer; transition: all 0.2s; color: #fff;
+      min-height: 48px;
+    }
+    .action-btn:active { transform: scale(0.95); }
+    .btn-race {
+      background: linear-gradient(135deg, #ff9800, #f57c00);
+      box-shadow: 0 4px 16px rgba(255,152,0,0.4);
+      flex: 1; max-width: 200px;
+    }
+    .btn-race:disabled {
+      opacity: 0.4; cursor: not-allowed;
+      box-shadow: none;
+    }
+    .btn-random {
+      background: linear-gradient(135deg, #4fc3f7, #2196f3);
+      box-shadow: 0 4px 16px rgba(33,150,243,0.3);
+    }
+    .btn-add {
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.15);
+    }
+    .btn-reset {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.12);
+      font-size: 0.8rem; padding: 8px 16px;
+    }
+
+    /* Race track */
+    .race-area {
+      padding: 16px;
+      display: none;
+    }
+    .race-area.visible { display: block; }
+
+    /* Countdown */
+    .countdown {
+      text-align: center; font-size: 4rem; font-weight: 800;
+      color: var(--accent); display: none;
+      animation: countPulse 0.6s ease-out;
+    }
+    .countdown.visible { display: block; }
+    @keyframes countPulse {
+      0% { transform: scale(2); opacity: 0; }
+      50% { opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    /* Lanes */
+    .lane {
+      position: relative;
+      height: 80px; margin-bottom: 12px;
+      border-radius: 12px;
+      overflow: hidden;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.06);
+    }
+    .lane-bg {
+      position: absolute; inset: 0;
+      background: linear-gradient(90deg, rgba(255,255,255,0.02) 0%, rgba(255,255,255,0) 90%, rgba(79,195,247,0.08) 100%);
+    }
+    .lane-label {
+      position: absolute; top: 4px; left: 8px; z-index: 2;
+      font-size: 0.65rem; font-weight: 700; color: rgba(255,255,255,0.6);
+    }
+    .lane-speed {
+      position: absolute; bottom: 4px; left: 8px; z-index: 2;
+      font-size: 0.7rem; font-weight: 700; color: var(--text-dim);
+    }
+
+    /* Finish line */
+    .finish-line {
+      position: absolute; right: 0; top: 0; bottom: 0; width: 4px;
+      background: repeating-linear-gradient(180deg, #fff 0, #fff 6px, #000 6px, #000 12px);
+      opacity: 0.4; z-index: 1;
+    }
+
+    /* Fish swimmer */
+    .swimmer {
+      position: absolute; top: 50%; left: 0;
+      transform: translateY(-50%);
+      width: 70px; height: 50px;
+      border-radius: 8px; overflow: hidden;
+      z-index: 3;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.4);
+      transition: none;
+    }
+    .swimmer img {
+      width: 100%; height: 100%; object-fit: cover; display: block;
+    }
+    .swimmer.racing {
+      transition: left linear;
+    }
+
+    /* Splash particles */
+    .splash-container {
+      position: absolute; right: 0; top: 0; bottom: 0; width: 60px;
+      pointer-events: none; z-index: 4; overflow: visible;
+    }
+    .splash-particle {
+      position: absolute; width: 6px; height: 6px;
+      border-radius: 50%; background: var(--accent);
+      opacity: 0; animation: splash 0.8s ease-out forwards;
+    }
+    @keyframes splash {
+      0% { transform: translate(0, 0) scale(0); opacity: 1; }
+      100% { transform: translate(var(--dx), var(--dy)) scale(1.5); opacity: 0; }
+    }
+
+    /* Winner banner */
+    .winner-banner {
+      text-align: center; padding: 20px 16px;
+      display: none;
+    }
+    .winner-banner.visible { display: block; }
+    .winner-banner h2 {
+      font-size: 1.5rem; font-weight: 800; margin-bottom: 8px;
+      background: linear-gradient(135deg, #ffd54f, #ff9800);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .winner-banner .speeds {
+      font-size: 0.9rem; color: var(--text-dim); margin-bottom: 16px;
+    }
+    .winner-banner .btn-again {
+      padding: 14px 32px; border: none; border-radius: 14px;
+      background: linear-gradient(135deg, #66bb6a, #43a047);
+      color: #fff; font-family: inherit; font-size: 1rem; font-weight: 700;
+      cursor: pointer; box-shadow: 0 4px 16px rgba(76,175,80,0.3);
+      transition: transform 0.15s;
+    }
+    .winner-banner .btn-again:active { transform: scale(0.95); }
+
+    /* Selected racers list */
+    .racer-list {
+      display: flex; gap: 8px; padding: 0 16px 12px; flex-wrap: wrap;
+      justify-content: center;
+    }
+    .racer-chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 12px; border-radius: 20px;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.15);
+      font-size: 0.75rem; font-weight: 600;
+    }
+    .racer-chip img {
+      width: 24px; height: 24px; border-radius: 6px; object-fit: cover;
+    }
+    .racer-chip .remove-racer {
+      cursor: pointer; opacity: 0.5; transition: opacity 0.15s;
+      font-size: 0.8rem; margin-left: 4px;
+    }
+    .racer-chip .remove-racer:hover { opacity: 1; }
+
+    /* Slot picker labels */
+    .slot-section { margin-bottom: 12px; }
+    .slot-section:last-child { margin-bottom: 0; }
+  </style>
+</head>
+<body ontouchstart="">
+
+<div class="top-bar">
+  <a href="./">← Back</a>
+  <h1>🏁 Speed Race</h1>
+  <span></span>
+</div>
+
+<div id="setup">
+  <div class="picker-section">
+    <div id="slotPickers"></div>
+  </div>
+
+  <div class="racer-list" id="racerList"></div>
+
+  <div class="actions">
+    <button class="action-btn btn-random" onclick="randomPick()">🎲 Random</button>
+    <button class="action-btn btn-add" id="addBtn" onclick="addSlot()">+ Add Fish</button>
+    <button class="action-btn btn-race" id="raceBtn" onclick="startRace()" disabled>🏁 RACE!</button>
+  </div>
+</div>
+
+<div class="countdown" id="countdown"></div>
+
+<div class="race-area" id="raceArea"></div>
+
+<div class="winner-banner" id="winnerBanner">
+  <h2 id="winnerText"></h2>
+  <div class="speeds" id="speedText"></div>
+  <button class="btn-again" onclick="resetRace()">🔄 Race Again</button>
+</div>
+
+<script src="fish-data.js"></script>
+<script>
+(function() {
+  const MAX_RACERS = 4;
+  const BASE_DURATION = 3; // seconds for fastest fish
+
+  // State
+  let slots = [null, null]; // indices into fishData
+  let activeSlotIdx = 0;
+  let isRacing = false;
+
+  // Elements
+  const slotPickersEl = document.getElementById('slotPickers');
+  const racerListEl = document.getElementById('racerList');
+  const raceBtn = document.getElementById('raceBtn');
+  const addBtn = document.getElementById('addBtn');
+  const countdownEl = document.getElementById('countdown');
+  const raceAreaEl = document.getElementById('raceArea');
+  const winnerBannerEl = document.getElementById('winnerBanner');
+  const setupEl = document.getElementById('setup');
+
+  function renderSlotPickers() {
+    slotPickersEl.innerHTML = '';
+    slots.forEach((sel, si) => {
+      const section = document.createElement('div');
+      section.className = 'slot-section';
+
+      const label = document.createElement('div');
+      label.className = 'picker-label';
+      const slotLabels = ['🅰️ Fish A', '🅱️ Fish B', '🅲 Fish C', '🅳 Fish D'];
+      const removeBtn = si >= 2 ? ` <span style="cursor:pointer;opacity:0.5;font-size:0.7rem" onclick="removeSlot(${si})">✕ remove</span>` : '';
+      label.innerHTML = slotLabels[si] + removeBtn;
+      section.appendChild(label);
+
+      const strip = document.createElement('div');
+      strip.className = 'picker-strip';
+
+      fishData.forEach((f, fi) => {
+        const card = document.createElement('div');
+        card.className = 'pick-card' + (sel === fi ? ' selected' : '');
+        card.innerHTML = `<img src="${f.img}" alt="${f.name}"><div class="pick-name">${f.name}</div><div class="pick-speed">${f.speed} mph</div>`;
+        card.onclick = () => pickFish(si, fi);
+        strip.appendChild(card);
+      });
+
+      section.appendChild(strip);
+      slotPickersEl.appendChild(section);
+    });
+
+    updateUI();
+  }
+
+  function pickFish(slotIdx, fishIdx) {
+    slots[slotIdx] = fishIdx;
+    renderSlotPickers();
+  }
+
+  window.removeSlot = function(si) {
+    if (slots.length <= 2) return;
+    slots.splice(si, 1);
+    renderSlotPickers();
+  };
+
+  window.addSlot = function() {
+    if (slots.length >= MAX_RACERS) return;
+    slots.push(null);
+    renderSlotPickers();
+  };
+
+  window.randomPick = function() {
+    const indices = [];
+    const available = fishData.map((_, i) => i);
+    for (let i = 0; i < slots.length; i++) {
+      const pool = available.filter(a => !indices.includes(a));
+      const pick = pool[Math.floor(Math.random() * pool.length)];
+      indices.push(pick);
+    }
+    slots = indices;
+    renderSlotPickers();
+  };
+
+  function updateUI() {
+    const filledCount = slots.filter(s => s !== null).length;
+    raceBtn.disabled = filledCount < 2;
+    addBtn.style.display = slots.length >= MAX_RACERS ? 'none' : '';
+
+    // Racer chips
+    racerListEl.innerHTML = '';
+    slots.forEach((s, i) => {
+      if (s === null) return;
+      const f = fishData[s];
+      const chip = document.createElement('div');
+      chip.className = 'racer-chip';
+      chip.innerHTML = `<img src="${f.img}" alt="${f.name}"><span>${f.name} (${f.speed} mph)</span><span class="remove-racer" onclick="clearSlot(${i})">✕</span>`;
+      racerListEl.appendChild(chip);
+    });
+  }
+
+  window.clearSlot = function(si) {
+    slots[si] = null;
+    renderSlotPickers();
+  };
+
+  window.startRace = function() {
+    if (isRacing) return;
+    const racers = slots.filter(s => s !== null);
+    if (racers.length < 2) return;
+    isRacing = true;
+
+    // Hide setup
+    setupEl.style.display = 'none';
+    winnerBannerEl.classList.remove('visible');
+    raceAreaEl.classList.remove('visible');
+    raceAreaEl.innerHTML = '';
+
+    // Countdown
+    let count = 3;
+    countdownEl.classList.add('visible');
+    countdownEl.textContent = count;
+    countdownEl.style.animation = 'none';
+    void countdownEl.offsetWidth;
+    countdownEl.style.animation = '';
+
+    const countInterval = setInterval(() => {
+      count--;
+      if (count > 0) {
+        countdownEl.textContent = count;
+        countdownEl.style.animation = 'none';
+        void countdownEl.offsetWidth;
+        countdownEl.style.animation = '';
+      } else if (count === 0) {
+        countdownEl.textContent = 'GO!';
+        countdownEl.style.color = '#66bb6a';
+        countdownEl.style.animation = 'none';
+        void countdownEl.offsetWidth;
+        countdownEl.style.animation = '';
+      } else {
+        clearInterval(countInterval);
+        countdownEl.classList.remove('visible');
+        countdownEl.style.color = 'var(--accent)';
+        runRace(racers);
+      }
+    }, 700);
+  };
+
+  function runRace(racerIndices) {
+    raceAreaEl.innerHTML = '';
+    raceAreaEl.classList.add('visible');
+
+    const maxSpd = Math.max(...racerIndices.map(i => fishData[i].speed));
+    const laneData = [];
+    let finishedCount = 0;
+
+    racerIndices.forEach((fi, li) => {
+      const f = fishData[fi];
+      const duration = (maxSpd / f.speed) * BASE_DURATION;
+
+      const lane = document.createElement('div');
+      lane.className = 'lane';
+      lane.style.background = f.gradient;
+
+      lane.innerHTML = `
+        <div class="lane-bg"></div>
+        <div class="lane-label">${f.name}</div>
+        <div class="lane-speed">${f.speed} mph</div>
+        <div class="finish-line"></div>
+        <div class="splash-container" id="splash-${li}"></div>
+        <div class="swimmer" id="swimmer-${li}">
+          <img src="${f.img}" alt="${f.name}">
+        </div>
+      `;
+
+      raceAreaEl.appendChild(lane);
+      laneData.push({ fish: f, duration, laneIdx: li, finished: false });
+    });
+
+    // Start swimming after brief delay
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        laneData.forEach(ld => {
+          const swimmer = document.getElementById(`swimmer-${ld.laneIdx}`);
+          const laneWidth = swimmer.parentElement.offsetWidth;
+          const targetLeft = laneWidth - 74; // leave room for swimmer width + finish
+
+          swimmer.classList.add('racing');
+          swimmer.style.transitionDuration = ld.duration + 's';
+          swimmer.style.left = targetLeft + 'px';
+
+          // Fire splash when done
+          setTimeout(() => {
+            ld.finished = true;
+            finishedCount++;
+            createSplash(ld.laneIdx);
+
+            if (finishedCount === laneData.length) {
+              showWinner(laneData);
+            }
+          }, ld.duration * 1000);
+        });
+      });
+    });
+  }
+
+  function createSplash(laneIdx) {
+    const container = document.getElementById(`splash-${laneIdx}`);
+    if (!container) return;
+    for (let i = 0; i < 12; i++) {
+      const p = document.createElement('div');
+      p.className = 'splash-particle';
+      const angle = Math.random() * Math.PI * 2;
+      const dist = 20 + Math.random() * 40;
+      p.style.setProperty('--dx', Math.cos(angle) * dist + 'px');
+      p.style.setProperty('--dy', Math.sin(angle) * dist + 'px');
+      p.style.top = (30 + Math.random() * 20) + 'px';
+      p.style.right = (10 + Math.random() * 20) + 'px';
+      p.style.animationDelay = (Math.random() * 0.3) + 's';
+      p.style.background = ['#4fc3f7', '#81d4fa', '#b3e5fc', '#fff', '#66bb6a'][Math.floor(Math.random() * 5)];
+      container.appendChild(p);
+    }
+  }
+
+  function showWinner(laneData) {
+    // Sort by speed (fastest = winner)
+    const sorted = [...laneData].sort((a, b) => b.fish.speed - a.fish.speed);
+    const winner = sorted[0].fish;
+
+    const speedsStr = sorted.map(ld => `${ld.fish.name}: ${ld.fish.speed} mph`).join(' vs ');
+
+    document.getElementById('winnerText').textContent = `🏆 ${winner.name} WINS!`;
+    document.getElementById('speedText').textContent = speedsStr;
+    winnerBannerEl.classList.add('visible');
+    isRacing = false;
+  }
+
+  window.resetRace = function() {
+    raceAreaEl.classList.remove('visible');
+    raceAreaEl.innerHTML = '';
+    winnerBannerEl.classList.remove('visible');
+    setupEl.style.display = '';
+    isRacing = false;
+    renderSlotPickers();
+  };
+
+  // Initial render
+  renderSlotPickers();
+})();
+</script>
+
+</body>
+</html>

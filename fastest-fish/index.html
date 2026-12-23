@@ -1,0 +1,1197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- moved --><script>/* The games moved to https://pandafox.games. On the old address, bring the saved games along. */(function(){var L=location;if(L.hostname!=='jsholmes.github.io')return;var p=L.pathname,b='/games';if(p.indexOf(b)!==0||/[?&]stay(=|&|$)/.test(L.search))return;var to=(p.slice(b.length)||'/')+L.search+L.hash,d={},n=0;try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k==='family.session')continue;d[k]=localStorage.getItem(k);n++;}}catch(e){}var u='https://pandafox.games'+(n?'/move/#'+encodeURIComponent(JSON.stringify({to:to,data:d})):to);if(u.length<1500000)L.replace(u);})();</script><!-- /moved -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Explore the world's fastest fish, compare their records, and discover their habitats in an interactive world atlas.">
+  <title>🐟 Fastest Fish + Kit's Catches</title>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="icon" type="image/png" href="../img/app/fastest-fish-192.png">
+  <link rel="stylesheet" href="fish-guide-v72.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-deep: #0a1628;
+      --bg-mid: #0d2137;
+      --text: #e8f4fd;
+      --text-dim: #8ab4d4;
+      --card-bg: rgba(255,255,255,0.08);
+      --card-border: rgba(255,255,255,0.12);
+    }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Fredoka', system-ui, -apple-system, sans-serif;
+      background: linear-gradient(180deg, #0d2137 0%, #0a1628 40%, #071018 100%);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .header { text-align: center; padding: 32px 16px 16px; position: relative; z-index: 1; }
+    .header h1 {
+      font-size: 1.8rem; font-weight: 700;
+      background: linear-gradient(135deg, #4fc3f7 0%, #81d4fa 40%, #b3e5fc 70%, #e1f5fe 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text; margin-bottom: 6px;
+      text-shadow: none;
+      filter: drop-shadow(0 2px 4px rgba(79,195,247,0.15));
+    }
+    .header p { font-size: 0.95rem; color: var(--text-dim); font-weight: 500; }
+    .bubbles { position: fixed; top:0; left:0; width:100%; height:100%; pointer-events: none; z-index:0; overflow: hidden; }
+    .bubble { position: absolute; border-radius: 50%; background: rgba(255,255,255,0.03); animation: rise linear infinite; }
+    @keyframes rise { 0% { transform: translateY(100vh) scale(0.5); opacity: 0.6; } 100% { transform: translateY(-10vh) scale(1.2); opacity: 0; } }
+    .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; padding: 12px 14px 80px; position: relative; z-index: 1; }
+    @media (min-width: 600px) { .grid { grid-template-columns: repeat(3, 1fr); gap: 14px; padding: 14px 20px 80px; } }
+    @media (min-width: 900px) { .grid { grid-template-columns: repeat(4, 1fr); gap: 16px; max-width: 960px; margin: 0 auto; } }
+    .fish-card {
+      position: relative; border-radius: 16px; cursor: pointer; overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.1);
+      box-shadow: 0 4px 16px rgba(0,0,0,0.3), 0 1px 3px rgba(0,0,0,0.2);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      display: flex; flex-direction: column;
+    }
+    .fish-card:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(0,0,0,0.4), 0 2px 6px rgba(0,0,0,0.3); }
+    .fish-card:active { transform: scale(0.97) translateY(0); box-shadow: 0 2px 8px rgba(0,0,0,0.3); }
+    .fish-card .card-img-wrap { width: 100%; height: 130px; overflow: hidden; position: relative; background: linear-gradient(180deg, #1a3a5c 0%, #0d2848 100%); }
+    .fish-card .card-img-wrap.light-bg-wrap { background: linear-gradient(180deg, #c0e0f2 0%, #8cc4de 100%); }
+    .fish-card .card-img { width: 100%; height: 100%; object-fit: cover; display: block; transition: opacity 0.3s, transform 0.3s; }
+    .fish-card .card-img.light-bg { mix-blend-mode: multiply; }
+    .fish-card:hover .card-img { transform: scale(1.05); }
+    .fish-card .card-img.loading { opacity: 0; }
+    .fish-card .rank-badge { position: absolute; top: 8px; left: 8px; font-size: 0.7rem; font-weight: 700; background: rgba(0,0,0,0.6); backdrop-filter: blur(4px); border-radius: 8px; padding: 3px 9px; color: #fff; z-index: 2; }
+    .fish-card .rank-badge.gold { background: linear-gradient(135deg, #ffd54f, #ffb300); color: #3e2723; box-shadow: 0 2px 8px rgba(255,179,0,0.4); }
+    .fish-card .top-trump-badge { position: absolute; top: 8px; right: 8px; font-size: 0.55rem; font-weight: 800; background: linear-gradient(135deg, #ffd54f, #ff6f00); color: #3e2723; border-radius: 6px; padding: 2px 7px; z-index: 2; text-transform: uppercase; letter-spacing: 0.04em; box-shadow: 0 2px 8px rgba(255,111,0,0.4); }
+    .fish-card .kit-badge { position: absolute; top: 8px; right: 8px; font-size: 0.5rem; font-weight: 800; background: linear-gradient(135deg, #66bb6a, #2e7d32); color: #fff; border-radius: 6px; padding: 2px 6px; z-index: 2; text-transform: uppercase; letter-spacing: 0.03em; box-shadow: 0 2px 8px rgba(46,125,50,0.4); }
+    .fish-card .kit-pip { position: absolute; bottom: 6px; right: 6px; width: 52px; height: 52px; padding: 0; border-radius: 9px; border: 2px solid rgba(255,255,255,0.78); background: #071e38; box-shadow: 0 2px 9px rgba(0,0,0,0.5); overflow: hidden; z-index: 3; cursor: pointer; }
+    .fish-card .kit-pip:focus-visible, .detail-hero-img .kit-pip-detail:focus-visible { outline: 3px solid #ffd54f; outline-offset: 2px; }
+    .fish-card .kit-pip img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .bonus-divider { grid-column: 1 / -1; text-align: center; padding: 20px 0 10px; }
+    .bonus-divider h2 { font-size: 1.1rem; font-weight: 700; color: rgba(255,255,255,0.7); }
+    .bonus-divider p { font-size: 0.7rem; color: rgba(255,255,255,0.4); margin-top: 4px; }
+    /* === FILTER & SORT BAR === */
+    .filter-bar {
+      position: sticky; top: 0; z-index: 50;
+      background: rgba(10,22,40,0.92);
+      backdrop-filter: blur(16px) saturate(1.4);
+      -webkit-backdrop-filter: blur(16px) saturate(1.4);
+      padding: 10px 14px 8px;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+    .filter-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+    .filter-btn {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 8px 14px; min-height: 44px;
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 22px;
+      background: rgba(255,255,255,0.06);
+      color: rgba(255,255,255,0.65);
+      font-family: inherit; font-size: 0.8rem; font-weight: 600;
+      cursor: pointer; transition: all 0.2s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .filter-btn:hover { background: rgba(255,255,255,0.1); }
+    .filter-btn:active { transform: scale(0.96); }
+    .filter-btn.active { color: #fff; border-color: transparent; }
+    .filter-btn[data-filter="all"].active { background: linear-gradient(135deg, #4fc3f7, #2196f3); box-shadow: 0 2px 10px rgba(33,150,243,0.35); }
+    .filter-btn[data-filter="sharks"].active { background: linear-gradient(135deg, #607d8b, #455a64); box-shadow: 0 2px 10px rgba(96,125,139,0.35); }
+    .filter-btn[data-filter="tuna"].active { background: linear-gradient(135deg, #1e88e5, #0d47a1); box-shadow: 0 2px 10px rgba(30,136,229,0.35); }
+    .filter-btn[data-filter="billfish"].active { background: linear-gradient(135deg, #7b1fa2, #4a148c); box-shadow: 0 2px 10px rgba(123,31,162,0.35); }
+    .filter-btn[data-filter="other"].active { background: linear-gradient(135deg, #00897b, #00695c); box-shadow: 0 2px 10px rgba(0,137,123,0.35); }
+    .filter-btn[data-filter="kit"].active { background: linear-gradient(135deg, #43a047, #2e7d32); box-shadow: 0 2px 10px rgba(67,160,71,0.35); }
+    .sort-row { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
+    .sort-btn {
+      display: inline-flex; align-items: center; gap: 3px;
+      padding: 5px 11px; min-height: 36px;
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 18px;
+      background: rgba(255,255,255,0.04);
+      color: rgba(255,255,255,0.5);
+      font-family: inherit; font-size: 0.7rem; font-weight: 600;
+      cursor: pointer; transition: all 0.2s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .sort-btn:hover { background: rgba(255,255,255,0.08); }
+    .sort-btn:active { transform: scale(0.96); }
+    .sort-btn.active { color: #fff; background: rgba(79,195,247,0.2); border-color: rgba(79,195,247,0.4); }
+    .filter-count { text-align: center; margin-top: 6px; font-size: 0.7rem; color: rgba(255,255,255,0.35); font-weight: 500; }
+    /* card fade for filtering */
+    .fish-card { transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.25s ease; }
+    .fish-card.hidden { display: none !important; }
+    .bonus-divider.hidden { display: none !important; }
+    .fish-card .rank-badge.silver { background: linear-gradient(135deg, #cfd8dc, #90a4ae); color: #263238; box-shadow: 0 2px 8px rgba(144,164,174,0.4); }
+    .fish-card .rank-badge.bronze { background: linear-gradient(135deg, #ffab91, #ff7043); color: #3e2723; box-shadow: 0 2px 8px rgba(255,112,67,0.4); }
+    .fish-card .card-info { padding: 10px 10px 10px; }
+    .fish-card .card-name { font-size: 0.95rem; font-weight: 700; line-height: 1.2; margin-bottom: 7px; text-shadow: 0 1px 3px rgba(0,0,0,0.3); }
+    .catalogue-stat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 5px;
+    }
+    .catalogue-stat {
+      min-width: 0;
+      padding: 5px 6px;
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 8px;
+      background: rgba(4,16,29,0.25);
+      box-shadow: inset 0 1px rgba(255,255,255,0.04);
+    }
+    .catalogue-stat__label {
+      display: block;
+      overflow: hidden;
+      color: rgba(255,255,255,0.58);
+      font: 800 0.5rem/1.1 system-ui, sans-serif;
+      letter-spacing: 0.035em;
+      text-overflow: ellipsis;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .catalogue-stat strong {
+      display: block;
+      margin-top: 2px;
+      color: #fff;
+      font: 900 0.67rem/1.1 system-ui, sans-serif;
+      white-space: nowrap;
+    }
+    .fish-card .fish-disposition {
+      flex-wrap: nowrap;
+      gap: 4px;
+      margin: 7px 0 0;
+    }
+    .fish-card .disposition-badge {
+      grid-template-columns: 16px minmax(0, 1fr);
+      column-gap: 3px;
+      min-width: 0;
+      min-height: 38px;
+      padding: 4px;
+      border-radius: 8px;
+    }
+    .fish-card .disposition-badge__icon,
+    .fish-card .disposition-badge__icon svg { width: 16px; height: 16px; }
+    .fish-card .disposition-badge__icon b {
+      right: -3px;
+      top: -5px;
+      width: 11px;
+      height: 11px;
+      font-size: 8px;
+    }
+    .fish-card .disposition-badge__word { font-size: 6px; letter-spacing: 0.08em; }
+    .fish-card .disposition-badge > strong { overflow: hidden; font-size: 8.5px; text-overflow: ellipsis; white-space: nowrap; }
+    /* === DETAIL === */
+    .detail-overlay { position: fixed; inset: 0; z-index: 100; background: linear-gradient(180deg, #0d2137 0%, #0a1628 30%, #071018 100%); overflow-y: auto; -webkit-overflow-scrolling: touch; transform: translateY(100%); transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1), visibility 0s 0.35s; visibility: hidden; }
+    .detail-overlay.open { transform: translateY(0); visibility: visible; transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1), visibility 0s 0s; }
+    body.detail-open, body.pip-open { overflow: hidden; }
+    .detail-back { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: rgba(10,22,40,0.9); backdrop-filter: blur(16px) saturate(1.5); -webkit-backdrop-filter: blur(16px) saturate(1.5); z-index: 10; border-bottom: 1px solid rgba(255,255,255,0.06); }
+    .detail-back button { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.1); color: #fff; font-family: inherit; font-size: 0.9rem; font-weight: 700; padding: 8px 18px; border-radius: 10px; cursor: pointer; transition: background 0.15s; }
+    .detail-back button:hover { background: rgba(255,255,255,0.12); }
+    .detail-back button:active { background: rgba(255,255,255,0.18); }
+    .detail-back .detail-rank { font-size: 1rem; font-weight: 700; padding: 4px 14px; border-radius: 10px; }
+    .detail-hero-img { width: 100%; max-height: 300px; overflow: hidden; position: relative; background: linear-gradient(180deg, #1a3a5c 0%, #0d2848 100%); }
+    .detail-hero-img.light-bg-wrap { background: linear-gradient(180deg, #c0e0f2 0%, #8cc4de 100%); }
+    /* Biome hero backgrounds */
+    .detail-hero-img.biome-deep {
+      background: linear-gradient(180deg, #0a0e2a 0%, #000510 100%);
+      position: relative;
+    }
+    .detail-hero-img.biome-deep::before {
+      content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+      background-image:
+        radial-gradient(1px 1px at 15% 20%, rgba(100,200,255,0.7), transparent),
+        radial-gradient(1.5px 1.5px at 45% 60%, rgba(80,220,200,0.6), transparent),
+        radial-gradient(1px 1px at 70% 30%, rgba(120,180,255,0.5), transparent),
+        radial-gradient(2px 2px at 85% 75%, rgba(100,255,220,0.6), transparent),
+        radial-gradient(1px 1px at 30% 80%, rgba(140,200,255,0.4), transparent),
+        radial-gradient(1.5px 1.5px at 60% 15%, rgba(80,240,200,0.5), transparent),
+        radial-gradient(1px 1px at 90% 50%, rgba(100,180,255,0.6), transparent),
+        radial-gradient(1px 1px at 10% 55%, rgba(120,255,200,0.4), transparent);
+    }
+    .detail-hero-img.biome-tropical {
+      background: linear-gradient(180deg, #00b8d4 0%, #01579b 100%);
+    }
+    .detail-hero-img.biome-tropical::before {
+      content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+      background: repeating-linear-gradient(
+        170deg,
+        rgba(255,255,255,0.08) 0px, transparent 4px, transparent 30px
+      );
+    }
+    .detail-hero-img.biome-reef {
+      background: linear-gradient(180deg, #00897b 0%, #004d40 100%);
+    }
+    .detail-hero-img.biome-reef::before {
+      content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+      background:
+        radial-gradient(ellipse 20px 12px at 20% 85%, rgba(255,138,101,0.25), transparent),
+        radial-gradient(ellipse 25px 15px at 50% 90%, rgba(255,183,77,0.2), transparent),
+        radial-gradient(ellipse 18px 10px at 75% 88%, rgba(239,83,80,0.2), transparent),
+        radial-gradient(ellipse 22px 14px at 35% 92%, rgba(255,138,101,0.18), transparent),
+        radial-gradient(ellipse 15px 10px at 85% 95%, rgba(255,213,79,0.15), transparent);
+    }
+    .detail-hero-img.biome-freshwater {
+      background: linear-gradient(180deg, #558b2f 0%, #3e2723 100%);
+    }
+    .detail-hero-img.biome-polar {
+      background: linear-gradient(180deg, #78909c 0%, #b0bec5 60%, #cfd8dc 100%);
+    }
+    .detail-hero-img.biome-pelagic {
+      background: linear-gradient(180deg, #1565c0 0%, #0d47a1 100%);
+    }
+    .detail-hero-img.biome-pelagic::before {
+      content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+      background: repeating-linear-gradient(
+        180deg,
+        transparent 0px, transparent 18px,
+        rgba(255,255,255,0.04) 18px, rgba(255,255,255,0.04) 22px
+      );
+    }
+    /* Medal badges */
+    .medal-badge { margin-left: 4px; font-size: 0.85em; }
+    .records-section { margin: 0 16px 16px; background: linear-gradient(135deg, rgba(255,213,79,0.08), rgba(255,179,0,0.04)); border: 1px solid rgba(255,213,79,0.2); border-radius: 16px; padding: 18px; box-shadow: 0 2px 12px rgba(255,213,79,0.06); }
+    .records-section .section-title { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; color: #ffd54f; margin-bottom: 8px; font-weight: 700; }
+    .records-section .record-item { font-size: 0.95rem; font-weight: 600; line-height: 1.6; }
+    .records-section .record-item .medal-badge { font-size: 1em; }
+    .detail-hero-img img { width: 100%; height: 300px; object-fit: cover; display: block; }
+    .detail-hero-img img.light-bg { mix-blend-mode: multiply; }
+    .detail-hero-img .img-credit { position: absolute; bottom: 6px; right: 8px; font-size: 0.55rem; color: rgba(255,255,255,0.3); background: rgba(0,0,0,0.5); padding: 2px 6px; border-radius: 4px; backdrop-filter: blur(4px); }
+    .detail-hero-img .kit-pip-detail { position: absolute; top: 12px; right: 12px; width: 86px; height: 86px; padding: 0; border-radius: 12px; border: 3px solid rgba(255,255,255,0.8); background: #071e38; box-shadow: 0 4px 14px rgba(0,0,0,0.55); overflow: hidden; z-index: 4; cursor: pointer; transition: transform 0.15s; }
+    .detail-hero-img .kit-pip-detail:active { transform: scale(0.95); }
+    .detail-hero-img .kit-pip-detail img.pip { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .pip-lightbox { display: none; position: fixed; inset: 0; z-index: 200; background: rgba(0,0,0,0.88); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); align-items: center; justify-content: center; flex-direction: column; padding: 20px; }
+    .pip-lightbox.open { display: flex; }
+    .pip-lightbox img { max-width: min(100%, 1000px); max-height: 78vh; border-radius: 12px; box-shadow: 0 8px 30px rgba(0,0,0,0.65); object-fit: contain; }
+    .pip-lightbox .lb-caption { color: #d7f2d8; font-size: 0.9rem; font-weight: 650; margin-top: 14px; max-width: 60ch; text-align: center; }
+    .pip-lightbox .lb-close { position: absolute; top: 16px; right: 16px; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(255,255,255,0.2); border-radius: 50%; background: rgba(0,0,0,0.5); color: #fff; font-size: 1.4rem; cursor: pointer; }
+    .detail-hero-text { text-align: center; padding: 20px 16px 12px; }
+    .detail-hero-text .hero-name { font-size: 2rem; font-weight: 700; margin-bottom: 4px; text-shadow: 0 2px 8px rgba(0,0,0,0.2); }
+    .detail-hero-text .hero-latin { font-size: 0.85rem; color: var(--text-dim); font-style: italic; margin-bottom: 8px; letter-spacing: 0.02em; }
+    .look-for { margin: 0 16px 16px; padding: 16px 18px; background: linear-gradient(135deg, rgba(255,193,7,0.1), rgba(255,152,0,0.06)); border: 1px solid rgba(255,193,7,0.2); border-radius: 16px; box-shadow: 0 2px 12px rgba(255,193,7,0.08); }
+    .look-for .lf-title { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; color: #ffd54f; margin-bottom: 6px; font-weight: 700; }
+    .look-for .lf-body { font-size: 1rem; font-weight: 600; line-height: 1.5; }
+    .detail-speed-section { padding: 0 20px 20px; }
+    .detail-speed-bar-bg { height: 16px; border-radius: 8px; background: rgba(255,255,255,0.06); overflow: hidden; box-shadow: inset 0 1px 3px rgba(0,0,0,0.3); }
+    .detail-speed-bar-fill { height: 100%; border-radius: 8px; width: 0%; transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1) 0.2s; box-shadow: 0 0 12px rgba(255,255,255,0.15); position: relative; }
+    .detail-speed-label { display: flex; justify-content: flex-end; margin-top: 8px; font-size: 0.85rem; color: var(--text-dim); }
+    .detail-speed-label .speed-value { font-weight: 700; font-size: 1.2rem; color: #fff; letter-spacing: 0.02em; }
+    /* SIZE COMPARISON */
+    .size-compare { margin: 0 16px 16px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 16px; padding: 18px; overflow: hidden; box-shadow: 0 2px 12px rgba(0,0,0,0.12); }
+    .size-compare .section-title { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-dim); margin-bottom: 12px; font-weight: 700; }
+    .size-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .size-row:last-child { margin-bottom: 0; }
+    .size-icon { font-size: 1.3rem; width: 30px; text-align: center; flex-shrink: 0; }
+    .size-info { flex: 1; }
+    .size-label { font-size: 0.7rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.03em; }
+    .size-value { font-size: 0.95rem; font-weight: 700; }
+    .size-bar-wrap { margin-top: 6px; }
+    .size-bar-outer { height: 10px; border-radius: 5px; background: rgba(255,255,255,0.06); position: relative; overflow: visible; box-shadow: inset 0 1px 2px rgba(0,0,0,0.2); }
+    .size-bar-fish { height: 100%; border-radius: 5px; position: absolute; left: 0; top: 0; box-shadow: 0 0 8px rgba(255,255,255,0.1); }
+    .size-bar-ref { position: absolute; top: -3px; height: 16px; width: 2px; border-radius: 1px; }
+    .size-bar-ref-label { position: absolute; top: 16px; font-size: 0.55rem; color: var(--text-dim); white-space: nowrap; transform: translateX(-50%); }
+    /* ATLAS MAP */
+    .map-section {
+      margin: 0 16px 16px;
+      padding: 20px;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(70,166,210,0.11), transparent 48%),
+        linear-gradient(155deg, rgba(18,38,58,0.96), rgba(7,19,33,0.98));
+      border: 1px solid rgba(157,211,236,0.16);
+      border-radius: 18px;
+      box-shadow: 0 16px 46px rgba(0,0,0,0.28), inset 0 1px rgba(255,255,255,0.05);
+    }
+    .map-section .section-title { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.12em; color: #b9d4e2; margin-bottom: 12px; font-weight: 800; }
+    .map-svg-wrap { width: 100%; position: relative; }
+    .atlas-frame {
+      position: relative;
+      padding: 10px 10px 50px;
+      overflow: hidden;
+      border: 1px solid rgba(200,230,242,0.14);
+      border-radius: 15px;
+      background:
+        radial-gradient(ellipse at 50% 48%, rgba(39,91,121,0.27), transparent 70%),
+        linear-gradient(180deg, #081a2b, #04101d);
+      box-shadow: inset 0 0 55px rgba(0,0,0,0.45), 0 10px 30px rgba(0,0,0,0.25);
+    }
+    .atlas-map { display: block; width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 8px 16px rgba(0,0,0,0.3)); }
+    .atlas-graticule { fill: none; stroke: rgba(225,242,248,0.18); stroke-width: 1.15; stroke-dasharray: 2 5; vector-effect: non-scaling-stroke; }
+    .atlas-range { fill: url(#atlas-range-fill); stroke: rgba(255,226,161,0.78); stroke-width: 1.6; stroke-linejoin: round; opacity: 0.71; vector-effect: non-scaling-stroke; }
+    .atlas-range--marine { stroke: none; }
+    .atlas-range[data-region="nwa"] { opacity: 0.9; stroke: rgba(255,226,161,0.78); stroke-width: 3; }
+    .atlas-range--fresh { opacity: 0.93; stroke-width: 4.5; }
+    .atlas-range--texture { fill: url(#atlas-range-dots); stroke: none; opacity: 0.56; }
+    .atlas-borders { fill: none; stroke: rgba(247,242,224,0.32); stroke-width: 0.65; vector-effect: non-scaling-stroke; }
+    .atlas-coast { fill: none; stroke: rgba(255,252,235,0.72); stroke-width: 1.15; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+    .atlas-lakes { fill: rgba(66,135,170,0.82); stroke: rgba(220,240,248,0.55); stroke-width: 0.6; vector-effect: non-scaling-stroke; }
+    .atlas-outline-stroke { fill: none; stroke: rgba(223,240,247,0.52); stroke-width: 1.3; vector-effect: non-scaling-stroke; }
+    .atlas-catch-halo { fill: rgba(255,50,86,0.12); stroke: rgba(255,73,103,0.92); stroke-width: 3; stroke-dasharray: 9 7; vector-effect: non-scaling-stroke; }
+    .atlas-catch-point { fill: #fff8e7; stroke: #ff3157; stroke-width: 4; vector-effect: non-scaling-stroke; }
+    .atlas-catch-pin-dot { fill: #ff3157; stroke: #fff3dc; stroke-width: 3; vector-effect: non-scaling-stroke; }
+    .atlas-catch-pin-core { fill: #fff9e9; stroke: rgba(3,14,24,0.75); stroke-width: 2; vector-effect: non-scaling-stroke; }
+    .atlas-label { text-anchor: middle; font-family: Inter, ui-sans-serif, system-ui, sans-serif; font-weight: 750; letter-spacing: 0.16em; paint-order: stroke; stroke: rgba(3,14,24,0.62); stroke-width: 4; stroke-linejoin: round; user-select: none; }
+    .atlas-label--ocean { fill: rgba(235,248,252,0.9); font-size: 26px; font-style: italic; font-weight: 820; }
+    .atlas-label--land { fill: rgba(31,51,49,0.8); stroke: rgba(246,242,219,0.42); stroke-width: 2.6; font-size: 21px; font-weight: 850; }
+
+    .atlas-legend { position: absolute; right: 18px; bottom: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 7px 12px; padding: 8px 12px; border: 1px solid rgba(255,255,255,0.14); border-radius: 10px; color: #f4f9fb; background: rgba(3,13,23,0.82); box-shadow: 0 6px 18px rgba(0,0,0,0.24); backdrop-filter: blur(8px); }
+    .atlas-legend__title { display: flex; align-items: center; gap: 7px; font-size: 0.68rem; font-weight: 850; letter-spacing: 0.09em; white-space: nowrap; }
+    .atlas-swatch { width: 18px; height: 10px; border: 1px solid #ffe2a1; border-radius: 3px; background: linear-gradient(90deg,#ffd36a,#ff4f70); box-shadow: 0 0 8px rgba(255,114,96,0.4); }
+    .atlas-catch-key { display: inline-block; flex: 0 0 auto; width: 12px; height: 12px; border: 2px solid #fff8e7; border-radius: 50%; background: #ff3157; box-shadow: 0 0 0 3px rgba(255,49,87,0.19), 0 0 10px rgba(255,49,87,0.6); }
+    .atlas-legend__note { color: #a9c1cd; font-size: 0.64rem; white-space: nowrap; }
+    .atlas-chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
+    .atlas-source { margin: 8px 2px 0; color: #7898a8; font-size: 0.62rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; text-align: right; }
+    .atlas-catch-evidence { display: flex; align-items: center; gap: 10px; margin-top: 9px; padding: 9px 11px; border: 1px solid rgba(255,72,103,0.24); border-radius: 11px; background: rgba(255,49,87,0.075); color: #edf6f8; }
+    .atlas-catch-evidence > div { min-width: 0; display: grid; gap: 2px; }
+    .atlas-catch-evidence strong { font-size: 0.73rem; font-weight: 850; letter-spacing: 0.015em; }
+    .atlas-catch-evidence span:last-child { color: #9eb9c5; font-size: 0.65rem; line-height: 1.35; }
+    .atlas-chip { display: inline-flex; align-items: center; gap: 7px; padding: 6px 10px; border: 1px solid rgba(255,200,143,0.28); border-radius: 999px; color: #f5e9dc; background: rgba(255,116,92,0.09); font-size: 0.72rem; font-weight: 750; }
+    .atlas-chip > span { width: 7px; height: 7px; border-radius: 50%; background: #ff8867; box-shadow: 0 0 8px rgba(255,123,99,0.65); }
+    .atlas-chip--pending { color: #b6c9d2; border-color: rgba(182,201,210,0.18); background: rgba(182,201,210,0.06); }
+    .atlas-habitat { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: baseline; margin-top: 12px; color: #e7f1f5; font-size: 0.91rem; font-weight: 650; line-height: 1.45; }
+    .atlas-habitat__label { color: #8fb1c2; font-size: 0.66rem; font-weight: 850; letter-spacing: 0.11em; text-transform: uppercase; }
+    .atlas-open { position: relative; border-radius: 15px; cursor: zoom-in; outline: none; }
+    .atlas-open:focus-visible { box-shadow: 0 0 0 3px #07111b, 0 0 0 6px #73d9ff; }
+    .atlas-open__hint { position: absolute; z-index: 4; top: 18px; left: 50%; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 7px; padding: 7px 11px; border: 1px solid rgba(255,255,255,0.18); border-radius: 999px; color: #fff8e7; background: rgba(3,13,23,0.82); box-shadow: 0 6px 20px rgba(0,0,0,0.3); font-size: 0.68rem; font-weight: 850; letter-spacing: 0.04em; white-space: nowrap; pointer-events: none; backdrop-filter: blur(8px); }
+    body.atlas-viewer-open { overflow: hidden; }
+    .atlas-viewer[hidden] { display: none !important; }
+    .atlas-viewer { position: fixed; z-index: 1000; inset: 0; display: grid; grid-template-columns: minmax(0,1fr); grid-template-rows: auto minmax(0,1fr); min-width: 0; width: 100%; height: 100dvh; color: #f5fbfd; background: #020b13; overscroll-behavior: none; }
+    .atlas-viewer__bar { position: relative; z-index: 5; display: flex; align-items: center; gap: 18px; min-width: 0; min-height: 74px; padding: max(10px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 10px max(14px,env(safe-area-inset-left)); border-bottom: 1px solid rgba(173,220,239,0.16); background: linear-gradient(180deg,rgba(9,28,43,0.98),rgba(4,17,28,0.98)); box-shadow: 0 8px 28px rgba(0,0,0,0.3); }
+    .atlas-viewer__heading { min-width: 0; flex: 1; }
+    .atlas-viewer__heading h2 { margin: 0; overflow: hidden; color: #fff8e7; font-size: clamp(1rem,2.2vw,1.35rem); line-height: 1.15; text-overflow: ellipsis; white-space: nowrap; }
+    .atlas-viewer__heading p { margin: 4px 0 0; overflow: hidden; color: #9db9c6; font-size: clamp(0.68rem,1.5vw,0.82rem); line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
+    .atlas-viewer__controls { display: flex; align-items: center; gap: 8px; }
+    .atlas-viewer__controls button { display: grid; place-items: center; min-width: 44px; height: 44px; padding: 0 12px; border: 1px solid rgba(191,229,244,0.2); border-radius: 12px; color: #f7fbfd; background: rgba(255,255,255,0.07); font: 850 1.1rem/1 inherit; cursor: pointer; touch-action: manipulation; }
+    .atlas-viewer__controls button:hover { background: rgba(255,255,255,0.12); }
+    .atlas-viewer__controls button:active { transform: scale(0.96); }
+    .atlas-viewer__controls button:focus-visible { outline: 3px solid #73d9ff; outline-offset: 2px; }
+    .atlas-viewer__controls .atlas-viewer__reset { min-width: 72px; font-size: 0.72rem; letter-spacing: 0.04em; }
+    .atlas-viewer__controls .atlas-viewer__close { margin-left: 4px; border-color: rgba(255,91,117,0.35); background: rgba(255,49,87,0.13); }
+    .atlas-viewer__zoom { min-width: 50px; color: #b9d4e2; font-size: 0.72rem; font-weight: 850; text-align: center; }
+    .atlas-viewer__stage { position: relative; min-height: 0; overflow: hidden; touch-action: none; cursor: grab; user-select: none; background: radial-gradient(ellipse at 50% 45%,#12364e 0%,#061725 60%,#020a12 100%); }
+    .atlas-viewer__stage.is-dragging { cursor: grabbing; }
+    .atlas-viewer__map { position: absolute; inset: 0; }
+    .atlas-viewer__map .atlas-frame { width: 100%; height: 100%; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+    .atlas-viewer__map .atlas-map { width: 100%; height: 100%; filter: none; touch-action: none; }
+    .atlas-viewer__map .atlas-legend { bottom: 58px; }
+    .atlas-viewer__map > .atlas-chips,
+    .atlas-viewer__map > .atlas-source,
+    .atlas-viewer__map > .atlas-catch-evidence { display: none; }
+    .atlas-viewer__instructions { position: absolute; z-index: 4; left: 50%; bottom: max(14px,env(safe-area-inset-bottom)); transform: translateX(-50%); padding: 7px 11px; border: 1px solid rgba(255,255,255,0.14); border-radius: 999px; color: #bdd0d8; background: rgba(3,13,23,0.78); font-size: 0.68rem; font-weight: 750; white-space: nowrap; pointer-events: none; backdrop-filter: blur(8px); }
+    .atlas-sr-only { position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important; margin: -1px !important; overflow: hidden !important; clip: rect(0,0,0,0) !important; white-space: nowrap !important; border: 0 !important; }
+    @media (max-width: 560px) {
+      .map-section { margin-inline: 10px; padding: 14px; border-radius: 15px; }
+      .atlas-frame { padding: 7px 7px 45px; border-radius: 12px; }
+      .atlas-legend { left: 12px; right: 12px; bottom: 10px; justify-content: space-between; gap: 8px; padding: 7px 10px; }
+      .atlas-legend__note { display: none; }
+      .atlas-source { text-align: center; font-size: 0.58rem; }
+      .atlas-catch-evidence { padding: 8px 9px; }
+      .atlas-catch-evidence strong { font-size: 0.69rem; }
+      .atlas-catch-evidence span:last-child { font-size: 0.61rem; }
+      .atlas-label--ocean { font-size: 34px; }
+      .atlas-label--land { font-size: 28px; }
+      .atlas-open__hint { top: 12px; padding: 6px 9px; font-size: 0.61rem; }
+      .atlas-viewer__bar { display: grid; grid-template-columns: minmax(0,1fr); align-items: start; gap: 8px; min-height: 0; padding-bottom: 9px; }
+      .atlas-viewer__heading p { max-width: none; white-space: normal; }
+      .atlas-viewer__controls { justify-content: end; gap: 7px; }
+      .atlas-viewer__controls button { min-width: 40px; width: 40px; height: 40px; padding: 0; border-radius: 10px; }
+      .atlas-viewer__controls .atlas-viewer__reset { min-width: 50px; width: 50px; font-size: 0.61rem; }
+      .atlas-viewer__zoom { display: none; }
+      .atlas-viewer__instructions { bottom: max(9px,env(safe-area-inset-bottom)); max-width: calc(100% - 20px); overflow: hidden; font-size: 0.61rem; text-overflow: ellipsis; }
+      .atlas-viewer__map .atlas-legend { left: 10px; right: 10px; bottom: 44px; }
+      .atlas-viewer__map .atlas-legend__title { gap: 5px; font-size: 0.58rem; letter-spacing: 0.04em; }
+    }
+    @media (prefers-reduced-motion: reduce) { .atlas-map * { animation: none !important; } }
+    /* STATS */
+    .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 0 16px 16px; }
+    .stat-card { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 16px; padding: 16px; box-shadow: 0 2px 12px rgba(0,0,0,0.12); }
+    .stat-card .stat-icon { font-size: 1.5rem; margin-bottom: 6px; }
+    .stat-card .stat-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-dim); margin-bottom: 3px; font-weight: 600; }
+    .stat-card .stat-value { font-size: 0.95rem; font-weight: 700; line-height: 1.3; }
+    .stat-card.wide { grid-column: span 2; }
+    .detail-section { margin: 0 16px 16px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 16px; padding: 18px; box-shadow: 0 2px 12px rgba(0,0,0,0.12); }
+    .detail-section .section-title { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-dim); margin-bottom: 8px; font-weight: 700; }
+    .detail-section .section-body { font-size: 1.05rem; font-weight: 600; line-height: 1.5; }
+    .rarity-legend { margin:16px 0 0; padding:12px 14px; border:1px solid rgba(186,104,200,.35); border-radius:12px; background:rgba(186,104,200,.09); display:grid; gap:4px; }
+    .rarity-legend strong { color:#e1bee7; }
+    .rarity-legend span { font-size:.85rem; font-weight:700; }
+    .rarity-legend small { color:var(--text-dim); line-height:1.4; }
+    .rarity-evidence__score { color:#e1bee7; font-size:1.2rem; font-weight:800; }
+    .rarity-evidence__context { color:var(--text-dim); font-size:.82rem; margin:.35rem 0 .65rem; }
+    .rarity-evidence__sources { margin-top:.7rem; font-size:.8rem; }
+    .rarity-evidence__sources a { color:#81d4fa; }
+    .comparison-row { display: flex; align-items: center; gap: 14px; }
+    .comparison-row .comp-emoji { font-size: 2.4rem; }
+    .comparison-row .comp-text { font-size: 1rem; font-weight: 700; line-height: 1.3; }
+    .detail-nav { display: flex; justify-content: center; gap: 14px; padding: 12px 16px 48px; }
+    .detail-nav button { flex: 1; max-width: 180px; padding: 14px; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.06); color: #fff; font-family: inherit; font-size: 0.95rem; font-weight: 700; border-radius: 14px; cursor: pointer; transition: background 0.15s, transform 0.15s; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
+    .detail-nav button:hover { background: rgba(255,255,255,0.1); }
+    .detail-nav button:active { background: rgba(255,255,255,0.15); transform: scale(0.97); }
+    .detail-nav button:disabled { opacity: 0.3; pointer-events: none; box-shadow: none; }
+    /* FOOD WEB */
+    .food-web { margin: 0 16px 16px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 16px; padding: 18px; box-shadow: 0 2px 12px rgba(0,0,0,0.12); }
+    .food-web .section-title { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-dim); margin-bottom: 10px; font-weight: 700; }
+    .food-web .fw-group { margin-bottom: 12px; }
+    .food-web .fw-group:last-child { margin-bottom: 0; }
+    .food-web .fw-label { font-size: 0.8rem; font-weight: 700; margin-bottom: 6px; }
+    .food-web .fw-label.predator { color: #ef5350; }
+    .food-web .fw-label.prey { color: #66bb6a; }
+    .food-web .fw-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .food-web .fw-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 10px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); cursor: pointer; font-size: 0.8rem; font-weight: 600; transition: all 0.15s; }
+    .food-web .fw-chip:hover { background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.2); }
+    .food-web .fw-chip:active { background: rgba(255,255,255,0.15); transform: scale(0.97); }
+    .food-web .fw-chip img { width: 28px; height: 28px; border-radius: 6px; object-fit: cover; box-shadow: 0 1px 4px rgba(0,0,0,0.3); }
+    .food-web .fw-none { font-size: 0.85rem; color: var(--text-dim); font-style: italic; }
+    /* CONSERVATION */
+    .conservation { margin: 0 16px 16px; border-radius: 16px; padding: 18px; border: 1px solid; box-shadow: 0 2px 12px rgba(0,0,0,0.12); }
+    .conservation.critically-endangered { background: rgba(183,28,28,0.15); border-color: rgba(183,28,28,0.4); }
+    .conservation.endangered { background: rgba(244,67,54,0.1); border-color: rgba(244,67,54,0.3); }
+    .conservation.vulnerable { background: rgba(255,152,0,0.1); border-color: rgba(255,152,0,0.3); }
+    .conservation.near-threatened { background: rgba(255,193,7,0.1); border-color: rgba(255,193,7,0.3); }
+    .conservation.least-concern { background: rgba(76,175,80,0.1); border-color: rgba(76,175,80,0.3); }
+    .conservation .cons-title { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 8px; font-weight: 700; }
+    .conservation.critically-endangered .cons-title { color: #e53935; }
+    .conservation.endangered .cons-title { color: #ef5350; }
+    .conservation.vulnerable .cons-title { color: #ffa726; }
+    .conservation.near-threatened .cons-title { color: #ffd54f; }
+    .conservation.least-concern .cons-title { color: #66bb6a; }
+    .conservation .cons-status { font-size: 1.1rem; font-weight: 700; margin-bottom: 6px; }
+    .conservation .cons-pop { font-size: 0.9rem; font-weight: 600; line-height: 1.4; margin-bottom: 6px; }
+    .conservation .cons-threat { font-size: 0.9rem; font-weight: 600; line-height: 1.4; color: rgba(255,255,255,0.8); }
+  </style>
+<!-- app: lets this be installed and played offline. Made by tools/make-apps.py -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="../img/app/fastest-fish-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Fastest Fish">
+<script>if("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("../sw.js", { scope: "../", updateViaCache: "none" }).then(() => navigator.serviceWorker.ready).then((r) => r.active && r.active.postMessage({ type: "save-everything" })).catch(() => {});</script>
+<!-- /app -->
+</head>
+<body>
+
+<div class="bubbles" id="bubbles"></div>
+
+<main id="app">
+  <div class="header">
+    <h1>🐟 Fastest Fish + Kit's Catches 💨</h1>
+    <p>Tap any fish to learn about it!</p>
+    <div style="margin-top:14px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+      <a href="cards.html" style="padding:10px 22px;background:linear-gradient(135deg,#ff9800,#f57c00);border:none;border-radius:12px;color:#fff;text-decoration:none;font-weight:700;font-size:0.85rem;box-shadow:0 3px 12px rgba(255,152,0,0.3);transition:transform 0.15s,box-shadow 0.15s">🃏 Swipe Cards</a>
+      <a href="quiz.html" style="padding:10px 22px;background:linear-gradient(135deg,#4fc3f7,#2196f3);border:none;border-radius:12px;color:#fff;text-decoration:none;font-weight:700;font-size:0.85rem;box-shadow:0 3px 12px rgba(33,150,243,0.3);transition:transform 0.15s,box-shadow 0.15s">🤔 Which Fish Are You?</a>
+      <a href="play.html" style="padding:10px 22px;background:linear-gradient(135deg,#66bb6a,#43a047);border:none;border-radius:12px;color:#fff;text-decoration:none;font-weight:700;font-size:0.85rem;box-shadow:0 3px 12px rgba(76,175,80,0.3);transition:transform 0.15s,box-shadow 0.15s">🎮 Play</a>
+      <a href="print.html" style="padding:10px 22px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);border-radius:12px;color:#fff;text-decoration:none;font-weight:700;font-size:0.85rem;backdrop-filter:blur(4px);transition:transform 0.15s">🖨️ Print Cards</a>
+      <a href="size.html" style="padding:10px 22px;background:linear-gradient(135deg,#66bb6a,#43a047);border:none;border-radius:12px;color:#fff;text-decoration:none;font-weight:700;font-size:0.85rem;box-shadow:0 3px 12px rgba(76,175,80,0.3);transition:transform 0.15s,box-shadow 0.15s">📏 Size Compare</a>
+      <a href="race.html" style="padding:10px 22px;background:linear-gradient(135deg,#e53935,#c62828);border:none;border-radius:12px;color:#fff;text-decoration:none;font-weight:700;font-size:0.85rem;box-shadow:0 3px 12px rgba(229,57,53,0.3);transition:transform 0.15s,box-shadow 0.15s">🏁 Speed Race</a>
+      <a href="compare.html" style="padding:10px 22px;background:linear-gradient(135deg,#ff7043,#d84315);border:none;border-radius:12px;color:#fff;text-decoration:none;font-weight:700;font-size:0.85rem;box-shadow:0 3px 12px rgba(255,112,67,0.32);transition:transform 0.15s">⚔️ Who Would Win?</a>
+      <a href="identify.html" style="padding:10px 22px;background:linear-gradient(135deg,#ab47bc,#7b1fa2);border:none;border-radius:12px;color:#fff;text-decoration:none;font-weight:700;font-size:0.85rem;box-shadow:0 3px 12px rgba(171,71,188,0.3);transition:transform 0.15s">🔍 Fish ID Challenge</a>
+      <a href="destinations.html" style="padding:10px 22px;background:linear-gradient(135deg,#26a69a,#00897b);border:none;border-radius:12px;color:#fff;text-decoration:none;font-weight:700;font-size:0.85rem;box-shadow:0 3px 12px rgba(38,166,154,0.3);transition:transform 0.15s">🗺️ Fishing Destinations</a>
+    </div>
+    <div id="dispositionLegend"></div>
+    <div class="rarity-legend" id="rarityLegend">
+      <strong>💎 Encounter rarity</strong>
+      <span>1 = an ordinary catch · 10 = an extraordinary encounter</span>
+      <small>How unusual this fish is for an ordinary angler in appropriate habitat and season. It is not conservation status, prestige, fish size, or whether keeping it is legal.</small>
+    </div>
+  </div>
+  <div class="filter-bar" id="filterBar">
+    <div class="filter-row" id="filterRow"></div>
+    <div class="sort-row" id="sortRow"></div>
+    <div class="filter-count" id="filterCount"></div>
+  </div>
+  <div class="grid" id="grid"></div>
+</main>
+
+<div class="detail-overlay" id="detail">
+  <div class="detail-back">
+    <button onclick="closeDetail()">← Back</button>
+    <span class="detail-rank" id="detailRank"></span>
+  </div>
+  <div class="detail-hero-img" id="detailImg"></div>
+  <div class="detail-hero-text" id="detailHero"></div>
+  <div id="dispositionSection"></div>
+  <div id="lookForWrap"></div>
+  <div class="detail-speed-section">
+    <div class="detail-speed-bar-bg">
+      <div class="detail-speed-bar-fill" id="detailSpeedBar"></div>
+    </div>
+    <div class="detail-speed-label">
+      <span class="speed-value" id="detailSpeedLabel"></span>
+    </div>
+  </div>
+  <div class="size-compare" id="sizeSection"></div>
+  <div class="map-section" id="mapSection"></div>
+  <div class="stats-grid" id="statsGrid"></div>
+  <div id="recordsSection"></div>
+  <div id="foodWebSection"></div>
+  <div id="consSection"></div>
+  <div class="detail-section" id="compSection"></div>
+  <div class="detail-section" id="funSection"></div>
+  <div style="text-align:center;padding:0 16px 8px">
+    <a id="viewCardLink" href="cards.html" style="display:inline-block;font-size:0.8rem;font-weight:700;color:rgba(79,195,247,0.7);text-decoration:none;padding:8px 16px;border:1px solid rgba(79,195,247,0.2);border-radius:10px;transition:all 0.15s" onmouseover="this.style.background='rgba(79,195,247,0.1)'" onmouseout="this.style.background='transparent'">🃏 View as Card</a>
+  </div>
+  <div class="detail-nav">
+    <button id="prevBtn" onclick="navFish(-1)">← Previous</button>
+    <button id="nextBtn" onclick="navFish(1)">Next →</button>
+  </div>
+</div>
+
+<div class="pip-lightbox" id="pipLightbox" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="pipLightboxCaption" onclick="if(event.target===this)closePipLightbox()">
+  <button class="lb-close" type="button" aria-label="Close catch photo" onclick="event.stopPropagation();closePipLightbox()">✕</button>
+  <img src="" alt="">
+  <div class="lb-caption" id="pipLightboxCaption"></div>
+</div>
+
+<div id="atlasViewer" class="atlas-viewer" role="dialog" aria-modal="true" aria-labelledby="atlasViewerTitle" aria-describedby="atlasViewerMeta" hidden>
+  <div class="atlas-viewer__bar">
+    <div class="atlas-viewer__heading">
+      <h2 id="atlasViewerTitle">Interactive Habitat Atlas</h2>
+      <p id="atlasViewerMeta">Drag to pan, and pinch or use the controls to zoom.</p>
+    </div>
+    <div class="atlas-viewer__controls" aria-label="Map controls">
+      <button id="atlasZoomOut" type="button" aria-label="Zoom out">−</button>
+      <span id="atlasZoomReadout" class="atlas-viewer__zoom" aria-label="Map zoom 100 percent">100%</span>
+      <button id="atlasZoomIn" type="button" aria-label="Zoom in">+</button>
+      <button id="atlasZoomReset" class="atlas-viewer__reset" type="button" aria-label="Fit the whole world map">FIT</button>
+      <button id="atlasViewerClose" class="atlas-viewer__close" type="button" aria-label="Close full-screen map">×</button>
+    </div>
+  </div>
+  <div id="atlasViewerStage" class="atlas-viewer__stage" aria-label="Interactive atlas. Drag to pan, use the mouse wheel or pinch to zoom, and use arrow keys to move.">
+    <div id="atlasViewerMap" class="atlas-viewer__map"></div>
+    <div class="atlas-viewer__instructions">Drag to move · pinch or scroll to zoom · double-tap to magnify</div>
+  </div>
+  <div id="atlasViewerStatus" class="atlas-sr-only" aria-live="polite"></div>
+</div>
+
+<script src="fish-data.js"></script>
+<script src="destinations-data-v65.js"></script>
+<script src="keys-top-trumps-v65.js"></script>
+<script src="amsterdam-top-trumps-v65.js"></script>
+<script src="rarity-ledger-v82.js"></script>
+<script src="fish-guide-v72.js"></script>
+<script src="atlas-map.js"></script>
+<script src="atlas-viewer.js"></script>
+<script>
+function escHtml(value) {
+  return String(value).replace(/[&<>"']/g, character => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[character]));
+}
+const catalogueFishData = FastestFishGuide.createCatalogue(
+  fishData, keysTopTrumpFish, amsterdamTopTrumpFish, destinations, rarityLedgerV82);
+window.catalogueFishData = catalogueFishData;
+document.getElementById('dispositionLegend').innerHTML = FastestFishGuide.renderLegend();
+const catalogueSections = [
+  ...bonusSections,
+  { id:'florida-keys', title:'🌴 Florida Keys field guide', desc:'40 additional source-grounded destination fish' },
+  { id:'amsterdam-lakes', title:'🇳🇱 Amsterdam Lakes', desc:'14 source-grounded freshwater fish' },
+  { id:'north-sea-amsterdam', title:'🌊 North Sea near Amsterdam', desc:'28 source-grounded saltwater fish' },
+];
+// === MEDAL RANKINGS ===
+// Pre-compute top 3 for each stat category at page load
+const medalCategories = [
+  { key: 'speed', label: 'Speed', unit: 'mph', icon: '⚡' },
+  { key: 'lengthFt', label: 'Length', unit: 'ft', icon: '📏' },
+  { key: 'weightLb', label: 'Weight', unit: 'lbs', icon: '⚖️' },
+  { key: 'lifespan', label: 'Lifespan', unit: 'years', icon: '🕐' },
+  { key: 'rarity', label: 'Rarity', unit: '/10', icon: '💎' }
+];
+
+// For each category, store ranked fish (top 3 get medals)
+const medalRankings = {};
+medalCategories.forEach(function(cat) {
+  // Sort descending by value, break ties by speed rank
+  var sorted = catalogueFishData.slice().sort(function(a, b) {
+    return b[cat.key] - a[cat.key] || a.rank - b.rank;
+  });
+  medalRankings[cat.key] = {};
+  // Handle ties: fish with the same value get the same medal
+  var pos = 1;
+  var lastVal = null;
+  for (var i = 0; i < sorted.length && pos <= 3; i++) {
+    var val = sorted[i][cat.key];
+    if (val !== lastVal) {
+      if (i > 0) pos = i + 1;
+      lastVal = val;
+    }
+    if (pos <= 3) {
+      medalRankings[cat.key][sorted[i].rank] = pos;
+    }
+  }
+});
+
+var medalEmojis = { 1: '🥇', 2: '🥈', 3: '🥉' };
+
+function getMedalForFish(fishRank, statKey) {
+  var pos = medalRankings[statKey] && medalRankings[statKey][fishRank];
+  return pos ? medalEmojis[pos] : '';
+}
+
+function getRecordsForFish(fish) {
+  var records = [];
+  medalCategories.forEach(function(cat) {
+    var pos = medalRankings[cat.key] && medalRankings[cat.key][fish.rank];
+    if (pos) {
+      var medal = medalEmojis[pos];
+      var posLabel = pos === 1 ? '1st' : pos === 2 ? '2nd' : '3rd';
+      records.push({ medal: medal, label: cat.label, pos: posLabel, icon: cat.icon });
+    }
+  });
+  return records;
+}
+</script>
+<script>
+// Size references
+const SCHOOL_BUS_FT = 35;   // big (≥10 ft)
+const NYC_TAXI_FT = 16;     // medium (4-10 ft)
+const PERSON_FT = 5.8;      // small (2-4 ft)
+const BASKETBALL_FT = 0.78; // super tiny (<2 ft) — 9.4 in diameter
+const HUMAN_IN = 70;         // height comparison
+
+// catalogueFishData, preyMap, maxSpeed loaded from fish-data.js
+// === ATLAS WORLD MAP ===
+// makeMapHTML is loaded from atlas-map.js. The same cartographic base is reused
+// for every species; only the honest habitat geometry changes.
+
+// === SIZE COMPARISON SECTION ===
+function makeSizeSection(f, lengthMedal) {
+  lengthMedal = lengthMedal || '';
+  // Pick the right reference for length:
+  // Big (≥10 ft) → school bus | Medium (4-10 ft) → NYC taxi | Small (2-4 ft) → person | Tiny (<2 ft) → basketball
+  let refEmoji, refLabel, refFt, useCount = false;
+  if (f.lengthFt >= 10) {
+    refEmoji = '🚌'; refLabel = 'School Bus'; refFt = SCHOOL_BUS_FT;
+  } else if (f.lengthFt >= 4) {
+    refEmoji = '🚕'; refLabel = 'NYC Taxi'; refFt = NYC_TAXI_FT;
+  } else if (f.lengthFt >= 2) {
+    refEmoji = '🧑'; refLabel = 'Person'; refFt = PERSON_FT;
+  } else {
+    refEmoji = '🏀'; refLabel = 'Basketball'; refFt = BASKETBALL_FT; useCount = true;
+  }
+
+  const fishPct = Math.min((f.lengthFt / refFt) * 100, 120);
+  const refPct = 100;
+  const ratio = f.lengthFt / refFt;
+
+  let lengthComp = '';
+  if (useCount) {
+    // Basketball mode: show "About X basketballs long!"
+    const count = Math.round(ratio * 2) / 2; // round to nearest 0.5
+    if (count <= 1) lengthComp = `About 1 basketball long!`;
+    else if (count === 1.5) lengthComp = `About 1½ basketballs long!`;
+    else if (count === 2) lengthComp = `About 2 basketballs long!`;
+    else if (count === 2.5) lengthComp = `About 2½ basketballs long!`;
+    else lengthComp = `About ${count} basketballs long!`;
+  } else if (ratio >= 2) lengthComp = `${ratio.toFixed(1)}× longer than a ${refLabel.toLowerCase()}!`;
+  else if (ratio >= 1.2) lengthComp = `Longer than a ${refLabel.toLowerCase()}!`;
+  else if (ratio >= 0.9) lengthComp = `About the same length as a ${refLabel.toLowerCase()}!`;
+  else if (ratio >= 0.7) lengthComp = `About ¾ of a ${refLabel.toLowerCase()}`;
+  else if (ratio >= 0.4) lengthComp = `About half a ${refLabel.toLowerCase()}`;
+  else if (ratio >= 0.2) lengthComp = `About a third of a ${refLabel.toLowerCase()}`;
+  else lengthComp = `Much smaller than a ${refLabel.toLowerCase()}`;
+
+  const humanPct = Math.min((f.heightIn / HUMAN_IN) * 100, 150);
+  let heightComp = '';
+  const humanRatio = f.heightIn / HUMAN_IN;
+  if (humanRatio >= 2) heightComp = `${humanRatio.toFixed(1)}× taller than a grown-up!`;
+  else if (humanRatio >= 1.2) heightComp = `Taller than a grown-up!`;
+  else if (humanRatio >= 0.9) heightComp = `About as tall as a grown-up!`;
+  else if (humanRatio >= 0.6) heightComp = `About waist height on a grown-up`;
+  else if (humanRatio >= 0.35) heightComp = `About knee height on a grown-up`;
+  else if (humanRatio >= 0.15) heightComp = `About shin height on a grown-up`;
+  else heightComp = `About ankle height on a grown-up`;
+
+  // Clamp the bar width so reference marker is always visible
+  const fishBarW = Math.min(fishPct, 100);
+  const refBarPos = Math.min(refPct, 95);
+  const humanBarW = Math.min(humanPct, 100);
+
+  return `
+    <div class="section-title">📐 How Big Is It?</div>
+    <div class="size-row">
+      <div class="size-icon">↔️</div>
+      <div class="size-info">
+        <div class="size-label">Length · ${f.lengthLabel}${lengthMedal ? ' <span class="medal-badge">' + lengthMedal + '</span>' : ''}</div>
+        <div class="size-value">${lengthComp}</div>
+        <div class="size-bar-wrap">
+          <div class="size-bar-outer">
+            <div class="size-bar-fish" style="width:${fishBarW}%;background:${f.barColor};border-radius:4px"></div>
+            <div class="size-bar-ref" style="left:${refBarPos}%;background:#ffd54f"></div>
+            <div class="size-bar-ref-label" style="left:${refBarPos}%">${refEmoji} ${refLabel} (${useCount ? '9.4 in' : refFt + ' ft'})</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div style="height:20px"></div>
+    <div class="size-row">
+      <div class="size-icon">↕️</div>
+      <div class="size-info">
+        <div class="size-label">Height (body depth) · ${f.heightLabel}</div>
+        <div class="size-value">${heightComp}</div>
+        <div class="size-bar-wrap">
+          <div class="size-bar-outer">
+            <div class="size-bar-fish" style="width:${humanBarW}%;background:${f.barColor};border-radius:4px"></div>
+            <div class="size-bar-ref" style="left:95%;background:#ffd54f"></div>
+            <div class="size-bar-ref-label" style="left:95%">🧑 Grown-up (5'10")</div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+}
+
+// === FILTER & SORT STATE ===
+// (categories assigned in fish-data.js)
+let activeFilter = 'all';
+let activeSort = 'rank';
+
+// Category → button mapping ("bonus" shows under Other button)
+const filterDefs = [
+  { id: 'all',      label: '🌊 All',     cats: null },
+  { id: 'sharks',   label: '🦈 Sharks',  cats: ['sharks'] },
+  { id: 'tuna',     label: '🐟 Tuna',    cats: ['tuna'] },
+  { id: 'billfish', label: '⚔️ Billfish', cats: ['billfish'] },
+  { id: 'other',    label: '🏊 Other',   cats: ['other','bonus'] },
+  { id: 'kit',      label: '🎣 Kit\'s',  cats: ['kit'] }
+];
+
+const sortDefs = [
+  { id: 'rank',    label: '#' },
+  { id: 'fastest', label: '⚡ Fastest' },
+  { id: 'biggest', label: '📏 Biggest' },
+  { id: 'heaviest',label: '⚖️ Heaviest' },
+  { id: 'rarest',  label: '💎 Rarest' },
+  { id: 'az',      label: '🔤 A-Z' }
+];
+
+function countForFilter(fd) {
+  if (!fd.cats) return catalogueFishData.length;
+  return catalogueFishData.filter(f => fd.cats.includes(f.category)).length;
+}
+
+function renderFilterBar() {
+  const fr = document.getElementById('filterRow');
+  fr.innerHTML = filterDefs.map(fd => {
+    const count = countForFilter(fd);
+    const cls = fd.id === activeFilter ? ' active' : '';
+    return `<button class="filter-btn${cls}" data-filter="${fd.id}" onclick="setFilter('${fd.id}')">${fd.label} (${count})</button>`;
+  }).join('');
+
+  const sr = document.getElementById('sortRow');
+  sr.innerHTML = sortDefs.map(sd => {
+    const cls = sd.id === activeSort ? ' active' : '';
+    return `<button class="sort-btn${cls}" data-sort="${sd.id}" onclick="setSort('${sd.id}')">${sd.label}</button>`;
+  }).join('');
+}
+
+function setFilter(id) {
+  activeFilter = id;
+  renderFilterBar();
+  applyFilterSort();
+}
+
+function setSort(id) {
+  activeSort = id;
+  renderFilterBar();
+  applyFilterSort();
+}
+
+function getFilterCats() {
+  const fd = filterDefs.find(f => f.id === activeFilter);
+  return fd ? fd.cats : null; // null = all
+}
+
+function getSortedIndices() {
+  // Build array of { origIdx, fish }
+  let items = catalogueFishData.map((f, i) => ({ idx: i, f }));
+
+  // Sort
+  switch (activeSort) {
+    case 'rank':    items.sort((a, b) => a.f.rank - b.f.rank); break;
+    case 'fastest': items.sort((a, b) => b.f.speed - a.f.speed || a.f.rank - b.f.rank); break;
+    case 'biggest': items.sort((a, b) => b.f.lengthFt - a.f.lengthFt || a.f.rank - b.f.rank); break;
+    case 'heaviest':items.sort((a, b) => b.f.weightLb - a.f.weightLb || a.f.rank - b.f.rank); break;
+    case 'rarest':
+      items.sort((a, b) => b.f.rarity - a.f.rarity || a.f.rank - b.f.rank);
+      break;
+    case 'az':      items.sort((a, b) => a.f.name.localeCompare(b.f.name)); break;
+  }
+  return items;
+}
+
+function applyFilterSort() {
+  const cats = getFilterCats();
+  const sorted = getSortedIndices();
+  const grid = document.getElementById('grid');
+  const isAll = activeFilter === 'all' && activeSort === 'rank';
+
+  // Rebuild grid HTML in sorted order
+  const seenSections = new Set();
+  let visibleCount = 0;
+  const html = [];
+
+  sorted.forEach(({ idx, f }) => {
+    const visible = !cats || cats.includes(f.category);
+    if (visible) visibleCount++;
+
+
+    // Section dividers — only in default "All" view with rank sort
+    const sectionId = f.bonusSection || f.catalogueSection;
+    if (isAll && sectionId && !seenSections.has(sectionId)) {
+      seenSections.add(sectionId);
+      const sec = catalogueSections.find(s => s.id === sectionId);
+      if (sec) html.push(`<div class="bonus-divider"><h2>${sec.title}</h2><p>${sec.desc}</p></div>`);
+    }
+
+    let badgeClass = '';
+    if (f.rank === 1) badgeClass = 'gold';
+    else if (f.rank === 2) badgeClass = 'silver';
+    else if (f.rank === 3) badgeClass = 'bronze';
+
+    const specialBadge = f.topTrump ? '<span class="top-trump-badge">⭐ TOP TRUMP</span>'
+      : f.kitCatch ? '<span class="kit-badge">🎣 KIT</span>'
+      : f.bonusLabel ? `<span class="kit-badge" style="background:linear-gradient(135deg,rgba(255,255,255,0.2),rgba(255,255,255,0.1))">${f.bonusLabel}</span>`
+      : '';
+    const kitPip = f.catchPhoto ? `<button class="kit-pip" type="button" aria-label="Open Kit's catch photo for ${f.name}" onclick="event.stopPropagation();openPipLightbox(${idx},this)"><img src="${f.catchPhoto}" alt="Kit with ${f.name}" loading="lazy"></button>` : '';
+
+    const hiddenClass = visible ? '' : ' hidden';
+    const isEstimated = field => f.estimatedStats?.includes(field) || (field === 'speed' && f.speedEstimated);
+    const number = (value, maximumFractionDigits = 2) => Number(value).toLocaleString('en-US', {
+      maximumFractionDigits,
+    });
+    const stat = (field, label, icon, value, ariaValue) => `
+      <div class="catalogue-stat" data-stat="${field}" role="listitem" aria-label="${label}: ${ariaValue || value}">
+        <span class="catalogue-stat__label" aria-hidden="true">${icon} ${label}</span>
+        <strong aria-hidden="true">${value}</strong>
+      </div>`;
+    const estimate = field => isEstimated(field) ? '≈' : '';
+    const rarityValue = `${number(f.rarity, 1)}/10`;
+    const statGrid = `<div class="catalogue-stat-grid" role="list" aria-label="Comparison stats">
+      ${stat('speed', 'Speed', '⚡', `${estimate('speed')}${number(f.speed, 1)} mph`, `${isEstimated('speed') ? 'approximately ' : ''}${number(f.speed, 1)} miles per hour`)}
+      ${stat('length', 'Length', '📏', `${estimate('lengthFt')}${number(f.lengthFt)} ft`, `${isEstimated('lengthFt') ? 'approximately ' : ''}${number(f.lengthFt)} feet`)}
+      ${stat('height', 'Height', '↕️', `${estimate('heightIn')}${number(f.heightIn, 1)} in`, `${isEstimated('heightIn') ? 'approximately ' : ''}${number(f.heightIn, 1)} inches`)}
+      ${stat('weight', 'Weight', '⚖️', `${estimate('weightLb')}${number(f.weightLb, 1)} lb`, `${isEstimated('weightLb') ? 'approximately ' : ''}${number(f.weightLb, 1)} pounds`)}
+      ${stat('rarity', 'Rarity', '💎', rarityValue, `${number(f.rarity, 1)} out of 10 encounter rarity`)}
+      ${stat('lifespan', 'Life', '🕐', `${estimate('lifespan')}${number(f.lifespan, 1)} yr`, `${isEstimated('lifespan') ? 'approximately ' : ''}${number(f.lifespan, 1)} years`)}
+    </div>`;
+
+    html.push(`
+      <div class="fish-card${hiddenClass}" data-rarity-score="${f.rarity}" style="background:${f.gradient}" onclick="openDetail(${idx})">
+        <div class="card-img-wrap${f.lightBg ? ' light-bg-wrap' : ''}">
+          <span class="rank-badge ${badgeClass}">#${f.rank}</span>${specialBadge}
+          <img class="card-img loading${f.lightBg ? ' light-bg' : ''}" src="${f.img}" alt="${f.name}"
+               onload="this.classList.remove('loading')"
+               onerror="this.style.display='none'">
+          ${kitPip}
+        </div>
+        <div class="card-info">
+          <div class="card-name">${f.name}</div>
+          ${statGrid}
+          ${FastestFishGuide.renderBadges(f)}
+        </div>
+      </div>`);
+  });
+
+  grid.innerHTML = html.join('');
+
+  // Update count
+  const total = catalogueFishData.length;
+  document.getElementById('filterCount').textContent =
+    activeFilter === 'all' ? `Showing all ${total} fish` : `Showing ${visibleCount} of ${total}`;
+}
+
+// === RENDER GRID (initial) ===
+function renderGrid() {
+  renderFilterBar();
+  applyFilterSort();
+}
+
+// === DETAIL VIEW ===
+let currentIdx = 0;
+let pipReturnFocus = null;
+
+function openPipLightbox(idx, trigger = null) {
+  const fish = catalogueFishData[idx];
+  if (!fish?.catchPhoto) return;
+  const lightbox = document.getElementById('pipLightbox');
+  const image = lightbox.querySelector('img');
+  pipReturnFocus = trigger || document.activeElement;
+  image.src = fish.catchPhoto;
+  image.alt = `Kit with ${fish.name}`;
+  lightbox.querySelector('.lb-caption').textContent = fish.kitCatchDetails || `Kit with ${fish.name}`;
+  lightbox.classList.add('open');
+  lightbox.setAttribute('aria-hidden', 'false');
+  document.body.classList.add('pip-open');
+  lightbox.querySelector('.lb-close').focus();
+}
+
+function closePipLightbox() {
+  const lightbox = document.getElementById('pipLightbox');
+  if (!lightbox.classList.contains('open')) return;
+  lightbox.classList.remove('open');
+  lightbox.setAttribute('aria-hidden', 'true');
+  document.body.classList.remove('pip-open');
+  if (pipReturnFocus?.isConnected) pipReturnFocus.focus();
+  pipReturnFocus = null;
+}
+
+function openDetail(idx) {
+  currentIdx = idx;
+  document.body.classList.add('detail-open');
+  const f = catalogueFishData[idx];
+  const pct = (f.speed / maxSpeed * 100).toFixed(0);
+
+  const rankEl = document.getElementById('detailRank');
+  let badgeClass = '';
+  if (f.rank === 1) badgeClass = 'gold';
+  else if (f.rank === 2) badgeClass = 'silver';
+  else if (f.rank === 3) badgeClass = 'bronze';
+  rankEl.className = 'detail-rank ' + badgeClass;
+  const extraLabel = f.topTrump ? ' ⭐ TOP TRUMP' : f.kitCatch ? ' 🎣 KIT\'S CATCH' : f.bonusLabel ? ' ' + f.bonusLabel : '';
+  rankEl.textContent = '#' + f.rank + extraLabel;
+  if (!badgeClass) rankEl.style.background = f.gradient; else rankEl.style.background = '';
+
+  // Biome background class (falls back to light-bg-wrap or default)
+  const biomeClass = f.biome ? ' biome-' + f.biome : '';
+  document.getElementById('detailImg').className = 'detail-hero-img' + biomeClass;
+  const pipHtml = f.catchPhoto ? `<button class="kit-pip-detail" type="button" aria-label="Open Kit's catch photo for ${f.name}" onclick="openPipLightbox(${idx},this)"><img class="pip" src="${f.catchPhoto}" alt="Kit with ${f.name}"></button>` : '';
+  const artCredit = f.imgCredit ? `📷 ${f.imgCredit}` :
+    f.profileKind === 'destination-stats' ? '📷 Source-grounded destination artwork' : '📷 Wikipedia';
+  const pipCredit = f.catchPhoto ? ' · 🎣 Kit’s catch inset' : '';
+  document.getElementById('detailImg').innerHTML = `<img src="${f.img}" alt="${f.name}" class="${f.lightBg ? 'light-bg' : ''}" style="position:relative;z-index:2">${pipHtml}<span class="img-credit" style="z-index:3">${artCredit}${pipCredit}</span>`;
+  document.getElementById('detailHero').innerHTML = `<div class="hero-name">${f.name}</div><div class="hero-latin">${f.latin}</div>`;
+  const dispositionContext = f.destination
+    ? `KEEP uses the current ${f.destinationName} field-guide context. EAT is a child-facing safety signal and never overrides the keeping rule.`
+    : 'Worldwide fish: keeping law changes with place, date, size, season and licence. CHECK means ask an adult before keeping or eating.';
+  document.getElementById('dispositionSection').innerHTML =
+    FastestFishGuide.renderBadges(f) + FastestFishGuide.renderGuidance(f) +
+    `<p class="disposition-method">${dispositionContext}</p>`;
+  document.getElementById('lookForWrap').innerHTML = `<div class="look-for"><div class="lf-title">👀 Look at this!</div><div class="lf-body">${f.lookFor}</div></div>`;
+
+  const bar = document.getElementById('detailSpeedBar');
+  bar.style.width = '0%';
+  bar.style.background = f.barColor;
+  const speedMedal = getMedalForFish(f.rank, 'speed');
+  document.getElementById('detailSpeedLabel').innerHTML =
+    (f.speedEstimated ? '≈' : '') + f.speed + ' mph / ' +
+    (f.speedEstimated ? '≈' : '') + f.speedKmh + ' km/h' +
+    (f.speedEstimated ? ' <span title="No species-specific measured swimming-speed value was located.">(illustrative estimate)</span>' : '') +
+    (speedMedal ? ' <span class="medal-badge">' + speedMedal + '</span>' : '');
+
+  // Size comparison (with length medal)
+  const lengthMedal = getMedalForFish(f.rank, 'lengthFt');
+  document.getElementById('sizeSection').innerHTML = makeSizeSection(f, lengthMedal);
+
+  // Map or destination field-guide link.
+  if (f.profileKind === 'destination-stats') {
+    document.getElementById('mapSection').innerHTML = `
+      <div class="section-title">🗺️ ${f.destinationName} field map</div>
+      <div class="atlas-habitat"><span class="atlas-habitat__label">Habitat</span><span>${f.habitatText}</span></div>
+      <a href="destinations.html#${f.destination}" style="display:block;margin-top:12px;color:#9ddfff;font-weight:800;text-align:center">Open the fishing map and trip guide →</a>`;
+  } else {
+    document.getElementById('mapSection').innerHTML = `
+      <div class="section-title">🗺️ Global Habitat Atlas</div>
+      <div class="map-svg-wrap atlas-open" role="button" tabindex="0" aria-label="Open full-screen interactive habitat atlas" onclick="openAtlasViewer(currentIdx,this)" onkeydown="handleAtlasTriggerKey(event,currentIdx,this)">
+        ${makeMapHTML(f)}
+        <span class="atlas-open__hint">⛶ Tap map to explore</span>
+      </div>
+      <div class="atlas-habitat"><span class="atlas-habitat__label">Habitat</span><span>${f.habitatText || (Array.isArray(f.habitat) ? f.habitat.join(', ') : f.habitat)}</span></div>`;
+  }
+
+  // Rich canonical ecology stays distinct from destination expansion card stats.
+  const weightMedal = getMedalForFish(f.rank, 'weightLb');
+  const lifespanMedal = getMedalForFish(f.rank, 'lifespan');
+  document.getElementById('statsGrid').innerHTML = f.profileKind === 'destination-stats' ? `
+    <div class="stat-card"><div class="stat-icon">📏</div><div class="stat-label">Max Length</div><div class="stat-value">${f.lengthLabel}</div></div>
+    <div class="stat-card"><div class="stat-icon">↕️</div><div class="stat-label">Body Depth</div><div class="stat-value">${f.heightIn} in${f.estimatedStats?.includes('heightIn') ? ' · estimate' : ''}</div></div>
+    <div class="stat-card"><div class="stat-icon">⚖️</div><div class="stat-label">Max Weight</div><div class="stat-value">${f.weightLabel}${weightMedal ? ' <span class="medal-badge">' + weightMedal + '</span>' : ''}</div></div>
+    <div class="stat-card"><div class="stat-icon">🕐</div><div class="stat-label">Max Lifespan</div><div class="stat-value">${f.lifespan} years${lifespanMedal ? ' <span class="medal-badge">' + lifespanMedal + '</span>' : ''}</div></div>
+    <div class="stat-card wide"><div class="stat-icon">🃏</div><div class="stat-label">Card Source</div><div class="stat-value">#${f.rank} of ${catalogueFishData.length} · ${f.destinationName}</div></div>` : `
+    <div class="stat-card wide">
+      <div class="stat-icon">🎯</div>
+      <div class="stat-label">How It Hunts</div>
+      <div class="stat-value">${f.hunts}</div>
+    </div>
+    <div class="stat-card wide">
+      <div class="stat-icon">🍽️</div>
+      <div class="stat-label">What It Eats</div>
+      <div class="stat-value">${f.diet}</div>
+    </div>
+    <div class="stat-card"><div class="stat-icon">⚖️</div><div class="stat-label">Weight</div><div class="stat-value">${f.weightLabel || f.weight}${weightMedal ? ' <span class="medal-badge">' + weightMedal + '</span>' : ''}</div></div>
+    <div class="stat-card"><div class="stat-icon">🕐</div><div class="stat-label">Max Lifespan</div><div class="stat-value">${f.lifespan}${f.lifespan >= 100 ? '+' : ''} years${lifespanMedal ? ' <span class="medal-badge">' + lifespanMedal + '</span>' : ''}</div></div>
+    <div class="stat-card"><div class="stat-icon">⏱️</div><div class="stat-label">Speed Rank</div><div class="stat-value">#${f.rank} of ${catalogueFishData.length}</div></div>`;
+
+  // Rarity medal in conservation section (added via cons rendering below)
+  const rarityMedal = getMedalForFish(f.rank, 'rarity');
+
+  // Records section — show medals this fish holds
+  const records = getRecordsForFish(f);
+  if (records.length > 0) {
+    let recordsHtml = `<div class="records-section"><div class="section-title">🏅 Records</div>`;
+    records.forEach(function(r) {
+      recordsHtml += `<div class="record-item"><span class="medal-badge">${r.medal}</span> ${r.pos} ${r.label} ${r.icon}</div>`;
+    });
+    recordsHtml += `</div>`;
+    document.getElementById('recordsSection').innerHTML = recordsHtml;
+  } else {
+    document.getElementById('recordsSection').innerHTML = '';
+  }
+
+  // Food web — use catalogueFishData index, not rank-1
+  function fishIdx(rank) { return catalogueFishData.findIndex(p => p.rank === rank); }
+  let fwHTML = '';
+  if (f.profileKind === 'canonical-rich' && (f.preysOn.length > 0 || f.eatenBy.length > 0)) {
+    fwHTML = `<div class="food-web"><div class="section-title">🔗 Food Web — In This Deck!</div>`;
+    if (f.preysOn.length > 0) {
+      fwHTML += `<div class="fw-group"><div class="fw-label predator">🍽️ Eats these fish from the deck:</div><div class="fw-chips">`;
+      f.preysOn.forEach(r => {
+        const prey = catalogueFishData.find(p => p.rank === r);
+        if (prey) fwHTML += `<div class="fw-chip" onclick="openDetail(${fishIdx(r)})"><img src="${prey.img}" alt="${prey.name}"> #${r} ${prey.name}</div>`;
+      });
+      fwHTML += `</div></div>`;
+    }
+    if (f.eatenBy.length > 0) {
+      fwHTML += `<div class="fw-group"><div class="fw-label prey">⚠️ Eaten by these fish in the deck:</div><div class="fw-chips">`;
+      f.eatenBy.forEach(r => {
+        const pred = catalogueFishData.find(p => p.rank === r);
+        if (pred) fwHTML += `<div class="fw-chip" onclick="openDetail(${fishIdx(r)})"><img src="${pred.img}" alt="${pred.name}"> #${r} ${pred.name}</div>`;
+      });
+      fwHTML += `</div></div>`;
+    }
+    fwHTML += `</div>`;
+  }
+  document.getElementById('foodWebSection').innerHTML = fwHTML;
+
+  const raritySourceLinks = f.raritySources.map(source =>
+    `<li><a href="${escHtml(source.url)}" target="_blank" rel="noopener noreferrer">${escHtml(source.label)} ↗</a> — ${escHtml(source.claim)}</li>`).join('');
+  const rarityHTML = `<div class="detail-section rarity-evidence" data-rarity-evidence>
+    <div class="section-title">💎 Encounter rarity</div>
+    <div class="rarity-evidence__score">${f.rarity}/10</div>
+    <div class="rarity-evidence__context">${escHtml(f.rarityContext)} · ${escHtml(f.rarityConfidence)} confidence</div>
+    <div class="section-body">${escHtml(f.rarityRationale)}</div>
+    <details class="rarity-evidence__sources"><summary>Why this score?</summary><ul>${raritySourceLinks}</ul></details>
+    <small>Higher means rarer for an ordinary angler in appropriate habitat and season—not conservation status.</small>
+  </div>`;
+
+  // Never fabricate rich conservation prose for destination expansion cards.
+  let consHTML;
+  if (f.profileKind === 'destination-stats') {
+    const sourceLinks = f.sources.map(source => `<a href="${source.url}" target="_blank" rel="noopener noreferrer">${source.label} ↗</a>`).join('<br>');
+    consHTML = `${rarityHTML}<div class="detail-section"><div class="section-title">📚 Stat sources</div><div class="section-body" style="font-size:.82rem">${sourceLinks}</div></div>`;
+  } else {
+    consHTML = `${rarityHTML}<div class="conservation ${f.status}"><div class="cons-title">🌍 Conservation Status</div><div class="cons-status">${f.statusLabel}</div><div class="cons-pop">${f.population}</div>`;
+    if (f.threat) consHTML += `<div class="cons-threat">⚠️ ${f.threat}</div>`;
+    consHTML += `</div>`;
+  }
+  document.getElementById('consSection').innerHTML = consHTML;
+
+  document.getElementById('compSection').innerHTML = f.profileKind === 'destination-stats' ? `
+    <div class="section-title">🎣 Destination field note</div>
+    <div class="section-body">${f.destinationTarget.catchNote}</div>` : `
+    <div class="section-title">🏁 Speed Match</div>
+    <div class="comparison-row">
+      <div class="comp-emoji">${f.comparison.emoji}</div>
+      <div class="comp-text">${f.comparison.text}<br>
+        <span style="font-size:0.8rem;color:var(--text-dim)">${f.comparison.animal}: ${f.comparison.speed} mph</span>
+      </div>
+    </div>`;
+
+  document.getElementById('funSection').innerHTML = `
+    <div class="section-title">💡 Fun Fact</div>
+    <div class="section-body">${f.funFact}</div>` +
+    (f.kitCatch ? `<div style="margin-top:12px;padding:10px 14px;background:linear-gradient(135deg,rgba(46,125,50,0.2),rgba(27,94,32,0.2));border:1px solid rgba(102,187,106,0.3);border-radius:10px;font-size:0.85rem;font-weight:600;color:#a5d6a7">${f.kitCatchDetails}</div>` : '');
+
+  document.getElementById('prevBtn').disabled = idx === 0;
+  document.getElementById('nextBtn').disabled = idx === catalogueFishData.length - 1;
+  const viewCardLink = document.getElementById('viewCardLink');
+  viewCardLink.href = f.profileKind === 'destination-stats' ? `destinations.html#${f.destination}` : `cards.html#${idx}`;
+  viewCardLink.textContent = f.profileKind === 'destination-stats' ? '🗺️ Open destination guide' : '🃏 View as Card';
+
+  const overlay = document.getElementById('detail');
+  overlay.classList.add('open');
+  overlay.scrollTop = 0;
+
+  requestAnimationFrame(() => { requestAnimationFrame(() => { bar.style.width = pct + '%'; }); });
+  history.pushState({ fish: idx }, '');
+}
+
+function closeDetail() {
+  document.getElementById('detail').classList.remove('open');
+  document.body.classList.remove('detail-open');
+  if (history.state && history.state.fish !== undefined) history.back();
+}
+
+function navFish(dir) {
+  const newIdx = currentIdx + dir;
+  if (newIdx >= 0 && newIdx < catalogueFishData.length) {
+    history.replaceState(null, '');
+    openDetail(newIdx);
+  }
+}
+
+window.addEventListener('popstate', () => { document.getElementById('detail').classList.remove('open'); });
+window.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && document.getElementById('pipLightbox').classList.contains('open')) {
+    event.preventDefault();
+    closePipLightbox();
+  }
+});
+
+function makeBubbles() {
+  const c = document.getElementById('bubbles');
+  for (let i = 0; i < 15; i++) {
+    const b = document.createElement('div');
+    b.className = 'bubble';
+    const s = 8 + Math.random() * 30;
+    b.style.width = s + 'px'; b.style.height = s + 'px';
+    b.style.left = Math.random() * 100 + '%';
+    b.style.animationDuration = (8 + Math.random() * 15) + 's';
+    b.style.animationDelay = Math.random() * 10 + 's';
+    c.appendChild(b);
+  }
+}
+
+let touchStartX = 0;
+document.getElementById('detail').addEventListener('touchstart', e => { touchStartX = e.touches[0].clientX; }, { passive: true });
+document.getElementById('detail').addEventListener('touchend', e => {
+  const dx = e.changedTouches[0].clientX - touchStartX;
+  if (Math.abs(dx) > 80) { if (dx > 0) navFish(-1); else navFish(1); }
+}, { passive: true });
+
+renderGrid();
+makeBubbles();
+
+
+// === URL Routing — shareable fish links ===
+function fishSlug(name) {
+  return name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/-+$/,'');
+}
+
+function handleHash() {
+  const hash = location.hash.slice(1);
+  if (!hash) return;
+  const idx = catalogueFishData.findIndex(f =>
+    fishSlug(f.name) === hash || f.rank === parseInt(hash)
+  );
+  if (idx >= 0) {
+    setTimeout(() => openDetail(idx), 300);
+  }
+}
+
+// Update URL when opening detail
+const origOpenDetail = openDetail;
+openDetail = function(idx) {
+  origOpenDetail(idx);
+  const f = catalogueFishData[idx];
+  history.replaceState(null, '', '#' + fishSlug(f.name));
+};
+
+// Clear hash when closing detail
+const origCloseDetail = closeDetail;
+closeDetail = function() {
+  origCloseDetail();
+  history.replaceState(null, '', location.pathname);
+};
+
+window.addEventListener('hashchange', handleHash);
+handleHash();
+</script>
+
+
+</body>
+</html>

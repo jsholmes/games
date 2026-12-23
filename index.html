@@ -261,6 +261,7 @@ const GAMES = {
     { name: "Deep Time", url: "deep-time/", img: "img/deep-time.png" },
     { name: "Brain­Blades", url: "https://brainblades.pages.dev/", img: "img/brainblades.png" },  // its own app on its own website; soft hyphen as above
     { name: "Lo que comemos", url: "lo-que-comemos/", img: "img/lo-que-comemos.png" },
+    { name: "Fastest Fish", url: "fastest-fish/", img: "img/fastest-fish.png" },
   ],
 };
 const PLAY = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 2.5v15l13-7.5z" fill="currentColor"/></svg>';
@@ -532,7 +533,7 @@ const localGames = Object.values(GAMES).flat().map((g) => g.url).filter((u) => !
 // done: the helper's report after saving (sent on every visit); before it arrives, only say "saving" if pages are missing.
 async function showOffline(done) {
   if (!("caches" in window)) return;
-  const saved = await Promise.all(localGames.map((u) => caches.match(new URL(u, location.href).href, { cacheName: "kit-addie-games-v1" })));
+  const saved = await Promise.all(localGames.map((u) => caches.match(new URL(u, location.href).href, { cacheName: "kit-addie-games-v2" })));
   const allPages = saved.every(Boolean);
   const box = document.getElementById("offline");
   if (done && allPages && !done.missing) box.textContent = "✓ Most of these games work without internet now.";

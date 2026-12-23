@@ -1,0 +1,1185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>⚔️ Who Would Win? — Fastest Fish</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="fish-guide-v72.css">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Fastest Fish">
+  <link rel="apple-touch-icon" href="../img/app/fastest-fish-180.png">
+  <link rel="icon" type="image/png" href="../img/app/fastest-fish-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-deep: #0a1628;
+      --bg-mid: #0d2137;
+      --bg-dark: #071018;
+      --text: #eef0f6;
+      --text-dim: #8ab4d4;
+      --panel: rgba(255,255,255,0.06);
+      --panel-strong: rgba(255,255,255,0.1);
+      --border: rgba(255,255,255,0.12);
+      --glow: rgba(79,195,247,0.28);
+      --green: #59d98e;
+      --green-soft: rgba(89,217,142,0.18);
+      --red: #ff6b6b;
+      --red-soft: rgba(255,107,107,0.18);
+      --gold: #ffd54f;
+      --gold-soft: rgba(255,213,79,0.2);
+      --shadow: 0 18px 50px rgba(0,0,0,0.32);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      min-height: 100vh;
+      font-family: 'Fredoka', system-ui, sans-serif;
+      color: var(--text);
+      background: linear-gradient(180deg, #0d2137 0%, #0a1628 38%, #071018 100%);
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .bubbles {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+    .bubble {
+      position: absolute;
+      bottom: -80px;
+      border-radius: 999px;
+      background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.16), rgba(255,255,255,0.03));
+      animation: floatUp linear infinite;
+      opacity: 0.55;
+    }
+    @keyframes floatUp {
+      from { transform: translateY(0) scale(0.8); opacity: 0; }
+      12% { opacity: 0.5; }
+      to { transform: translateY(-110vh) scale(1.15); opacity: 0; }
+    }
+
+    .page {
+      position: relative;
+      z-index: 1;
+      width: min(1120px, 100%);
+      margin: 0 auto;
+      padding: 0 14px 40px;
+    }
+
+    .top-bar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 0;
+      background: linear-gradient(180deg, rgba(10,22,40,0.94), rgba(10,22,40,0.78));
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+    }
+    .top-bar a {
+      color: #7bd6ff;
+      text-decoration: none;
+      font-size: 0.92rem;
+      font-weight: 700;
+      padding: 8px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(123,214,255,0.22);
+      background: rgba(123,214,255,0.08);
+      white-space: nowrap;
+    }
+    .top-pill {
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.08);
+      background: rgba(255,255,255,0.05);
+      color: var(--text-dim);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      text-align: center;
+    }
+
+    .hero {
+      text-align: center;
+      padding: 28px 0 18px;
+    }
+    .hero-kicker {
+      color: #9adfff;
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+    .hero h1 {
+      font-size: clamp(2rem, 7vw, 4.25rem);
+      line-height: 0.95;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      margin-bottom: 12px;
+      background: linear-gradient(135deg, #ffd54f 0%, #ff9800 28%, #ff6f91 55%, #7bd6ff 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      filter: drop-shadow(0 4px 18px rgba(255,152,0,0.22));
+      animation: titleReveal 1s cubic-bezier(.2,.9,.25,1) both;
+    }
+    .hero p {
+      width: min(720px, 100%);
+      margin: 0 auto;
+      color: var(--text-dim);
+      font-size: clamp(0.98rem, 2.8vw, 1.12rem);
+      line-height: 1.45;
+    }
+    @keyframes titleReveal {
+      0% { opacity: 0; transform: translateY(18px) scale(0.92); }
+      70% { opacity: 1; transform: translateY(-4px) scale(1.02); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .panel {
+      background: linear-gradient(180deg, rgba(255,255,255,0.07), rgba(255,255,255,0.04));
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+
+    .controls {
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+    .selectors {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 12px;
+      align-items: end;
+    }
+    .picker {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+    }
+    .picker span {
+      font-size: 0.8rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      font-weight: 700;
+    }
+    select {
+      width: 100%;
+      min-height: 52px;
+      border-radius: 16px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(7,16,24,0.72);
+      color: var(--text);
+      font: inherit;
+      font-size: 0.98rem;
+      font-weight: 600;
+      padding: 0 16px;
+      outline: none;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
+    }
+    select:focus {
+      border-color: rgba(123,214,255,0.45);
+      box-shadow: 0 0 0 3px rgba(123,214,255,0.15);
+    }
+    .swap-btn,
+    .action-btn {
+      border: none;
+      border-radius: 16px;
+      color: white;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, opacity 0.16s ease;
+    }
+    .swap-btn:active,
+    .action-btn:active { transform: scale(0.97); }
+    .swap-btn {
+      min-height: 52px;
+      padding: 0 16px;
+      background: linear-gradient(135deg, #7b1fa2, #4a148c);
+      box-shadow: 0 10px 24px rgba(123,31,162,0.28);
+      white-space: nowrap;
+    }
+    .actions {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+    .action-btn {
+      min-height: 50px;
+      padding: 0 20px;
+      background: linear-gradient(135deg, #4fc3f7, #2196f3);
+      box-shadow: 0 12px 26px rgba(33,150,243,0.24);
+    }
+
+    .arena {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 16px;
+      align-items: stretch;
+      margin-bottom: 18px;
+    }
+    .versus {
+      align-self: center;
+      justify-self: center;
+      width: 74px;
+      height: 74px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 1.35rem;
+      font-weight: 800;
+      background: radial-gradient(circle at 30% 25%, #ffe082, #ff9800 58%, #bf360c 100%);
+      color: #2a1200;
+      box-shadow: 0 0 0 8px rgba(255,152,0,0.12), 0 14px 34px rgba(255,111,0,0.3);
+      animation: versusPulse 2.4s ease-in-out infinite;
+      z-index: 2;
+    }
+    @keyframes versusPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.07); }
+    }
+
+    .duel-card {
+      position: relative;
+      overflow: hidden;
+      border-radius: 26px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.04);
+      min-height: 100%;
+      box-shadow: var(--shadow);
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+    .duel-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      opacity: 0.92;
+      background: var(--fish-gradient, linear-gradient(135deg, #1A237E, #37474F));
+      z-index: 0;
+    }
+    .duel-card::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(255,255,255,0.08), transparent 24%, rgba(7,16,24,0.42) 72%, rgba(7,16,24,0.86) 100%);
+      z-index: 1;
+    }
+    .duel-card.winner {
+      box-shadow: 0 0 0 2px rgba(89,217,142,0.34), 0 26px 50px rgba(89,217,142,0.16);
+      transform: translateY(-4px);
+    }
+    .duel-card.loser {
+      box-shadow: 0 0 0 2px rgba(255,107,107,0.16), var(--shadow);
+    }
+    .duel-card.tie {
+      box-shadow: 0 0 0 2px rgba(255,213,79,0.24), 0 22px 44px rgba(255,213,79,0.12);
+    }
+
+    .card-inner {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      padding: 14px;
+    }
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .rank-chip,
+    .wins-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    .rank-chip {
+      background: rgba(7,16,24,0.42);
+      border: 1px solid rgba(255,255,255,0.12);
+      color: #fff;
+    }
+    .wins-chip {
+      background: rgba(7,16,24,0.35);
+      border: 1px solid rgba(255,255,255,0.08);
+      color: rgba(255,255,255,0.92);
+    }
+    .duel-card.winner .wins-chip {
+      background: rgba(89,217,142,0.18);
+      border-color: rgba(89,217,142,0.28);
+      color: #c8ffe0;
+    }
+    .duel-card.loser .wins-chip {
+      background: rgba(255,107,107,0.16);
+      border-color: rgba(255,107,107,0.24);
+      color: #ffd4d4;
+    }
+    .duel-card.tie .wins-chip {
+      background: rgba(255,213,79,0.16);
+      border-color: rgba(255,213,79,0.24);
+      color: #fff2b8;
+    }
+
+    .fish-image-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1.15 / 0.86;
+      border-radius: 22px;
+      overflow: hidden;
+      background: rgba(7,16,24,0.24);
+      border: 1px solid rgba(255,255,255,0.08);
+      margin-bottom: 14px;
+    }
+    .fish-image-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .fish-name {
+      font-size: clamp(1.15rem, 3vw, 1.65rem);
+      font-weight: 800;
+      line-height: 1.05;
+      margin-bottom: 4px;
+      text-wrap: balance;
+    }
+    .fish-subtitle {
+      color: rgba(255,255,255,0.8);
+      font-size: 0.88rem;
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+    .fish-meta {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: auto;
+    }
+    .meta-pill {
+      background: rgba(7,16,24,0.34);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 16px;
+      padding: 10px 12px;
+      min-width: 0;
+    }
+    .meta-label {
+      font-size: 0.7rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.66);
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+    .meta-value {
+      font-size: 0.96rem;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .winner-banner {
+      padding: 18px 20px;
+      margin-bottom: 18px;
+      border-radius: 24px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: linear-gradient(135deg, rgba(255,255,255,0.08), rgba(255,255,255,0.04));
+      box-shadow: var(--shadow);
+      transform-origin: center;
+    }
+    .winner-banner.reveal {
+      animation: revealWinner 560ms cubic-bezier(.2,.9,.25,1);
+    }
+    @keyframes revealWinner {
+      0% { opacity: 0.12; transform: translateY(14px) scale(0.97); }
+      70% { opacity: 1; transform: translateY(-3px) scale(1.01); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .winner-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+    .winner-banner.left .winner-badge,
+    .winner-banner.right .winner-badge {
+      background: rgba(89,217,142,0.18);
+      color: #c8ffe0;
+      border: 1px solid rgba(89,217,142,0.26);
+    }
+    .winner-banner.tie .winner-badge {
+      background: rgba(255,213,79,0.18);
+      color: #fff1ae;
+      border: 1px solid rgba(255,213,79,0.26);
+    }
+    .winner-banner h2 {
+      font-size: clamp(1.5rem, 4vw, 2.35rem);
+      line-height: 1.05;
+      margin-bottom: 8px;
+    }
+    .winner-banner p {
+      color: var(--text-dim);
+      font-size: 1rem;
+      line-height: 1.5;
+    }
+    .scoreline {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+    .score-chip {
+      padding: 9px 14px;
+      border-radius: 16px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.08);
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+
+    .stats-panel,
+    .analysis-panel {
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+    .section-eyebrow {
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      margin-bottom: 10px;
+    }
+    .section-title {
+      font-size: clamp(1.35rem, 3vw, 1.9rem);
+      font-weight: 800;
+      line-height: 1.1;
+      margin-bottom: 14px;
+    }
+
+    .stat-list {
+      display: grid;
+      gap: 12px;
+    }
+    .stat-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 90px minmax(0, 1fr);
+      gap: 12px;
+      align-items: center;
+      padding: 14px;
+      border-radius: 22px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .stat-center {
+      text-align: center;
+    }
+    .stat-icon {
+      font-size: 1.3rem;
+      margin-bottom: 4px;
+    }
+    .stat-name {
+      font-size: 0.88rem;
+      font-weight: 800;
+      line-height: 1.15;
+    }
+    .stat-side {
+      min-width: 0;
+    }
+    .stat-side.right {
+      text-align: right;
+    }
+    .stat-value {
+      font-size: clamp(1rem, 2.7vw, 1.18rem);
+      font-weight: 800;
+      line-height: 1.1;
+      margin-bottom: 8px;
+      text-wrap: balance;
+    }
+    .bar-track {
+      height: 14px;
+      border-radius: 999px;
+      background: rgba(7,16,24,0.5);
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.06);
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: inherit;
+      transition: width 420ms ease;
+    }
+    .stat-side.winner .stat-value { color: #c8ffe0; }
+    .stat-side.winner .bar-fill { background: linear-gradient(90deg, #39d98a, #8cf3b5); }
+    .stat-side.loser .stat-value { color: #ffd0d0; }
+    .stat-side.loser .bar-fill { background: linear-gradient(90deg, #ff5d73, #ff9a9a); }
+    .stat-side.tie .stat-value { color: #fff1ae; }
+    .stat-side.tie .bar-fill { background: linear-gradient(90deg, #ffd54f, #ffe58f); }
+
+    .analysis-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .analysis-card {
+      padding: 16px;
+      border-radius: 22px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+      min-width: 0;
+    }
+    .analysis-card.verdict {
+      grid-column: 1 / -1;
+      background: linear-gradient(135deg, rgba(255,213,79,0.14), rgba(123,214,255,0.08));
+      border-color: rgba(255,213,79,0.2);
+    }
+    .analysis-card h3 {
+      font-size: 1rem;
+      font-weight: 800;
+      margin-bottom: 8px;
+      line-height: 1.15;
+    }
+    .analysis-card p {
+      color: var(--text-dim);
+      font-size: 0.98rem;
+      line-height: 1.6;
+    }
+
+    .footer-note {
+      text-align: center;
+      color: rgba(255,255,255,0.54);
+      font-size: 0.88rem;
+      line-height: 1.5;
+      padding: 4px 10px 8px;
+    }
+
+    @media (max-width: 860px) {
+      .arena {
+        grid-template-columns: 1fr;
+      }
+      .versus {
+        width: 64px;
+        height: 64px;
+        margin: -6px auto;
+      }
+      .selectors {
+        grid-template-columns: 1fr;
+      }
+      .swap-btn {
+        width: 100%;
+      }
+      .stat-row {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+      .stat-center {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        order: -1;
+      }
+      .stat-icon { margin-bottom: 0; }
+      .stat-side.right { text-align: left; }
+      .analysis-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .page { padding-inline: 10px; }
+      .controls,
+      .stats-panel,
+      .analysis-panel,
+      .winner-banner { padding: 15px; }
+      .card-inner { padding: 12px; }
+      .fish-meta { grid-template-columns: 1fr; }
+      .top-pill {
+        font-size: 0.68rem;
+        padding: 7px 11px;
+      }
+      .top-bar a {
+        font-size: 0.84rem;
+        padding: 8px 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="bubbles" id="bubbles"></div>
+
+  <div class="page">
+    <div class="top-bar">
+      <a href="./">← Back to Fish</a>
+      <div class="top-pill">Top Trumps Battle Mode</div>
+    </div>
+
+    <header class="hero">
+      <div class="hero-kicker">⚔️ Head-to-head showdown</div>
+      <h1>🏆 WHO WOULD WIN?</h1>
+      <p>Pick any two fish from the deck and let the stats decide the underwater smackdown.</p>
+    </header>
+
+    <section class="panel controls">
+      <div class="selectors">
+        <label class="picker">
+          <span>Left contender</span>
+          <select id="leftSelect" aria-label="Choose the left fish"></select>
+        </label>
+
+        <button class="swap-btn" id="swapBtn" type="button">🔄 Swap</button>
+
+        <label class="picker">
+          <span>Right contender</span>
+          <select id="rightSelect" aria-label="Choose the right fish"></select>
+        </label>
+      </div>
+
+      <div class="actions">
+        <button class="action-btn" id="randomBtn" type="button">🔀 Random Matchup</button>
+      </div>
+    </section>
+
+    <section class="arena" aria-label="Head to head fish comparison">
+      <div id="leftCard"></div>
+      <div class="versus" aria-hidden="true">VS</div>
+      <div id="rightCard"></div>
+    </section>
+
+    <section id="winnerBanner"></section>
+
+    <section class="panel stats-panel">
+      <div class="section-eyebrow">Stat smackdown</div>
+      <div class="section-title">Five rounds. Most category wins takes the crown.</div>
+      <div class="stat-list" id="statRows"></div>
+    </section>
+
+    <section class="panel analysis-panel">
+      <div class="section-eyebrow">Fight analysis</div>
+      <div class="section-title">Why this matchup goes the way it does</div>
+      <div class="analysis-grid" id="analysisGrid"></div>
+    </section>
+
+    <div class="footer-note">
+      Bigger stat wins each round: speed, length, body depth, weight, encounter rarity, and lifespan. Rarity means how unusual the fish is for an ordinary angler in appropriate habitat and season—not conservation status.
+    </div>
+  </div>
+
+  <script src="fish-data.js"></script>
+  <script src="destinations-data-v65.js"></script>
+  <script src="keys-top-trumps-v65.js"></script>
+  <script src="amsterdam-top-trumps-v65.js"></script>
+  <script src="rarity-ledger-v82.js"></script>
+  <script src="fish-guide-v72.js"></script>
+  <script>
+    const formatter = new Intl.NumberFormat('en-US');
+    const compareFishData = FastestFishGuide.createCatalogue(fishData, keysTopTrumpFish, amsterdamTopTrumpFish, destinations, rarityLedgerV82);
+
+    const MAX_BY_STAT = {
+      speed: Math.max(...compareFishData.map(f => f.speed)),
+      lengthFt: Math.max(...compareFishData.map(f => f.lengthFt)),
+      heightIn: Math.max(...compareFishData.map(f => f.heightIn)),
+      weightLb: Math.max(...compareFishData.map(f => f.weightLb)),
+      rarity: 10,
+      lifespan: Math.max(...compareFishData.map(f => f.lifespan))
+    };
+
+    const STAT_DEFS = [
+      {
+        key: 'speed',
+        label: 'Speed',
+        icon: '⚡',
+        value: fish => fish.speed,
+        format: fish => `${fish.speed} mph`
+      },
+      {
+        key: 'lengthFt',
+        label: 'Length',
+        icon: '📏',
+        value: fish => fish.lengthFt,
+        format: fish => `${trimNumber(fish.lengthFt)} ft`
+      },
+      {
+        key: 'weightLb',
+        label: 'Weight',
+        icon: '⚖️',
+        value: fish => fish.weightLb,
+        format: fish => `${formatter.format(fish.weightLb)} lb`
+      },
+      {
+        key: 'rarity',
+        label: 'Encounter rarity',
+        icon: '💎',
+        value: fish => fish.rarity,
+        format: fish => `${fish.rarity}/10`
+      },
+      {
+        key: 'lifespan',
+        label: 'Lifespan',
+        icon: '🕰️',
+        value: fish => fish.lifespan,
+        format: fish => `${fish.lifespan} yrs`
+      },
+      {
+        key: 'heightIn',
+        label: 'Body depth',
+        icon: '↕️',
+        value: fish => fish.heightIn,
+        format: fish => `${trimNumber(fish.heightIn)} in`
+      }
+    ];
+
+    const fishByRank = new Map(compareFishData.map(fish => [fish.rank, fish]));
+    const leftSelect = document.getElementById('leftSelect');
+    const rightSelect = document.getElementById('rightSelect');
+    const leftCard = document.getElementById('leftCard');
+    const rightCard = document.getElementById('rightCard');
+    const winnerBanner = document.getElementById('winnerBanner');
+    const statRows = document.getElementById('statRows');
+    const analysisGrid = document.getElementById('analysisGrid');
+
+    let leftRank = 1;
+    let rightRank = 38;
+
+    function trimNumber(value) {
+      return Number.isInteger(value) ? value.toString() : value.toFixed(1).replace(/\.0$/, '');
+    }
+
+    function slugify(name) {
+      return name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    }
+
+    function resolveFishToken(token) {
+      if (!token) return null;
+      const maybeRank = Number(token);
+      if (Number.isFinite(maybeRank) && fishByRank.has(maybeRank)) return maybeRank;
+      const match = compareFishData.find(fish => slugify(fish.name) === String(token).toLowerCase());
+      return match ? match.rank : null;
+    }
+
+    function formatRatio(ratio) {
+      if (!Number.isFinite(ratio) || ratio <= 0) return '1.0';
+      if (ratio >= 10) return ratio.toFixed(0);
+      return ratio.toFixed(1).replace(/\.0$/, '');
+    }
+
+    function formatTieCount(count) {
+      if (!count) return 'no ties';
+      if (count === 1) return '1 tie';
+      return `${count} ties`;
+    }
+
+    function buildSelects() {
+      const options = compareFishData
+        .slice()
+        .sort((a, b) => a.rank - b.rank)
+        .map(fish => `<option value="${fish.rank}">#${fish.rank} ${fish.name}</option>`)
+        .join('');
+
+      leftSelect.innerHTML = options;
+      rightSelect.innerHTML = options;
+    }
+
+    function getDifferentRandomRank(excludeRank) {
+      const pool = compareFishData.filter(fish => fish.rank !== excludeRank);
+      return pool[Math.floor(Math.random() * pool.length)].rank;
+    }
+
+    function setSelections(nextLeft, nextRight, changedSide = null) {
+      leftRank = Number(nextLeft);
+      rightRank = Number(nextRight);
+
+      if (!fishByRank.has(leftRank)) leftRank = 1;
+      if (!fishByRank.has(rightRank)) rightRank = 38;
+
+      if (leftRank === rightRank) {
+        if (changedSide === 'left') {
+          rightRank = getDifferentRandomRank(leftRank);
+        } else if (changedSide === 'right') {
+          leftRank = getDifferentRandomRank(rightRank);
+        } else {
+          rightRank = getDifferentRandomRank(leftRank);
+        }
+      }
+
+      leftSelect.value = String(leftRank);
+      rightSelect.value = String(rightRank);
+      renderBattle();
+      syncUrl();
+    }
+
+    function syncUrl() {
+      const params = new URLSearchParams(location.search);
+      params.set('left', String(leftRank));
+      params.set('right', String(rightRank));
+      history.replaceState(null, '', `${location.pathname}?${params.toString()}`);
+    }
+
+    function loadUrlState() {
+      const params = new URLSearchParams(location.search);
+      const leftToken = resolveFishToken(params.get('left'));
+      const rightToken = resolveFishToken(params.get('right'));
+      if (leftToken) leftRank = leftToken;
+      if (rightToken) rightRank = rightToken;
+      if (leftRank === rightRank) rightRank = getDifferentRandomRank(leftRank);
+    }
+
+    function randomMatchup() {
+      const shuffled = compareFishData.slice().sort(() => Math.random() - 0.5);
+      setSelections(shuffled[0].rank, shuffled[1].rank);
+    }
+
+    function computeBattle(leftFish, rightFish) {
+      let leftWins = 0;
+      let rightWins = 0;
+      let ties = 0;
+
+      const stats = STAT_DEFS.map(def => {
+        const leftValue = def.value(leftFish);
+        const rightValue = def.value(rightFish);
+        const maxPair = Math.max(leftValue, rightValue, 1);
+        let winner = 'tie';
+
+        if (leftValue > rightValue) {
+          winner = 'left';
+          leftWins += 1;
+        } else if (rightValue > leftValue) {
+          winner = 'right';
+          rightWins += 1;
+        } else {
+          ties += 1;
+        }
+
+        return {
+          ...def,
+          leftValue,
+          rightValue,
+          winner,
+          leftPct: (leftValue / maxPair) * 100,
+          rightPct: (rightValue / maxPair) * 100
+        };
+      });
+
+      let overall = 'tie';
+      if (leftWins > rightWins) overall = 'left';
+      else if (rightWins > leftWins) overall = 'right';
+
+      return { leftWins, rightWins, ties, overall, stats };
+    }
+
+    function getSideClass(battle, side) {
+      if (battle.overall === 'tie') return 'tie';
+      return battle.overall === side ? 'winner' : 'loser';
+    }
+
+    function renderFishCard(target, fish, battle, side) {
+      const statusClass = getSideClass(battle, side);
+      const wins = side === 'left' ? battle.leftWins : battle.rightWins;
+      const losses = side === 'left' ? battle.rightWins : battle.leftWins;
+
+      target.innerHTML = `
+        <article class="duel-card ${statusClass}" style="--fish-gradient:${fish.gradient}">
+          <div class="card-inner">
+            <div class="card-top">
+              <div class="rank-chip">#${fish.rank}</div>
+              <div class="wins-chip">${wins} stat win${wins === 1 ? '' : 's'} • ${losses} loss${losses === 1 ? '' : 'es'}</div>
+            </div>
+
+            <div class="fish-image-wrap">
+              <img src="${fish.img}" alt="${fish.name}">
+            </div>
+
+            <div class="fish-name">${fish.name}</div>
+            <div class="fish-subtitle">${fish.statusLabel || fish.destinationName || 'Destination stats profile'} • ${fish.habitatText || fish.habitat.join(', ')}</div>
+            ${FastestFishGuide.renderBadges(fish)}
+
+            <div class="fish-meta">
+              <div class="meta-pill">
+                <div class="meta-label">Speed</div>
+                <div class="meta-value">${fish.speed} mph</div>
+              </div>
+              <div class="meta-pill">
+                <div class="meta-label">Weight</div>
+                <div class="meta-value">${formatter.format(fish.weightLb)} lb</div>
+              </div>
+              <div class="meta-pill">
+                <div class="meta-label">Length</div>
+                <div class="meta-value">${trimNumber(fish.lengthFt)} ft</div>
+              </div>
+              <div class="meta-pill">
+                <div class="meta-label">Body depth</div>
+                <div class="meta-value">${trimNumber(fish.heightIn)} in</div>
+              </div>
+            </div>
+          </div>
+        </article>`;
+    }
+
+    function renderWinner(battle, leftFish, rightFish) {
+      const winnerFish = battle.overall === 'left' ? leftFish : rightFish;
+      const loserFish = battle.overall === 'left' ? rightFish : leftFish;
+
+      if (battle.overall === 'tie') {
+        winnerBanner.className = 'winner-banner tie reveal';
+        winnerBanner.innerHTML = `
+          <div class="winner-badge">🤝 Dead heat</div>
+          <h2>${leftFish.name} and ${rightFish.name} are locked in a draw.</h2>
+          <p>They split the categories ${battle.leftWins}-${battle.rightWins}, with ${formatTieCount(battle.ties)}. That is pure underwater chaos.</p>
+          <div class="scoreline">
+            <div class="score-chip">${leftFish.name}: ${battle.leftWins}</div>
+            <div class="score-chip">${rightFish.name}: ${battle.rightWins}</div>
+            <div class="score-chip">Ties: ${battle.ties}</div>
+          </div>`;
+        return;
+      }
+
+      const winnerScore = battle.overall === 'left' ? battle.leftWins : battle.rightWins;
+      const loserScore = battle.overall === 'left' ? battle.rightWins : battle.leftWins;
+
+      winnerBanner.className = `winner-banner ${battle.overall} reveal`;
+      winnerBanner.innerHTML = `
+        <div class="winner-badge">🏆 Winner declared</div>
+        <h2>${winnerFish.name} takes the matchup.</h2>
+        <p>${winnerFish.name} beats ${loserFish.name} by winning ${winnerScore} of 5 stats to ${loserScore}, with ${formatTieCount(battle.ties)}.</p>
+        <div class="scoreline">
+          <div class="score-chip">${winnerFish.name}: ${winnerScore} win${winnerScore === 1 ? '' : 's'}</div>
+          <div class="score-chip">${loserFish.name}: ${loserScore} win${loserScore === 1 ? '' : 's'}</div>
+          <div class="score-chip">Ties: ${battle.ties}</div>
+        </div>`;
+    }
+
+    function renderStats(battle, leftFish, rightFish) {
+      statRows.innerHTML = battle.stats.map(stat => {
+        const leftClass = stat.winner === 'left' ? 'winner' : stat.winner === 'right' ? 'loser' : 'tie';
+        const rightClass = stat.winner === 'right' ? 'winner' : stat.winner === 'left' ? 'loser' : 'tie';
+
+        return `
+          <div class="stat-row">
+            <div class="stat-side ${leftClass}">
+              <div class="stat-value">${stat.format(leftFish)}</div>
+              <div class="bar-track"><div class="bar-fill" style="width:${stat.leftPct}%"></div></div>
+            </div>
+
+            <div class="stat-center">
+              <div class="stat-icon">${stat.icon}</div>
+              <div class="stat-name">${stat.label}</div>
+            </div>
+
+            <div class="stat-side right ${rightClass}">
+              <div class="stat-value">${stat.format(rightFish)}</div>
+              <div class="bar-track"><div class="bar-fill" style="width:${stat.rightPct}%"></div></div>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function getFoodWebText(leftFish, rightFish) {
+      if (leftFish.profileKind !== 'canonical-rich' || rightFish.profileKind !== 'canonical-rich') {
+        return `At least one fish is a destination-stats profile, so Fastest Fish does not invent a food-web matchup for this duel.`;
+      }
+      const leftEatsRight = leftFish.preysOn.includes(rightFish.rank);
+      const rightEatsLeft = rightFish.preysOn.includes(leftFish.rank);
+
+      if (leftEatsRight && rightEatsLeft) {
+        return `Absolute nonsense matchup: the deck says both fish can eat each other. Call marine biologists immediately.`;
+      }
+      if (leftEatsRight) {
+        return `${leftFish.name} literally eats ${rightFish.name} in this deck's food web. That's a pretty brutal lore advantage.`;
+      }
+      if (rightEatsLeft) {
+        return `${rightFish.name} literally eats ${leftFish.name} in this deck's food web. Nature has already voted.`;
+      }
+
+      if (leftFish.eatenBy.includes(rightFish.rank)) {
+        return `${rightFish.name} shows up as a predator of ${leftFish.name} in the deck data. Bad news for ${leftFish.name}.`;
+      }
+      if (rightFish.eatenBy.includes(leftFish.rank)) {
+        return `${leftFish.name} shows up as a predator of ${rightFish.name} in the deck data. ${rightFish.name} is on the menu.`;
+      }
+
+      return `Neither fish is listed as the other's prey, so this one stays a straight-up stat brawl.`;
+    }
+
+    function getSizeText(leftFish, rightFish) {
+      const heavier = leftFish.weightLb >= rightFish.weightLb ? leftFish : rightFish;
+      const lighter = heavier === leftFish ? rightFish : leftFish;
+      const weightRatio = heavier.weightLb / Math.max(lighter.weightLb, 0.1);
+      const longer = leftFish.lengthFt >= rightFish.lengthFt ? leftFish : rightFish;
+      const shorter = longer === leftFish ? rightFish : leftFish;
+      const lengthRatio = longer.lengthFt / Math.max(shorter.lengthFt, 0.1);
+
+      if (weightRatio >= 1.15) {
+        return `${heavier.name} is ${formatRatio(weightRatio)}× heavier than ${lighter.name}. That is a whole lot more fish to deal with.`;
+      }
+      if (lengthRatio >= 1.15) {
+        return `${longer.name} is ${formatRatio(lengthRatio)}× longer than ${shorter.name}. Even without a giant weight gap, that's a serious size edge.`;
+      }
+      return `They're surprisingly close in size. This is not a bully matchup — it's a proper duel.`;
+    }
+
+    function getSpeedText(leftFish, rightFish) {
+      const faster = leftFish.speed >= rightFish.speed ? leftFish : rightFish;
+      const slower = faster === leftFish ? rightFish : leftFish;
+      const ratio = faster.speed / Math.max(slower.speed, 0.1);
+
+      if (Math.abs(leftFish.speed - rightFish.speed) < 3) {
+        return `They're nearly neck-and-neck on speed. No easy escape for either side.`;
+      }
+
+      return `${faster.name} is ${formatRatio(ratio)}× faster than ${slower.name}. If this turns into a chase, ${faster.name} controls the pace.`;
+    }
+
+    function getVerdictText(leftFish, rightFish, battle) {
+      const weightWinner = leftFish.weightLb >= rightFish.weightLb ? 'left' : 'right';
+      const speedWinner = leftFish.speed >= rightFish.speed ? 'left' : 'right';
+      const leftPreys = leftFish.preysOn || [];
+      const rightPreys = rightFish.preysOn || [];
+      const foodWinner = leftPreys.includes(rightFish.rank)
+        ? 'left'
+        : rightPreys.includes(leftFish.rank)
+          ? 'right'
+          : null;
+
+      if (battle.overall === 'tie') {
+        return `This one is too close to call. The stats split evenly, so the result probably comes down to who gets the first clean hit — or who decides not to bother.`;
+      }
+
+      const winnerFish = battle.overall === 'left' ? leftFish : rightFish;
+      const loserFish = battle.overall === 'left' ? rightFish : leftFish;
+      const reasons = [];
+
+      if (foodWinner === battle.overall) reasons.push(`the deck literally lists ${loserFish.name} as prey`);
+      if (weightWinner === battle.overall) reasons.push(`the weight gap is nasty`);
+      if (speedWinner === battle.overall) reasons.push(`it can dictate the chase with raw speed`);
+      if ((battle.overall === 'left' ? battle.leftWins : battle.rightWins) >= 4) reasons.push(`it dominates the stat board almost everywhere`);
+      if (winnerFish.heightIn > loserFish.heightIn) reasons.push(`it has the deeper body profile`);
+
+      const reasonText = reasons.length
+        ? reasons.slice(0, 2).join(' and ')
+        : `it edges enough categories to come out on top`;
+
+      return `${winnerFish.name} gets the nod because ${reasonText}. ${loserFish.name} could still cause drama, but in Fastest Fish battle mode the trophy goes to ${winnerFish.name}.`;
+    }
+
+    function renderAnalysis(leftFish, rightFish, battle) {
+      const cards = [
+        {
+          title: '🧱 Size difference',
+          body: getSizeText(leftFish, rightFish)
+        },
+        {
+          title: '⚡ Speed gap',
+          body: getSpeedText(leftFish, rightFish)
+        },
+        {
+          title: '🍽️ Who eats whom?',
+          body: getFoodWebText(leftFish, rightFish)
+        },
+        {
+          title: '🎯 Fight verdict',
+          body: getVerdictText(leftFish, rightFish, battle),
+          className: 'verdict'
+        }
+      ];
+
+      analysisGrid.innerHTML = cards.map(card => `
+        <article class="analysis-card ${card.className || ''}">
+          <h3>${card.title}</h3>
+          <p>${card.body}</p>
+        </article>`).join('');
+    }
+
+    function renderBattle() {
+      const leftFish = fishByRank.get(leftRank);
+      const rightFish = fishByRank.get(rightRank);
+      const battle = computeBattle(leftFish, rightFish);
+
+      renderFishCard(leftCard, leftFish, battle, 'left');
+      renderFishCard(rightCard, rightFish, battle, 'right');
+      renderWinner(battle, leftFish, rightFish);
+      renderStats(battle, leftFish, rightFish);
+      renderAnalysis(leftFish, rightFish, battle);
+    }
+
+    function makeBubbles() {
+      const wrap = document.getElementById('bubbles');
+      for (let i = 0; i < 18; i += 1) {
+        const bubble = document.createElement('div');
+        const size = 10 + Math.random() * 34;
+        bubble.className = 'bubble';
+        bubble.style.width = `${size}px`;
+        bubble.style.height = `${size}px`;
+        bubble.style.left = `${Math.random() * 100}%`;
+        bubble.style.animationDuration = `${10 + Math.random() * 16}s`;
+        bubble.style.animationDelay = `${Math.random() * 10}s`;
+        wrap.appendChild(bubble);
+      }
+    }
+
+    buildSelects();
+    loadUrlState();
+    setSelections(leftRank, rightRank);
+    makeBubbles();
+
+    leftSelect.addEventListener('change', event => {
+      setSelections(event.target.value, rightRank, 'left');
+    });
+
+    rightSelect.addEventListener('change', event => {
+      setSelections(leftRank, event.target.value, 'right');
+    });
+
+    document.getElementById('swapBtn').addEventListener('click', () => {
+      setSelections(rightRank, leftRank);
+    });
+
+    document.getElementById('randomBtn').addEventListener('click', () => {
+      randomMatchup();
+    });
+  </script>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('../sw.js', { scope: '../', updateViaCache: 'none' });
+    }
+  </script>
+</body>
+</html>

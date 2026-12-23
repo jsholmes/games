@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>🃏 Fish Card Deck — Swipe Through</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="fish-guide-v72.css">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Fastest Fish">
+  <link rel="apple-touch-icon" href="../img/app/fastest-fish-180.png">
+  <link rel="icon" type="image/png" href="../img/app/fastest-fish-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root { --bg:#0a1628; --text:#e8f4fd; --dim:#8ab4d4; }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    html, body { height:100%; overflow:hidden; }
+    body {
+      font-family:'Fredoka',system-ui,sans-serif; background:var(--bg);
+      color:var(--text); display:flex; flex-direction:column; align-items:center;
+      -webkit-tap-highlight-color:transparent; touch-action:pan-y;
+    }
+
+    /* TOP BAR */
+    .top-bar {
+      width:100%; max-width:440px; padding:12px 16px 8px;
+      display:flex; align-items:center; justify-content:space-between;
+    }
+    .back-link { color:var(--dim); font-size:0.85rem; font-weight:600; text-decoration:none; }
+    .counter { font-size:0.85rem; font-weight:700; color:var(--dim); }
+    .shuffle-btn {
+      background:none; border:1px solid rgba(255,255,255,0.15); border-radius:8px;
+      color:var(--dim); font-family:inherit; font-size:0.75rem; font-weight:600;
+      padding:4px 10px; cursor:pointer;
+    }
+
+    /* CARD AREA */
+    .card-area {
+      flex:1; width:100%; max-width:440px; display:flex; align-items:center;
+      justify-content:center; position:relative; overflow:hidden;
+      padding:8px 20px 16px; perspective:800px;
+    }
+
+    /* THE CARD */
+    .card-wrapper {
+      width:280px; height:472px; position:relative;
+      transform-style:preserve-3d; transition:transform 0.5s ease;
+      cursor:pointer;
+    }
+    .card-wrapper.flipped { transform:rotateY(180deg); }
+    .card-wrapper.swiping-left {
+      animation:swipeLeft 0.3s ease forwards;
+    }
+    .card-wrapper.swiping-right {
+      animation:swipeRight 0.3s ease forwards;
+    }
+    .card-wrapper.entering-left {
+      animation:enterLeft 0.3s ease forwards;
+    }
+    .card-wrapper.entering-right {
+      animation:enterRight 0.3s ease forwards;
+    }
+    @keyframes swipeLeft { to { transform:translateX(-120%) rotateZ(-8deg); opacity:0; } }
+    @keyframes swipeRight { to { transform:translateX(120%) rotateZ(8deg); opacity:0; } }
+    @keyframes enterLeft { from { transform:translateX(-120%) rotateZ(-8deg); opacity:0; } to { transform:translateX(0) rotateZ(0); opacity:1; } }
+    @keyframes enterRight { from { transform:translateX(120%) rotateZ(8deg); opacity:0; } to { transform:translateX(0) rotateZ(0); opacity:1; } }
+
+    .card-face {
+      position:absolute; inset:0; border-radius:16px; overflow:hidden;
+      backface-visibility:hidden; border:3px solid rgba(255,255,255,0.15);
+      box-shadow:0 8px 30px rgba(0,0,0,0.4);
+    }
+
+    /* FRONT — Top Trumps style: photo + stats */
+    .card-front-face {
+      display:flex; flex-direction:column;
+    }
+    .card-front-face .cf-img {
+      height:180px; position:relative; overflow:hidden; flex-shrink:0;
+      background: linear-gradient(180deg, #1a3a5c 0%, #0d2848 100%);
+    }
+    .card-front-face .cf-img.light-bg-wrap {
+      background: linear-gradient(180deg, #c0e0f2 0%, #8cc4de 100%);
+    }
+    .card-front-face .cf-img img {
+      width:100%; height:100%; object-fit:cover; display:block;
+    }
+    .card-front-face .cf-img img.light-bg {
+      mix-blend-mode: multiply;
+    }
+    .card-front-face .cf-rank {
+      position:absolute; top:8px; left:8px; font-size:0.75rem; font-weight:800;
+      padding:3px 10px; border-radius:7px; background:rgba(0,0,0,0.6); z-index:2;
+    }
+    .card-front-face .cf-rank.gold { background:linear-gradient(135deg,#ffd54f,#ffb300); color:#3e2723; }
+    .card-front-face .cf-rank.silver { background:linear-gradient(135deg,#cfd8dc,#90a4ae); color:#263238; }
+    .card-front-face .cf-rank.bronze { background:linear-gradient(135deg,#ffab91,#ff7043); color:#3e2723; }
+    .card-front-face .cf-top-trump, .card-front-face .cf-kit-badge {
+      position:absolute; bottom:8px; left:50%; transform:translateX(-50%);
+      font-size:0.6rem; font-weight:800; z-index:2; white-space:nowrap;
+      padding:3px 10px; border-radius:6px; text-transform:uppercase; letter-spacing:0.04em;
+    }
+    .card-front-face .cf-top-trump {
+      background:linear-gradient(135deg,#ffd54f,#ff6f00); color:#3e2723;
+      box-shadow:0 2px 8px rgba(255,111,0,0.4);
+      animation:topTrumpPulse 2s ease-in-out infinite;
+    }
+    .card-front-face .cf-kit-badge {
+      background:linear-gradient(135deg,#66bb6a,#2e7d32); color:#fff;
+      box-shadow:0 2px 8px rgba(46,125,50,0.5);
+      animation:kitPulse 2s ease-in-out infinite;
+    }
+    @keyframes kitPulse { 0%,100%{box-shadow:0 2px 8px rgba(46,125,50,0.4)} 50%{box-shadow:0 2px 16px rgba(46,125,50,0.7)} }
+    .card-front-face .cf-kit-pip {
+      position:absolute; top:8px; right:8px; width:54px; height:54px;
+      border-radius:9px; border:2px solid rgba(255,255,255,0.78);
+      box-shadow:0 2px 9px rgba(0,0,0,0.55); overflow:hidden; z-index:3;
+    }
+    .card-front-face .cf-kit-pip img { width:100%; height:100%; object-fit:cover; display:block; }
+    .card-front-face .cf-img.has-catch-photo .cf-status { top:68px; }
+    @keyframes topTrumpPulse { 0%,100%{box-shadow:0 2px 8px rgba(255,111,0,0.4)} 50%{box-shadow:0 2px 16px rgba(255,111,0,0.7)} }
+    .card-front-face .cf-status {
+      position:absolute; top:8px; right:8px; font-size:0.55rem; font-weight:700;
+      padding:2px 7px; border-radius:5px; text-transform:uppercase; z-index:2;
+    }
+    .cf-status.endangered { background:rgba(244,67,54,0.85); }
+    .cf-status.critically-endangered { background:rgba(183,28,28,0.9); }
+    .cf-status.vulnerable { background:rgba(255,152,0,0.85); }
+    .cf-status.near-threatened { background:rgba(255,193,7,0.85); color:#3e2723; }
+    .cf-status.least-concern { background:rgba(76,175,80,0.85); }
+    .card-front-face .cf-name-bar {
+      padding:8px 12px 4px; text-align:center;
+    }
+    .card-front-face .cf-name { font-size:1.1rem; font-weight:700; line-height:1.1; }
+    .card-front-face .cf-latin { font-size:0.5rem; color:rgba(255,255,255,0.45); font-style:italic; margin-top:1px; }
+    /* STATS on front */
+    .cf-stats { padding:4px 12px 8px; flex:1; display:flex; flex-direction:column; justify-content:center; gap:3px; }
+    .cf-stat-row {
+      display:flex; align-items:center; gap:6px; height:20px;
+    }
+    .cf-stat-icon { width:16px; font-size:0.7rem; text-align:center; flex-shrink:0; }
+    .cf-stat-name { font-size:0.65rem; font-weight:600; color:rgba(255,255,255,0.6); width:48px; flex-shrink:0; }
+    .cf-stat-bar { flex:1; height:8px; border-radius:4px; background:rgba(0,0,0,0.25); overflow:hidden; }
+    .cf-stat-bar-fill { height:100%; border-radius:4px; }
+    .cf-stat-val { font-size:0.7rem; font-weight:700; width:42px; text-align:right; flex-shrink:0; }
+    .cf-fish-link {
+      display:block; text-align:center; font-size:0.7rem; font-weight:600;
+      color:#4FC3F7; text-decoration:none; padding:6px 0 2px;
+    }
+    .cf-fish-link:active { color:#81D4FA; }
+    .card-front-face .cf-flip-hint {
+      text-align:center; font-size:0.5rem; color:rgba(255,255,255,0.25);
+      padding:0 0 6px;
+    }
+
+    /* BACK — bold decorative playing card pattern */
+    .card-back-face {
+      transform:rotateY(180deg);
+      position:absolute; inset:0;
+      background: linear-gradient(180deg, #0a2a4a 0%, #0d3560 30%, #0a2a4a 70%, #071e38 100%);
+      overflow:hidden;
+    }
+    /* Dense repeating wave/scale pattern — fills the whole card */
+    .cb-pattern {
+      position:absolute; inset:0;
+      background:
+        repeating-linear-gradient(0deg, transparent 0px, transparent 14px, rgba(79,195,247,0.08) 14px, rgba(79,195,247,0.08) 15px),
+        repeating-linear-gradient(90deg, transparent 0px, transparent 14px, rgba(79,195,247,0.05) 14px, rgba(79,195,247,0.05) 15px);
+    }
+    /* Diamond lattice overlay */
+    .cb-diamonds {
+      position:absolute; inset:0;
+      background:
+        linear-gradient(45deg, rgba(79,195,247,0.07) 25%, transparent 25%, transparent 75%, rgba(79,195,247,0.07) 75%),
+        linear-gradient(-45deg, rgba(79,195,247,0.07) 25%, transparent 25%, transparent 75%, rgba(79,195,247,0.07) 75%);
+      background-size: 30px 30px;
+    }
+    /* Outer decorative border — thick and visible */
+    .cb-border-outer {
+      position:absolute; inset:6px; border-radius:12px;
+      border:3px solid rgba(79,195,247,0.35);
+      box-shadow: inset 0 0 12px rgba(79,195,247,0.08);
+    }
+    /* Inner decorative border */
+    .cb-border-inner {
+      position:absolute; inset:12px; border-radius:10px;
+      border:2px solid rgba(79,195,247,0.2);
+    }
+    /* Third inner border for density */
+    .cb-border-accent {
+      position:absolute; inset:18px; border-radius:8px;
+      border:1px solid rgba(79,195,247,0.12);
+    }
+    /* Centre content */
+    .cb-centre {
+      position:absolute; inset:0;
+      display:flex; flex-direction:column; align-items:center; justify-content:center;
+      z-index:2;
+    }
+    /* Large shark emblem */
+    .cb-emblem {
+      width:140px; height:140px; border-radius:50%;
+      border:3px solid rgba(79,195,247,0.45);
+      background: radial-gradient(circle, #0d3560 0%, #071e38 100%);
+      display:flex; align-items:center; justify-content:center;
+      margin-bottom:16px;
+      box-shadow: 0 0 30px rgba(79,195,247,0.2), 0 0 60px rgba(79,195,247,0.08), inset 0 0 20px rgba(79,195,247,0.08);
+    }
+    .cb-emblem .emblem-icon {
+      font-size:4.5rem;
+      filter: drop-shadow(0 2px 8px rgba(79,195,247,0.3));
+    }
+    /* Title */
+    .cb-title-block { text-align:center; }
+    .cb-title-block .cbt-main {
+      font-size:1.2rem; font-weight:800; letter-spacing:0.1em; text-transform:uppercase;
+      background:linear-gradient(135deg,#4fc3f7,#81d4fa,#e1f5fe);
+      -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+    }
+    .cb-title-block .cbt-sub {
+      font-size:0.65rem; font-weight:700; color:rgba(79,195,247,0.6);
+      letter-spacing:0.14em; text-transform:uppercase; margin-top:5px;
+    }
+    .cb-title-block .cbt-count {
+      font-size:0.55rem; color:rgba(79,195,247,0.35); margin-top:3px; letter-spacing:0.1em;
+    }
+    /* Corner fish — bigger and more visible */
+    .cb-corner-fish {
+      position:absolute; font-size:1.3rem; z-index:3;
+      filter: drop-shadow(0 0 4px rgba(79,195,247,0.3));
+    }
+    .cb-corner-fish.tl { top:22px; left:22px; }
+    .cb-corner-fish.tr { top:22px; right:22px; }
+    .cb-corner-fish.bl { bottom:22px; left:22px; }
+    .cb-corner-fish.br { bottom:22px; right:22px; }
+    /* Legacy back styles (unused but kept for reference) */
+    .card-back-face .cb-food {
+      font-size:0.55rem; color:rgba(255,255,255,0.4); margin-top:auto;
+      padding-top:4px; border-top:1px solid rgba(255,255,255,0.06);
+    }
+    .card-back-face .cb-footer {
+      font-size:0.5rem; color:rgba(255,255,255,0.25); text-align:center; padding:3px 0 5px;
+    }
+    .card-back-face .cb-flip-hint {
+      position:absolute; top:6px; right:6px; font-size:0.55rem;
+      color:rgba(255,255,255,0.35); background:rgba(0,0,0,0.4);
+      padding:2px 8px; border-radius:4px; z-index:2;
+    }
+
+    /* NAV ARROWS */
+    .nav-arrows {
+      width:100%; max-width:440px; display:flex; align-items:center;
+      justify-content:space-between; padding:4px 20px 20px;
+    }
+    .nav-btn {
+      background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.15);
+      border-radius:12px; color:var(--text); font-family:inherit;
+      font-size:0.9rem; font-weight:700; padding:10px 20px; cursor:pointer;
+      transition:all 0.15s;
+    }
+    .nav-btn:disabled { opacity:0.3; cursor:default; }
+    .nav-btn:not(:disabled):active { transform:scale(0.95); background:rgba(255,255,255,0.15); }
+    .nav-dots {
+      display:flex; gap:3px; max-width:200px; flex-wrap:wrap; justify-content:center;
+    }
+    .nav-dot {
+      width:6px; height:6px; border-radius:50%; background:rgba(255,255,255,0.15);
+      transition:all 0.2s;
+    }
+    .nav-dot.active { background:#4fc3f7; transform:scale(1.3); }
+
+    /* SWIPE HINT */
+    .swipe-hint {
+      font-size:0.75rem; color:rgba(255,255,255,0.3); text-align:center;
+      padding:0 0 8px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="top-bar">
+  <a href="./" class="back-link">← Back</a>
+  <span class="counter" id="counter">1 / 50</span>
+  <button class="shuffle-btn" onclick="shuffleDeck()">🔀 Shuffle</button>
+</div>
+
+<div class="card-area" id="cardArea">
+  <div class="card-wrapper" id="cardWrapper" onclick="flipCard()">
+    <div class="card-face card-front-face" id="cardFront"></div>
+    <div class="card-face card-back-face" id="cardBack"></div>
+  </div>
+</div>
+
+<div class="swipe-hint" id="swipeHint">👆 Tap to flip · ← → Swipe to browse</div>
+
+<div class="nav-arrows">
+  <button class="nav-btn" id="prevBtn" onclick="goCard(-1)">← Prev</button>
+  <div class="nav-dots" id="dots"></div>
+  <button class="nav-btn" id="nextBtn" onclick="goCard(1)">Next →</button>
+</div>
+
+<script src="fish-data.js"></script>
+<script src="destinations-data-v65.js"></script>
+<script src="keys-top-trumps-v65.js"></script>
+<script src="amsterdam-top-trumps-v65.js"></script>
+<script src="rarity-ledger-v82.js"></script>
+<script src="fish-guide-v72.js"></script>
+<script>
+const statusNames = { 'least-concern':'Common', 'near-threatened':'Near Threat.', 'vulnerable':'Vulnerable', 'endangered':'Endangered', 'critically-endangered':'CRITICAL' };
+const cardFishData = FastestFishGuide.createCatalogue(fishData, keysTopTrumpFish, amsterdamTopTrumpFish, destinations, rarityLedgerV82).map(f => ({
+  ...f,
+  bar: f.bar || (f.barColor || '#4fc3f7').replace(/linear-gradient\([^,]+,\s*/, '').replace(/[,\)].*/,''),
+  gradient: f.gradient || 'linear-gradient(135deg,#102944,#0b1728)',
+  status: f.status || 'destination-profile',
+  eats: f.eats || f.preysOn || [],
+  eatenBy: f.eatenBy || [],
+  statusShort: f.statusShort || statusNames[f.status] || f.statusLabel || f.destinationName || 'Destination card',
+}));
+const cardMax = Object.freeze({
+  speed: Math.max(...cardFishData.map(f => f.speed)), length: Math.max(...cardFishData.map(f => f.lengthFt)),
+  height: Math.max(...cardFishData.map(f => f.heightIn)), weight: Math.max(...cardFishData.map(f => f.weightLb)),
+  rarity: Math.max(...cardFishData.map(f => Number.isFinite(f.rarity) ? f.rarity : 0)), lifespan: Math.max(...cardFishData.map(f => f.lifespan)),
+});
+
+// Universal back design (same for every card — decorative playing card pattern)
+const universalBackHTML = (() => {
+  return `
+    <div class="cb-pattern"></div>
+    <div class="cb-diamonds"></div>
+    <div class="cb-border-outer"></div>
+    <div class="cb-border-inner"></div>
+    <div class="cb-border-accent"></div>
+    <span class="cb-corner-fish tl">🐟</span>
+    <span class="cb-corner-fish tr">🐟</span>
+    <span class="cb-corner-fish bl">🐟</span>
+    <span class="cb-corner-fish br">🐟</span>
+    <div class="cb-centre">
+      <div class="cb-emblem">
+        <span class="emblem-icon">🦈</span>
+      </div>
+      <div class="cb-title-block">
+        <div class="cbt-main">Fastest Fish</div>
+        <div class="cbt-sub">Top Trumps</div>
+        <div class="cbt-count">· ${cardFishData.length} Cards ·</div>
+      </div>
+    </div>`;
+})();
+
+let deck = [...Array(cardFishData.length).keys()];
+let deckPos = 0;
+let isFlipped = false;
+
+function badge(rank) {
+  if (rank===1) return 'gold'; if (rank===2) return 'silver'; if (rank===3) return 'bronze'; return '';
+}
+function statBar(val, max, color) {
+  return `<div class="stat-bar"><div class="stat-bar-fill" style="width:${Math.round(val/max*100)}%;background:${color}"></div></div>`;
+}
+function foodNote(f) {
+  let p = [];
+  if (f.eats.length) p.push('🍽️ ' + f.eats.map(r=>cardFishData.find(x=>x.rank===r)?.name).filter(Boolean).join(', '));
+  if (f.eatenBy.length) p.push('⚠️ ' + f.eatenBy.map(r=>cardFishData.find(x=>x.rank===r)?.name).filter(Boolean).join(', '));
+  return p.length ? `<div class="cb-food">${p.join(' · ')}</div>` : '';
+}
+
+function renderCard() {
+  const f = cardFishData[deck[deckPos]];
+  const b = badge(f.rank);
+
+  document.getElementById('cardFront').innerHTML = `
+    <div class="cf-img${f.lightBg ? ' light-bg-wrap' : ''}${f.catchPhoto ? ' has-catch-photo' : ''}">
+      <span class="cf-rank ${b}">#${f.rank}</span>
+      <span class="cf-status ${f.status}">${f.statusShort}</span>${f.topTrump ? '\n      <span class="cf-top-trump">⭐ TOP TRUMP</span>' : f.kitCatch ? '\n      <span class="cf-kit-badge">🎣 CAUGHT BY KIT</span>' : f.bonusLabel ? '\n      <span class="cf-kit-badge">' + f.bonusLabel + '</span>' : ''}
+      ${f.catchPhoto ? `<div class="cf-kit-pip"><img src="${f.catchPhoto}" alt="Kit with ${f.name}"></div>` : ''}
+      <img src="${f.img}" alt="${f.name}" class="${f.lightBg ? 'light-bg' : ''}">
+    </div>
+    <div class="cf-name-bar" style="background:${f.gradient}">
+      <div class="cf-name">${f.name}</div>
+      <div class="cf-latin">${f.latin}</div>
+    </div>
+    ${FastestFishGuide.renderBadges(f)}
+    <div class="cf-stats">
+      <div class="cf-stat-row"><span class="cf-stat-icon">⚡</span><span class="cf-stat-name">Speed</span><div class="cf-stat-bar"><div class="cf-stat-bar-fill" style="width:${(f.speed/cardMax.speed*100).toFixed(0)}%;background:${f.bar}"></div></div><span class="cf-stat-val">${f.speedEstimated ? '≈' : ''}${f.speed} mph${f.speedEstimated ? ' est.' : ''}</span></div>
+      <div class="cf-stat-row"><span class="cf-stat-icon">📏</span><span class="cf-stat-name">Length</span><div class="cf-stat-bar"><div class="cf-stat-bar-fill" style="width:${(f.lengthFt/cardMax.length*100).toFixed(0)}%;background:${f.bar}"></div></div><span class="cf-stat-val">${f.lengthFt} ft</span></div>
+      <div class="cf-stat-row"><span class="cf-stat-icon">↕️</span><span class="cf-stat-name">Height</span><div class="cf-stat-bar"><div class="cf-stat-bar-fill" style="width:${(f.heightIn/cardMax.height*100).toFixed(0)}%;background:${f.bar}"></div></div><span class="cf-stat-val">${f.heightIn} in</span></div>
+      <div class="cf-stat-row"><span class="cf-stat-icon">⚖️</span><span class="cf-stat-name">Weight</span><div class="cf-stat-bar"><div class="cf-stat-bar-fill" style="width:${(f.weightLb/cardMax.weight*100).toFixed(0)}%;background:${f.bar}"></div></div><span class="cf-stat-val">${f.weightLb>=1000?(f.weightLb/1000).toFixed(1)+'k':f.weightLb} lb</span></div>
+      ${Number.isFinite(f.rarity) ? `<div class="cf-stat-row"><span class="cf-stat-icon">💎</span><span class="cf-stat-name">Rarity</span><div class="cf-stat-bar"><div class="cf-stat-bar-fill" style="width:${(f.rarity/cardMax.rarity*100).toFixed(0)}%;background:${f.bar}"></div></div><span class="cf-stat-val">${f.rarity}/10</span></div>` : ''}
+      <div class="cf-stat-row"><span class="cf-stat-icon">🕐</span><span class="cf-stat-name">Lifespan</span><div class="cf-stat-bar"><div class="cf-stat-bar-fill" style="width:${(f.lifespan/cardMax.lifespan*100).toFixed(0)}%;background:${f.bar}"></div></div><span class="cf-stat-val">${f.lifespan}${f.lifespan>=100?'+':''} yr</span></div>
+    </div>
+    <a href="./#${f.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/-$/,'')}" class="cf-fish-link" onclick="event.stopPropagation()">🐟 Learn more about this fish</a>
+    <div class="cf-flip-hint">tap to flip for more</div>`;
+  document.getElementById('cardFront').style.background = f.gradient;
+
+  document.getElementById('cardBack').innerHTML = universalBackHTML;
+  document.getElementById('cardBack').style.background = '';
+
+  document.getElementById('counter').textContent = `${deckPos+1} / ${deck.length}`;
+  document.getElementById('prevBtn').disabled = deckPos === 0;
+  document.getElementById('nextBtn').disabled = deckPos === deck.length - 1;
+  updateDots();
+}
+
+function updateDots() {
+  const dots = document.getElementById('dots');
+  // Only show dots if <= 40 (always show for our deck)
+  // Group into pages of 10 for visual clarity
+  let html = '';
+  for (let i = 0; i < deck.length; i++) {
+    html += `<div class="nav-dot${i===deckPos?' active':''}"></div>`;
+  }
+  dots.innerHTML = html;
+}
+
+function flipCard() {
+  isFlipped = !isFlipped;
+  const w = document.getElementById('cardWrapper');
+  w.classList.toggle('flipped', isFlipped);
+}
+
+function goCard(dir) {
+  const newPos = deckPos + dir;
+  if (newPos < 0 || newPos >= deck.length) return;
+
+  // Reset flip
+  isFlipped = false;
+  const w = document.getElementById('cardWrapper');
+  w.classList.remove('flipped');
+
+  // Animate out
+  const animClass = dir > 0 ? 'swiping-left' : 'swiping-right';
+  w.classList.add(animClass);
+
+  setTimeout(() => {
+    w.classList.remove(animClass);
+    deckPos = newPos;
+    renderCard();
+
+    // Animate in
+    const enterClass = dir > 0 ? 'entering-right' : 'entering-left';
+    w.classList.add(enterClass);
+    setTimeout(() => w.classList.remove(enterClass), 300);
+  }, 280);
+}
+
+function shuffleDeck() {
+  // Fisher-Yates shuffle
+  for (let i = deck.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [deck[i], deck[j]] = [deck[j], deck[i]];
+  }
+  deckPos = 0;
+  isFlipped = false;
+  document.getElementById('cardWrapper').classList.remove('flipped');
+  renderCard();
+}
+
+// Touch swipe support
+let touchStartX = 0;
+let touchStartY = 0;
+const cardArea = document.getElementById('cardArea');
+
+cardArea.addEventListener('touchstart', e => {
+  touchStartX = e.touches[0].clientX;
+  touchStartY = e.touches[0].clientY;
+}, { passive: true });
+
+cardArea.addEventListener('touchend', e => {
+  const dx = e.changedTouches[0].clientX - touchStartX;
+  const dy = e.changedTouches[0].clientY - touchStartY;
+  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+    if (dx < 0) goCard(1);  // swipe left = next
+    else goCard(-1);         // swipe right = prev
+  }
+});
+
+// Keyboard support
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowLeft') goCard(-1);
+  else if (e.key === 'ArrowRight') goCard(1);
+  else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); flipCard(); }
+});
+
+// Hide swipe hint after first interaction
+let hintShown = true;
+function hideHint() {
+  if (hintShown) {
+    document.getElementById('swipeHint').style.opacity = '0';
+    hintShown = false;
+  }
+}
+cardArea.addEventListener('touchstart', hideHint, { once: true });
+document.addEventListener('keydown', hideHint, { once: true });
+
+// Hash-based navigation (from detail page "View as Card" link)
+function handleCardHash() {
+  const hash = location.hash.slice(1);
+  if (!hash) return;
+  const idx = parseInt(hash);
+  if (!isNaN(idx) && idx >= 0 && idx < cardFishData.length) {
+    deckPos = idx;
+    renderCard();
+  }
+}
+
+// Init
+renderCard();
+handleCardHash();
+</script>
+
+<script>if('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js', { scope: '../', updateViaCache: 'none' });</script>
+</body>
+</html>

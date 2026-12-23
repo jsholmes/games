@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>🎮 Fish Top Trumps — Play!</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="fish-guide-v72.css">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Fastest Fish">
+  <link rel="apple-touch-icon" href="../img/app/fastest-fish-180.png">
+  <link rel="icon" type="image/png" href="../img/app/fastest-fish-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root { --bg:#0a1628; --text:#e8f4fd; --dim:#8ab4d4; --green:#66bb6a; --red:#ef5350; --gold:#ffd54f; }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    html, body { height:100dvh; overflow:hidden; }
+    body {
+      font-family:'Fredoka',system-ui,sans-serif; background:var(--bg);
+      color:var(--text); display:flex; flex-direction:column;
+      -webkit-tap-highlight-color:transparent;
+    }
+
+    /* TOP BAR */
+    .top-bar {
+      width:100%; padding:12px 16px 8px;
+      display:flex; align-items:center; justify-content:space-between;
+      flex-shrink:0; z-index:10;
+    }
+    .back-link { color:var(--dim); font-size:0.85rem; font-weight:600; text-decoration:none; }
+    .mute-btn {
+      background:none; border:1px solid rgba(255,255,255,0.15); border-radius:8px;
+      color:var(--dim); font-family:inherit; font-size:1rem; padding:4px 10px; cursor:pointer;
+    }
+    .score-bar {
+      display:flex; align-items:center; gap:8px; font-size:0.85rem; font-weight:700;
+    }
+    .score-bar .p1 { color:#4fc3f7; }
+    .score-bar .p2 { color:#ff9800; }
+    .score-bar .vs { color:var(--dim); font-size:0.7rem; }
+
+    /* SCREENS */
+    .screen { display:none; flex:1; flex-direction:column; align-items:center; justify-content:center; overflow:hidden; }
+    .screen.active { display:flex; }
+
+    /* === MODE SELECT === */
+    #modeSelect { padding:20px; text-align:center; gap:20px; }
+    .title-fish { font-size:4rem; animation:fishBob 2s ease-in-out infinite; }
+    @keyframes fishBob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-10px)} }
+    .game-title {
+      font-size:2rem; font-weight:800;
+      background:linear-gradient(135deg,#4fc3f7,#81d4fa,#e1f5fe);
+      -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+    }
+    .game-subtitle { font-size:1rem; color:var(--dim); font-weight:600; margin-top:-8px; }
+    .methodology-note { max-width:320px; color:rgba(232,244,253,0.62); font-size:0.72rem; line-height:1.35; }
+    .mode-buttons { display:flex; flex-direction:column; gap:14px; width:100%; max-width:300px; margin-top:10px; }
+    .mode-btn {
+      padding:18px 24px; border:none; border-radius:16px; color:#fff;
+      font-family:inherit; font-size:1.1rem; font-weight:700; cursor:pointer;
+      box-shadow:0 4px 16px rgba(0,0,0,0.3); transition:transform 0.15s;
+    }
+    .mode-btn:active { transform:scale(0.92); filter:brightness(1.3); }
+    .mode-btn.ai { background:linear-gradient(135deg,#4fc3f7,#2196f3); }
+    .mode-btn.friend { background:linear-gradient(135deg,#ff9800,#f57c00); }
+    .mode-btn.multi { background:linear-gradient(135deg,#66bb6a,#2e7d32); }
+
+    /* === MULTIPLAYER / ROOM === */
+    #multiplayerSelect { padding:20px; text-align:center; gap:20px; }
+    #roomLobby { padding:20px; text-align:center; gap:20px; }
+    .room-code-display {
+      font-size:3rem; font-weight:800; letter-spacing:8px;
+      background:rgba(255,255,255,0.06); padding:10px 20px; border-radius:16px;
+      border:2px dashed rgba(255,255,255,0.2); margin:10px 0;
+    }
+    .presence-list {
+      display:flex; flex-direction:column; gap:8px; width:100%; max-width:260px;
+    }
+    .presence-item {
+      display:flex; align-items:center; gap:10px; padding:10px 14px;
+      background:rgba(255,255,255,0.04); border-radius:12px; font-weight:600;
+    }
+    .status-badge {
+      font-size:0.7rem; padding:2px 6px; border-radius:4px; margin-left:auto;
+    }
+    .status-badge.waiting { background:rgba(255,213,79,0.2); color:var(--gold); }
+    .status-badge.connected { background:rgba(102,187,106,0.2); color:var(--green); }
+
+    /* Overlays */
+    .overlay {
+      position:fixed; top:0; left:0; width:100%; height:100%;
+      background:rgba(0,0,0,0.85); z-index:1000;
+      display:none; flex-direction:column; align-items:center; justify-content:center;
+      text-align:center; padding:20px;
+    }
+    .overlay.active { display:flex; }
+    .overlay-title { font-size:1.5rem; font-weight:800; margin-bottom:10px; }
+    .overlay-msg { color:var(--dim); font-size:1rem; }
+
+    /* === NAME INPUT (friend mode) === */
+    #nameInput { padding:20px; text-align:center; gap:16px; }
+    .name-field {
+      width:100%; max-width:260px; padding:14px 18px; border:2px solid rgba(255,255,255,0.2);
+      border-radius:12px; background:rgba(255,255,255,0.06); color:#fff;
+      font-family:inherit; font-size:1rem; font-weight:600; text-align:center;
+      outline:none;
+    }
+    .name-field:focus { border-color:#4fc3f7; }
+    .name-field::placeholder { color:rgba(255,255,255,0.3); }
+    .start-btn {
+      padding:16px 40px; border:none; border-radius:14px; color:#fff;
+      font-family:inherit; font-size:1.1rem; font-weight:700; cursor:pointer;
+      background:linear-gradient(135deg,#66bb6a,#43a047);
+      box-shadow:0 4px 16px rgba(76,175,80,0.3);
+    }
+    .start-btn:active { transform:scale(0.92); filter:brightness(1.3); }
+
+    /* === HAND-OFF SCREEN === */
+    #handoff { padding:20px; text-align:center; gap:20px; }
+    .handoff-emoji { font-size:3rem; }
+    .handoff-text { font-size:1.3rem; font-weight:700; }
+    .ready-btn {
+      padding:20px 50px; border:none; border-radius:16px; color:#fff;
+      font-family:inherit; font-size:1.2rem; font-weight:700; cursor:pointer;
+      background:linear-gradient(135deg,#4fc3f7,#2196f3);
+      box-shadow:0 4px 16px rgba(33,150,243,0.3);
+      animation:pulse 1.5s ease-in-out infinite;
+    }
+    @keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.05)} }
+    .ready-btn:active { transform:scale(0.92); filter:brightness(1.3); animation:none; }
+
+    /* === GAME PLAY === */
+    #gamePlay { padding:8px 16px; gap:6px; overflow-y:auto; }
+    .turn-indicator {
+      font-size:0.8rem; font-weight:700; color:var(--dim); text-align:center;
+      padding:4px 0; flex-shrink:0;
+    }
+    .turn-indicator .your-turn { color:#4fc3f7; }
+    .turn-indicator .ai-turn { color:#ff9800; }
+
+    /* Game card */
+    .game-card {
+      width:100%; max-width:340px; border-radius:16px; overflow:hidden;
+      border:3px solid rgba(255,255,255,0.15);
+      box-shadow:0 8px 30px rgba(0,0,0,0.4);
+      flex-shrink:0;
+    }
+    .gc-img-wrap {
+      height:140px; position:relative; overflow:hidden;
+      background:linear-gradient(180deg,#1a3a5c,#0d2848);
+    }
+    .gc-img-wrap.light-bg { background:linear-gradient(180deg,#c0e0f2,#8cc4de); }
+    .gc-img-wrap img { width:100%; height:100%; object-fit:cover; display:block; }
+    .gc-img-wrap img.light-bg { mix-blend-mode:multiply; }
+    .gc-rank {
+      position:absolute; top:8px; left:8px; font-size:0.7rem; font-weight:800;
+      padding:3px 10px; border-radius:7px; background:rgba(0,0,0,0.6); z-index:2;
+    }
+    .gc-rank.gold { background:linear-gradient(135deg,#ffd54f,#ffb300); color:#3e2723; }
+    .gc-rank.silver { background:linear-gradient(135deg,#cfd8dc,#90a4ae); color:#263238; }
+    .gc-rank.bronze { background:linear-gradient(135deg,#ffab91,#ff7043); color:#3e2723; }
+    .gc-name-bar { padding:8px 12px 4px; text-align:center; }
+    .gc-name { font-size:1rem; font-weight:700; }
+    .gc-latin { font-size:0.5rem; color:rgba(255,255,255,0.45); font-style:italic; }
+
+    /* STATS as tappable buttons */
+    .gc-stats { padding:6px 10px 10px; display:flex; flex-direction:column; gap:5px; }
+    .stat-btn {
+      display:flex; align-items:center; gap:8px; padding:8px 10px;
+      border:2px solid rgba(255,255,255,0.1); border-radius:10px;
+      background:rgba(255,255,255,0.04); cursor:pointer;
+      transition:all 0.15s; position:relative;
+    }
+    .stat-btn:active { transform:scale(0.96); }
+    .stat-btn.pickable:active { background:rgba(79,195,247,0.25); border-color:#4fc3f7; transform:scale(0.94); box-shadow:0 0 12px rgba(79,195,247,0.4); }
+    .stat-btn.pickable { border-color:rgba(79,195,247,0.3); }
+    .stat-btn .s-icon { width:20px; font-size:0.85rem; text-align:center; flex-shrink:0; }
+    .stat-btn .s-name { font-size:0.66rem; line-height:1.05; font-weight:600; color:rgba(255,255,255,0.6); width:72px; flex-shrink:0; }
+    .stat-btn .s-bar { flex:1; height:8px; border-radius:4px; background:rgba(0,0,0,0.25); overflow:hidden; }
+    .stat-btn .s-bar-fill { height:100%; border-radius:4px; transition:width 0.3s; }
+    .stat-btn .s-val { font-size:0.69rem; line-height:1.05; font-weight:700; width:104px; text-align:right; flex-shrink:0; }
+    /* Highlight states */
+    .stat-btn.won { border-color:var(--green); background:rgba(102,187,106,0.15); }
+    .stat-btn.won .s-val { color:var(--green); }
+    .stat-btn.lost { border-color:var(--red); background:rgba(239,83,80,0.1); }
+    .stat-btn.lost .s-val { color:var(--red); }
+    .stat-btn.tied { border-color:var(--gold); background:rgba(255,213,79,0.1); }
+    .stat-btn.tied .s-val { color:var(--gold); }
+    .stat-btn.chosen { border-color:#4fc3f7; box-shadow:0 0 12px rgba(79,195,247,0.3); }
+
+    /* Comparison area */
+    .compare-area {
+      width:100%; max-width:340px; flex-shrink:0; text-align:center;
+      z-index: 20;
+    }
+    .compare-label { font-size:0.8rem; color:var(--dim); font-weight:600; margin-bottom:6px; }
+    .compare-result {
+      font-size:1.1rem; font-weight:800; padding:8px; border-radius:10px;
+      background:rgba(255,255,255,0.04);
+      margin-bottom: 10px;
+    }
+    .compare-result.win { color:var(--green); border: 2px solid var(--green); background: rgba(102,187,106,0.1); }
+    .compare-result.lose { color:var(--red); border: 2px solid var(--red); background: rgba(239,83,80,0.1); }
+    .compare-result.tie { color:var(--gold); border: 2px solid var(--gold); background: rgba(255,213,79,0.1); }
+
+    .next-btn {
+      width: 100%; padding: 16px; border: none; border-radius: 14px;
+      background: linear-gradient(135deg,#4fc3f7,#2196f3);
+      color: #fff; font-family: inherit; font-size: 1.1rem; font-weight: 700;
+      cursor: pointer; box-shadow: 0 4px 15px rgba(33,150,243,0.4);
+      display: none; margin-bottom: 20px;
+    }
+    .next-btn:active { transform: scale(0.92); filter:brightness(1.3); }
+
+    /* Opponent mini card (legacy) */
+    .opp-card {
+      width:100%; max-width:340px; border-radius:12px; overflow:hidden;
+      border:2px solid rgba(255,255,255,0.1);
+      box-shadow:0 4px 16px rgba(0,0,0,0.3);
+      flex-shrink:0; display:none;
+    }
+
+    /* Showdown Layout — compact cards, prominent result */
+    #gamePlay.showdown {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      overflow-y: auto;
+    }
+    #gamePlay.showdown .turn-indicator { display: none; }
+    #gamePlay.showdown .game-card {
+      max-width: 340px;
+      /* Collapse cards: hide image, shrink stats to only chosen */
+    }
+    #gamePlay.showdown .game-card .gc-img-wrap { height: 80px; }
+    #gamePlay.showdown .game-card .gc-name-bar { padding: 4px 12px 2px; }
+    #gamePlay.showdown .game-card .gc-name { font-size: 0.85rem; }
+    #gamePlay.showdown .game-card .gc-latin { display: none; }
+    #gamePlay.showdown .game-card .gc-stats { padding: 4px 8px 6px; gap: 3px; }
+    #gamePlay.showdown .game-card .stat-btn:not(.chosen):not(.won):not(.lost):not(.tied) {
+      display: none;
+    }
+    #gamePlay.showdown .compare-area {
+      max-width: 340px;
+      width: 100%;
+    }
+    #gamePlay.showdown .next-btn {
+      display: block;
+      max-width: 340px;
+    }
+    .opp-card.show { display:block; animation:slideUp 0.3s ease; }
+    @keyframes slideUp { from{transform:translateY(30px);opacity:0} to{transform:translateY(0);opacity:1} }
+    .opp-header {
+      display:flex; align-items:center; gap:10px; padding:8px 12px;
+      background:rgba(255,255,255,0.04);
+    }
+    .opp-thumb { width:40px; height:40px; border-radius:8px; object-fit:cover; }
+    .opp-thumb.light-bg { mix-blend-mode:multiply; }
+    .opp-name { font-size:0.85rem; font-weight:700; }
+    .opp-rank-badge { font-size:0.6rem; font-weight:800; padding:2px 7px; border-radius:5px; margin-left:auto; }
+    .opp-stats { padding:6px 10px 8px; display:flex; flex-direction:column; gap:4px; }
+    .opp-stat {
+      display:flex; align-items:center; gap:6px; font-size:0.7rem; font-weight:600;
+      padding:4px 8px; border-radius:6px;
+    }
+    .opp-stat .os-icon { width:16px; text-align:center; }
+    .opp-stat .os-name { width:50px; color:rgba(255,255,255,0.5); }
+    .opp-stat .os-val { margin-left:auto; font-weight:700; }
+    .opp-stat.won { background:rgba(102,187,106,0.1); }
+    .opp-stat.won .os-val { color:var(--green); }
+    .opp-stat.lost { background:rgba(239,83,80,0.08); }
+    .opp-stat.lost .os-val { color:var(--red); }
+    .opp-stat.tied { background:rgba(255,213,79,0.08); }
+    .opp-stat.tied .os-val { color:var(--gold); }
+
+    /* === GAME OVER === */
+    #gameOver { padding:20px; text-align:center; gap:16px; position:relative; overflow:hidden; }
+    .victory-emoji { font-size:4rem; }
+    .victory-text {
+      font-size:1.8rem; font-weight:800;
+      background:linear-gradient(135deg,#ffd54f,#ff9800);
+      -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+    }
+    .victory-sub { font-size:1rem; color:var(--dim); font-weight:600; }
+    .final-stats { font-size:0.85rem; color:var(--dim); line-height:1.8; }
+    .final-stats b { color:#fff; }
+    .end-buttons { display:flex; flex-direction:column; gap:12px; width:100%; max-width:280px; margin-top:8px; }
+    .end-btn {
+      padding:16px 24px; border:none; border-radius:14px; color:#fff;
+      font-family:inherit; font-size:1rem; font-weight:700; cursor:pointer;
+      box-shadow:0 4px 12px rgba(0,0,0,0.3);
+    }
+    .end-btn:active { transform:scale(0.92); filter:brightness(1.3); }
+    .end-btn.again { background:linear-gradient(135deg,#4fc3f7,#2196f3); }
+    .end-btn.home { background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.15); }
+
+    /* CONFETTI */
+    .confetti-piece {
+      position:fixed; width:10px; height:10px; top:-20px; z-index:100;
+      animation:confettiFall linear forwards; pointer-events:none;
+    }
+    @keyframes confettiFall {
+      0% { transform:translateY(0) rotate(0deg); opacity:1; }
+      100% { transform:translateY(110vh) rotate(720deg); opacity:0; }
+    }
+
+    /* BUBBLES */
+    .bubbles { position:fixed; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index:0; overflow:hidden; }
+    .bubble { position:absolute; border-radius:50%; background:rgba(255,255,255,0.03); animation:rise linear infinite; }
+    @keyframes rise { 0%{transform:translateY(100vh) scale(0.5);opacity:0.6} 100%{transform:translateY(-10vh) scale(1.2);opacity:0} }
+
+    /* Waiting for AI indicator */
+    .ai-thinking {
+      display:flex; align-items:center; gap:8px; padding:10px 16px;
+      background:rgba(255,152,0,0.1); border:1px solid rgba(255,152,0,0.2);
+      border-radius:10px; font-size:0.8rem; font-weight:600; color:#ff9800;
+    }
+    .ai-dots span { animation:dotBlink 1.2s infinite; }
+    .ai-dots span:nth-child(2) { animation-delay:0.2s; }
+    .ai-dots span:nth-child(3) { animation-delay:0.4s; }
+    @keyframes dotBlink { 0%,100%{opacity:0.2} 50%{opacity:1} }
+  </style>
+</head>
+<body ontouchstart="">
+
+<div class="bubbles" id="bubbles"></div>
+
+<!-- TOP BAR -->
+<div class="top-bar">
+  <a href="./" class="back-link">🐟 Fish</a>
+  <div class="score-bar" id="scoreBar" style="display:none">
+    <span class="p1" id="p1Score">You: 0</span>
+    <span class="vs">vs</span>
+    <span class="p2" id="p2Score">AI: 0</span>
+  </div>
+  <button class="mute-btn" id="muteBtn" onclick="toggleMute()">🔊</button>
+</div>
+
+<!-- SCREEN: Mode Select -->
+<div class="screen active" id="modeSelect">
+  <div class="title-fish">🐟</div>
+  <div class="game-title">Fish Top Trumps!</div>
+  <div class="game-subtitle">141 fish. Pick a stat. Win the deck.</div>
+  <div class="methodology-note">Six comparable fish stats. Rarity is ordinary-angling encounter rarity; it is not conservation status. ≈ marks estimates; SL, FL and converted TL labels preserve measurement basis.</div>
+  <div class="mode-buttons">
+    <button class="mode-btn ai" onclick="startGame('ai')">🤖 Play vs Computer</button>
+    <button class="mode-btn friend" onclick="showNameInput()">👫 Play vs Friend</button>
+    <button class="mode-btn multi" disabled aria-disabled="true" title="Secure server-issued authentication is not configured">🌐 Online rooms temporarily unavailable</button>
+  </div>
+</div>
+
+
+<!-- SCREEN: Name Input (friend mode) -->
+<div class="screen" id="nameInput">
+  <div style="font-size:2rem">👫</div>
+  <div style="font-size:1.2rem;font-weight:700">Enter Player Names</div>
+  <input class="name-field" id="p1Name" placeholder="Player 1 name" maxlength="12" value="">
+  <input class="name-field" id="p2Name" placeholder="Player 2 name" maxlength="12" value="" style="margin-top:-4px">
+  <button class="start-btn" onclick="startGame('friend')">🎮 Let's Go!</button>
+</div>
+
+<!-- SCREEN: Hand-off (pass and play) -->
+<div class="screen" id="handoff">
+  <div class="handoff-emoji">🔄</div>
+  <div class="handoff-text" id="handoffText">Hand to Player 2</div>
+  <div style="font-size:0.85rem;color:var(--dim)">Don't peek! 👀</div>
+  <button class="ready-btn" onclick="readyUp()">👆 I'm Ready!</button>
+</div>
+
+<!-- SCREEN: Game Play -->
+<div class="screen" id="gamePlay">
+  <div class="turn-indicator" id="turnIndicator"></div>
+  <div class="game-card" id="playerCard"></div>
+  <div class="compare-area" id="compareArea" style="display:none"></div>
+  <div class="game-card" id="oppCardFull" style="display:none"></div>
+  <button class="next-btn" id="nextRoundBtn" onclick="triggerNextRound()">Next Round →</button>
+  <div class="opp-card" id="oppCard"></div>
+</div>
+
+<!-- SCREEN: Game Over -->
+<div class="screen" id="gameOver">
+  <div class="victory-emoji" id="victoryEmoji">🏆</div>
+  <div class="victory-text" id="victoryText">You Win!</div>
+  <div class="victory-sub" id="victorySub">Champion of the Sea!</div>
+  <div class="final-stats" id="finalStats"></div>
+  <div class="end-buttons">
+    <button class="end-btn again" onclick="triggerResetGame()">🔄 Play Again</button>
+    <button class="end-btn home" onclick="location.href='./'">🐟 Back to Fish</button>
+  </div>
+</div>
+
+<script src="fish-data.js"></script>
+<script src="destinations-data-v65.js"></script>
+<script src="keys-top-trumps-v65.js"></script>
+<script src="amsterdam-top-trumps-v65.js"></script>
+<script src="rarity-ledger-v82.js"></script>
+<script src="fish-guide-v72.js"></script>
+<script src="sounds.js"></script>
+<script src="game-sounds.js"></script>
+<script>
+const gameFishData = FastestFishGuide.createCatalogue(
+  fishData, keysTopTrumpFish, amsterdamTopTrumpFish, destinations, rarityLedgerV82);
+function renderGameDisposition(fish) {
+  if (fish.rank <= 59) return FastestFishGuide.renderBadges(fish);
+  const destinationSlug = fish.destination || 'florida-keys';
+  const target = destinations.find(entry => entry.slug === destinationSlug)?.species.find(entry => entry.id === fish.id);
+  if (!target) throw new Error(`Missing KEEP/EAT destination context for ${fish.name}`);
+  const contextualFish = { ...fish, destination: destinationSlug };
+  return FastestFishGuide.renderBadges(contextualFish, {
+    disposition: FastestFishGuide.resolveDisposition(contextualFish, target)
+  });
+}
+const sfx = new SoundFX();
+
+
+// Update mute button state
+function updateMuteBtn() {
+  document.getElementById('muteBtn').textContent = sfx.muted ? '🔇' : '🔊';
+}
+function toggleMute() {
+  sfx.toggleMute();
+  updateMuteBtn();
+}
+updateMuteBtn();
+
+// Bubbles
+(function makeBubbles(){
+  const c=document.getElementById('bubbles');
+  for(let i=0;i<15;i++){
+    const b=document.createElement('div'); b.className='bubble';
+    const s=6+Math.random()*20;
+    b.style.cssText=`width:${s}px;height:${s}px;left:${Math.random()*100}%;animation-duration:${8+Math.random()*12}s;animation-delay:${Math.random()*8}s`;
+    c.appendChild(b);
+  }
+})();
+
+// === GAME STATE ===
+let mode = 'ai'; // 'ai', 'friend' or 'multiplayer'
+let player1Name = 'You';
+let player2Name = 'Computer';
+let deck1 = []; // player 1's deck (indices into gameFishData)
+let deck2 = []; // player 2's deck
+let currentTurn = 1; // which player picks the stat (1 or 2)
+let roundCount = 0;
+let biggestWinStreak = 0;
+let currentStreak = 0;
+let lastWinner = 0;
+let isRevealed = false;
+let gameActive = false;
+
+const STATS = [
+  { key:'speed', icon:'⚡', label:'Speed', unit:'mph', max: maxSpeed },
+  { key:'lengthFt', icon:'📏', label:'Length', unit:'ft', max: maxLength },
+  { key:'heightIn', icon:'↕️', label:'Height', unit:'in', max: maxHeight },
+  { key:'weightLb', icon:'⚖️', label:'Weight', unit:'lb', max: maxWeight },
+  { key:'rarity', icon:'💎', label:'Rarity', unit:'/10', max: 10 },
+  { key:'lifespan', icon:'🕐', label:'Lifespan', unit:'yr', max: maxLifespan },
+];
+
+function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+function showScreen(id) {
+  // Tear down Ably if leaving multiplayer back to menu
+  if (id === 'modeSelect') {
+    gameActive = false;
+
+  }
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function showNameInput() {
+  sfx.tap();
+  showScreen('nameInput');
+  document.getElementById('p1Name').focus();
+}
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function startGame(m) {
+  sfx.splash();
+  mode = m;
+  if (mode === 'friend') {
+    player1Name = document.getElementById('p1Name').value.trim() || 'Player 1';
+    player2Name = document.getElementById('p2Name').value.trim() || 'Player 2';
+  } else {
+    player1Name = 'You';
+    player2Name = 'Computer';
+  }
+
+  // Shuffle and deal
+  const indices = shuffle([...Array(gameFishData.length).keys()]);
+  const half = Math.floor(indices.length / 2);
+  deck1 = indices.slice(0, half);
+  deck2 = indices.slice(half);
+
+  currentTurn = 1;
+  roundCount = 0;
+  biggestWinStreak = 0;
+  currentStreak = 0;
+  lastWinner = 0;
+  gameActive = true;
+  isRevealed = false;
+
+  document.getElementById('scoreBar').style.display = 'flex';
+  updateScores();
+  startRound();
+}
+
+function updateScores() {
+  document.getElementById('p1Score').textContent = `${player1Name}: ${deck1.length}`;
+  document.getElementById('p2Score').textContent = `${player2Name}: ${deck2.length}`;
+}
+
+function startRound() {
+  if (!gameActive) return;
+
+  // Check for game over
+  if (deck1.length === 0 || deck2.length === 0) {
+    endGame();
+    return;
+  }
+
+  // roundCount++; // Increment only when starting a round for the first time
+  isRevealed = false;
+
+  // Multiplayer — show card
+  if (mode === 'multiplayer') {
+    showPlayerCard();
+    return;
+  }
+
+  // In friend mode, show handoff screen
+  if (mode === 'friend') {
+    const name = currentTurn === 1 ? player1Name : player2Name;
+    document.getElementById('handoffText').textContent = `Hand to ${name}`;
+    showScreen('handoff');
+    return;
+  }
+
+  // AI mode — show card directly
+  showPlayerCard();
+}
+
+function readyUp() {
+  sfx.tap();
+  showPlayerCard();
+}
+
+function showPlayerCard() {
+  showScreen('gamePlay');
+  document.getElementById('gamePlay').classList.remove('showdown');
+  document.getElementById('compareArea').style.display = 'none';
+  document.getElementById('oppCardFull').style.display = 'none';
+  document.getElementById('nextRoundBtn').style.display = 'none';
+  document.getElementById('oppCard').classList.remove('show');
+  document.getElementById('playerCard').style.display = 'block';
+
+  const ti = document.getElementById('turnIndicator');
+
+  if (mode === 'ai') {
+    // AI mode: always show player 1's card
+    const fish = gameFishData[deck1[0]];
+    if (currentTurn === 1) {
+      ti.innerHTML = `<span class="your-turn">Your turn — tap a stat!</span>`;
+      renderGameCard(fish, true); // can pick
+    } else {
+      ti.innerHTML = `<span class="ai-turn">🤖 Computer is picking...</span>`;
+      renderGameCard(fish, false); // show your card but can't pick
+      setTimeout(() => aiPickStat(), 1500);
+    }
+  } else if (mode === 'multiplayer') {
+    const isMyTurn = currentTurn === myPlayerNum;
+    const myDeck = myPlayerNum === 1 ? deck1 : deck2;
+    const fish = gameFishData[myDeck[0]];
+    const turnName = isMyTurn ? 'Your' : esc(currentTurn === 1 ? player1Name : player2Name) + "'s";
+    ti.innerHTML = `<span class="your-turn">${turnName} turn — ${isMyTurn ? 'tap a stat!' : 'waiting...'}</span>`;
+    renderGameCard(fish, isMyTurn);
+  } else {
+    // Friend mode: show current turn player's card
+    const isP1Turn = currentTurn === 1;
+    const myDeck = isP1Turn ? deck1 : deck2;
+    const fish = gameFishData[myDeck[0]];
+    const turnName = esc(isP1Turn ? player1Name : player2Name);
+    ti.innerHTML = `<span class="your-turn">${turnName}'s turn — tap a stat!</span>`;
+    renderGameCard(fish, true); // current player can always pick in friend mode
+  }
+}
+
+function renderGameCard(fish, canPick) {
+  const card = document.getElementById('playerCard');
+  const rankClass = fish.rank === 1 ? 'gold' : fish.rank === 2 ? 'silver' : fish.rank === 3 ? 'bronze' : '';
+  const lightBg = fish.lightBg;
+  const gradient = fish.gradient || 'linear-gradient(135deg,#1a3a5c,#0d2848)';
+
+  let statsHtml = '';
+  STATS.forEach(s => {
+    statsHtml += renderStatRow(fish, s, { canPick: canPick && !isRevealed });
+  });
+
+  card.style.background = gradient;
+  card.innerHTML = `
+    <div class="gc-img-wrap${lightBg ? ' light-bg' : ''}">
+      <img src="${fish.img}" alt="${fish.name}"${lightBg ? ' class="light-bg"' : ''}>
+      <span class="gc-rank ${rankClass}">#${fish.rank}</span>
+    </div>
+    <div class="gc-name-bar">
+      <div class="gc-name">${fish.name}</div>
+      <div class="gc-latin">${fish.latin}</div>
+    </div>
+    ${renderGameDisposition(fish)}
+    <div class="gc-stats">${statsHtml}</div>`;
+}
+
+function formatStat(val, key) {
+  if (key === 'weightLb' && val >= 1000) return (val/1000).toFixed(1) + 'k';
+  if (key === 'rarity') return val;
+  return val.toLocaleString();
+}
+
+function getStatPresentation(fish, stat) {
+  const value = fish[stat.key];
+  const formatted = formatStat(value, stat.key);
+  const estimated = fish.estimatedStats?.includes(stat.key) ||
+    (stat.key === 'speed' && fish.speedEstimated);
+  let text;
+  if (stat.key === 'lengthFt' && fish.lengthType === 'convertedTL') {
+    text = `≈${formatted} ft converted TL`;
+  } else if (stat.key === 'lengthFt' && fish.lengthType === 'FL') {
+    text = `${formatted} ft FL`;
+  } else if (stat.key === 'lengthFt' && fish.lengthType === 'SL') {
+    text = `${formatted} ft SL`;
+  } else if (stat.key === 'rarity') {
+    text = `${formatted}/10`;
+  } else {
+    text = `${estimated ? '≈' : ''}${formatted} ${stat.unit}${estimated ? ' est.' : ''}`;
+  }
+  const note = fish.statNotes?.[stat.key] || '';
+  const noteSeparator = note ? (/[.!?]$/.test(text) ? ' ' : '. ') : '';
+  return {
+    text,
+    estimated,
+    note,
+    aria: `${stat.label}: ${text}${noteSeparator}${note}`,
+  };
+}
+
+function renderStatRow(fish, stat, { canPick = false, highlightCls = '' } = {}) {
+  const value = fish[stat.key];
+  const pct = Math.min(100, Math.round((value / stat.max) * 100));
+  const barColor = getStatBarColor(stat.key);
+  const presentation = getStatPresentation(fish, stat);
+  const pickAttrs = canPick
+    ? `role="button" tabindex="0" onclick="pickStat('${stat.key}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();pickStat('${stat.key}')}"`
+    : '';
+  return `
+    <div class="stat-btn ${canPick ? 'pickable' : ''} ${highlightCls}" data-stat="${stat.key}" aria-label="${esc(presentation.aria)}" title="${esc(presentation.note)}" ${pickAttrs}>
+      <span class="s-icon">${stat.icon}</span>
+      <span class="s-name">${stat.label}</span>
+      <span class="s-bar"><span class="s-bar-fill" style="width:${pct}%;background:${barColor}"></span></span>
+      <span class="s-val">${esc(presentation.text)}</span>
+    </div>`;
+}
+
+function getStatBarColor(key) {
+  const colors = {
+    speed: '#4fc3f7', lengthFt: '#81c784', heightIn: '#ffb74d',
+    weightLb: '#e57373', rarity: '#ba68c8', lifespan: '#4db6ac'
+  };
+  return colors[key] || '#4fc3f7';
+}
+
+function pickStat(statKey) {
+  if (isRevealed || !gameActive) return;
+  playCardFlip(); // Enhanced sound: whoosh on stat pick
+
+  if (mode === 'multiplayer') {
+    if (currentTurn !== myPlayerNum) return;
+    isRevealed = true;
+    resolveStat(statKey);
+    syncState({ type: 'pick', statKey: statKey });
+  } else {
+    isRevealed = true;
+    resolveStat(statKey);
+  }
+}
+
+function aiPickStat() {
+  if (isRevealed || !gameActive) return;
+
+  // AI picks the stat where its card has the highest percentile
+  const fish = gameFishData[deck2[0]];
+  let bestStat = STATS[0].key;
+  let bestPct = 0;
+  STATS.forEach(s => {
+    const pct = fish[s.key] / s.max;
+    if (pct > bestPct) { bestPct = pct; bestStat = s.key; }
+  });
+
+  isRevealed = true;
+  sfx.whoosh(fish.speed);
+  resolveStat(bestStat);
+}
+
+function triggerNextRound() {
+  playSplash(); // Splash sound on round transition
+  if (mode === 'multiplayer') {
+    startRound();
+    syncState({ type: 'next' });
+  } else {
+    startRound();
+  }
+}
+
+function resolveStat(statKey, isRemote = false) {
+  const fish1 = gameFishData[deck1[0]];
+  const fish2 = gameFishData[deck2[0]];
+  const val1 = fish1[statKey];
+  const val2 = fish2[statKey];
+
+  let winner = 0; // 0 = tie, 1 = player1, 2 = player2
+  if (val1 > val2) winner = 1;
+  else if (val2 > val1) winner = 2;
+
+  // Highlight chosen stat on player card
+  document.querySelectorAll('.stat-btn').forEach(btn => {
+    btn.classList.remove('pickable');
+    btn.onclick = null;
+    if (btn.dataset.stat === statKey) {
+      btn.classList.add('chosen');
+    }
+  });
+
+  // Determine which fish is "shown" (the player's card on screen) vs opponent
+  let shownFish, oppFish, shownIsP1;
+  if (mode === 'ai') {
+    shownFish = fish1; oppFish = fish2; shownIsP1 = true;
+  } else if (mode === 'multiplayer') {
+    shownIsP1 = myPlayerNum === 1;
+    shownFish = shownIsP1 ? fish1 : fish2;
+    oppFish = shownIsP1 ? fish2 : fish1;
+  } else {
+    shownIsP1 = currentTurn === 1;
+    shownFish = shownIsP1 ? fish1 : fish2;
+    oppFish = shownIsP1 ? fish2 : fish1;
+  }
+
+  // Show opponent card with comparison
+  showOpponentCard(oppFish, statKey, winner, shownIsP1);
+
+  // Show compare result
+  const compareArea = document.getElementById('compareArea');
+  compareArea.style.display = 'block';
+  const stat = STATS.find(s => s.key === statKey);
+
+  let resultClass, resultText;
+  if (mode === 'ai') {
+    if (winner === 0) { resultClass = 'tie'; resultText = `🤝 It's a tie!`; playTie(); }
+    else if (winner === 1) { resultClass = 'win'; resultText = `✅ You win this round!`; playWin(); }
+    else { resultClass = 'lose'; resultText = `❌ Computer wins this round!`; playLose(); }
+  } else if (mode === 'multiplayer') {
+    const isMyWin = winner === myPlayerNum;
+    if (winner === 0) { resultClass = 'tie'; resultText = `🤝 It's a tie!`; playTie(); }
+    else if (isMyWin) { resultClass = 'win'; resultText = `✅ You win!`; playWin(); }
+    else { resultClass = 'lose'; resultText = `❌ Opponent wins!`; playLose(); }
+  } else {
+    const currentPlayerName = esc(currentTurn === 1 ? player1Name : player2Name);
+    const otherPlayerName = esc(currentTurn === 1 ? player2Name : player1Name);
+    if (winner === 0) { resultClass = 'tie'; resultText = `🤝 It's a tie!`; playTie(); }
+    else if ((winner === 1 && currentTurn === 1) || (winner === 2 && currentTurn === 2)) {
+      resultClass = 'win'; resultText = `✅ ${currentPlayerName} wins!`; playWin();
+    } else {
+      resultClass = 'lose'; resultText = `❌ ${otherPlayerName} wins!`; playLose();
+    }
+  }
+
+  compareArea.innerHTML = `
+    <div class="compare-label">${stat.icon} ${stat.label}: ${esc(getStatPresentation(fish1, stat).text)} vs ${esc(getStatPresentation(fish2, stat).text)}</div>
+    <div class="compare-result ${resultClass}">${resultText}</div>`;
+
+  highlightPlayerStats(statKey, shownFish, oppFish);
+
+  document.getElementById('gamePlay').classList.add('showdown');
+  document.getElementById('nextRoundBtn').style.display = 'block';
+
+  // Only the person who initiated the pick (or the receiver in non-multiplayer) moves the cards locally
+  // In multiplayer, the initiator publishes the resulting state, but both can do it locally to be safe.
+  // Wait, if BOTH do it locally, they stay in sync.
+  if (winner === 1) {
+    deck1.push(deck1.shift(), deck2.shift());
+  } else if (winner === 2) {
+    deck2.push(deck2.shift(), deck1.shift());
+  } else {
+    deck1.push(deck1.shift());
+    deck2.push(deck2.shift());
+  }
+
+  if (winner !== 0 && winner === lastWinner) currentStreak++;
+  else if (winner !== 0) currentStreak = 1;
+  lastWinner = winner;
+  biggestWinStreak = Math.max(biggestWinStreak, currentStreak);
+
+  if (winner === 0) currentTurn = currentTurn === 1 ? 2 : 1;
+  else currentTurn = winner;
+
+  roundCount++;
+  updateScores();
+}
+
+function highlightPlayerStats(chosenKey, myFish, oppFish) {
+  document.querySelectorAll('.stat-btn').forEach(btn => {
+    const key = btn.dataset.stat;
+    if (key === chosenKey) {
+      const myVal = myFish[key];
+      const oppVal = oppFish[key];
+      if (myVal > oppVal) btn.classList.add('won');
+      else if (myVal < oppVal) btn.classList.add('lost');
+      else btn.classList.add('tied');
+    }
+  });
+}
+
+function showOpponentCard(fish, chosenStat, winner, shownIsP1) {
+  const oppFull = document.getElementById('oppCardFull');
+  const rankClass = fish.rank === 1 ? 'gold' : fish.rank === 2 ? 'silver' : fish.rank === 3 ? 'bronze' : '';
+  const lightBg = fish.lightBg;
+  const gradient = fish.gradient || 'linear-gradient(135deg,#1a3a5c,#0d2848)';
+
+  let statsHtml = '';
+  STATS.forEach(s => {
+    let highlightCls = '';
+    if (s.key === chosenStat) {
+      if (shownIsP1) highlightCls = winner === 2 ? 'won' : winner === 1 ? 'lost' : 'tied';
+      else highlightCls = winner === 1 ? 'won' : winner === 2 ? 'lost' : 'tied';
+    }
+
+    statsHtml += renderStatRow(fish, s, { highlightCls });
+  });
+
+  oppFull.style.background = gradient;
+  oppFull.style.display = 'block';
+  oppFull.innerHTML = `
+    <div class="gc-img-wrap${lightBg ? ' light-bg' : ''}">
+      <img src="${fish.img}" alt="${fish.name}"${lightBg ? ' class="light-bg"' : ''}>
+      <span class="gc-rank ${rankClass}">#${fish.rank}</span>
+    </div>
+    <div class="gc-name-bar">
+      <div class="gc-name">${fish.name}</div>
+      <div class="gc-latin">${fish.latin}</div>
+    </div>
+    ${renderGameDisposition(fish)}
+    <div class="gc-stats">${statsHtml}</div>`;
+
+  playDrumroll(); // Tension drumroll as opponent card reveals
+}
+
+function endGame() {
+  gameActive = false;
+
+  // Determine if the local player won, then play appropriate game-end sound
+  const localWon = (mode === 'ai' && deck1.length > 0) ||
+                   (mode === 'multiplayer' && ((myPlayerNum === 1 && deck1.length > 0) || (myPlayerNum === 2 && deck2.length > 0)));
+  if (mode === 'friend' || localWon) { playGameWin(); } else { playGameLose(); }
+
+  const winnerName = deck1.length > 0 ? player1Name : player2Name;
+  document.getElementById('victoryEmoji').textContent = '🏆';
+  document.getElementById('victoryText').textContent = `${winnerName} Wins!`;
+  document.getElementById('victorySub').textContent = 'Champion of the Sea! 🌊';
+  document.getElementById('finalStats').innerHTML = `
+    <b>${roundCount}</b> rounds played<br>
+    Biggest win streak: <b>${biggestWinStreak}</b><br>
+    Final score: <b>${deck1.length}</b> – <b>${deck2.length}</b>`;
+
+  showScreen('gameOver');
+  launchConfetti();
+}
+
+function launchConfetti() {
+  const colors = ['#4fc3f7','#ff9800','#66bb6a','#e57373','#ba68c8','#ffd54f','#81d4fa','#ff7043'];
+  for (let i = 0; i < 60; i++) {
+    const piece = document.createElement('div');
+    piece.className = 'confetti-piece';
+    piece.style.left = Math.random() * 100 + '%';
+    piece.style.background = colors[Math.floor(Math.random() * colors.length)];
+    piece.style.width = (6 + Math.random() * 8) + 'px';
+    piece.style.height = (6 + Math.random() * 8) + 'px';
+    piece.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+    piece.style.animationDuration = (2 + Math.random() * 3) + 's';
+    piece.style.animationDelay = Math.random() * 1.5 + 's';
+    document.body.appendChild(piece);
+    setTimeout(() => piece.remove(), 5000);
+  }
+}
+
+function triggerResetGame() {
+  resetGame();
+}
+
+function resetGame() {
+  sfx.splash();
+  gameActive = false;
+  deck1 = []; deck2 = [];
+  roundCount = 0; currentTurn = 1;
+  document.getElementById('scoreBar').style.display = 'none';
+  document.querySelectorAll('.confetti-piece').forEach(p => p.remove());
+  showScreen('modeSelect');
+}
+</script>
+
+<script>if('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js', { scope: '../', updateViaCache: 'none' });</script>
+</body>
+</html>
