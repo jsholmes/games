@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🐟 Which Fish Are You? V2</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#071925">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Fastest Fish">
+  <link rel="apple-touch-icon" href="../img/app/fastest-fish-180.png">
+  <link rel="icon" type="image/png" href="../img/app/fastest-fish-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --abyss:#06131d; --deep:#0a2635; --panel:rgba(8,38,52,.88); --text:#effcff;
+      --dim:#9cc7d5; --line:rgba(177,231,244,.18); --cyan:#66e0f3; --gold:#ffd166;
+    }
+    * { box-sizing:border-box; }
+    html { background:var(--abyss); }
+    body {
+      margin:0; min-height:100vh; overflow-x:hidden; color:var(--text);
+      font-family:'Fredoka',system-ui,sans-serif; -webkit-tap-highlight-color:transparent;
+      background:
+        radial-gradient(circle at 12% 8%, rgba(35,185,211,.18), transparent 28rem),
+        radial-gradient(circle at 88% 48%, rgba(15,107,139,.18), transparent 24rem),
+        linear-gradient(180deg,#0b3040 0%,#071925 52%,#040c13 100%);
+    }
+    body::before {
+      content:""; position:fixed; inset:0; pointer-events:none; opacity:.32;
+      background-image:radial-gradient(circle,rgba(255,255,255,.42) 0 1px,transparent 1.5px);
+      background-size:44px 44px; mask-image:linear-gradient(to bottom,#000,transparent 70%);
+    }
+    button,a { font:inherit; }
+    .container { position:relative; width:min(100%,560px); margin:0 auto; padding:16px 16px 42px; }
+    .header { text-align:center; padding:18px 0 12px; }
+    .eyebrow { display:inline-flex; align-items:center; gap:7px; color:var(--gold); font-size:.72rem; font-weight:700; letter-spacing:.12em; text-transform:uppercase; }
+    .header h1 { margin:7px 0 5px; font-size:clamp(1.8rem,7vw,2.45rem); line-height:1; letter-spacing:-.03em; }
+    .header p { margin:0 auto; max-width:37ch; color:var(--dim); line-height:1.4; }
+    .back-link { display:inline-flex; min-height:44px; align-items:center; color:#b6e8f4; text-decoration:none; font-size:.86rem; font-weight:700; }
+    .back-link:focus-visible,.q-option:focus-visible,.result-btn:focus-visible,.runner-card:focus-visible { outline:3px solid #fff; outline-offset:3px; }
+
+    .dive-panel { position:relative; margin:8px 0 16px; padding:14px 15px; border:1px solid var(--line); border-radius:18px; background:rgba(4,23,32,.58); box-shadow:0 18px 60px rgba(0,0,0,.2); }
+    .dive-row { display:flex; justify-content:space-between; gap:12px; align-items:center; margin-bottom:9px; }
+    .progress-label { color:var(--dim); font-size:.78rem; font-weight:700; }
+    .depth-label { color:var(--cyan); font-size:.75rem; font-weight:700; letter-spacing:.05em; text-transform:uppercase; }
+    .progress-bar { height:9px; overflow:hidden; border-radius:999px; background:rgba(255,255,255,.08); }
+    .progress-fill { height:100%; width:0; border-radius:inherit; background:linear-gradient(90deg,#47d3ec,#48a9e6,#ffd166); transition:width .34s ease; }
+    .dive-pips { display:flex; gap:5px; margin-top:10px; }
+    .dive-pip { flex:1; height:3px; border-radius:99px; background:rgba(255,255,255,.1); }
+    .dive-pip.done { background:var(--cyan); box-shadow:0 0 9px rgba(102,224,243,.55); }
+
+    .question-card { position:relative; overflow:hidden; padding:24px 20px 20px; border:1px solid var(--line); border-radius:24px; background:var(--panel); box-shadow:0 22px 70px rgba(0,0,0,.28); animation:surface .3s ease; }
+    .question-card::after { content:"?"; position:absolute; right:-8px; top:-27px; color:rgba(102,224,243,.065); font-size:9rem; font-weight:700; line-height:1; pointer-events:none; }
+    @keyframes surface { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:none} }
+    .q-number { position:relative; z-index:1; margin-bottom:7px; color:var(--gold); font-size:.72rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; }
+    .q-text { position:relative; z-index:1; margin:0 0 17px; max-width:22ch; font-size:clamp(1.25rem,5vw,1.55rem); line-height:1.18; }
+    .q-options { position:relative; z-index:1; display:grid; gap:9px; }
+    .q-option { display:grid; grid-template-columns:40px 1fr 22px; width:100%; min-height:58px; align-items:center; gap:10px; padding:9px 12px; color:var(--text); text-align:left; border:1px solid rgba(195,238,248,.17); border-radius:15px; background:rgba(255,255,255,.045); cursor:pointer; transition:transform .14s ease,border-color .14s ease,background .14s ease; }
+    .q-option:hover { border-color:rgba(102,224,243,.55); background:rgba(102,224,243,.09); }
+    .q-option:active { transform:scale(.985); }
+    .q-option.selected { border-color:var(--gold); background:rgba(255,209,102,.12); }
+    .q-option:disabled { cursor:default; }
+    .opt-emoji { font-size:1.55rem; text-align:center; }
+    .opt-text { font-size:.94rem; font-weight:600; line-height:1.25; }
+    .opt-arrow { color:rgba(255,255,255,.32); font-size:1.1rem; text-align:center; }
+
+    .result { display:none; animation:surface .45s ease; }
+    .result.show { display:block; }
+    .result-card { overflow:hidden; border:1px solid var(--line); border-radius:25px; background:var(--panel); box-shadow:0 26px 80px rgba(0,0,0,.34); }
+    .result-img { position:relative; height:245px; overflow:hidden; background:#07151e; }
+    .result-img::after { content:""; position:absolute; inset:auto 0 0; height:50%; background:linear-gradient(transparent,rgba(4,16,23,.82)); }
+    .result-img img { display:block; width:100%; height:100%; object-fit:cover; }
+    .result-badge,.match-badge { position:absolute; z-index:1; top:13px; padding:7px 12px; border-radius:999px; font-size:.73rem; font-weight:700; backdrop-filter:blur(10px); }
+    .result-badge { left:13px; background:rgba(3,18,26,.7); }
+    .match-badge { right:13px; color:#10202a; background:var(--gold); }
+    .result-body { padding:20px; }
+    .you-are { margin-bottom:3px; color:var(--cyan); font-size:.75rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; }
+    .fish-name { font-size:clamp(2rem,9vw,2.75rem); font-weight:700; line-height:1; letter-spacing:-.035em; }
+    .fish-latin { margin-top:5px; color:var(--dim); font-size:.82rem; font-style:italic; }
+    .fish-vibe { margin:14px 0 0; font-size:1.02rem; font-weight:600; line-height:1.45; }
+    .result-reasons { margin-top:17px; padding:15px; border:1px solid rgba(102,224,243,.2); border-radius:17px; background:rgba(102,224,243,.055); }
+    .result-reasons h2 { margin:0 0 10px; font-size:.82rem; color:var(--cyan); letter-spacing:.08em; text-transform:uppercase; }
+    .power-chips { display:flex; flex-wrap:wrap; gap:7px; }
+    .power-chip { padding:7px 10px; border-radius:999px; color:#09202b; background:#b7edf4; font-size:.76rem; font-weight:700; }
+    .match-copy { margin:11px 0 0; color:#cde9ef; font-size:.87rem; line-height:1.42; }
+    .fish-fact { margin:14px 0 0; padding-left:13px; border-left:3px solid var(--gold); color:#dceff3; font-size:.88rem; line-height:1.42; }
+    .result-stats { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:16px; }
+    .result-stat { min-width:0; padding:10px 7px; text-align:center; border-radius:12px; background:rgba(255,255,255,.045); }
+    .rs-icon { font-size:1rem; }
+    .rs-label { margin-top:3px; color:var(--dim); font-size:.58rem; text-transform:uppercase; }
+    .rs-value { overflow-wrap:anywhere; font-size:.78rem; font-weight:700; }
+
+    .also-like { margin-top:20px; }
+    .also-title { margin-bottom:10px; font-size:.98rem; font-weight:700; }
+    .runner-card { display:grid; grid-template-columns:58px 1fr 24px; width:100%; min-height:70px; align-items:center; gap:12px; margin-bottom:9px; padding:8px 11px 8px 8px; color:var(--text); text-align:left; border:1px solid var(--line); border-radius:15px; background:rgba(8,38,52,.72); cursor:pointer; }
+    .runner-card:hover { border-color:rgba(102,224,243,.48); }
+    .runner-img { width:58px; height:54px; overflow:hidden; border-radius:10px; }
+    .runner-img img { width:100%; height:100%; object-fit:cover; }
+    .runner-name { display:block; font-size:.9rem; font-weight:700; }
+    .runner-why { display:block; margin-top:2px; color:var(--dim); font-size:.74rem; line-height:1.3; }
+    .runner-score { color:var(--gold); font-size:.68rem; font-weight:700; }
+    .result-actions { display:grid; grid-template-columns:1fr 1fr; gap:9px; margin-top:18px; }
+    .result-btn { min-height:48px; padding:10px 12px; color:#fff; border:1px solid transparent; border-radius:13px; font-weight:700; cursor:pointer; }
+    .result-btn.primary { color:#09202b; background:linear-gradient(135deg,#75e8f5,#48b7df); }
+    .result-btn.secondary { border-color:var(--line); background:rgba(255,255,255,.065); }
+    .result-btn.wide { grid-column:1/-1; }
+    .share-text { margin:12px 0 0; min-height:20px; color:var(--dim); text-align:center; font-size:.78rem; }
+    @media (max-width:380px) {
+      .container { padding-inline:11px; }
+      .question-card { padding-inline:15px; }
+      .q-option { grid-template-columns:34px 1fr 18px; padding-inline:9px; }
+      .result-stats { grid-template-columns:1fr 1fr; }
+    }
+    @media (prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto!important; animation-duration:.01ms!important; transition-duration:.01ms!important; } }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header class="header">
+    <div class="eyebrow">✦ Personality Sonar V2</div>
+    <h1>Which Fish Are You?</h1>
+    <p>Every dive picks 12 questions from a bigger question bank, so a rematch can surprise you.</p>
+    <a href="./" class="back-link">← Back to all fish</a>
+  </header>
+
+  <div class="dive-panel" id="progressWrap">
+    <div class="dive-row">
+      <div class="progress-label" id="progressLabel" aria-live="polite">Question 1 of 12</div>
+      <div class="depth-label" id="depthLabel">Surface</div>
+    </div>
+    <div class="progress-bar" aria-hidden="true"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="dive-pips" id="divePips" aria-hidden="true"></div>
+  </div>
+
+  <main>
+    <div id="questionArea"></div>
+    <div class="result" id="resultArea" aria-live="polite"></div>
+  </main>
+</div>
+
+<script>
+// === QUIZ QUESTIONS ===
+const traitLabels = {
+  speed:'Quick thinking', strength:'Strength', social:'Teamwork', curious:'Curiosity',
+  bold:'Courage', calm:'Calm', creative:'Creativity', playful:'Playfulness',
+  adaptable:'Adaptability', adventurous:'Adventure', kind:'Kindness'
+};
+
+const questionBank = [
+  { q:'A free afternoon appears. What sounds best?', options:[
+    {emoji:'🏁',text:'Race outside and see how fast I can go',traits:{speed:3,adventurous:1}},
+    {emoji:'🛠️',text:'Build something nobody has made before',traits:{creative:3,curious:1}},
+    {emoji:'🎲',text:'Get a big group game started',traits:{social:3,playful:2}},
+    {emoji:'🤝',text:'Help someone finish a difficult job',traits:{kind:3,strength:1}},
+    {emoji:'📚',text:'Find a quiet corner and learn something strange',traits:{calm:2,curious:3}}
+  ]},
+  { q:'A surprise challenge lands in front of you. First move?', options:[
+    {emoji:'🚀',text:'Try it immediately — I learn by doing',traits:{bold:3,adventurous:2}},
+    {emoji:'🧭',text:'Stop, study it, and make a plan',traits:{calm:2,curious:3}},
+    {emoji:'👥',text:'Find teammates with different skills',traits:{social:3,kind:1}},
+    {emoji:'💡',text:'Invent a completely new way to solve it',traits:{creative:3,adaptable:2}},
+    {emoji:'🏋️',text:'Keep practising until I overpower it',traits:{strength:3,adaptable:1}}
+  ]},
+  { q:'Choose one superpower for your next expedition.', options:[
+    {emoji:'⚡',text:'Move faster than lightning',traits:{speed:4}},
+    {emoji:'💪',text:'Lift absolutely anything',traits:{strength:4}},
+    {emoji:'🦜',text:'Understand every animal',traits:{kind:2,curious:3}},
+    {emoji:'🌀',text:'Shape-shift to fit any situation',traits:{adaptable:3,creative:2}},
+    {emoji:'🌊',text:'Breathe underwater forever',traits:{adventurous:3,calm:2}}
+  ]},
+  { q:'Pick the underwater place you would explore first.', options:[
+    {emoji:'🌐',text:'The enormous open ocean',traits:{adventurous:3,speed:1}},
+    {emoji:'🪸',text:'A noisy, colourful coral reef',traits:{creative:2,playful:3}},
+    {emoji:'🌑',text:'The mysterious midnight zone',traits:{calm:2,curious:3}},
+    {emoji:'🏞️',text:'A twisting river full of surprises',traits:{adaptable:3,bold:1}},
+    {emoji:'🐚',text:'A warm lagoon with the whole crew',traits:{social:3,kind:2}}
+  ]},
+  { q:'A storm interrupts the adventure. What do you do?', options:[
+    {emoji:'🛡️',text:'Face it head-on and protect the camp',traits:{bold:3,strength:2}},
+    {emoji:'⛺',text:'Stay calm and make a safe shelter',traits:{calm:3,adaptable:2}},
+    {emoji:'🫶',text:'Check that everyone else is okay first',traits:{kind:3,social:2}},
+    {emoji:'🗺️',text:'Study the clouds and find a clever route',traits:{curious:3,adventurous:1}},
+    {emoji:'🥁',text:'Turn the rainy wait into a ridiculous game',traits:{playful:3,creative:2}}
+  ]},
+  { q:'You discover a locked treasure chest. What next?', options:[
+    {emoji:'🎁',text:'Promise to share whatever is inside',traits:{kind:3,social:2}},
+    {emoji:'🔍',text:'Inspect every mark and hinge for clues',traits:{curious:3,calm:1}},
+    {emoji:'🎨',text:'Imagine the wildest possible treasure',traits:{creative:3,playful:1}},
+    {emoji:'🔨',text:'Test whether the lock can handle me',traits:{bold:2,strength:3}},
+    {emoji:'🧳',text:'Carry it along until the next clue appears',traits:{adaptable:2,adventurous:3}}
+  ]},
+  { q:'Which game would you choose at a giant field day?', options:[
+    {emoji:'🏃',text:'A blazing-fast relay race',traits:{speed:3,social:2}},
+    {emoji:'🧩',text:'A huge mystery puzzle',traits:{curious:3,calm:2}},
+    {emoji:'👾',text:'The silliest game nobody has heard of',traits:{playful:3,creative:2}},
+    {emoji:'🧗',text:'A towering obstacle course',traits:{bold:2,adventurous:3}},
+    {emoji:'🏗️',text:'A team building challenge',traits:{adaptable:2,strength:2,social:1}}
+  ]},
+  { q:'Someone new joins your group. What do you do?', options:[
+    {emoji:'👋',text:'Welcome them and introduce everyone',traits:{kind:3,social:3}},
+    {emoji:'🎉',text:'Show them the funniest thing we do',traits:{playful:3,creative:1}},
+    {emoji:'🌿',text:'Give them space until they feel ready',traits:{calm:3,kind:2}},
+    {emoji:'❓',text:'Ask what they are interested in',traits:{curious:2,social:2}},
+    {emoji:'🛶',text:'Invite them straight onto the adventure',traits:{adventurous:3,bold:1}}
+  ]},
+  { q:'Pick an animal teammate.', options:[
+    {emoji:'🦅',text:'Falcon — fast, focused, fearless',traits:{speed:3,bold:2}},
+    {emoji:'🐘',text:'Elephant — powerful and protective',traits:{strength:3,kind:2}},
+    {emoji:'🐙',text:'Octopus — clever and endlessly adaptable',traits:{curious:3,adaptable:3}},
+    {emoji:'🐬',text:'Dolphin — playful and social',traits:{playful:3,social:3}},
+    {emoji:'🦉',text:'Owl — calm, observant, imaginative',traits:{calm:3,creative:2}}
+  ]},
+  { q:'The fish are not biting. What is your style?', options:[
+    {emoji:'🎣',text:'Keep casting — persistence wins',traits:{strength:2,bold:2}},
+    {emoji:'👀',text:'Watch the water and notice tiny clues',traits:{calm:2,curious:3}},
+    {emoji:'🤲',text:'Help a friend with their line',traits:{kind:3,social:2}},
+    {emoji:'🪄',text:'Try a weird new lure or technique',traits:{creative:3,adaptable:2}},
+    {emoji:'🌅',text:'Enjoy being outside — the trip is the prize',traits:{playful:2,adventurous:3}}
+  ]},
+  { q:'Choose your job at an island camp.', options:[
+    {emoji:'🪵',text:'Carry the heavy gear',traits:{strength:3,kind:1}},
+    {emoji:'🧭',text:'Read the map and scout ahead',traits:{curious:2,adventurous:3}},
+    {emoji:'🎭',text:'Keep everybody laughing',traits:{playful:3,social:2}},
+    {emoji:'🔧',text:'Repair whatever breaks',traits:{creative:2,adaptable:3}},
+    {emoji:'🔥',text:'Stay cool and organise the team',traits:{calm:3,bold:2}}
+  ]},
+  { q:'A secret door opens in the aquarium. You...', options:[
+    {emoji:'💨',text:'Dash through before it closes',traits:{speed:3,bold:2}},
+    {emoji:'📸',text:'Study every detail first',traits:{curious:3,calm:2}},
+    {emoji:'📣',text:'Call everyone over so nobody misses it',traits:{social:3,kind:2}},
+    {emoji:'🎬',text:'Pretend it begins an epic story',traits:{creative:3,playful:2}},
+    {emoji:'🥾',text:'Pack supplies for whatever is beyond it',traits:{adaptable:2,adventurous:3}}
+  ]},
+  { q:'How do you want to win a race?', options:[
+    {emoji:'🏎️',text:'Explosive speed from the first second',traits:{speed:4,bold:1}},
+    {emoji:'🧠',text:'A brilliant shortcut nobody noticed',traits:{curious:2,creative:3}},
+    {emoji:'🚂',text:'Steady power that never runs out',traits:{strength:3,calm:2}},
+    {emoji:'🤝',text:'Perfect teamwork at every hand-off',traits:{social:3,kind:2}},
+    {emoji:'🛹',text:'With style, jokes, and one wild move',traits:{playful:3,adaptable:2}}
+  ]},
+  { q:'Which discovery would make you most excited?', options:[
+    {emoji:'🦖',text:'A creature nobody knew existed',traits:{curious:3,adventurous:2}},
+    {emoji:'🏛️',text:'A gigantic lost city',traits:{bold:2,strength:2}},
+    {emoji:'🎨',text:'A glowing reef in impossible colours',traits:{creative:3,playful:2}},
+    {emoji:'🧑‍🤝‍🧑',text:'A friendly community under the sea',traits:{social:3,kind:2}},
+    {emoji:'🧬',text:'A life-form that changes to survive anywhere',traits:{adaptable:3,calm:1}}
+  ]},
+  { q:'Your team has one minute left. What do they need from you?', options:[
+    {emoji:'⚡',text:'A burst of speed',traits:{speed:4}},
+    {emoji:'🧱',text:'Strength they can rely on',traits:{strength:4}},
+    {emoji:'📋',text:'A calm plan',traits:{calm:3,curious:1}},
+    {emoji:'✨',text:'A completely original idea',traits:{creative:4}},
+    {emoji:'💛',text:'Encouragement that gets everyone moving',traits:{kind:3,social:2}}
+  ]},
+  { q:'Choose the motto for your submarine.', options:[
+    {emoji:'🚀',text:'Full speed into the unknown!',traits:{speed:2,adventurous:3}},
+    {emoji:'🧠',text:'Notice what everyone else misses.',traits:{curious:3,calm:2}},
+    {emoji:'💪',text:'Hard things make us stronger.',traits:{strength:3,bold:2}},
+    {emoji:'🎉',text:'If it is not fun, make it fun.',traits:{playful:3,creative:2}},
+    {emoji:'🌍',text:'Nobody explores alone.',traits:{social:3,kind:2}}
+  ]}
+];
+
+const P = (rank,name,img,latin,weights,vibe,fact,speed,length,status) => ({rank,name,img,latin,weights,vibe,fact,speed,length,status});
+const fishProfiles = [
+  P(1,'Black Marlin','images/01-black-marlin-v2.jpg','Istiompax indica',{speed:5,bold:3,adventurous:3},'An ocean rocket who commits completely once the target is in sight.','Black marlin are among the fastest fish in the ocean and use a rigid pectoral-fin posture at speed.','82 mph','15 ft','Vulnerable'),
+  P(2,'Sailfish','images/02-sailfish.jpg','Istiophorus platypterus',{speed:4,creative:4,social:3},'Fast, expressive, and brilliant at turning a chase into teamwork.','Sailfish can raise their enormous dorsal sail and cooperate to herd schools of prey.','68 mph','11 ft','Vulnerable'),
+  P(3,'Swordfish','images/03-swordfish.jpg','Xiphias gladius',{strength:4,calm:4,bold:3},'Quietly powerful — you wait, focus, and then make one decisive move.','Swordfish can warm their eyes and brain, helping them hunt in cold, deep water.','60 mph','15 ft','Least Concern'),
+  P(4,'Blue Marlin','images/04-blue-marlin-v2.jpg','Makaira nigricans',{adventurous:5,strength:4,speed:3},'Built for enormous journeys and never intimidated by open water.','Blue marlin cross vast stretches of ocean and females can grow far larger than males.','50 mph','14 ft','Vulnerable'),
+  P(7,'Wahoo','images/07-wahoo-v2.jpg','Acanthocybium solandri',{speed:5,adaptable:3,bold:2},'A striped streak of quick reactions and fearless momentum.','A wahoo folds its first dorsal fin into a groove to reduce drag while swimming fast.','48 mph','8 ft','Least Concern'),
+  P(8,'Yellowfin Tuna','images/08-yellowfin-tuna-v2.jpg','Thunnus albacares',{social:5,speed:3,adaptable:3},'A high-energy team player who is happiest moving with the squad.','Yellowfin tuna travel in schools and can keep swimming for enormous distances.','47 mph','7.8 ft','Least Concern'),
+  P(9,'Shortfin Mako Shark','images/09-shortfin-mako.jpg','Isurus oxyrinchus',{bold:5,speed:4,adventurous:2},'Fearless, focused, and ready to launch at the next challenge.','Shortfin makos are the fastest known sharks and can leap clear of the water.','46 mph','13 ft','Endangered'),
+  P(34,'Mahi-Mahi','images/34-mahi-mahi.jpg','Coryphaena hippurus',{creative:5,playful:4,social:2},'Colourful energy with a talent for making every adventure feel like a celebration.','Mahi-mahi can flash through bright blues, greens, and golds as their mood changes.','35 mph','6.5 ft','Least Concern'),
+  P(12,'Atlantic Bluefin Tuna','images/12-atlantic-bluefin-tuna.jpg','Thunnus thynnus',{strength:5,calm:3,social:2},'Deep reserves of power with the patience to cross an entire ocean.','Atlantic bluefin tuna can keep parts of their body warmer than the surrounding sea.','43 mph','10 ft','Least Concern'),
+  P(33,'Great Barracuda','images/33-great-barracuda.jpg','Sphyraena barracuda',{bold:4,calm:4,speed:3},'Still and observant until exactly the right second — then unbelievably quick.','Barracuda often hover almost motionless before accelerating in a sudden ambush.','36 mph','6 ft','Least Concern'),
+  P(46,'Flying Fish','images/46-flying-fish.jpg','Exocoetidae',{creative:5,adventurous:4,playful:3},'The original rule-breaker: when swimming is not enough, you invent a new route.','Flying fish glide above the waves on enlarged fins and can stay airborne for hundreds of metres.','35 mph','1.5 ft','Least Concern'),
+  P(38,'Great White Shark','images/38-great-white-shark.jpg','Carcharodon carcharias',{strength:5,bold:4,calm:2},'Powerful, self-possessed, and impossible to ignore.','Great whites can detect tiny electrical fields produced by other animals.','35 mph','20 ft','Vulnerable'),
+  P(43,'Great Hammerhead','images/43-great-hammerhead.jpg','Sphyrna mokarran',{curious:5,creative:4,calm:2},'You literally approach the world from a different angle — and that is your advantage.','A hammerhead’s wide head gives its electroreceptors a broader search area.','25 mph','20 ft','Critically Endangered'),
+  P(41,'Whale Shark','images/41-whale-shark.jpg','Rhincodon typus',{kind:5,strength:4,social:3},'A gentle giant whose strength makes everyone around you feel safer.','The world’s largest fish eats tiny plankton by filter-feeding rather than hunting big prey.','3 mph','40 ft','Endangered'),
+  P(42,'Ocean Sunfish','images/42-ocean-sunfish.jpg','Mola mola',{playful:5,calm:4,creative:3},'Wonderfully unusual, gloriously unhurried, and entirely yourself.','Ocean sunfish sometimes bask flat at the surface, possibly to warm up after deep dives.','3 mph','11 ft','Vulnerable'),
+  P(35,'Atlantic Tarpon','images/35-atlantic-tarpon.jpg','Megalops atlanticus',{bold:4,playful:4,adaptable:3},'A silver acrobat who meets a challenge with one enormous leap.','Tarpon can gulp air at the surface, helping them survive in water with little oxygen.','35 mph','8 ft','Vulnerable'),
+  P(31,'Giant Trevally','images/31-giant-trevally.jpg','Caranx ignobilis',{bold:5,adventurous:3,strength:3},'Decisive and daring — you do not merely notice an opportunity, you attack it.','Giant trevally have been filmed launching from the water to catch birds in flight.','37 mph','5.5 ft','Least Concern'),
+  P(29,'Golden Dorado','images/29-golden-dorado.jpg','Salminus brasiliensis',{adventurous:5,creative:3,bold:3},'A bright river explorer with explosive enthusiasm for whatever comes next.','Golden dorado are powerful freshwater hunters famous for spectacular leaps.','40 mph','3.3 ft','Near Threatened'),
+  P(47,'Opah','images/47-opah-v3.jpg','Lampris guttatus',{curious:5,calm:4,adaptable:2},'A deep-thinking original with surprising abilities hidden below the surface.','The opah is the first fish known to keep its whole body warmer than the surrounding water.','15 mph','6 ft','Least Concern'),
+  P(48,'Peacock Bass','images/41-peacock-bass.jpg','Cichla ocellaris',{playful:4,creative:4,bold:2},'Bright, lively, and always ready to turn the next moment into a game.','Peacock bass are actually cichlids, not true bass, and parents guard their young.','12 mph','3.3 ft','Least Concern'),
+  P(49,'Wild Oscar','images/42-wild-oscar.jpg','Astronotus ocellatus',{curious:4,social:4,adaptable:3},'Observant, clever, and much more sociable than you first appear.','Oscars can recognise familiar individuals and use flexible hunting strategies.','5 mph','1.5 ft','Least Concern'),
+  P(50,'Dwarf Lantern Shark','images/50-dwarf-lantern-shark.jpg','Etmopterus perryi',{curious:5,creative:5,calm:3},'Small, mysterious, and carrying a secret light of your own.','This tiny deep-sea shark produces light with organs called photophores.','2 mph','0.7 ft','Least Concern'),
+  P(28,'Bonefish','images/28-bonefish.jpg','Albula vulpes',{speed:4,calm:4,adaptable:3},'Sleek and alert — calm enough to notice danger, quick enough to vanish from it.','Bonefish use their pale bodies as camouflage over bright tropical sand flats.','40 mph','3.5 ft','Near Threatened'),
+  P(27,'Cobia','images/27-cobia-v2.jpg','Rachycentron canadum',{social:4,curious:3,strength:3},'Friendly confidence with the curiosity to follow something fascinating for miles.','Cobia often swim near rays, sharks, turtles, and floating objects.','40 mph','6.6 ft','Least Concern'),
+  P(36,'Permit','images/36-permit.jpg','Trachinotus falcatus',{calm:5,curious:3,adventurous:2},'Patient, watchful, and wonderfully difficult to fool.','Permit use hard crushing plates in their mouths to eat crabs and shellfish.','35 mph','3.5 ft','Least Concern'),
+  P(45,'Tiger Shark','images/45-tiger-shark.jpg','Galeocerdo cuvier',{adaptable:5,bold:4,curious:2},'Ready for almost any habitat, meal, or unexpected turn in the expedition.','Tiger sharks have distinctive striped young and an extraordinarily varied diet.','20 mph','16 ft','Near Threatened'),
+  P(51,'Smallmouth Bass','images/51-smallmouth-bass.jpg','Micropterus dolomieu',{curious:4,bold:4,adaptable:4},'Clever, scrappy, and ready to investigate anything moving through the current.','Smallmouth bass thrive in clear rivers and are famous for powerful fights and jumps.','12 mph','2.3 ft','Least Concern'),
+  P(52,'Tiger Trout','images/52-tiger-trout.jpg','Salmo trutta × Salvelinus fontinalis',{adventurous:4,bold:3,curious:4},'A rare combination who turns two different lineages into one unforgettable identity.','Tiger trout are hybrids between brown trout and brook trout and cannot reproduce.','8 mph','2.5 ft','Stocked Hybrid'),
+  P(30,'Cero Mackerel','images/30-cero-mackerel.jpg','Scomberomorus regalis',{speed:4,playful:3,adventurous:4},'A tropical sprinter who treats the reef edge like an endless racetrack.','Cero mackerel are marked with both spots and a golden stripe along their sides.','40 mph','3 ft','Least Concern'),
+  P(17,'Salmon Shark','images/17-salmon-shark-v2.jpg','Lamna ditropis',{strength:4,speed:3,social:4},'Warm-powered teamwork: strong alone, even better when the group moves together.','Salmon sharks can keep their bodies warm and sometimes hunt cooperatively.','42 mph','10 ft','Least Concern')
+];
+
+const ACTIVE_QUESTION_COUNT = 12;
+let questions = [];
+let currentQ = 0;
+let scores = {};
+let answerLocked = false;
+let lastResult = null;
+
+function freshScores() { return Object.fromEntries(Object.keys(traitLabels).map(key => [key,0])); }
+function shuffled(items) {
+  const copy = [...items];
+  for (let i=copy.length-1;i>0;i--) { const j=Math.floor(Math.random()*(i+1)); [copy[i],copy[j]]=[copy[j],copy[i]]; }
+  return copy;
+}
+function chooseQuestions() { return shuffled(questionBank).slice(0,ACTIVE_QUESTION_COUNT); }
+function depthName(index) {
+  const pct=index/ACTIVE_QUESTION_COUNT;
+  if (pct < .25) return 'Sunlit zone';
+  if (pct < .5) return 'Blue water';
+  if (pct < .75) return 'Deep dive';
+  return 'Final sonar';
+}
+function resetQuiz() {
+  questions = chooseQuestions();
+  currentQ = 0;
+  scores = freshScores();
+  answerLocked = false;
+  lastResult = null;
+  const result=document.getElementById('resultArea');
+  result.classList.remove('show'); result.innerHTML='';
+  document.getElementById('progressWrap').style.display='';
+  window.scrollTo?.({top:0,behavior:'smooth'});
+  renderQuestion();
+}
+function renderProgress() {
+  const pct=Math.round(currentQ/questions.length*100);
+  document.getElementById('progressFill').style.width=`${pct}%`;
+  document.getElementById('progressLabel').textContent=`Question ${currentQ+1} of ${questions.length}`;
+  document.getElementById('depthLabel').textContent=depthName(currentQ);
+  document.getElementById('divePips').innerHTML=questions.map((_,i)=>`<span class="dive-pip${i<currentQ?' done':''}"></span>`).join('');
+}
+function renderQuestion() {
+  answerLocked=false;
+  const q=questions[currentQ];
+  renderProgress();
+  document.getElementById('questionArea').innerHTML=`
+    <section class="question-card" aria-labelledby="question-title">
+      <div class="q-number">Sonar ping ${currentQ+1}</div>
+      <h2 class="q-text" id="question-title">${q.q}</h2>
+      <div class="q-options">
+        ${q.options.map((o,i)=>`<button type="button" class="q-option" onclick="selectAnswer(${i})">
+          <span class="opt-emoji" aria-hidden="true">${o.emoji}</span><span class="opt-text">${o.text}</span><span class="opt-arrow" aria-hidden="true">›</span>
+        </button>`).join('')}
+      </div>
+    </section>`;
+}
+function selectAnswer(idx) {
+  if (answerLocked) return;
+  const q=questions[currentQ];
+  const option=q?.options[idx];
+  if (!option) return;
+  answerLocked=true;
+  for (const [trait,val] of Object.entries(option.traits)) scores[trait]=(scores[trait]||0)+val;
+  const opts=document.querySelectorAll('.q-option');
+  opts.forEach?.(button=>{button.disabled=true;});
+  opts[idx]?.classList.add('selected');
+  setTimeout(()=>{
+    currentQ++;
+    if (currentQ<questions.length) renderQuestion(); else showResult();
+  },280);
+}
+function similarity(answerScores,profileWeights) {
+  const keys=Object.keys(traitLabels);
+  let dot=0,a=0,b=0;
+  for (const key of keys) { const x=answerScores[key]||0,y=profileWeights[key]||0; dot+=x*y; a+=x*x; b+=y*y; }
+  return a&&b ? dot/(Math.sqrt(a)*Math.sqrt(b)) : 0;
+}
+function rankFish(answerScores=scores) {
+  return fishProfiles.map(fp=>({...fp,score:similarity(answerScores,fp.weights)}))
+    .sort((a,b)=>b.score-a.score || a.rank-b.rank);
+}
+function topTraits(answerScores=scores,count=3) {
+  return Object.entries(answerScores).sort((a,b)=>b[1]-a[1] || traitLabels[a[0]].localeCompare(traitLabels[b[0]])).slice(0,count);
+}
+function showResult() {
+  document.getElementById('questionArea').innerHTML='';
+  document.getElementById('progressWrap').style.display='none';
+  const [bestFish,...others]=rankFish();
+  const runners=others.slice(0,3);
+  const powers=topTraits();
+  const shared=powers.filter(([trait])=>(bestFish.weights[trait]||0)>0).map(([trait])=>traitLabels[trait]);
+  const match=Math.max(1,Math.round(bestFish.score*100));
+  lastResult=bestFish;
+  const result=document.getElementById('resultArea');
+  result.classList.add('show');
+  result.innerHTML=`
+    <article class="result-card">
+      <div class="result-img"><img src="${bestFish.img}" alt="${bestFish.name}" width="800" height="520"><span class="result-badge">Card #${bestFish.rank}</span><span class="match-badge">${match}% match</span></div>
+      <div class="result-body">
+        <div class="you-are">You are the</div><div class="fish-name">${bestFish.name}</div><div class="fish-latin">${bestFish.latin}</div>
+        <p class="fish-vibe">${bestFish.vibe}</p>
+        <section class="result-reasons" aria-labelledby="powers-title"><h2 id="powers-title">Your ocean powers</h2>
+          <div class="power-chips">${powers.map(([trait])=>`<span class="power-chip">${traitLabels[trait]}</span>`).join('')}</div>
+          <p class="match-copy">You matched because ${shared.length?shared.join(', '):traitLabels[powers[0][0]]} also drive this fish's personality.</p>
+        </section>
+        <p class="fish-fact"><strong>Wild fact:</strong> ${bestFish.fact}</p>
+        <div class="result-stats">
+          <div class="result-stat"><div class="rs-icon">⚡</div><div class="rs-label">Speed</div><div class="rs-value">${bestFish.speed}</div></div>
+          <div class="result-stat"><div class="rs-icon">📏</div><div class="rs-label">Length</div><div class="rs-value">${bestFish.length}</div></div>
+          <div class="result-stat"><div class="rs-icon">🌍</div><div class="rs-label">Status</div><div class="rs-value">${bestFish.status}</div></div>
+        </div>
+      </div>
+    </article>
+    <section class="also-like" aria-labelledby="runner-title"><h2 class="also-title" id="runner-title">Three nearby sonar matches</h2>
+      ${runners.map(r=>`<button type="button" class="runner-card" onclick="window.location.href='./#${r.rank}'"><span class="runner-img"><img src="${r.img}" alt="" width="116" height="108"></span><span><span class="runner-name">${r.name}</span><span class="runner-why">${r.vibe}</span></span><span class="runner-score">${Math.round(r.score*100)}%</span></button>`).join('')}
+    </section>
+    <div class="result-actions"><button type="button" class="result-btn primary" onclick="resetQuiz()">↻ New dive</button><button type="button" class="result-btn secondary" onclick="shareResult(this)">↗ Share result</button><button type="button" class="result-btn secondary wide" onclick="window.location.href='./'">See all fish</button></div>
+    <div class="share-text" id="shareStatus" aria-live="polite">A new dive chooses a different mix from all ${questionBank.length} questions.</div>`;
+  window.scrollTo?.({top:0,behavior:'smooth'});
+}
+async function shareResult(button) {
+  if (!lastResult) return;
+  const text=`I am a ${lastResult.name} in Which Fish Are You? 🐟`;
+  try {
+    if (navigator.share) await navigator.share({title:'Which Fish Are You?',text,url:location.href});
+    else if (navigator.clipboard) { await navigator.clipboard.writeText(`${text} ${location.href}`); document.getElementById('shareStatus').textContent='Copied your fish result!'; button.textContent='✓ Copied'; }
+    else document.getElementById('shareStatus').textContent=text;
+  } catch (error) { if (error?.name!=='AbortError') document.getElementById('shareStatus').textContent=text; }
+}
+
+resetQuiz();
+</script>
+<script>if('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js', { scope: '../', updateViaCache: 'none' });</script>
+</body>
+</html>

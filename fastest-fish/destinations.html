@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Explore fishing destinations with Kit: the Florida Keys, the Amsterdam lakes and the North Sea near Amsterdam — habitats, fish sizes, seasons and surprising facts.">
+  <title>🗺️ Fishing Destinations — Kit's Fish App</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="stylesheet" href="fish-guide-v72.css">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Fish Trips">
+  <link rel="apple-touch-icon" href="../img/app/fastest-fish-180.png">
+  <link rel="icon" type="image/png" href="../img/app/fastest-fish-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ink: #eaf9ff;
+      --muted: #9ec6d7;
+      --deep: #061722;
+      --ocean: #0a2b3d;
+      --line: rgba(184, 231, 241, 0.15);
+      --glass: rgba(10, 39, 54, 0.78);
+      --sun: #ffd166;
+      --mint: #73e2c3;
+      --blue: #4fc3f7;
+      --coral: #ff8a65;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      font-family: 'Fredoka', system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(circle at 18% -5%, rgba(31, 176, 199, 0.27), transparent 34rem),
+        radial-gradient(circle at 95% 22%, rgba(0, 105, 148, 0.22), transparent 28rem),
+        linear-gradient(180deg, #0b3345 0%, var(--deep) 48%, #041019 100%);
+      -webkit-tap-highlight-color: transparent;
+    }
+    a { color: inherit; }
+    button { font: inherit; }
+    .skip-link {
+      position: fixed; left: 12px; top: -60px; z-index: 100;
+      padding: 10px 14px; border-radius: 10px; background: white; color: #063047;
+    }
+    .skip-link:focus { top: 12px; }
+    .topbar {
+      position: sticky; top: 0; z-index: 40;
+      display: flex; align-items: center; justify-content: space-between; gap: 14px;
+      padding: 10px clamp(14px, 4vw, 30px);
+      border-bottom: 1px solid var(--line);
+      background: rgba(4, 19, 29, 0.84);
+      backdrop-filter: blur(18px) saturate(1.2);
+      -webkit-backdrop-filter: blur(18px) saturate(1.2);
+    }
+    .back-link {
+      display: inline-flex; align-items: center; gap: 8px;
+      min-height: 44px; padding: 8px 13px; border: 1px solid var(--line); border-radius: 13px;
+      text-decoration: none; font-size: 0.86rem; font-weight: 700; background: rgba(255,255,255,0.05);
+    }
+    .top-title { text-align: right; }
+    .top-title strong { display: block; font-size: 0.86rem; }
+    .top-title span { color: var(--muted); font-size: 0.67rem; letter-spacing: 0.08em; text-transform: uppercase; }
+    main { overflow: hidden; }
+    .destination-picker {
+      max-width: 1160px; margin: 0 auto; padding: clamp(18px, 4vw, 30px) clamp(18px, 5vw, 52px) 0;
+    }
+    .destination-picker .section-kicker { margin-bottom: 8px; }
+    .destination-tabs {
+      display: grid; grid-template-columns: 1fr; gap: 9px;
+      padding: 7px; border: 1px solid var(--line); border-radius: 19px; background: rgba(3,19,28,0.55);
+    }
+    @media (min-width: 700px) { .destination-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    .destination-tab {
+      display: grid; gap: 2px; text-align: left;
+      min-height: 62px; padding: 10px 13px; border: 1px solid transparent; border-radius: 13px;
+      background: transparent; color: var(--muted); cursor: pointer; transition: 160ms ease;
+    }
+    .destination-tab strong { font-size: 0.95rem; color: inherit; }
+    .destination-tab span { font-size: 0.7rem; }
+    .destination-tab:hover { background: rgba(255,255,255,0.06); color: white; }
+    .destination-tab[aria-selected="true"] {
+      color: #052133; border-color: rgba(255,255,255,0.28);
+      background: linear-gradient(135deg, var(--sun), #ffb46b); box-shadow: 0 8px 22px rgba(255,177,66,0.18);
+    }
+    .destination-tab[aria-selected="true"] span { color: #4a3305; }
+    .hero {
+      position: relative; isolation: isolate;
+      display: grid; gap: 26px; align-items: center;
+      max-width: 1160px; margin: 0 auto; padding: clamp(28px, 6vw, 60px) clamp(18px, 5vw, 52px) 40px;
+    }
+    .hero::after {
+      content: ''; position: absolute; z-index: -2; left: 50%; top: 14%;
+      width: 70vw; height: 70vw; max-width: 720px; max-height: 720px;
+      border-radius: 50%; transform: translateX(-10%);
+      background: radial-gradient(circle, rgba(32, 196, 209, 0.13), transparent 68%);
+    }
+    .eyebrow {
+      display: inline-flex; width: fit-content; gap: 8px; align-items: center;
+      padding: 7px 12px; border: 1px solid rgba(255,209,102,0.32); border-radius: 999px;
+      color: var(--sun); background: rgba(255,209,102,0.08); font-size: 0.72rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.09em;
+    }
+    .hero h1 { margin: 14px 0 10px; max-width: 760px; font-size: clamp(2.2rem, 7vw, 4.6rem); line-height: 0.96; letter-spacing: -0.045em; }
+    .hero h1 em { display: block; color: var(--mint); font-style: normal; }
+    .tagline { margin: 0 0 14px; color: #c9edf4; font-size: clamp(1.1rem, 2.6vw, 1.45rem); font-weight: 600; }
+    .summary { margin: 0; max-width: 720px; color: var(--muted); font-size: 1rem; line-height: 1.65; }
+    .hero-map {
+      position: relative; margin: 0; aspect-ratio: 8 / 5; border: 1px solid rgba(137, 221, 231, 0.24);
+      border-radius: 28px; overflow: hidden; background: #08283b;
+      box-shadow: 0 30px 70px rgba(0,0,0,0.3), inset 0 1px rgba(255,255,255,0.08);
+      isolation: isolate;
+    }
+    .hero-map svg { width: 100%; height: auto; aspect-ratio: 8 / 5; display: block; }
+    .map-meta {
+      position: absolute; z-index: 5; inset: auto 0 0; display: flex; flex-wrap: wrap; gap: 4px 10px;
+      justify-content: space-between; align-items: center; padding: 8px 12px;
+      background: linear-gradient(180deg, transparent, rgba(2, 16, 26, 0.92) 38%);
+      color: rgba(225, 246, 248, 0.66); font-size: 0.58rem; line-height: 1.25; pointer-events: none;
+    }
+    .map-meta a { color: rgba(225, 246, 248, 0.78); pointer-events: auto; text-underline-offset: 2px; }
+    .hero-map .map-land, .hero-map .map-land-base { fill: #d9c49b; stroke: #ffe4b4; stroke-width: 1.4; }
+    .hero-map .map-land-base { stroke: none; }
+    .hero-map .map-lake { stroke: #9be6ef; stroke-width: 1.5; }
+    .hero-map .map-lake--open { fill: #0f5871; }
+    .hero-map .map-lake--shallow { fill: rgba(88, 222, 188, 0.58); stroke: #8ff5d8; stroke-width: 2.4; }
+    .hero-map .map-contour, .hero-map .map-sea-contours path, .hero-map .map-lake-contours path {
+      fill: none; stroke: #8ad7e5; stroke-width: 1.2; stroke-dasharray: 4 7; opacity: 0.24;
+    }
+    .hero-map .map-contour--faint { opacity: 0.12; }
+    .hero-map .map-lake-contours path { stroke: #b6edf2; opacity: 0.15; }
+    .hero-map .map-road { fill: none; stroke: #fff5cf; stroke-width: 2.1; stroke-dasharray: 5 4; opacity: 0.86; }
+    .hero-map .map-zone { fill: none; stroke-linecap: round; stroke-linejoin: round; transition: opacity .18s ease, stroke-width .18s ease; }
+    .hero-map .map-zone--flats { stroke: rgba(105, 232, 194, 0.34); stroke-width: 31; }
+    .hero-map .map-zone--reef { stroke: #ff866f; stroke-width: 5; stroke-dasharray: 2 10; filter: drop-shadow(0 0 5px rgba(255,134,111,.5)); }
+    .hero-map .map-zone--deep { stroke: rgba(77, 191, 227, 0.28); stroke-width: 72; }
+    .hero-map .map-zone--beach { stroke: rgba(255, 204, 120, 0.48); stroke-width: 18; }
+    .hero-map .map-dyke, .hero-map .map-pier { fill: none; stroke: #ffd166; stroke-width: 5.5; stroke-linecap: round; filter: drop-shadow(0 0 5px rgba(255,209,102,.38)); }
+    .hero-map .map-pier { stroke-width: 6.5; }
+    .hero-map .map-harbour-ring { fill: rgba(255,209,102,.08); stroke: #ffd166; stroke-width: 1.5; stroke-dasharray: 3 5; }
+    .hero-map .map-wreck-area { fill: rgba(48, 177, 210, 0.08); stroke: rgba(116, 212, 255, 0.46); stroke-width: 1.6; stroke-dasharray: 7 7; }
+    .hero-map .map-wreck circle { fill: rgba(7,31,49,.82); stroke: #74d4ff; stroke-width: 1.5; }
+    .hero-map .map-wreck path { stroke: #74d4ff; stroke-width: 2.2; stroke-linecap: round; }
+    .hero-map .map-place-dot { fill: #fff7df; stroke: #09283a; stroke-width: 2; }
+    .hero-map .map-place, .hero-map .map-water-label, .hero-map .map-sheet-label, .hero-map .map-current text,
+    .hero-map .map-compass text, .hero-map .map-scale text, .hero-map .map-zone-label text {
+      font-family: Fredoka, sans-serif; paint-order: stroke; stroke: #08283b; stroke-width: 3px; stroke-linejoin: round;
+    }
+    .hero-map .map-place { fill: #fff8e6; font-size: 12.5px; font-weight: 700; stroke-width: 3.5px; }
+    .hero-map .map-water-label { fill: rgba(189,234,255,.68); font-size: 13px; font-weight: 700; letter-spacing: .12em; }
+    .hero-map .map-water-label--large { font-size: 16px; }
+    .hero-map .map-sheet-label { fill: #ffe08a; font-size: 10.5px; font-weight: 800; letter-spacing: .12em; }
+    .hero-map .map-zone-label rect { fill: rgba(3, 25, 38, 0.88); stroke: rgba(217, 247, 244, 0.24); stroke-width: 1; }
+    .hero-map .map-zone-label text { fill: #efffff; font-size: 11.5px; font-weight: 800; stroke-width: 2.5px; }
+    .hero-map .map-hotspot { cursor: pointer; outline: none; }
+    .hero-map .map-hotspot:hover .map-zone, .hero-map .map-hotspot:focus .map-zone { opacity: 1; stroke-width: 9; }
+    .hero-map .map-hotspot:hover .map-zone--flats, .hero-map .map-hotspot:focus .map-zone--flats { stroke-width: 38; }
+    .hero-map .map-hotspot:hover .map-zone--deep, .hero-map .map-hotspot:focus .map-zone--deep { stroke-width: 82; }
+    .hero-map .map-hotspot:hover .map-zone--beach, .hero-map .map-hotspot:focus .map-zone--beach { stroke-width: 24; }
+    .hero-map .map-hotspot:hover .map-zone-label rect, .hero-map .map-hotspot:focus .map-zone-label rect { stroke: #fff2b0; stroke-width: 2; }
+    .hero-map .map-compass path { fill: #fff5d5; stroke: #08283b; stroke-width: 1.5; }
+    .hero-map .map-compass text { fill: #fff5d5; font-size: 11px; font-weight: 800; }
+    .hero-map .map-scale path { fill: none; stroke: rgba(255,248,225,.8); stroke-width: 1.5; }
+    .hero-map .map-scale text { fill: rgba(255,248,225,.86); font-size: 10px; font-weight: 700; }
+    .hero-map .map-current path { fill: none; stroke: rgba(102,213,246,.74); stroke-width: 3.2; stroke-linecap: round; }
+    .hero-map .map-current text { fill: #a7e9fb; font-size: 10px; font-weight: 700; }
+    @media (min-width: 850px) { .hero { grid-template-columns: minmax(0, 1fr) minmax(440px, .95fr); padding-bottom: 64px; } }
+    @media (max-width: 540px) {
+      .hero-map { border-radius: 22px; }
+      .map-meta { gap: 2px 8px; padding: 7px 9px; font-size: .52rem; }
+      .map-meta span:first-child { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) { .hero-map .map-zone { transition: none; } }
+    .trip-planning-note { align-items: flex-start; border-color: rgba(92,214,189,0.25); }
+    .trip-guide { flex: 1; min-width: 0; }
+    .trip-guide-title { display: block; margin-bottom: 8px; color: var(--white); font-size: 0.84rem; }
+    .trip-length-guide { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+    .trip-length-chip {
+      min-width: 0; padding: 8px 9px; border-radius: 10px;
+      background: rgba(92,214,189,0.07); border: 1px solid rgba(92,214,189,0.15);
+    }
+    .trip-length-chip strong { display: block; color: var(--mint); font-size: 0.72rem; line-height: 1.2; }
+    .trip-length-chip span { display: block; margin-top: 2px; color: #d9edf2; font-size: 0.72rem; line-height: 1.25; }
+    .trip-guide p { margin: 9px 0 0; line-height: 1.45; }
+    .trip-guide p + p { padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.07); }
+    .trip-tip {
+      max-width: 1080px; margin: 0 auto 28px; padding: 0 18px;
+    }
+    .trip-tip__inner {
+      display: grid; grid-template-columns: auto 1fr; gap: 13px;
+      padding: 18px; border: 1px solid rgba(115,226,195,0.23); border-radius: 18px;
+      background: linear-gradient(135deg, rgba(115,226,195,0.1), rgba(79,195,247,0.05));
+    }
+    .trip-tip__icon { font-size: 1.8rem; }
+    .trip-tip strong { color: var(--mint); }
+    .trip-tip p { margin: 4px 0 0; color: #c2e1e9; line-height: 1.5; font-size: 0.9rem; }
+    .zone-section { max-width: 1120px; margin: 0 auto; padding: 20px 18px 0; }
+    .section-kicker { color: var(--sun); font-size: 0.69rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
+    .section-heading { margin: 7px 0 6px; font-size: clamp(1.65rem, 4vw, 2.4rem); }
+    .section-intro { margin: 0 0 18px; color: var(--muted); line-height: 1.5; }
+    .zone-tabs {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px;
+      padding: 7px; border: 1px solid var(--line); border-radius: 19px; background: rgba(3,19,28,0.55);
+    }
+    .zone-tab {
+      min-height: 50px; padding: 10px 12px; border: 1px solid transparent; border-radius: 13px;
+      background: transparent; color: var(--muted); cursor: pointer; font-weight: 700;
+      transition: 160ms ease;
+    }
+    .zone-tab:hover { background: rgba(255,255,255,0.06); color: white; }
+    .zone-tab[aria-selected="true"] {
+      color: #052133; border-color: rgba(255,255,255,0.28);
+      background: linear-gradient(135deg, var(--mint), #65c7ed); box-shadow: 0 8px 22px rgba(40,173,198,0.18);
+    }
+    @media (min-width: 650px) { .zone-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    .zone-story {
+      display: grid; gap: 5px; margin-top: 12px; padding: 17px 18px; min-height: 108px;
+      border: 1px solid var(--line); border-radius: 17px; background: var(--glass);
+    }
+    .zone-story h3 { margin: 0; font-size: 1.08rem; }
+    .zone-story p { margin: 0; color: var(--muted); line-height: 1.5; font-size: 0.88rem; }
+    .zone-story__fit { color: var(--sun) !important; font-weight: 600; }
+    .scope-note {
+      margin: 0 0 16px; padding: 13px 15px; border-left: 3px solid var(--blue);
+      border-radius: 0 12px 12px 0; color: #bddce6; background: rgba(79,195,247,0.06);
+      font-size: 0.79rem; line-height: 1.5;
+    }
+    .catalog-tools { display: grid; gap: 10px; align-items: end; margin: 0 0 14px; }
+    .search-label { display: grid; gap: 6px; color: var(--muted); font-size: 0.72rem; font-weight: 700; }
+    .fish-search {
+      width: 100%; min-height: 48px; padding: 10px 13px; border: 1px solid var(--line); border-radius: 13px;
+      color: var(--ink); background: rgba(3,19,28,0.72); outline: none; font: inherit;
+    }
+    .fish-search:focus { border-color: var(--mint); box-shadow: 0 0 0 3px rgba(115,226,195,0.12); }
+    .result-count { color: var(--mint); font-size: 0.8rem; font-weight: 700; }
+    @media (min-width: 650px) {
+      .catalog-tools { grid-template-columns: minmax(240px, 420px) 1fr; }
+      .result-count { padding-bottom: 13px; text-align: right; }
+    }
+    .size-note,
+    .trip-planning-note {
+      display: flex; gap: 10px; align-items: flex-start; margin: 22px 0 14px; padding: 13px 15px;
+      border-radius: 14px; color: #bbd8e2; background: rgba(255,255,255,0.045); font-size: 0.79rem; line-height: 1.45;
+    }
+    .trip-planning-note { margin-top: 0; border: 1px solid rgba(115,226,195,0.16); background: rgba(115,226,195,0.05); }
+    .fish-grid { display: grid; grid-template-columns: 1fr; gap: 14px; padding: 8px 0 44px; }
+    html:not(.app-ready) #zoneTabs { min-height: 132px; }
+    html:not(.app-ready) #zoneStory { min-height: 150px; }
+    html:not(.app-ready) #fishTargets { min-height: 100vh; }
+    @media (min-width: 620px) { .fish-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (min-width: 980px) { .fish-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    .destination-fish {
+      display: flex; flex-direction: column; min-width: 0; overflow: hidden;
+      border: 1px solid var(--line); border-radius: 20px; background: rgba(8,31,44,0.88);
+      box-shadow: 0 12px 30px rgba(0,0,0,0.16); transition: transform 160ms ease, border-color 160ms ease;
+    }
+    .destination-fish:hover { transform: translateY(-3px); border-color: rgba(115,226,195,0.35); }
+    .destination-fish[hidden] { display: none; }
+    .fish-image { position: relative; height: 180px; overflow: hidden; background: #123c50; }
+    .fish-image img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 300ms ease; }
+    .destination-fish:hover .fish-image img { transform: scale(1.035); }
+    .fish-image--guide {
+      display: grid; place-items: center;
+      background:
+        radial-gradient(circle at 72% 20%, rgba(255,255,255,0.13), transparent 28%),
+        linear-gradient(145deg, #14536a, #082b3e 64%, #0a1f2d);
+    }
+    .guide-fish-art { font-size: 4rem; filter: drop-shadow(0 10px 13px rgba(0,0,0,0.3)); }
+    .guide-badge {
+      position: absolute; right: 11px; top: 11px; padding: 5px 9px; border-radius: 999px;
+      color: #dffff7; background: rgba(6,42,49,0.82); border: 1px solid rgba(115,226,195,0.26);
+      font-size: 0.65rem; font-weight: 700;
+    }
+    .zone-pill {
+      position: absolute; top: 11px; left: 11px; padding: 5px 9px; border-radius: 999px;
+      background: rgba(3,17,26,0.78); color: white; backdrop-filter: blur(8px); font-size: 0.67rem; font-weight: 700;
+    }
+    .rank-pill {
+      position: absolute; right: 11px; top: 11px; padding: 5px 9px; border-radius: 999px;
+      background: rgba(255,209,102,0.9); color: #382705; font-size: 0.67rem; font-weight: 700;
+    }
+    .fish-body { display: flex; flex-direction: column; flex: 1; padding: 16px; }
+    .fish-name { margin: 0; font-size: 1.25rem; }
+    .latin { margin-top: 2px; color: var(--muted); font-size: 0.72rem; font-style: italic; }
+    .size-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 14px 0 10px; }
+    .size-chip { padding: 9px 10px; border: 1px solid rgba(255,255,255,0.07); border-radius: 11px; background: rgba(255,255,255,0.035); }
+    .size-chip span { display: block; color: var(--muted); font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.08em; }
+    .size-chip strong { display: block; margin-top: 2px; font-size: 0.88rem; }
+    .trip-plan { display: grid; gap: 8px; margin: 2px 0 12px; }
+    .plan-card {
+      padding: 10px 11px; border: 1px solid rgba(255,255,255,0.08); border-radius: 12px;
+      background: rgba(3,19,28,0.42);
+    }
+    .plan-card span { display: block; color: var(--muted); font-size: 0.62rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
+    .plan-card strong { display: block; margin-top: 3px; color: var(--sun); font-size: 0.82rem; line-height: 1.35; }
+    .plan-card small { display: block; margin-top: 3px; color: #bcdce6; font-size: 0.7rem; line-height: 1.35; }
+    .august-card { border-color: rgba(255,177,66,0.35); background: rgba(255,177,66,0.07); }
+    .august-card strong { color: #ffd9a1; }
+    .august-card--prime { border-color: rgba(115,226,195,0.4); background: rgba(115,226,195,0.09); }
+    .august-card--prime strong { color: var(--mint); }
+    .august-card--tough { border-color: rgba(159,197,232,0.3); background: rgba(116,170,212,0.08); }
+    .august-card--tough strong { color: #bdd9f2; }
+    .trip-note { margin: 0 0 12px; color: #c9e7ee; font-size: 0.76rem; line-height: 1.45; }
+    @media (min-width: 400px) { .trip-plan { grid-template-columns: 1fr 1fr; } }
+    .trip-class {
+      display: inline-flex; align-self: flex-start; margin: 0 0 10px; padding: 4px 8px;
+      border: 1px solid rgba(255,255,255,0.1); border-radius: 999px;
+      font-size: 0.66rem; font-weight: 700; letter-spacing: 0.02em;
+    }
+    .trip-class--common-target { color: #bff5df; background: rgba(115,226,195,0.08); }
+    .trip-class--challenge-target { color: #ffe3a0; background: rgba(255,209,102,0.08); }
+    .trip-class--specialist-trip { color: #bdeaff; background: rgba(116,212,255,0.08); }
+    .trip-class--incidental-release { color: #ffbfae; background: rgba(255,138,101,0.08); }
+    .fact { margin: 12px 0 7px; color: #d9eef3; line-height: 1.5; font-size: 0.86rem; }
+    .catch-note { margin: 0 0 15px; color: var(--muted); line-height: 1.45; font-size: 0.76rem; }
+    .profile-link {
+      display: inline-flex; align-items: center; justify-content: space-between; gap: 10px;
+      margin-top: auto; min-height: 44px; padding: 10px 12px; border-radius: 12px;
+      color: #062233; background: linear-gradient(135deg, var(--mint), #79c8f1); text-decoration: none; font-size: 0.79rem; font-weight: 700;
+    }
+    .guide-status {
+      display: inline-flex; align-items: center; min-height: 44px; margin-top: auto; padding: 10px 12px;
+      border: 1px solid rgba(115,226,195,0.2); border-radius: 12px; color: #bdebdc;
+      background: rgba(115,226,195,0.055); font-size: 0.76rem; font-weight: 700;
+    }
+    .rule-label { margin: 1px 0 12px; font-size: 0.7rem; font-weight: 700; }
+    .rule-label--check-current-rules { color: #a8dceb; }
+    .rule-label--catch-and-release { color: var(--sun); }
+    .rule-label--permit-required { color: #ffbf8f; }
+    .empty-state { grid-column: 1 / -1; padding: 30px; text-align: center; color: var(--muted); }
+    .protected-section {
+      border-top: 1px solid rgba(255,138,101,0.2); border-bottom: 1px solid rgba(255,138,101,0.2);
+      background: linear-gradient(180deg, rgba(75,25,19,0.3), rgba(31,12,14,0.4));
+    }
+    .protected-inner { max-width: 1080px; margin: 0 auto; padding: 38px 18px 44px; }
+    .protected-intro { max-width: 780px; color: #ffd5c8; line-height: 1.55; }
+    .protected-grid { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 18px; }
+    @media (min-width: 720px) { .protected-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .protected-card {
+      padding: 14px; border: 1px solid rgba(255,138,101,0.24); border-radius: 14px;
+      background: rgba(255,138,101,0.055);
+    }
+    .protected-card h3 { margin: 0 0 6px; color: #fff2ed; font-size: 1rem; }
+    .protected-card p { margin: 0 0 9px; color: #efc9bd; font-size: 0.77rem; line-height: 1.48; }
+    .protected-card a {
+      display: inline-flex; align-items: center; min-height: 44px; margin: -4px 0 -8px;
+      color: #ffbea9; font-size: 0.72rem; font-weight: 700;
+    }
+    .warning-list { margin: 14px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+    .warning-list li {
+      padding: 10px 13px; border: 1px solid rgba(255,209,102,0.2); border-radius: 12px;
+      color: #ffe9c2; background: rgba(255,209,102,0.05); font-size: 0.78rem; line-height: 1.45;
+    }
+    .sources {
+      border-top: 1px solid var(--line); background: rgba(2,13,21,0.55);
+    }
+    .sources__inner { max-width: 1080px; margin: 0 auto; padding: 36px 18px 70px; }
+    .sources h2 { margin: 6px 0 10px; }
+    .sources-subtitle { margin: 28px 0 10px; color: #dff8ff; font-size: 1rem; }
+    .sources-note { margin: -2px 0 12px; color: var(--muted); font-size: 0.76rem; line-height: 1.5; }
+    .reg-warning {
+      margin: 16px 0 20px; padding: 15px; border: 1px solid rgba(255,138,101,0.28); border-radius: 14px;
+      color: #ffd2c4; background: rgba(255,138,101,0.08); font-size: 0.83rem; line-height: 1.5;
+    }
+    .source-list { display: grid; gap: 8px; padding: 0; list-style: none; }
+    .source-list a {
+      display: flex; justify-content: space-between; gap: 15px; padding: 11px 13px;
+      border: 1px solid var(--line); border-radius: 12px; color: #bfe9f4; text-decoration: none; background: rgba(255,255,255,0.025); font-size: 0.78rem;
+    }
+    .source-list a:hover { border-color: rgba(115,226,195,0.35); color: white; }
+    .future-note { margin-top: 25px; color: var(--muted); font-size: 0.8rem; text-align: center; }
+    .future-note strong { color: white; }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; } }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#fishTargets">Skip to fish</a>
+  <header class="topbar">
+    <a class="back-link" href="index.html" aria-label="Back to all fish">← <span>All fish</span></a>
+    <div class="top-title"><strong>Fishing Destinations</strong><span>Kit's field guide</span></div>
+  </header>
+
+  <main>
+    <nav class="destination-picker" aria-labelledby="destinationPickerHeading">
+      <div class="section-kicker" id="destinationPickerHeading">Choose your destination</div>
+      <div class="destination-tabs" id="destinationTabs" role="tablist" aria-label="Fishing destinations"></div>
+    </nav>
+
+    <section class="hero" aria-labelledby="destinationTitle" id="destinationPanel" role="tabpanel">
+      <div>
+        <div class="eyebrow" id="destinationBadge">Destination · Loading</div>
+        <h1 id="destinationTitle">Fishing<em>Destinations</em></h1>
+        <p class="tagline" id="destinationTagline"></p>
+        <p class="summary" id="destinationSummary"></p>
+      </div>
+      <figure class="hero-map" id="heroMap">
+        <figcaption class="map-meta"><span>Loading field map…</span></figcaption>
+      </figure>
+    </section>
+
+    <aside class="trip-tip" aria-label="Family trip recommendation">
+      <div class="trip-tip__inner"><div class="trip-tip__icon">🧭</div><div><strong>Prue's first-trip pick</strong><p id="tripTip"></p></div></div>
+    </aside>
+
+    <section class="zone-section" aria-labelledby="zoneHeading">
+      <div class="section-kicker">Choose your water</div>
+      <h2 class="section-heading" id="zoneHeading">Where would you fish?</h2>
+      <p class="section-intro" id="zoneIntro">Tap a habitat or search by name. “All fish” gives you the complete practical field guide for this destination.</p>
+      <p class="scope-note" id="scopeNote"></p>
+      <div class="catalog-tools">
+        <label class="search-label" for="fishSearch">Find a fish
+          <input class="fish-search" id="fishSearch" type="search" inputmode="search" autocomplete="off" placeholder="Try zander, seabass or snapper">
+        </label>
+        <div class="result-count" id="resultCount" aria-live="polite">Loading practical targets…</div>
+      </div>
+      <div class="zone-tabs" id="zoneTabs" role="tablist" aria-label="Fishing habitats"></div>
+      <div class="zone-story" id="zoneStory" role="tabpanel" tabindex="0" aria-live="polite"></div>
+      <div class="size-note"><span aria-hidden="true">📐</span><span id="sizeNote"></span></div>
+      <div class="trip-planning-note">
+        <span aria-hidden="true">⏱️</span>
+        <div class="trip-guide">
+          <strong class="trip-guide-title">Trip length key</strong>
+          <div class="trip-length-guide" id="tripLengthGuide"></div>
+          <p id="tripTimingNote"></p>
+          <p id="tripPlanningNote"></p>
+        </div>
+      </div>
+      <div id="dispositionLegend"></div>
+      <div class="fish-grid" id="fishTargets" aria-live="polite"></div>
+    </section>
+
+    <section class="protected-section" aria-labelledby="protectedTitle">
+      <div class="protected-inner">
+        <div class="section-kicker">Protected encounters</div>
+        <h2 id="protectedTitle">Look only — do not target</h2>
+        <p class="protected-intro" id="protectedIntro"></p>
+        <div class="protected-grid" id="protectedEncounters"></div>
+        <h3 class="sources-subtitle" id="handlingTitle">Safety and handling</h3>
+        <ul class="warning-list" id="handlingWarnings"></ul>
+      </div>
+    </section>
+
+    <section class="sources" aria-labelledby="sourcesTitle">
+      <div class="sources__inner">
+        <div class="section-kicker">Learn from the source</div>
+        <h2 id="sourcesTitle">Official sources</h2>
+        <div class="reg-warning"><strong>Check before you cast.</strong> <span id="regulationWarning"></span></div>
+        <ul class="source-list" id="sourceList"></ul>
+        <h3 class="sources-subtitle">Trip-planning sources</h3>
+        <p class="sources-note" id="planningSourcesNote"></p>
+        <ul class="source-list" id="planningSourceList"></ul>
+        <p class="future-note" id="futureNote"><strong>Three fishing worlds so far.</strong> More destinations can slot into this same guide next.</p>
+      </div>
+    </section>
+  </main>
+
+  <script src="fish-data.js"></script>
+  <script src="destinations-data-v65.js"></script>
+  <script src="keys-top-trumps-v65.js"></script>
+  <script src="amsterdam-top-trumps-v65.js"></script>
+  <script src="fish-guide-v72.js"></script>
+  <script src="destinations-art-v65.js"></script>
+  <script src="destination-maps-v68.js"></script>
+  <script>
+    let destination = destinations[0];
+    let zoneById = new Map(destination.zones.map(zone => [zone.id, zone]));
+    let activeZone = 'all';
+    let searchQuery = '';
+    const destinationDeck = [...fishData, ...keysTopTrumpFish, ...amsterdamTopTrumpFish];
+    document.getElementById('dispositionLegend').innerHTML = FastestFishGuide.renderLegend();
+
+    function esc(value) {
+      return String(value).replace(/[&<>'"]/g, character => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
+      })[character]);
+    }
+
+    function zoneLabel(id) {
+      if (id === 'all') return 'All waters';
+      const zone = zoneById.get(id);
+      return zone ? `${zone.icon} ${zone.name}` : id;
+    }
+
+    function renderDestinationTabs() {
+      document.getElementById('destinationTabs').innerHTML = destinations.map(entry => `
+        <button class="destination-tab" id="destination-tab-${esc(entry.slug)}" role="tab"
+          aria-selected="${entry.slug === destination.slug}" aria-controls="destinationPanel"
+          tabindex="${entry.slug === destination.slug ? '0' : '-1'}" data-destination="${esc(entry.slug)}">
+          <strong>${esc(entry.name)}</strong>
+          <span>${esc(entry.region)} · ${entry.species.length} targets</span>
+        </button>`).join('');
+      const buttons = [...document.querySelectorAll('.destination-tab')];
+      buttons.forEach((button, index) => {
+        button.addEventListener('click', () => setDestinationAndFocus(button.dataset.destination));
+        button.addEventListener('keydown', event => {
+          if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+          event.preventDefault();
+          let next = index;
+          if (event.key === 'ArrowRight') next = (index + 1) % buttons.length;
+          if (event.key === 'ArrowLeft') next = (index - 1 + buttons.length) % buttons.length;
+          if (event.key === 'Home') next = 0;
+          if (event.key === 'End') next = buttons.length - 1;
+          setDestinationAndFocus(buttons[next].dataset.destination);
+        });
+      });
+    }
+
+    function renderHeader() {
+      document.getElementById('destinationBadge').textContent = `${destination.badge} · ${destination.region}`;
+      document.getElementById('destinationTitle').innerHTML = `${esc(destination.name)}<em>Fishing</em>`;
+      document.getElementById('destinationTagline').textContent = destination.tagline;
+      document.getElementById('destinationSummary').textContent = destination.summary;
+      document.getElementById('tripTip').textContent = destination.tripTip;
+      document.getElementById('scopeNote').textContent = destination.scopeNote;
+      document.getElementById('sizeNote').textContent = destination.sizeNote;
+      document.getElementById('tripLengthGuide').innerHTML = destination.tripLengthGuide.map(item => `
+        <div class="trip-length-chip"><strong>${esc(item.label)}</strong><span>${esc(item.value)}</span></div>
+      `).join('');
+      document.getElementById('tripTimingNote').textContent = destination.tripTimingNote;
+      document.getElementById('tripPlanningNote').textContent = destination.tripPlanningNote;
+      document.getElementById('regulationWarning').textContent = destination.regulationWarning;
+      document.getElementById('protectedIntro').textContent = destination.protectedIntro;
+      document.getElementById('planningSourcesNote').textContent = destination.planningSourcesNote || '';
+      const heroMap = document.getElementById('heroMap');
+      heroMap.setAttribute('aria-label', destination.mapAlt || `Fishing field map of ${destination.name}`);
+      heroMap.innerHTML = destinationMaps[destination.slug] || '<figcaption class="map-meta"><span>Map unavailable</span></figcaption>';
+      document.getElementById('zoneTabs').setAttribute('aria-label', `${destination.name} fishing habitats`);
+    }
+
+    function renderTabs() {
+      const tabs = [{ id: 'all', icon: '🐟', name: 'All fish' }, ...destination.zones];
+      document.getElementById('zoneTabs').innerHTML = tabs.map((zone, index) => `
+        <button class="zone-tab" id="zone-tab-${esc(zone.id)}" role="tab"
+          aria-selected="${zone.id === activeZone}" aria-controls="zoneStory"
+          tabindex="${zone.id === activeZone ? '0' : '-1'}" data-zone="${esc(zone.id)}">
+          ${esc(zone.icon)} ${esc(zone.name)} (${zone.id === 'all' ? destination.species.length : destination.species.filter(target => target.zone === zone.id).length})
+        </button>`).join('');
+
+      const buttons = [...document.querySelectorAll('.zone-tab')];
+      buttons.forEach((button, index) => {
+        button.addEventListener('click', () => setZoneAndFocus(button.dataset.zone));
+        button.addEventListener('keydown', event => {
+          if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+          event.preventDefault();
+          let next = index;
+          if (event.key === 'ArrowRight') next = (index + 1) % buttons.length;
+          if (event.key === 'ArrowLeft') next = (index - 1 + buttons.length) % buttons.length;
+          if (event.key === 'Home') next = 0;
+          if (event.key === 'End') next = buttons.length - 1;
+          const nextZone = buttons[next].dataset.zone;
+          setZoneAndFocus(nextZone);
+        });
+      });
+      const selectedTab = buttons.find(button => button.dataset.zone === activeZone);
+      if (selectedTab) document.getElementById('zoneStory').setAttribute('aria-labelledby', selectedTab.id);
+    }
+
+    function renderZoneStory() {
+      const story = document.getElementById('zoneStory');
+      if (activeZone === 'all') {
+        story.innerHTML = `<h3>🐟 ${destination.species.length} practical fishing targets</h3><p>${esc(destination.allZoneStory || '')}</p><p class="zone-story__fit">Choose a zone or search a name to plan the style of trip.</p>`;
+        return;
+      }
+      const zone = zoneById.get(activeZone);
+      story.innerHTML = `<h3>${esc(zone.icon)} ${esc(zone.name)} — ${esc(zone.subtitle)}</h3><p>${esc(zone.description)}</p><p class="zone-story__fit">${esc(zone.water)} · ${esc(zone.tripFit)}</p>`;
+    }
+
+    function renderFish() {
+      const records = destination.species.map(target => {
+        const baseFish = destinationDeck.find(fish => fish.rank === target.fishRank || fish.id === target.id);
+        if (!baseFish) throw new Error(`Missing ranked fish for destination target ${target.id}`);
+        const fish = { ...baseFish, destination: destination.slug, destinationTarget: target };
+        fish.disposition = FastestFishGuide.resolveDisposition(fish, target);
+        return { target, fish };
+      }).filter(({ target }) => {
+        const inZone = activeZone === 'all' || target.zone === activeZone;
+        const matchesSearch = !searchQuery || `${target.name} ${target.latin}`.toLocaleLowerCase().includes(searchQuery);
+        return inZone && matchesSearch;
+      });
+
+      document.getElementById('fishTargets').innerHTML = records.map(({ target, fish }) => {
+        const headingId = `fish-${target.id}-title`;
+        const imagePath = fish?.img || destinationArt.images[target.id];
+        const pendingPath = !imagePath && destinationArt.pending[target.id];
+        const imageAlt = fish ? target.name : `Reference-grounded field-guide artwork of ${target.name}`;
+        const imageBadge = fish
+          ? `<span class="rank-pill">Speed rank #${fish.rank}</span>`
+          : '<span class="guide-badge">Reference-grounded species art</span>';
+        const image = imagePath
+          ? `<div class="fish-image"><img src="${esc(imagePath)}" alt="${esc(imageAlt)}" loading="lazy" width="1536" height="1024"><span class="zone-pill">${esc(zoneLabel(target.zone))}</span>${imageBadge}</div>`
+          : `<div class="fish-image fish-image--guide"><span class="guide-fish-art" aria-hidden="true">${esc(zoneById.get(target.zone)?.icon || '🐟')}🐟</span><span class="zone-pill">${esc(zoneLabel(target.zone))}</span><span class="guide-badge">${pendingPath ? 'Species art coming soon' : 'Artwork unavailable'}</span></div>`;
+        const profile = `<a class="profile-link" href="index.html#${fish.rank}"><span>Open full fish profile</span><span aria-hidden="true">→</span></a>`;
+        const ruleLabels = {
+          'check-current-rules': `📋 Check current ${destination.rulesAuthority} rules`,
+          'catch-and-release': '↩️ Plan to catch and release',
+          'permit-required': '🎟️ Permit required — otherwise release'
+        };
+        const tripLabels = {
+          'common-target': '✅ Common target',
+          'challenge-target': '🎯 Challenge target',
+          'specialist-trip': '🧭 Specialist trip',
+          'incidental-release': '🛟 Accidental catch-and-release encounter'
+        };
+        const augustLabels = {
+          prime: '🔥 Prime month',
+          good: '👍 Good month',
+          possible: '🎲 Possible, not promised',
+          tough: '🧊 Tough month'
+        };
+        const august = target.augustRating
+          ? `<div class="plan-card august-card august-card--${esc(target.augustRating)}"><span>August, right now</span><strong>${esc(augustLabels[target.augustRating] || target.augustRating)}</strong><small>${esc(target.augustNote || '')}</small></div>`
+          : '';
+        return `<article class="destination-fish" aria-labelledby="${esc(headingId)}" data-zone="${esc(target.zone)}" data-name="${esc(target.name.toLocaleLowerCase())}">
+          ${image}
+          <div class="fish-body">
+            <h3 class="fish-name" id="${esc(headingId)}">${esc(target.name)}</h3>
+            <div class="latin">${esc(target.latin)}</div>
+            <div class="trip-class trip-class--${esc(target.tripClass)}">${esc(tripLabels[target.tripClass])}</div>
+            <div class="size-pair">
+              <div class="size-chip"><span>Typical length</span><strong>${esc(target.typicalLength)}</strong></div>
+              <div class="size-chip"><span>Typical weight</span><strong>${esc(target.typicalWeight)}</strong></div>
+            </div>
+            <div class="trip-plan">
+              <div class="plan-card"><span>Best time to go</span><strong>🗓️ ${esc(target.bestSeason)}</strong></div>
+              ${august}
+              <div class="plan-card"><span>Trip you need</span><strong>⏱️ ${esc(target.tripDuration)}</strong><small>${esc(target.tripAccess)}</small></div>
+            </div>
+            <p class="trip-note">🧭 ${esc(target.tripNote)}</p>
+            <p class="fact">💡 ${esc(target.fact)}</p>
+            <p class="catch-note">🎣 ${esc(target.catchNote)}</p>
+            ${FastestFishGuide.renderBadges(fish)}
+            ${FastestFishGuide.renderGuidance(fish, { sources:false })}
+            <div class="rule-label rule-label--${esc(target.ruleStatus)}">${esc(ruleLabels[target.ruleStatus])}</div>
+            ${profile}
+          </div>
+        </article>`;
+      }).join('') || '<div class="empty-state">No fish match this habitat and search. Try another name or choose All fish.</div>';
+      const zoneTotal = activeZone === 'all' ? destination.species.length : destination.species.filter(target => target.zone === activeZone).length;
+      document.getElementById('resultCount').textContent = searchQuery
+        ? `Showing ${records.length} of ${zoneTotal} fish`
+        : `Showing all ${records.length} fish`;
+    }
+
+    function renderProtectedEncounters() {
+      document.getElementById('protectedEncounters').innerHTML = destination.protectedEncounters.map(encounter => `
+        <article class="protected-card">
+          <h3>${esc(encounter.name)}</h3>
+          <p>${esc(encounter.caution)}</p>
+          <a href="${esc(encounter.sourceUrl)}" target="_blank" rel="noopener noreferrer">Read the official rule <span aria-hidden="true">↗</span></a>
+        </article>
+      `).join('');
+      document.getElementById('handlingWarnings').innerHTML = (destination.handlingWarnings || [])
+        .map(warning => `<li>⚠️ ${esc(warning)}</li>`).join('');
+    }
+
+    function renderSources() {
+      const renderLinks = sources => sources.map(source => `
+        <li><a href="${esc(source.url)}" target="_blank" rel="noopener noreferrer"><span>${esc(source.label)}</span><span aria-hidden="true">↗</span></a></li>
+      `).join('');
+      document.getElementById('sourceList').innerHTML = renderLinks(destination.sources);
+      document.getElementById('planningSourceList').innerHTML = renderLinks(destination.planningSources || []);
+    }
+
+    function renderDestination() {
+      renderDestinationTabs();
+      renderHeader();
+      renderProtectedEncounters();
+      renderSources();
+      renderTabs();
+      renderZoneStory();
+      renderFish();
+    }
+
+    function setZone(zoneId) {
+      activeZone = zoneId;
+      renderTabs();
+      renderZoneStory();
+      renderFish();
+      const selected = document.getElementById(`zone-tab-${zoneId}`);
+      if (selected) document.getElementById('zoneStory').setAttribute('aria-labelledby', selected.id);
+    }
+
+    function setZoneAndFocus(zone) {
+      setZone(zone);
+      document.getElementById(`zone-tab-${zone}`)?.focus();
+    }
+
+    function setDestination(slug) {
+      const next = destinations.find(entry => entry.slug === slug);
+      if (!next) return;
+      destination = next;
+      zoneById = new Map(destination.zones.map(zone => [zone.id, zone]));
+      activeZone = 'all';
+      searchQuery = '';
+      document.getElementById('fishSearch').value = '';
+      if (history.replaceState) history.replaceState(null, '', `#${destination.slug}`);
+      renderDestination();
+      const selected = document.getElementById(`zone-tab-all`);
+      if (selected) document.getElementById('zoneStory').setAttribute('aria-labelledby', selected.id);
+    }
+
+    function setDestinationAndFocus(slug) {
+      setDestination(slug);
+      document.getElementById(`destination-tab-${slug}`)?.focus();
+    }
+
+    const heroMapElement = document.getElementById('heroMap');
+    function activateMapZone(event) {
+      const hotspot = event.target.closest?.('[data-map-zone]');
+      if (!hotspot || !heroMapElement.contains(hotspot)) return;
+      const zone = hotspot.dataset.mapZone;
+      if (!zoneById.has(zone)) return;
+      setZoneAndFocus(zone);
+    }
+    heroMapElement.addEventListener('click', activateMapZone);
+    heroMapElement.addEventListener('keydown', event => {
+      if (!['Enter', ' '].includes(event.key)) return;
+      const hotspot = event.target.closest?.('[data-map-zone]');
+      if (!hotspot) return;
+      event.preventDefault();
+      activateMapZone(event);
+    });
+
+    document.getElementById('fishSearch').addEventListener('input', event => {
+      searchQuery = event.target.value.trim().toLocaleLowerCase();
+      renderFish();
+    });
+    window.addEventListener('hashchange', () => {
+      const requestedDestination = location.hash.replace('#', '');
+      if (requestedDestination !== destination.slug &&
+          destinations.some(entry => entry.slug === requestedDestination)) {
+        setDestination(requestedDestination);
+      }
+    });
+    const requestedSlug = location.hash.replace('#', '');
+    if (destinations.some(entry => entry.slug === requestedSlug)) {
+      destination = destinations.find(entry => entry.slug === requestedSlug);
+      zoneById = new Map(destination.zones.map(zone => [zone.id, zone]));
+    }
+    renderDestination();
+    document.documentElement.classList.add('app-ready');
+  </script>
+  <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js', { scope: '../', updateViaCache: 'none' });</script>
+</body>
+</html>

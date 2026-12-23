@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🐟 Fastest Fish — Top Trumps Cards (Print)</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="fish-guide-v72.css">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Fastest Fish">
+  <link rel="apple-touch-icon" href="../img/app/fastest-fish-180.png">
+  <link rel="icon" type="image/png" href="../img/app/fastest-fish-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Fredoka', system-ui, sans-serif;
+      background: #1a1a2e; color: #fff; padding: 20px;
+    }
+    .screen-header { text-align: center; padding: 20px 0 30px; }
+    .screen-header h1 {
+      font-size: 1.8rem; margin-bottom: 8px;
+      background: linear-gradient(135deg, #4fc3f7, #81d4fa);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .screen-header p { color: #8ab4d4; font-size: 1rem; margin-bottom: 16px; }
+    .print-btn {
+      display: inline-block; background: linear-gradient(135deg, #4fc3f7, #2196f3);
+      color: #fff; font-family: inherit; font-size: 1.1rem; font-weight: 400;
+      padding: 14px 36px; border: none; border-radius: 12px; cursor: pointer; margin: 0 8px;
+    }
+    .print-btn:hover { opacity: 0.9; }
+    .back-link { display: inline-block; color: #8ab4d4; font-size: 0.95rem; font-weight: 400; text-decoration: none; padding: 14px 24px; }
+    .download-links {
+      max-width: 760px; margin: 0 auto 24px;
+      display: flex; flex-wrap: wrap; gap: 10px; justify-content: center;
+    }
+    .download-link {
+      display: inline-block; text-decoration: none;
+      background: rgba(255,255,255,0.08); color: #fff;
+      border: 1px solid rgba(255,255,255,0.12); border-radius: 12px;
+      padding: 12px 16px; font-size: 0.95rem; font-weight: 400;
+    }
+    .download-link:hover { background: rgba(255,255,255,0.12); }
+    .download-link small { display: block; color: #8ab4d4; font-size: 0.75rem; font-weight: 400; margin-top: 2px; }
+    .how-to {
+      max-width: 700px; margin: 0 auto 30px;
+      background: rgba(255,255,255,0.06); border-radius: 14px; padding: 20px; text-align: left;
+    }
+    .how-to h3 { font-size: 1rem; color: #ffd54f; margin-bottom: 8px; }
+    .how-to ol { padding-left: 20px; line-height: 1.6; font-size: 0.9rem; color: #b0bec5; }
+    .how-to li { margin-bottom: 4px; }
+    .how-to .tip { background: rgba(255,193,7,0.12); border: 1px solid rgba(255,193,7,0.25); border-radius: 8px; padding: 10px 14px; margin-top: 12px; font-size: 0.85rem; color: #ffd54f; }
+
+    /* === CARD PAGE GRID === */
+    .card-page {
+      display: grid;
+      grid-template-columns: repeat(3, 240px);
+      grid-template-rows: repeat(3, 340px);
+      gap: 12px;
+      justify-content: center;
+      margin: 20px auto;
+      max-width: 760px;
+    }
+    .page-label {
+      text-align: center; font-size: 0.8rem; color: #607d8b; font-weight: 400;
+      text-transform: uppercase; letter-spacing: 0.05em; margin: 30px 0 4px;
+    }
+    @media screen and (max-width: 760px) {
+      body { padding: 12px; }
+      .screen-header { padding: 12px 0 22px; }
+      .print-btn { max-width: 100%; margin: 4px; padding-inline: 22px; }
+      .card-page {
+        grid-template-columns: 240px;
+        grid-template-rows: repeat(9, 340px);
+        max-width: 100%;
+      }
+    }
+
+    /* === FRONT CARD (stats + photo — gameplay side) === */
+    .card-front {
+      width: 240px; height: 340px; border-radius: 14px; overflow: hidden;
+      position: relative; border: 3px solid rgba(255,255,255,0.15);
+      display: flex; flex-direction: column;
+    }
+    .card-front .front-top {
+      position: relative; height: 110px; overflow: hidden; flex-shrink: 0;
+    }
+    .card-front .front-top img {
+      width: 100%; height: 100%; object-fit: cover; display: block;
+    }
+    .card-front .front-rank {
+      position: absolute; top: 6px; left: 6px;
+      font-size: 0.7rem; font-weight: 400;
+      padding: 3px 8px; border-radius: 6px;
+      background: rgba(0,0,0,0.6); color: #fff; z-index: 2;
+    }
+    .card-front .front-rank.gold { background: linear-gradient(135deg, #ffd54f, #ffb300); color: #3e2723; }
+    .card-front .front-rank.silver { background: linear-gradient(135deg, #cfd8dc, #90a4ae); color: #263238; }
+    .card-front .front-rank.bronze { background: linear-gradient(135deg, #ffab91, #ff7043); color: #3e2723; }
+    .card-front .front-status {
+      position: absolute; top: 6px; right: 6px;
+      font-size: 0.55rem; font-weight: 400; padding: 2px 6px; border-radius: 4px;
+      text-transform: uppercase; letter-spacing: 0.03em; z-index: 2;
+    }
+    .card-front .front-status.endangered { background: rgba(244,67,54,0.85); }
+    .card-front .front-status.critically-endangered { background: rgba(183,28,28,0.9); }
+    .card-front .front-status.vulnerable { background: rgba(255,152,0,0.85); }
+    .card-front .front-status.near-threatened { background: rgba(255,193,7,0.85); color: #3e2723; }
+    .card-front .front-status.least-concern { background: rgba(76,175,80,0.85); }
+    .card-front .kit-catch-badge {
+      position: absolute; bottom: 6px; left: 50%; transform: translateX(-50%);
+      font-size: 0.5rem; font-weight: 400; background: linear-gradient(135deg, #66bb6a, #2e7d32);
+      color: #fff; padding: 2px 8px; border-radius: 5px; z-index: 2;
+      text-transform: uppercase; letter-spacing: 0.03em; white-space: nowrap;
+      box-shadow: 0 1px 4px rgba(46,125,50,0.4);
+    }
+    .card-front .kit-pip-print {
+      position: absolute; top: 6px; right: 6px; width: 44px; height: 44px;
+      border-radius: 7px; border: 2px solid rgba(255,255,255,0.78);
+      box-shadow: 0 1px 5px rgba(0,0,0,0.5); overflow: hidden; z-index: 3;
+    }
+    .card-front .kit-pip-print img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .card-front .front-top.has-catch-photo .front-status { top: 56px; }
+    .card-front .front-body {
+      flex: 1; padding: 6px 10px 4px; display: flex; flex-direction: column;
+    }
+    .card-front .front-name {
+      font-size: 1.15rem; font-weight: 700; line-height: 1.1; margin-bottom: 1px; color: #fff;
+    }
+    .card-front .front-latin {
+      font-size: 0.62rem; color: rgba(255,255,255,0.88); font-style: italic; margin-bottom: 3px;
+    }
+    .card-front .stats { flex: 1; display: flex; flex-direction: column; gap: 3px; background: rgba(0,0,0,0.16); border: 1px solid rgba(255,255,255,0.16); border-radius: 10px; padding: 6px 7px; }
+    .card-front .stat-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 3px 0; border-bottom: 1px solid rgba(255,255,255,0.10);
+    }
+    .card-front .stat-row:last-child { border-bottom: none; }
+    .card-front .stat-name {
+      font-size: 0.74rem; font-weight: 400; color: rgba(255,255,255,0.98);
+      display: flex; align-items: center; gap: 3px;
+    }
+    .card-front .stat-val { font-size: 0.84rem; font-weight: 400; text-align: right; color: #fff; }
+    .card-front .stat-bar {
+      width: 54px; height: 10px; background: #FFFFFF; border: 1px solid #AABBCC;
+      border-radius: 999px; overflow: hidden; margin-left: 6px; flex-shrink: 0; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.08);
+    }
+    .card-front .stat-bar-fill { height: 100%; border-radius: 999px; min-width: 4px; box-shadow: inset 0 -1px 0 rgba(0,0,0,0.12); }
+    .card-front .food-note {
+      font-size: 0.52rem; color: rgba(255,255,255,0.88);
+      padding: 4px 0 0; border-top: 1px solid rgba(255,255,255,0.10); margin-top: auto;
+    }
+    .card-front .card-footer {
+      font-size: 0.52rem; color: rgba(255,255,255,0.72);
+      text-align: center; padding: 3px 0 4px; font-weight: 400; letter-spacing: 0.04em; text-transform: uppercase;
+    }
+
+    /* === CARD BACK (universal — same for every card) === */
+    .card-back {
+      width: 240px; height: 340px; border-radius: 14px; overflow: hidden;
+      border: 3px solid rgba(79,195,247,0.3);
+      background: linear-gradient(135deg, #0a1628 0%, #0d2848 40%, #0a1628 100%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      position: relative;
+    }
+    /* Decorative border frame */
+    .card-back::before {
+      content: ''; position: absolute; inset: 8px; border-radius: 10px;
+      border: 2px solid rgba(79,195,247,0.2);
+      pointer-events: none;
+    }
+    .card-back::after {
+      content: ''; position: absolute; inset: 14px; border-radius: 8px;
+      border: 1px solid rgba(79,195,247,0.1);
+      pointer-events: none;
+    }
+    /* Fish silhouettes arranged artfully */
+    .cb-fish-art {
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      margin-bottom: 12px; opacity: 0.9;
+    }
+    .cb-fish-row { display: flex; gap: 8px; align-items: center; }
+    .cb-fish-row img {
+      height: 36px; object-fit: contain; border-radius: 4px;
+      filter: brightness(1.2) contrast(0.9);
+      opacity: 0.7;
+    }
+    .cb-fish-row img.mid { height: 48px; opacity: 0.85; }
+    .cb-fish-row img.hero { height: 64px; opacity: 1; filter: brightness(1.3) drop-shadow(0 2px 8px rgba(79,195,247,0.3)); }
+    /* Title lockup */
+    .cb-title {
+      text-align: center; z-index: 2;
+      padding: 8px 16px;
+    }
+    .cb-title .cbt-icon { font-size: 1.6rem; margin-bottom: 4px; }
+    .cb-title .cbt-main {
+      font-size: 1.08rem; font-weight: 400; letter-spacing: 0.08em; text-transform: uppercase; color: #ffffff;
+     
+    }
+    .cb-title .cbt-sub {
+      font-size: 0.62rem; font-weight: 400; color: rgba(255,255,255,0.92);
+      letter-spacing: 0.12em; text-transform: uppercase; margin-top: 4px;
+    }
+    .cb-title .cbt-count {
+      font-size: 0.58rem; color: rgba(255,255,255,0.72); margin-top: 3px; font-weight: 400;
+    }
+    /* Corner decorations */
+    .cb-corner {
+      position: absolute; font-size: 0.85rem; opacity: 0.15;
+    }
+    .cb-corner.tl { top: 12px; left: 14px; }
+    .cb-corner.tr { top: 12px; right: 14px; transform: scaleX(-1); }
+    .cb-corner.bl { bottom: 12px; left: 14px; transform: scaleY(-1); }
+    .cb-corner.br { bottom: 12px; right: 14px; transform: scale(-1); }
+
+    /* === PRINT STYLES === */
+    @media print {
+      body { background: #fff !important; color: #000 !important; padding: 0 !important; margin: 0 !important; }
+      .screen-header, .how-to, .download-links, .print-btn, .back-link { display: none !important; }
+      .page-label { display: none !important; }
+      .card-page {
+        display: grid !important;
+        grid-template-columns: repeat(3, 61mm) !important;
+        grid-template-rows: repeat(3, 86mm) !important;
+        gap: 2mm !important;
+        padding: 0 !important;
+        margin: 2mm auto 2mm !important;
+        max-width: none !important;
+        justify-content: center !important;
+        page-break-after: always;
+        page-break-inside: avoid;
+      }
+      .card-front, .card-back {
+        width: 61mm !important; height: 86mm !important;
+        border-radius: 3mm !important; border: 0.5mm solid #999 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important; color-adjust: exact !important;
+      }
+      .card-front .front-top { height: 24mm !important; }
+      .card-front .front-body { padding: 1.5mm 2.3mm 1mm !important; }
+      .card-front .front-name { font-size: 3.1mm !important; font-weight: 700 !important; }
+      .card-front .front-latin { font-size: 1.7mm !important; margin-bottom: 1mm !important; }
+      .card-front .front-rank { font-size: 2mm !important; padding: 0.5mm 2mm !important; }
+      .card-front .front-status { font-size: 1.3mm !important; padding: 0.5mm 1.5mm !important; }
+      .card-front .stat-name { font-size: 2.15mm !important; font-weight: 400 !important; }
+      .card-front .stat-val { font-size: 2.3mm !important; font-weight: 400 !important; }
+      .card-front .stat-bar { width: 12.5mm !important; height: 2.5mm !important; background: #FFFFFF !important; border: 0.25mm solid #99AABB !important; height: 3mm !important; }
+      .card-front .card-footer { font-size: 1.5mm !important; }
+      .card-front .food-note { font-size: 1.45mm !important; }
+      .card-front .kit-catch-badge { font-size: 1.4mm !important; padding: 0.3mm 1.5mm !important; }
+
+      .card-back .cbt-main { font-size: 3mm !important; }
+      .card-back .cbt-sub { font-size: 1.7mm !important; }
+      .card-back .cbt-count { font-size: 1.45mm !important; }
+      .card-back .cb-fish-row img { height: 7mm !important; }
+      .card-back .cb-fish-row img.mid { height: 9mm !important; }
+      .card-back .cb-fish-row img.hero { height: 12mm !important; }
+    }
+    @page { size: letter; margin: 6mm; }
+  </style>
+</head>
+<body>
+
+<div class="screen-header">
+  <h1>🐟 Top Trumps: Fastest Fish 💨</h1>
+  <p><span id="printCardCount"></span> collectible cards (40 ranked + bonus fish) — print double-sided, cut, and play!</p>
+  <button class="print-btn" onclick="window.print()">🖨️ Print Cards (Double-Sided)</button>
+  <a href="./" class="back-link">← Back to app</a>
+</div>
+
+
+<div class="how-to">
+  <h3>🖨️ How to Print</h3>
+  <ol>
+    <li>Click "Print Cards" above</li>
+    <li>Turn on <b>"Background graphics"</b> in print settings</li>
+    <li>Select <b>"Print on both sides"</b> / Duplex (flip on short edge)</li>
+    <li>Pages alternate: FRONTS (stats side) → BACKS (fish picture side)</li>
+    <li>Cut out the cards — each card has stats on one side and the fish pattern on the other!</li>
+  </ol>
+  <div class="tip">
+    💡 <b>Tip:</b> If your printer doesn't do double-sided, print all odd pages first, flip the stack, then print even pages. Card stock works best!
+  </div>
+  <h3 style="margin-top:16px">🃏 How to Play Top Trumps</h3>
+  <ol>
+    <li>Shuffle and deal all cards face-down (pattern side up) between players</li>
+    <li>Each player looks at their top card's stats side only</li>
+    <li>The starting player picks a stat (Speed, Length, etc.)</li>
+    <li>Everyone reads their number — highest wins!</li>
+    <li>Winner takes all cards from that round and goes next</li>
+    <li>Player with all the cards at the end wins! 🏆</li>
+  </ol>
+</div>
+
+<div id="output"></div>
+
+<script src="fish-data.js"></script>
+<script src="destinations-data-v65.js"></script>
+<script src="keys-top-trumps-v65.js"></script>
+<script src="amsterdam-top-trumps-v65.js"></script>
+<script src="rarity-ledger-v82.js"></script>
+<script src="fish-guide-v72.js"></script>
+<script>
+const printStatusNames = { 'least-concern':'Common', 'near-threatened':'Near Threat.', 'vulnerable':'Vulnerable', 'endangered':'Endangered', 'critically-endangered':'CRITICAL' };
+const printFishData = FastestFishGuide.createCatalogue(fishData, keysTopTrumpFish, amsterdamTopTrumpFish, destinations, rarityLedgerV82).map(f => ({
+  ...f,
+  bar: f.bar || (f.barColor || '#4fc3f7').replace(/linear-gradient\([^,]+,\s*/, '').replace(/[,\)].*/,''),
+  gradient: f.gradient || 'linear-gradient(135deg,#102944,#0b1728)',
+  eats: f.eats || f.preysOn || [], eatenBy: f.eatenBy || [],
+  status: f.status || 'destination-profile',
+  statusShort: f.statusShort || printStatusNames[f.status] || f.statusLabel || f.destinationName || 'Destination card',
+}));
+const printMax = Object.freeze({
+  speed: Math.max(...printFishData.map(f => f.speed)), length: Math.max(...printFishData.map(f => f.lengthFt)),
+  height: Math.max(...printFishData.map(f => f.heightIn)), weight: Math.max(...printFishData.map(f => f.weightLb)),
+  rarity: Math.max(...printFishData.map(f => Number.isFinite(f.rarity) ? f.rarity : 0)), lifespan: Math.max(...printFishData.map(f => f.lifespan)),
+});
+document.getElementById('printCardCount').textContent = printFishData.length;
+const _PRINT_LOADED = true; // marker
+const CARDS_PER_PAGE = 9;
+const mode = new URLSearchParams(window.location.search).get('mode') || 'full';
+if (mode === 'fronts') document.title = 'Fastest Fish — Fronts';
+if (mode === 'backs') document.title = 'Fastest Fish — Backs';
+
+function makeStatBar(val, max, color) {
+  const pct = Math.round((val / max) * 100);
+  return `<div class="stat-bar"><div class="stat-bar-fill" style="width:${pct}%;background:${color}"></div></div>`;
+}
+
+function getBadgeClass(rank) {
+  if (rank === 1) return 'gold';
+  if (rank === 2) return 'silver';
+  if (rank === 3) return 'bronze';
+  return '';
+}
+
+function makeFoodNote(f) {
+  let parts = [];
+  if (f.eats.length > 0) {
+    const names = f.eats.map(r => printFishData.find(x => x.rank === r)?.name).filter(Boolean);
+    parts.push('🍽️ ' + names.join(', '));
+  }
+  if (f.eatenBy.length > 0) {
+    const names = f.eatenBy.map(r => printFishData.find(x => x.rank === r)?.name).filter(Boolean);
+    parts.push('⚠️ ' + names.join(', '));
+  }
+  return parts.length > 0 ? `<div class="food-note">${parts.join(' · ')}</div>` : '';
+}
+
+function renderFrontCard(f) {
+  const badge = getBadgeClass(f.rank);
+  return `
+    <div class="card-front" style="background:${f.gradient}">
+      <div class="front-top${f.catchPhoto ? ' has-catch-photo' : ''}">
+        <span class="front-rank ${badge}">#${f.rank}</span>
+        <span class="front-status ${f.status}">${f.statusShort}</span>${f.kitCatch ? '\n        <span class="kit-catch-badge">🎣 Caught by Kit</span>' : f.bonusLabel ? '\n        <span class="kit-catch-badge">' + f.bonusLabel + '</span>' : ''}
+        ${f.catchPhoto ? `<div class="kit-pip-print"><img src="${f.catchPhoto}" alt="Kit with ${f.name}" loading="lazy"></div>` : ''}
+        <img src="${f.img}" alt="${f.name}" loading="lazy">
+      </div>
+      <div class="front-body">
+        <div class="front-name" style="${f.name.length > 26 ? 'font-size:0.82rem' : f.name.length > 22 ? 'font-size:0.92rem' : f.name.length > 18 ? 'font-size:1.0rem' : ''}">${f.name}</div>
+        <div class="front-latin">${f.latin}</div>
+        ${FastestFishGuide.renderBadges(f)}
+        <div class="stats">
+          <div class="stat-row">
+            <span class="stat-name">⚡ Speed</span>
+            <span class="stat-val">${f.speedEstimated ? '≈' : ''}${f.speed} mph${f.speedEstimated ? ' estimate' : ''}</span>
+            ${makeStatBar(f.speed, printMax.speed, f.bar)}
+          </div>
+          <div class="stat-row">
+            <span class="stat-name">📏 Length</span>
+            <span class="stat-val">${f.lengthFt} ft</span>
+            ${makeStatBar(f.lengthFt, printMax.length, f.bar)}
+          </div>
+          <div class="stat-row">
+            <span class="stat-name">↕️ Height</span>
+            <span class="stat-val">${f.heightIn} in</span>
+            ${makeStatBar(f.heightIn, printMax.height, f.bar)}
+          </div>
+          <div class="stat-row">
+            <span class="stat-name">⚖️ Weight</span>
+            <span class="stat-val">${f.weightLb >= 1000 ? (f.weightLb/1000).toFixed(1)+'k' : f.weightLb} lb</span>
+            ${makeStatBar(f.weightLb, printMax.weight, f.bar)}
+          </div>
+          ${Number.isFinite(f.rarity) ? `<div class="stat-row">
+            <span class="stat-name">💎 Rarity</span>
+            <span class="stat-val">${f.rarity}/10</span>
+            ${makeStatBar(f.rarity, printMax.rarity, f.bar)}
+          </div>` : ''}
+          <div class="stat-row">
+            <span class="stat-name">🕐 Lifespan</span>
+            <span class="stat-val">${f.lifespan}${f.lifespan>=100?'+':''} yr</span>
+            ${makeStatBar(f.lifespan, printMax.lifespan, f.bar)}
+          </div>
+        </div>
+        ${makeFoodNote(f)}
+      </div>
+      <div class="card-footer">FASTEST FISH TOP TRUMPS</div>
+    </div>`;
+}
+
+// Build the universal back card HTML (same for every card)
+const backCardHTML = (() => {
+  // Pick 5 iconic fish for the artwork arrangement
+  const hero = printFishData[1];
+  const mid = [printFishData[8], printFishData[37]];
+  const side = [printFishData[6], printFishData[33], printFishData[42], printFishData[40]];
+  return `
+    <div class="card-back">
+      <span class="cb-corner tl">🐟</span>
+      <span class="cb-corner tr">🐟</span>
+      <span class="cb-corner bl">🐟</span>
+      <span class="cb-corner br">🐟</span>
+      <div class="cb-fish-art">
+        <div class="cb-fish-row">
+          <img src="${side[0].img}" alt="${side[0].name}">
+          <img src="${side[1].img}" alt="${side[1].name}">
+        </div>
+        <div class="cb-fish-row">
+          <img src="${mid[0].img}" alt="${mid[0].name}" class="mid">
+          <img src="${hero.img}" alt="${hero.name}" class="hero">
+          <img src="${mid[1].img}" alt="${mid[1].name}" class="mid">
+        </div>
+        <div class="cb-fish-row">
+          <img src="${side[2].img}" alt="${side[2].name}">
+          <img src="${side[3].img}" alt="${side[3].name}">
+        </div>
+      </div>
+      <div class="cb-title">
+        <div class="cbt-icon">🐟</div>
+        <div class="cbt-main">Fastest Fish</div>
+        <div class="cbt-sub">Top Trumps</div>
+        <div class="cbt-count">${printFishData.length} Cards</div>
+      </div>
+    </div>`;
+})();
+
+function renderBackCard() {
+  return backCardHTML;
+}
+
+function renderAll() {
+  const output = document.getElementById('output');
+  let html = '';
+
+  for (let i = 0; i < printFishData.length; i += CARDS_PER_PAGE) {
+    const chunk = printFishData.slice(i, i + CARDS_PER_PAGE);
+    const pageNum = Math.floor(i / CARDS_PER_PAGE) + 1;
+
+    if (mode !== 'backs') {
+      html += `<div class="page-label">Page ${mode === 'fronts' ? pageNum : (pageNum * 2 - 1)} — FRONTS (stats side)</div>`;
+      html += `<div class="card-page fronts">`;
+      chunk.forEach(f => { html += renderFrontCard(f); });
+      for (let p = chunk.length; p < CARDS_PER_PAGE; p++) {
+        html += `<div style="width:240px;height:340px"></div>`;
+      }
+      html += `</div>`;
+    }
+
+    if (mode !== 'fronts') {
+      html += `<div class="page-label">Page ${mode === 'backs' ? pageNum : (pageNum * 2)} — BACKS (face-down side)</div>`;
+      html += `<div class="card-page backs">`;
+      for (let b = 0; b < chunk.length; b++) {
+        html += renderBackCard();
+      }
+      for (let p = chunk.length; p < CARDS_PER_PAGE; p++) {
+        html += `<div style="width:240px;height:340px"></div>`;
+      }
+      html += `</div>`;
+    }
+  }
+
+  output.innerHTML = html;
+}
+
+renderAll();
+</script>
+
+<script>if('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js', { scope: '../', updateViaCache: 'none' });</script>
+</body>
+</html>
