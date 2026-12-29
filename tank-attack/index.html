@@ -164,7 +164,7 @@ const TEAM_NAME = ['Green', 'Tan'];
 const TYPES = {
   soldier: { name: 'Soldier', icon: '🪖', r: 12, speed: 155, turn: 3.4, hp: 60, cd: 0.42, dmg: 12, range: 430, shot: 'dart', respawn: 6 },
   tank:    { name: 'Tank', icon: '🛡️', r: 34, speed: 108, turn: 2.0, hp: 280, cd: 1.5, dmg: 46, splash: 70, range: 560, shot: 'shell', respawn: 12 },
-  plane:   { name: 'Plane', icon: '✈️', r: 30, speed: 280, turn: 1.8, hp: 110, cd: 0.65, dmg: 40, splash: 80, range: 0, shot: 'bomb', respawn: 14, alt: 270 },
+  plane:   { name: 'Plane', icon: '✈️', r: 30, speed: 280, turn: 1.8, hp: 110, cd: 0.65, dmg: 40, splash: 120, range: 0, shot: 'bomb', respawn: 14, alt: 270 },
 };
 const ARMY = [...Array(15).fill('soldier'), 'tank', 'tank', 'tank', 'plane', 'plane'];
 const WAVE_TIME = 10;   // seconds between waves of reinforcements
@@ -1025,10 +1025,10 @@ function updateWar(dt) {
   for (const gun of ART_GUNS) { gun.recoil = Math.max(0, (gun.recoil || 0) - dt); gun.barrel.position.x = 4 - gun.recoil * 18; }
   for (let i = G.strikes.length - 1; i >= 0; i--) {
     const s = G.strikes[i]; s.t -= dt;
-    const k = clamp(1 - s.t / 2.4, 0, 1); s.ring.scale.setScalar(90 * (1.1 - k * 0.3)); s.ring.material.opacity = 0.35 + 0.5 * Math.abs(Math.sin(s.t * 9));
+    const k = clamp(1 - s.t / 2.4, 0, 1); s.ring.scale.setScalar(110 * (1.1 - k * 0.3)); s.ring.material.opacity = 0.35 + 0.5 * Math.abs(Math.sin(s.t * 9));
     if (!s.whistled && s.t < 0.7) { s.whistled = true; if (near(s) > 0.3) SFX.whistle(); }
     if (s.t <= 0) {
-      explode({ x: s.x, z: s.z, y: 4, kind: 'bomb', team: s.team, dmg: 42, splash: 85, from: { team: s.team } });
+      explode({ x: s.x, z: s.z, y: 4, kind: 'bomb', team: s.team, dmg: 42, splash: 110, from: { team: s.team } });
       scene.remove(s.ring); s.ring.material.dispose(); G.strikes.splice(i, 1);
     }
   }
@@ -1182,7 +1182,7 @@ function hqHit(team, amt, by) {
   if (hq.hp <= 0) { hq.hp = 0; for (const [x, z] of [[0, 0], [70, 70], [-70, -70], [70, -70], [-70, 70]]) explosion(HQ_X[team] + x, 40, z, 110); CASTLE[team].g.visible = false; CASTLE[team].rubble.visible = true; SFX.boom(1); win(1 - team, 'hq'); }
 }
 function explode(p) {
-  explosion(p.x, Math.max(4, p.y - 4), p.z, p.kind === 'bomb' ? 50 : 32);
+  explosion(p.x, Math.max(4, p.y - 4), p.z, p.kind === 'bomb' ? p.splash * 0.55 : 32);   // bigger splash, bigger boom
   const n = near(p); if (n > 0.05) SFX.boom(n * (p.kind === 'bomb' ? 1 : 0.7));
   const r2 = p.splash * p.splash;
   for (const u of G.units) {
