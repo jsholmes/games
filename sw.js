@@ -6,7 +6,8 @@
 // everything those games load (pictures, three.js, fonts). After that:
 //   - pages come from the internet when it answers within a few seconds, so new versions
 //     show up straight away, and from the saved copy when it doesn't;
-//   - pictures and code come from the saved copy at once and are refreshed in the background.
+//   - code comes from the internet in the same way, so all the pieces of a game are the same version;
+//   - pictures come from the saved copy at once and are refreshed in the background.
 // Nothing needs to be listed here when a game is added: the helper finds files by reading
 // the pages themselves (see findLinks below).
 
@@ -52,7 +53,8 @@ self.addEventListener('fetch', (event) => {
   const url = req.url;
   if (inScope(url)) {
     const isPage = req.mode === 'navigate' || /\/$|\.html$/.test(new URL(url).pathname);
-    event.respondWith(isPage ? networkFirst(event, req) : savedFirst(event, req, true));
+    const isCode = /\.(?:js|mjs|css|json|webmanifest)$/.test(new URL(url).pathname);
+    event.respondWith(isPage || isCode ? networkFirst(event, req) : savedFirst(event, req, true));
   } else if (onCdn(url)) {
     // Font style sheets change now and then; everything else on a CDN has the version in its address.
     event.respondWith(savedFirst(event, req, url.startsWith('https://fonts.googleapis.com/')));
@@ -61,7 +63,9 @@ self.addEventListener('fetch', (event) => {
 
 async function networkFirst(event, req) {
   const cache = await caches.open(CACHE);
-  const fromNet = fetch(req).then((res) => {
+  // 'no-cache' asks the website "has this changed?" every time. Without it the browser hands
+  // back its own old copy for hours after an update. Pages opened by hand can't be asked that way.
+  const fromNet = fetch(req, req.mode === 'navigate' ? undefined : { cache: 'no-cache' }).then((res) => {
     if (storable(res)) cache.put(req.url, res.clone());
     return res;
   });
@@ -74,6 +78,7 @@ async function networkFirst(event, req) {
   const saved = await findPage(cache, req.url);
   if (saved) return saved;
   if (quick) return quick;                 // a real error page (say a 404) when nothing is saved
+  if (req.mode !== 'navigate' && !/\/$|\.html$/.test(new URL(req.url).pathname)) return fromNet;   // a missing piece of code is just missing
   return fromNet.catch(() => new Response(
     '<!doctype html><meta name="viewport" content="width=device-width"><title>No internet</title>' +
     '<p style="font:24px system-ui;text-align:center;margin-top:30vh">This game hasn\'t been saved yet.<br>' +
