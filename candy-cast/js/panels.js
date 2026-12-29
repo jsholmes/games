@@ -7,7 +7,7 @@ import { tackleThumb, createAngler } from './angler3d.js';
 import { createFishFactory } from './fish3d.js';
 import { getPhoto, keepPhoto } from './photos.js';
 import {
-  S, save, saveNow, loadInto, needXp, addXp, skill, FLAVORS, FL, BAIT_COST, MAX_BAIT, SPOTS, SP, HATS, SKINS, HAIRS, CLOTHES, HAIR_STYLES,
+  S, save, saveNow, loadInto, needXp, addXp, skill, FLAVORS, FL, BAIT_COST, MAX_BAIT, SPOTS, SP, HATS, SKINS, HAIRS, CLOTHES, HAIR_STYLES, GLASSES, KIT_LOOK,
   COOK, QUALITY, BUCKET_MAX, RARITY_NAME, GEAR, baitLv, unlocked, sel, owned, canCatch, spotFish, fishValue, weightText, sizeText, catchReward, addCatch,
 } from './state.js';
 
@@ -421,23 +421,27 @@ function renderMe(host) {
   if (M.cv.parentNode) M.cv.remove();
   host.innerHTML = `<h2>🧢 You</h2><div id="meHost"></div><p class="small">Swipe to turn around</p>
     <p><span class="tag">Big fish skill: ${esc(skill.label())}</span> <span class="tag">${plural(Object.keys(S.dex).length, 'kind')} of fish caught</span></p>
+    <div class="row"><button class="btn blue" id="kitLook">✨ Kit look</button></div>
     <h3>🎩 Hats</h3>
     <div class="grid">${HATS.map((h) => { const own = S.hats.includes(h.id), on = lk.hat === h.id; return `<button class="tile ${on ? 'on' : ''} ${!own && S.coins < h.price ? 'locked' : ''}" data-hat="${h.id}">
       <img src="${hatPics[h.id] || BLANK}" ${hatPics[h.id] ? '' : `data-hatpic="${h.id}"`} alt="" style="aspect-ratio:1;max-width:84px"><b>${h.name}</b><span class="keep">${on ? 'Wearing it' : own ? 'Yours' : coins(h.price)}</span></button>`; }).join('')}</div>
     <h3>💇 Hair</h3><div class="row">${HAIR_STYLES.map(([k, n]) => `<button class="pill ${lk.hairStyle === k ? 'on' : ''}" data-hs="${k}">${n}</button>`).join('')}</div>
     <div class="row" style="margin-top:8px">${HAIRS.map((c) => swatch('hair', c)).join('')}</div>
+    <h3>👓 Glasses</h3><div class="row">${GLASSES.map(([k, n]) => `<button class="pill ${lk.glasses === k ? 'on' : ''}" data-gl="${k}">${n}</button>`).join('')}</div>
     <h3>🙂 Skin</h3><div class="row">${SKINS.map((c) => swatch('skin', c)).join('')}</div>
     <h3>👕 Shirt</h3><div class="row">${CLOTHES.map((c) => swatch('shirt', c)).join('')}</div>
     <h3>👖 Pants</h3><div class="row">${CLOTHES.map((c) => swatch('pants', c)).join('')}</div>`;
   M.A.setLook(lk); M.A.setTackle(sel()); M.cv.className = ''; M.show = 'me'; $('meHost').appendChild(M.cv); requestAnimationFrame(drawMe);
-  const changed = () => { save(); tell('lookChanged'); render(); };
+  const changed = (face) => { if (face) for (const k of Object.keys(hatPics)) delete hatPics[k]; save(); tell('lookChanged'); render(); }; // a new face needs new hat pictures
   $$('[data-hat]').forEach((el) => el.onclick = () => {
     const h = HATS.find((x) => x.id === el.dataset.hat);
     if (!S.hats.includes(h.id)) { if (S.coins < h.price) return toast(`You need ${coins(h.price)} for the ${h.name}.`); S.coins -= h.price; S.hats.push(h.id); tune([523, 659, 784]); }
     lk.hat = h.id; beep(600, .05); changed();
   });
-  $$('[data-hs]').forEach((el) => el.onclick = () => { lk.hairStyle = el.dataset.hs; beep(700, .04); changed(); });
-  $$('[data-sw]').forEach((el) => el.onclick = () => { const [k, c] = el.dataset.sw.split('|'); lk[k] = c; beep(700, .04); changed(); });
+  $('kitLook').onclick = () => { Object.assign(lk, KIT_LOOK); tune([523, 659, 784]); changed(true); };
+  $$('[data-gl]').forEach((el) => el.onclick = () => { lk.glasses = el.dataset.gl; beep(700, .04); changed(true); });
+  $$('[data-hs]').forEach((el) => el.onclick = () => { lk.hairStyle = el.dataset.hs; beep(700, .04); changed(true); });
+  $$('[data-sw]').forEach((el) => el.onclick = () => { const [k, c] = el.dataset.sw.split('|'); lk[k] = c; beep(700, .04); changed(k === 'hair' || k === 'skin'); });
 }
 
 // ---------- A fish you can spin, for the Fish Book ----------
