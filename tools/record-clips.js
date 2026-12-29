@@ -203,7 +203,15 @@ const GAMES = {
   'critter-quest': { url: 'games/critters/', start: async (p) => { await tap(p, /^Embercub/); }, play: async (p, ms) => { const end = now() + ms; while (now() < end) { await wander(p, 2500, { action: null, hold: [500, 1400] }); await tapAround(p, 1500, { sel: '#battle button, .moves button, .move', gap: [600, 900] }); } } },
   'star-chef': { url: 'games/chef/', start: async (p) => { await tap(p, '.lvl', { wait: 1500 }); }, play: (p, ms) => tapAround(p, ms, { sel: '#room .st, .item, #stopBtn, #holdBtn', gap: [900, 1600], real: true }) },
   'castle-charge': { url: 'games/castle-charge/', frames: true, moments: [2, 9, 16], start: async (p) => { await tap(p, '#startBtn'); }, play: (p, ms) => wander(p, ms, { keys: ['d', 'd', 'd', 's'], hold: [300, 700], actionEvery: 0.9 }) },
-  'candy-cast': { url: 'games/candy-cast/', frames: true, start: async (p) => { await tap(p, '#playBtn'); await p.evaluate(() => { const S = window.__game.S; S.candy.cherry = 30; S.spot = 'ocean'; S.lvl = 20; S.rod = 'star'; dispatchEvent(new Event('resize')); window.__game.bot(true); }); }, play: (p, ms) => sleep(ms) },
+  'candy-cast': { url: 'games/candy-cast/', frames: true, moments: [.4, 3.6, 7], ok: () => window.__game.encounter && window.__game.state === 'fight',
+    start: async (p) => {
+      for (let i = 0; i < 80 && !(await p.evaluate(() => !!window.__game && window.__game.game.ready)); i++) { await realSleep(250); await sleep(40); }
+      await p.evaluate(() => { const S = window.__game.S; Object.assign(S, { lvl: 20, xp: 5, rod: 'gold' }); S.candy.cherry = 30; });
+      await tap(p, '#playBtn');
+      await p.evaluate(() => { window.__game.goSpot('ocean'); }); await sleep(1500);
+      // a mahi-mahi, straight to the exciting part
+      await p.evaluate(() => { const g = window.__game; g.force({ species: 'mahi', sizeIn: 46 }); g.bot(true); for (let i = 0; i < 1800 && g.state !== 'fight'; i++) g.sim(1 / 30); });
+    }, play: (p, ms) => sleep(ms) },
   'spooky-street': { url: 'games/spooky-street/', start: async (p) => { await tap(p, /Just play/, { within: 2000 }); await p.evaluate(() => { const g = window.__game; g.S.started = true; document.getElementById('start').classList.remove('show'); g.enterStreet(); g.bot(true); }); }, play: (p, ms) => sleep(ms) },
   'slam-cam': { url: 'games/slam-cam/', frames: true, moments: [1, 4, 13.2], start: async (p) => { await p.evaluate(() => { window.__game.start(); window.__game.G.diff = 'easy'; }); }, play: async (p, ms) => { const end = now() + ms; while (now() < end) { await p.evaluate(() => window.__game.autoRun()); await sleep(500); } } },
   'turbo-rally': { url: 'games/turbo-rally/', frames: true, moments: [3.6, 12, 26], start: async (p) => { await p.evaluate(() => window.__game.start({ track: 0, diff: 'normal', auto: true })); }, play: (p, ms) => sleep(ms) },
