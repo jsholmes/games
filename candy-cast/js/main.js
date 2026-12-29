@@ -217,10 +217,11 @@ function lost() {
 }
 
 // ---------- you caught it! ----------
-let halfH = .1;
+let halfH = .1, heldFish = null, photo = null;
 function hero() {
   W.fishShadows([]); setState('hero'); heroSpin = 0; heroBig = L > 1.32 || E.weightLb > 48; clearFriends(); sound.play('win', { big: E.cls === 'giant' || E.sp.r >= 4 ? 1 : 0 });
   const box = target && target.body.geometry; if (box) { if (!box.boundingBox) box.computeBoundingBox(); halfH = clamp((box.boundingBox.max.y - box.boundingBox.min.y) / 2, .03, .32) * L; if (isTop) halfH = clamp((box.boundingBox.max.z - box.boundingBox.min.z) / 2, .1, .5) * L; }
+  heldFish = null; photo = null;
   const sz = State.sizeText ? State.sizeText(E.sizeIn) : E.sizeIn + ' in', lb = State.weightText ? State.weightText(E.sp, E.sizeIn) : ''; H.got(`${E.sp.name}!<small>${sz}${lb ? ' · ' + lb : ''}</small>`); cut();
 }
 const still = { beat: .5, amp: .16, turn: 0, mouthOpen: .1, puff: 0, lit: .5, sail: 1, pec: .6, airborne: false };
@@ -228,12 +229,14 @@ function showHero(dt) {
   heroSpin += dt; if (!target) return; const g = target.group; g.visible = true; still.puff = E.sp.fight.puff ? clamp(heroSpin) : 0; still.mouthOpen = .1 + .12 * Math.max(0, Math.sin(heroSpin * 2.2)); still.turn = Math.sin(heroSpin * .9) * .12; still.amp = .12 + .5 * Math.max(0, Math.sin(heroSpin * 1.7) - .8) * 3; still.beat = 1.2;
   if (heroBig) { // too big to lift: it rests at the side of the boat, half out of the water
     const z = -2.35 - L * .1, h = top(0, z); g.position.set(0, h + halfH * (isTop ? .2 : .52) + Math.sin(heroSpin * 1.6) * .02, z); if (isTop) g.rotation.set(-.45, 0, 0, 'YZX'); else g.rotation.set(-.62 + Math.sin(heroSpin * 1.3) * .05, 0, .03, 'YZX');
-  } else { const p = A.holdPoint; g.position.copy(p); if (isTop) { g.position.y += halfH * .55; g.position.z -= .05; g.rotation.set(0, 0, 0); g.rotation.set(-1.25, 0, 0, 'XYZ'); } else { g.position.y += halfH * .78 - .015; g.rotation.set(-.06, .06, .03 + Math.sin(heroSpin * .8) * .02, 'YZX'); } }
+  } else {
+    if (heldFish !== target) { heldFish = target; A.holdFish(target, L, { puff: E.sp.fight.puff ? 1 : 0 }); A.update(0, pose); } // bend the fingers round this very fish
+    A.placeHeld(g); still.amp *= .3; still.turn *= .25; if (E.sp.fight.puff) still.puff = 1; } // it rests in your hands
   target.setWet(1); target.update(dt, still);
 }
 function card() {
   if (game.state !== 'hero') return; setState('card'); H.got(''); const c = E; holding = false; H.down = false;
-  panels.showCatch({ species: c.sp, sizeIn: c.sizeIn, stats: c.stats, onDone: () => { if (game.state === 'card') { toReady(); panels.hud(); } } });
+  panels.showCatch({ species: c.sp, sizeIn: c.sizeIn, stats: c.stats, photo: () => photo, onDone: () => { if (game.state === 'card') { toReady(); panels.hud(); } } });
 }
 
 // ---------- where everything goes ----------
@@ -256,7 +259,7 @@ function posing(dt) {
     const f = E.fish; p.mode = stateT < .5 && s === 'fight' ? 'strike' : 'fight'; want = clamp(A.aimAt(entry.x, entry.z), -1.2, 1.2) - (steerKey || steer) * .55; p.bend = clamp(.12 + E.tension * .95); rodTo.copy(lineEnd); p.lineTo = rodTo;
     pump += dt * (holding && !E.dragging ? 1.5 : 0); const jump = f.airborne || E.danger === 'jump'; p.lift = jump && !holding ? .08 : E.dragging ? .55 : holding ? .62 + .3 * Math.sin(pump) : .5; p.reeling = E.dragging ? -clamp(dragSpeed / 5, .15, 1) : reelNow * (.55 + .45 * Math.max(0, -Math.cos(pump)));
     p.shake = clamp(E.shake + (f.mode === 'shake' || f.mode === 'thrash' ? .35 : 0) + (E.tension > .85 ? .25 : 0));
-  } else if (s === 'hero' || s === 'card') { p.mode = heroBig ? 'fight' : 'hold'; p.span = isTop ? L * .5 : L * .55; p.bend = .1; p.lift = .55; p.lineTo = null; want = 0; }
+  } else if (s === 'hero' || s === 'card') { p.mode = heroBig ? 'fight' : 'hold'; p.bend = .1; p.lift = .55; p.lineTo = null; want = 0; }
   else p.mode = 'idle';
   aim += (want - aim) * smooth(5, dt); p.aim = aim;
 }
@@ -359,6 +362,7 @@ function draw() {
   const g = renderer.info; g.autoReset = false; g.reset();
   eyeCam.aspect = vw / vh; eyeCam.updateProjectionMatrix(); eyeCam.updateMatrixWorld(); W.update(0, eyeCam); inset.on = !!wet;
   if (shift > .002) { const wide = vw > vh && vh <= 520; eyeCam.setViewOffset(vw, vh, wide ? shift * vw : 0, wide ? 0 : shift * vh, vw, vh); } /* on a phone held sideways the card is at the side */ else if (eyeCam.view) eyeCam.clearViewOffset();
+  if ((s === 'hero' || s === 'card') && !photo && target && heroSpin > .8) photo = takePhoto();
   if (s === 'hero' || s === 'card') { portrait(); inset.on = false; H.camBox(inset, ''); return; }
   if (wet) {
     const w = inset.w, h = inset.h, pw = Math.floor(w * ratio), ph = Math.floor(h * ratio), fresh = !snap || snapW !== pw || snapH !== ph;
@@ -367,6 +371,18 @@ function draw() {
   area(vw, vh); if (wet && swap) shootWet(vw, vh); else shootDry(vw, vh);
   if (wet) { insetMat.uniforms.tPic.value = snap; insetMat.uniforms.uBox.value.set(inset.x / vw * 2 - 1, 1 - (inset.y + inset.h) / vh * 2, inset.w / vw * 2, inset.h / vh * 2); insetMat.uniforms.uPx.value.set(inset.w, inset.h, 18); renderer.clearDepth(); paste(insetMesh); }
   H.camBox(inset, swap ? 'Above water' : 'Under water');
+}
+// Say cheese! A photo of you and your fish for the Fish Book, taken with a camera of its own.
+function takePhoto() {
+  const c = eyeCam, cv = renderer.domElement, was = [vw, vh, c.position.clone(), c.quaternion.clone(), c.fov], W4 = 480, H3 = 360; let w = Math.min(W4 / ratio, vw), h = w * .75; if (h > vh) { h = vh; w = h / .75; }
+  if (heroBig) { const r = 1.3 + L * .8, z = -2.35 - L * .1; A.group.position.z -= .5; A.group.position.y += .2; /* on tiptoes, to see over the side */ c.position.set(-r * .3, 1.75 + L * .1, z - r);
+    // tip the camera so your hat and the fish both fit
+    const y = c.position.y, up = Math.atan2(A.group.position.y + 1.45 - y, r - z - .5), down = Math.atan2(-.15 - y, r * 1.04 - .25); c.lookAt(0, y + Math.tan((up + down) / 2) * -c.position.z, 0); c.fov = clamp((up - down) * 57.3 * 1.18, 40, 70); }
+  else { const p = A.holdPoint, r = Math.max(.82, L * 1.25 + .42); c.position.set(p.x + r * .16, p.y + .16, p.z - r); c.lookAt(p.x, p.y + (L < .4 ? .13 : .07), p.z + .1); c.fov = 40; }
+  vw = Math.floor(w); vh = Math.floor(h); if (c.view) c.clearViewOffset(); c.aspect = vw / vh; c.updateProjectionMatrix(); c.updateMatrixWorld(); W.update(0, c); portrait();
+  const p = document.createElement('canvas'); p.width = W4; p.height = H3; p.getContext('2d').drawImage(cv, 0, cv.height - vh * ratio, vw * ratio, vh * ratio, 0, 0, W4, H3);
+  if (heroBig) { A.group.position.z += .5; A.group.position.y -= .2; } [vw, vh] = was; c.position.copy(was[2]); c.quaternion.copy(was[3]); c.fov = was[4]; c.aspect = vw / vh; c.updateProjectionMatrix(); c.updateMatrixWorld(); W.update(0, c);
+  return new Promise((ok) => p.toBlob(ok, 'image/jpeg', .86));
 }
 function portrait() { // 1: the place on its own, small and blurry. 2: you and your fish, sharp, on top.
   const w = Math.ceil(vw / 2), h = Math.ceil(vh / 2), pw = Math.floor(w * ratio), ph = Math.floor(h * ratio); pals.visible = false; if (!back || bw !== pw || bh !== ph) { back = picture(back, pw, ph); bw = pw; bh = ph; }
