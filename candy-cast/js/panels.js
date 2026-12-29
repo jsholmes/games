@@ -421,7 +421,7 @@ function renderMe(host) {
   if (M.cv.parentNode) M.cv.remove();
   host.innerHTML = `<h2>🧢 You</h2><div id="meHost"></div><p class="small">Swipe to turn around</p>
     <p><span class="tag">Big fish skill: ${esc(skill.label())}</span> <span class="tag">${plural(Object.keys(S.dex).length, 'kind')} of fish caught</span></p>
-    <div class="row"><button class="btn blue" id="kitLook">✨ Kit look</button></div>
+    <div class="row"><button class="btn green" id="kitLook">✨ Kit look</button></div>
     <h3>🎩 Hats</h3>
     <div class="grid">${HATS.map((h) => { const own = S.hats.includes(h.id), on = lk.hat === h.id; return `<button class="tile ${on ? 'on' : ''} ${!own && S.coins < h.price ? 'locked' : ''}" data-hat="${h.id}">
       <img src="${hatPics[h.id] || BLANK}" ${hatPics[h.id] ? '' : `data-hatpic="${h.id}"`} alt="" style="aspect-ratio:1;max-width:84px"><b>${h.name}</b><span class="keep">${on ? 'Wearing it' : own ? 'Yours' : coins(h.price)}</span></button>`; }).join('')}</div>
