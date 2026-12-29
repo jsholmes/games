@@ -10,6 +10,7 @@ import { clamp, lerp, smooth, surfMaterial, clothMaterial, hairMaterial, poreTex
 import { bodyParts, mirrorGeometry, paintSkin, paintCloth, paintVest, vestColour, hairGeometry, headgear, HAT_LINE, BONES, REST, UP_ARM, FORE, THIGH, SHIN, WRIST, WRIST_OPEN } from './body3d.js';
 import { buildRod, buildReel, buildHook, bobberBuild, starGeometry, candyMaterial, tackleThumb, ROD_BONES } from './tackle3d.js';
 import { pick } from './tackle.js';
+import { fitHold } from './hold3d.js';
 export { tackleThumb };
 
 const V3 = THREE.Vector3, Q4 = THREE.Quaternion;
@@ -142,7 +143,7 @@ export function createAngler(_T, { envMap = null } = {}) {
     aimAt(x, z) { return Math.atan2(-(x - group.position.x), -(z - group.position.z)); },
     setLook(k) {
       const key = JSON.stringify(k); if (key === lookKey) return; const old = lookKey ? JSON.parse(lookKey) : {}; lookKey = key;
-      if (old.skin !== k.skin) { paintSkin(skin.geometry, k.skin); for (const s of ['R', 'L']) for (const g of G[s]) paintSkin(g, k.skin); }
+      if (old.skin !== k.skin) { paintSkin(skin.geometry, k.skin); for (const s of ['R', 'L']) for (const g of held ? [...G[s], held[s].geometry] : G[s]) paintSkin(g, k.skin); }
       if (old.shirt !== k.shirt || old.pants !== k.pants) paintCloth(cloth.geometry, k.shirt, k.pants);
       if (old.shirt !== k.shirt) { const v = paintVest(vestColour(k.shirt)); if (M.vest.map) { M.vest.map.dispose(); M.vest.normalMap.dispose(); } Object.assign(M.vest, v); M.vest.needsUpdate = true; paintCloth(boots.geometry, k.pants === '#ffd23f' ? '#1d3f63' : '#e0a514'); }
       if (old.hair !== k.hair || old.hairStyle !== k.hairStyle || old.hat !== k.hat) { hair.geometry.dispose(); hair.geometry = hairGeometry(k.hair, k.hairStyle, HAT_LINE[k.hat] || 0); gear.geometry.dispose(); gear.geometry = headgear(k.hat, k.hair); }
@@ -159,8 +160,13 @@ export function createAngler(_T, { envMap = null } = {}) {
       A.rodHand = reel.hand === 'R' ? 'L' : 'R'; ready = false;
     },
     update,
+    // Get ready to hold this fish up: makes hands that fit it. Then use pose.mode 'hold' and placeHeld() to put the fish in them.
+    holdFish(fish, sizeM, o) { dropHeld(); held = fitHold(fish, sizeM, o); const look = lookKey ? JSON.parse(lookKey) : {}; for (const s of SIDES) paintSkin(held[s].geometry, look.skin || '#f2c9a0'); ready = false; return held; },
+    placeHeld(g) { if (!held) return; g.position.copy(held.pos).add(drift).applyMatrix4(group.matrixWorld); g.quaternion.copy(group.quaternion).multiply(held.quat); },
     dispose() { group.traverse((o) => o.geometry && o.geometry.dispose()); for (const m of all) { if (m.map && m === M.vest) { m.map.dispose(); m.normalMap.dispose(); } m.dispose(); } skel.dispose(); rodSkel.dispose(); onRod.mesh.material.dispose(); },
   };
+
+  let held = null; const drift = new V3(); const dropHeld = () => { if (held) for (const s of SIDES) { if (hand[s].geometry === held[s].geometry) hand[s].geometry = G[s][0]; held[s].geometry.dispose(); } held = null; };
 
   // ---------- movement ----------
   // Everything the body can do, as numbers that glide towards what the pose asks for.
@@ -225,9 +231,9 @@ export function createAngler(_T, { envMap = null } = {}) {
       const kk = 1 - Math.max(0, S.off); if (S.off >= 0) { t4.set(os * .222, .635, -.045 + sway * .008); q1.setFromEuler(eul.set(-1.4, os * .1, os * -.2)); } else { t4.set(0, Math.max(Math.min(.06, k.seat * .3), handY - .33), 0).applyQuaternion(rodQ).add(rodG.position); gripTurn(other, dir, t4, J['sh' + other], os, q1, .3); if (belly) { t4.set(0, k.seat - .1, 0).applyQuaternion(rodQ).add(rodG.position); } }
       const e = S.off >= 0 ? kk : 1; hp[other].lerp(t4, smooth(0, 1, e)); hq[other].slerp(q1, smooth(0, 1, e));
     }
-    const open = hold > .5; for (const s of SIDES) { const x = s === 'R' ? 1 : -1, want2 = G[s][open ? 1 : 0]; if (hand[s].geometry !== want2) hand[s].geometry = want2;
-      if (hold > .001) { const span = clamp((p.span || .3) * .5, .10, .24); t4.set(x * span, -.03 + br * .004, -.31).add(t1.set(0, 1.02, 0)); q1.setFromEuler(eul.set(-.18, x * .42, x * -.30)); const e = smooth(0, 1, hold); hp[s].lerp(t4, e); hq[s].slerp(q1, e); }
-      wl.copy(open ? WRIST_OPEN : WRIST); wl.x *= x; wrist[s].copy(wl).applyQuaternion(hq[s]).add(hp[s]); pole.set(x * (belly && s === other ? .9 : .55), -1, .35).applyQuaternion(chestQ); if (mode === 'charge' || mode === 'cast') pole.y += .35;
+    const open = hold > .5; drift.set(Math.sin(time * .7) * .004, br * .004, 0); for (const s of SIDES) { const x = s === 'R' ? 1 : -1, mine = open && held ? held[s] : null, want2 = mine ? mine.geometry : G[s][open ? 1 : 0]; if (hand[s].geometry !== want2) hand[s].geometry = want2;
+      if (hold > .001) { const span = clamp((p.span || .3) * .5, .10, .24); t4.set(x * span, -.03 + br * .004, -.31).add(t1.set(0, 1.02, 0)); q1.setFromEuler(eul.set(-.18, x * .42, x * -.30)); if (held) { t4.copy(held.pos).add(held[s].at).add(drift); q1.identity(); } const e = smooth(0, 1, hold); hp[s].lerp(t4, e); hq[s].slerp(q1, e); }
+      if (mine) wl.copy(mine.wrist); else { wl.copy(open ? WRIST_OPEN : WRIST); wl.x *= x; } wrist[s].copy(wl).applyQuaternion(hq[s]).add(hp[s]); pole.set(x * (belly && s === other ? .9 : .55), -1, .35).applyQuaternion(chestQ); if (mode === 'charge' || mode === 'cast') pole.y += .35;
       reach(J['sh' + s], wrist[s], UP_ARM, FORE, pole, elb[s], endp); hand[s].position.copy(endp).sub(t4.copy(wl).applyQuaternion(hq[s])); hand[s].quaternion.copy(hq[s]);
       t4.subVectors(elb[s], J['sh' + s]); P.subVectors(endp, elb[s]); axis.crossVectors(t4, P); if (axis.lengthSq() < 1e-8) axis.crossVectors(t4, pole); basis(t4, axis, q1); set('ua' + s, J['sh' + s], q1.multiply(restQ['ua' + s])); basis(P, axis, q1); set('fa' + s, elb[s], q1.multiply(restQ['fa' + s])); }
     A.holdPoint.set(0, 1.03, -.32); group.updateMatrixWorld(); A.holdPoint.applyMatrix4(group.matrixWorld);

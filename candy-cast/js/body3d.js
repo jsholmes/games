@@ -152,10 +152,14 @@ function hands(closed) {
     for (const { J, r } of F) { let q = 9; for (let i = 0; i < 3; i++) q = smin(q, cone(x, y, z, ...J[i], ...J[i + 1], r[i], r[i + 1]), .003); fd = smin(fd, q, .0022); } // fingers stay separate from each other
     d = smin(d, fd, .007); return closed ? Math.max(d, .0085 - Math.hypot(x, z)) : d;
   };
-  const B = .1, m = meshSdf(f, grid(-.066, .056, .0052), grid(closed ? -.05 : -.035, closed ? .056 : .05, .0052), grid(-.1, .135, (z) => (z > .03 ? .012 : .0054))), nails = F.map(({ J }) => J[3]), knuck = F.flatMap(({ J }, i) => (i < 4 ? [J[0], J[1], J[2]] : [J[1], J[2]]));
+  return handMesh(f, grid(-.066, .056, .0052), grid(closed ? -.05 : -.035, closed ? .056 : .05, .0052), grid(-.1, .135, (z) => (z > .03 ? .012 : .0054)), F.map(({ J }) => J[3]), F.flatMap(({ J }, i) => (i < 4 ? [J[0], J[1], J[2]] : [J[1], J[2]])));
+}
+// Turn a hand shape into a mesh. t remembers the soft shadows between the fingers, and the pink of the knuckles and nails.
+export function handMesh(f, xs, ys, zs, nails, knuck) {
+  const m = meshSdf(f, xs, ys, zs);
   const g = new THREE.BufferGeometry(), n = m.pos.length / 3, t = new Float32Array(n * 2);
   for (let i = 0; i < n; i++) { const x = m.pos[i * 3], y = m.pos[i * 3 + 1], z = m.pos[i * 3 + 2]; let q = 0; for (const h of [.006, .016]) q += clamp((h - f(x + m.nor[i * 3] * h, y + m.nor[i * 3 + 1] * h, z + m.nor[i * 3 + 2] * h)) / h, 0, 1) * .5; t[i * 2] = clamp(1 - q * .8, .3, 1); let k = 0; for (const c of knuck) k = Math.max(k, smooth(.012, .004, Math.hypot(x - c[0], y - c[1], z - c[2]))); for (const c of nails) k = Math.max(k, smooth(.010, .003, Math.hypot(x - c[0], y - c[1], z - c[2])) * .9); t[i * 2 + 1] = k; }
-  g.setAttribute('position', new THREE.Float32BufferAttribute(m.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(m.nor, 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setIndex(m.idx); g.userData = { t, B }; return g;
+  g.setAttribute('position', new THREE.Float32BufferAttribute(m.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(m.nor, 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setIndex(m.idx); g.userData = { t }; return g;
 }
 export function mirrorGeometry(g) { const o = g.clone(), p = o.attributes.position, n = o.attributes.normal, i = o.index.array.slice(); for (let k = 0; k < p.count; k++) { p.setX(k, -p.getX(k)); n.setX(k, -n.getX(k)); } for (let k = 0; k < i.length; k += 3) { const t = i[k + 1]; i[k + 1] = i[k + 2]; i[k + 2] = t; } o.setIndex(new THREE.BufferAttribute(i, 1)); o.userData = g.userData; return o; }
 

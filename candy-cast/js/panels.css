@@ -136,3 +136,11 @@ span.pill { cursor:default; }
 #catch .nums { gap:5px; margin:6px 0; } #catch .nums div { padding:3px 9px; } #catch .nums b { font-size:18px; }
 #catch .row { position:sticky; bottom:-12px; background:#fff8fc; padding:4px 0 8px; margin-bottom:-12px; }
 @media (max-height:640px) { #catch .card { max-height:78%; } }
+
+/* the Fish Book: a fish in 3D, and the photo of you holding it */
+#tankHost { min-height:120px; }
+#me3d.tank { width:100%; max-width:520px; height:clamp(190px,34vh,290px); background:radial-gradient(circle at 50% 30%,#d9f3f7,#7cc3d6 75%,#4f9fb8); }
+.photo { margin:14px auto; max-width:380px; padding:10px 10px 4px; background:#fff; border-radius:6px; box-shadow:0 6px 18px #0004; transform:rotate(-1.5deg); }
+.photo img { width:100%; display:block; aspect-ratio:4/3; object-fit:cover; border-radius:3px; }
+.photo figcaption { padding:8px 4px; text-align:center; color:#2b3a48; font-size:19px; }
+.photo figcaption span { display:block; font-size:14px; opacity:.75; line-height:1.35; }

@@ -4,6 +4,8 @@ import * as THREE from '../lib/three.module.min.js';
 import { SPECIES, SPECIES_BY_ID as BY } from './species.js';
 import { tackleStats, suits, bestFor, matches, ROD_BY_ID, REEL_BY_ID, HOOK_BY_ID } from './tackle.js';
 import { tackleThumb, createAngler } from './angler3d.js';
+import { createFishFactory } from './fish3d.js';
+import { getPhoto, keepPhoto } from './photos.js';
 import {
   S, save, saveNow, loadInto, needXp, addXp, skill, FLAVORS, FL, BAIT_COST, MAX_BAIT, SPOTS, SP, HATS, SKINS, HAIRS, CLOTHES, HAIR_STYLES,
   COOK, QUALITY, BUCKET_MAX, RARITY_NAME, GEAR, baitLv, unlocked, sel, owned, canCatch, spotFish, fishValue, weightText, sizeText, catchReward, addCatch,
@@ -290,15 +292,16 @@ function renderBook(host) {
 }
 function showFish(f) {
   const d = S.dex[f.id], c = canCatch(f), tip = suits(sel(), f);
-  sheet(`<h2>${d ? f.name : 'Mystery fish'}</h2>${d ? `<p class="small"><i>${f.sci || 'Made of magic!'}</i></p>` : ''}${fishImg(f, { w: 520, h: 290 })}
+  sheet(`<h2>${d ? f.name : 'Mystery fish'}</h2>${d ? `<p class="small"><i>${f.sci || 'Made of magic!'}</i></p>` : ''}<div id="tankHost">${fishImg(f, { w: 520, h: 290 })}</div>${d ? '<p class="small">Swipe to spin it around</p>' : ''}
     <p>${stars(f.r)} ${RARITY_NAME[f.r]} ${f.protect ? '<span class="tag good">Protected: we always let it go</span>' : ''}</p>
     ${d ? `<div class="nums"><div>Caught<b>${d.n}</b></div><div>Your best<b>${sizeText(d.best)}</b></div><div>Weight<b>${weightText(f, d.best)}</b></div></div>` : ''}
-    <div class="facts">
+    ${d ? '<div id="photoHost"></div>' : ''}<div class="facts">
       <div><em>Lives at:</em> ${SP[f.spot].name}. ${f.magic ? 'Only in dreams and candy lagoons.' : depthText(f) + '.'}</div>
       <div><em>Grows to:</em> ${sizeText(f.max)}, about ${weightText(f, f.max)}</div>
       ${d ? `<div><em>Did you know?</em> ${f.fact}</div><div><em>How it fights:</em> ${f.moves}.</div><div><em>Loves:</em> ${dot(f.fav)} ${FL[f.fav].name} candy</div>` : '<div><em>Its secrets:</em> Catch one to find out!</div>'}
       <div><em>Your tackle:</em> ${c.ok ? (d ? tip.tip : tip.score > .75 ? 'Just right for this one!' : c.strong ? 'Only just strong enough. Hold on tight!' : 'It could work. Something else may suit it better.') : c.why + '.'}</div>
     </div>`);
+  if (d) { showPhoto(f, $('photoHost')); showTank(f, $('tankHost')).catch((e) => console.error(e)); } // if 3D can't start, the picture stays
 }
 
 // ---------- Home: cook your fish ----------
@@ -387,16 +390,16 @@ function getMe() {
   const sun = new THREE.DirectionalLight(0xfff0dc, 2.2); sun.position.set(2, 3, -3); scene.add(sun);
   const A = createAngler(THREE, { envMap: env }), cam = new THREE.PerspectiveCamera(30, 1, .05, 30);
   scene.add(A.group);
-  me = { cv, r, scene, A, cam, turn: .5, key: '', pose: { mode: 'idle', power: 0, castT: 0, bend: 0, aim: 0, lift: .5, reeling: 0, shake: 0 } };
+  me = { cv, r, env, scene, A, cam, show: 'me', turn: .5, key: '', pose: { mode: 'idle', power: 0, castT: 0, bend: 0, aim: 0, lift: .5, reeling: 0, shake: 0 } };
   let drag = null;
   cv.addEventListener('pointerdown', (e) => { drag = e.clientX; }); addEventListener('pointerup', () => { drag = null; });
-  cv.addEventListener('pointermove', (e) => { if (drag !== null) { me.turn -= (e.clientX - drag) * .012; drag = e.clientX; } });
+  cv.addEventListener('pointermove', (e) => { if (drag !== null) { me.touched = true; me.turn -= (e.clientX - drag) * .012; drag = e.clientX; } });
   return me;
 }
 // The kid looks out to sea (toward -Z), so the camera goes in front to see their face.
 function aimMe(turn, y, dist) { const M = me; M.cam.position.set(Math.sin(turn) * dist, y + .1, -Math.cos(turn) * dist); M.cam.lookAt(0, y, 0); M.cam.updateProjectionMatrix(); }
 function drawMe() {
-  const M = me; if (!M || !M.cv.isConnected) return;
+  const M = me; if (!M || !M.cv.isConnected || M.show !== 'me') return;
   const w = M.cv.clientWidth || 340, h = M.cv.clientHeight || 300, key = w + 'x' + h;
   if (M.key !== key) { M.key = key; M.r.setSize(w, h, false); M.cam.aspect = w / h; }
   const now = performance.now(), dt = clamp((now - (M.last || now)) / 1000, 0, .05); M.last = now;
@@ -426,7 +429,7 @@ function renderMe(host) {
     <h3>🙂 Skin</h3><div class="row">${SKINS.map((c) => swatch('skin', c)).join('')}</div>
     <h3>👕 Shirt</h3><div class="row">${CLOTHES.map((c) => swatch('shirt', c)).join('')}</div>
     <h3>👖 Pants</h3><div class="row">${CLOTHES.map((c) => swatch('pants', c)).join('')}</div>`;
-  M.A.setLook(lk); M.A.setTackle(sel()); $('meHost').appendChild(M.cv); requestAnimationFrame(drawMe);
+  M.A.setLook(lk); M.A.setTackle(sel()); M.cv.className = ''; M.show = 'me'; $('meHost').appendChild(M.cv); requestAnimationFrame(drawMe);
   const changed = () => { save(); tell('lookChanged'); render(); };
   $$('[data-hat]').forEach((el) => el.onclick = () => {
     const h = HATS.find((x) => x.id === el.dataset.hat);
@@ -435,6 +438,37 @@ function renderMe(host) {
   });
   $$('[data-hs]').forEach((el) => el.onclick = () => { lk.hairStyle = el.dataset.hs; beep(700, .04); changed(); });
   $$('[data-sw]').forEach((el) => el.onclick = () => { const [k, c] = el.dataset.sw.split('|'); lk[k] = c; beep(700, .04); changed(); });
+}
+
+// ---------- A fish you can spin, for the Fish Book ----------
+// It borrows the photo studio from the Me page, so there is only ever one of them.
+let tank = null, tankFor = 0;
+async function showTank(f, host) {
+  const M = getMe(), mine = ++tankFor; tank = tank || { F: createFishFactory(THREE, { envMap: M.env }), scene: null, fish: null };
+  if (!tank.scene) { const s = tank.scene = new THREE.Scene(), d = new THREE.DirectionalLight(0xfff6e4, 2.4); d.position.set(1.5, 3, 2.5); s.add(d, new THREE.HemisphereLight(0xffffff, 0x9fc4cf, .5)); tank.cam = new THREE.PerspectiveCamera(28, 1.7, .05, 30); }
+  await tank.F.load([f.id]); if (mine !== tankFor || !host.isConnected) return;
+  if (tank.fish) tank.fish.dispose(); tank.F.rest([f.id]); // only one fish in the tank at a time
+  const T = tank, fi = T.fish = T.F.make(f.id), box = new THREE.Box3(); T.scene.add(fi.group);
+  for (const q of [fi.body, fi.fins]) if (q) { q.geometry.computeBoundingBox(); box.union(q.geometry.boundingBox); } const mid = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3()), top = fi.view === 'top';
+  if (M.cv.parentNode) M.cv.remove(); M.cv.className = 'tank'; M.show = mine; M.key = ''; M.turn = -.25; M.touched = false; M.last = 0; host.innerHTML = ''; host.appendChild(M.cv);
+  const pose = { beat: .9, amp: .3, turn: 0, mouthOpen: 0, puff: 0, lit: .5, pec: .4 }; let t = 0;
+  const draw = () => {
+    if (M.show !== mine || !M.cv.isConnected) return; requestAnimationFrame(draw);
+    const w = M.cv.clientWidth || 340, h = M.cv.clientHeight || 200, key = w + 'x' + h; if (M.key !== key) { M.key = key; M.r.setSize(w, h, false); }
+    const now = performance.now(), dt = clamp((now - (M.last || now)) / 1000, 0, .05); M.last = now; t += dt; if (!M.touched) M.turn += dt * .45;
+    pose.mouthOpen = .25 * Math.max(0, Math.sin(t * 1.3)); pose.turn = Math.sin(t * .6) * .15; if (f.fight && f.fight.puff) pose.puff = clamp(Math.sin(t * .7) * 2, 0, 1); fi.update(dt, pose);
+    const c = T.cam, half = Math.tan(c.fov * Math.PI / 360), up = top ? .85 : .2, wide = Math.max(size.x, size.z), high = top ? wide : size.y + .1; c.aspect = w / h;
+    const d = Math.max(wide * .56 / (half * c.aspect), high * .56 / half) + (top ? .1 : .22); c.position.set(mid.x + Math.sin(M.turn) * Math.cos(up) * d, mid.y + Math.sin(up) * d, mid.z + Math.cos(M.turn) * Math.cos(up) * d); c.lookAt(mid); c.updateProjectionMatrix(); M.r.render(T.scene, c);
+  };
+  draw();
+}
+// The photo of you with your fish.
+let photoUrl = '';
+async function showPhoto(f, host) {
+  const p = await getPhoto(f.id); if (!host.isConnected) return; if (photoUrl) URL.revokeObjectURL(photoUrl); photoUrl = '';
+  if (!p) { host.innerHTML = '<p class="small">📷 No photo of you two yet. Catch another one and smile!</p>'; return; }
+  photoUrl = URL.createObjectURL(p.blob); const day = new Date(p.when).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+  host.innerHTML = `<figure class="photo"><img src="${photoUrl}" alt="You holding your ${f.name}"><figcaption>Me and my ${f.name}!<span>${sizeText(p.size)}${SP[p.spot] ? ', ' + SP[p.spot].name : ''}<br>${day}</span></figcaption></figure>`;
 }
 
 // ---------- Settings ----------
@@ -460,7 +494,7 @@ function renderSettings(host) {
 }
 
 // ---------- You caught one! ----------
-export function showCatch({ species: sp, sizeIn, stats, result, onDone }) {
+export function showCatch({ species: sp, sizeIn, stats, result, photo, onDone }) {
   const st = stats || (result && result.stats) || {}, r = catchReward(sp, sizeIn), full = S.bucket.length >= BUCKET_MAX;
   const nums = [['Long', sizeText(sizeIn)], ['Weight', weightText(sp, sizeIn)]];
   if (st.jumps > 0) nums.push(['Jumps', Math.round(st.jumps)]);
@@ -478,6 +512,7 @@ export function showCatch({ species: sp, sizeIn, stats, result, onDone }) {
   let done = false;
   $$('#cbody [data-k]').forEach((b) => b.onclick = () => {
     if (done) return; done = true;
+    const snap = photo && photo(); if (snap) snap.then((b) => keepPhoto(sp.id, b, sizeIn));
     const got = addCatch(sp, sizeIn, { release: b.dataset.k === '1' }); hud(); show('catch', false); beep(660, .1);
     const end = () => { if (onDone) onDone(got); };
     if (got.levelInfo.levels.length) { cheer(got.levelInfo); showMessage(`<h2>Level up!</h2>${levelUp(got.levelInfo)}${newThings(got.levelInfo.levels)}`, [{ text: 'Yay!', cls: 'big', go: end }]); }
