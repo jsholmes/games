@@ -62,16 +62,16 @@ function boot(x, y, z) {
 const skullD = (x, y, z) => smin(ell(x, y, z, 0, 1.332, .016, .0715, .083, .09), ell(x, y, z, 0, 1.29, -.022, .058, .07, .066), .03);
 function head(x, y, z) {
   const a = Math.abs(x); let d = skullD(x, y, z);
-  d = smin(d, ell(a, y, z, .029, 1.272, -.052, .0265, .029, .031), .030); d = smin(d, ell(x, y, z, 0, 1.2345, -.057, .0265, .0225, .030), .034); // cheeks, chin
+  d = smin(d, ell(a, y, z, .030, 1.277, -.054, .0250, .0265, .031), .028); d = smin(d, ell(x, y, z, 0, 1.2330, -.060, .0240, .0215, .029), .032); // cheeks (pushed up by a big smile), chin
   d = smin(d, cone(a, y, z, .012, 1.327, -.078, .040, 1.327, -.060, .0070, .0082), .022); // brow
   d = smax(d, -ell(a, y, z, .0305, 1.309, -.100, .0165, .0115, .020), .012); // eye hollows
-  d = smin(d, cone(x, y, z, 0, 1.311, -.083, 0, 1.2895, -.0962, .0036, .0062), .011); d = smin(d, ell(a, y, z, .0076, 1.2862, -.0905, .0056, .0050, .0075), .006); // nose
-  const eyeB = Math.hypot(a - .0305, y - 1.309, z + .0735), lid = Math.max(eyeB - .0148, -(Math.max(Math.abs(y - 1.3085 + (a - .0305) * (a - .0305) * 18) - .0055, .004 - Math.abs(eyeB)))); d = smin(d, lid, .004);
+  d = smin(d, cone(x, y, z, 0, 1.311, -.083, 0, 1.2895, -.0965, .0038, .0076), .011); d = smin(d, ell(a, y, z, .0086, 1.2862, -.0905, .0062, .0054, .0078), .006); // nose: a round button
+  const eyeB = Math.hypot(a - .0305, y - 1.309, z + .0735), lid = Math.max(eyeB - .0148, -(Math.max(Math.abs(y - 1.3085 + (a - .0305) * (a - .0305) * 18) - .0050, .004 - Math.abs(eyeB)))); d = smin(d, lid, .004);
   d = smin(d, cone(a, y, z, .0025, 1.2602, -.0880, .0165, 1.2606, -.0815, .0038, .0018), .007); d = smin(d, cone(a, y, z, .0, 1.2512, -.0872, .0135, 1.2574, -.0820, .0050, .0020), .007);
   d = smax(d, -cone(a, y, z, 0, 1.2548, -.0935, .021, 1.2605, -.0815, .0008, .0006), .002); // mouth line
   const ex = (a - .0735) * .94 + (z - .016) * .34, ez = -(a - .0735) * .34 + (z - .016) * .94; // ears
   let ear = ell(ex, y, ez, .004, 1.300, .004, .0062, .0275, .0165); ear = smax(ear, -ell(ex, y, ez, .0115, 1.303, .000, .0062, .0165, .0085), .004); d = smin(d, ear, .006);
-  return smin(d, cone(x, y, z, 0, 1.15, .02, 0, 1.25, .012, .0475, .0445), .03);
+  return smin(d, cone(x, y, z, 0, 1.15, .02, 0, 1.25, .016, .0455, .0400), .024);
 }
 const everything = (x, y, z) => Math.min(shirt(x, y, z), trousers(x, y, z), vestForm(x, y, z), boot(x, y, z), head(x, y, z));
 
@@ -170,7 +170,7 @@ export function paintSkin(g, skin) {
   for (let i = 0; i < p.count; i++) {
     C.copy(base); if (t) { C.lerp(red, t[i * 2 + 1] * .45); const a = t[i * 2]; C.multiply(C2.setRGB(lerp(.55, 1, a), lerp(.32, 1, a), lerp(.26, 1, a))); } else {
       const x = Math.abs(p.getX(i)), y = p.getY(i), z = p.getZ(i); C.lerp(red, .5 * smooth(.03, .005, Math.hypot(x - .037, y - 1.272, z + .07)) + .55 * smooth(.02, .004, Math.hypot(x, y - 1.286, z + .1)) + .6 * smooth(.066, .078, x) * smooth(1.26, 1.28, y) * smooth(1.34, 1.32, y));
-      if (z < -.07) C.lerp(lip, .85 * smooth(.0095, .0050, Math.abs(y - 1.2546 - x * x * 13)) * smooth(.021, .010, x)); const a = ao[i]; C.multiply(C2.setRGB(lerp(.42, 1, a), lerp(.25, 1, a), lerp(.2, 1, a)));
+      if (z < -.07) C.lerp(lip, .35 * smooth(.0110, .0060, Math.abs(y - 1.2520 - x * x * 11)) * smooth(.024, .014, x)); const a = ao[i]; C.multiply(C2.setRGB(lerp(.42, 1, a), lerp(.25, 1, a), lerp(.2, 1, a)));
     }
     c.setXYZ(i, C.r, C.g, C.b);
   }
@@ -217,7 +217,7 @@ class Hair {
 }
 const HC = V(0, 1.325, .012);
 // The point on the head in a direction. phi: 0 is the face, going round. th: 0 is the top, PI the bottom.
-function scalp(phi, th, off, out = V(0, 0, 0)) { const dx = Math.sin(phi) * Math.sin(th), dy = Math.cos(th), dz = -Math.cos(phi) * Math.sin(th); let r = .09; for (let i = 0; i < 9; i++) r -= Math.min(skullD(HC.x + dx * r, HC.y + dy * r, HC.z + dz * r), smin(1, cone(HC.x + dx * r, HC.y + dy * r, HC.z + dz * r, 0, 1.15, .02, 0, 1.25, .012, .0475, .0445), .03)) * .95; r += off; return out.set(HC.x + dx * r, HC.y + dy * r, HC.z + dz * r); }
+function scalp(phi, th, off, out = V(0, 0, 0)) { const dx = Math.sin(phi) * Math.sin(th), dy = Math.cos(th), dz = -Math.cos(phi) * Math.sin(th); let r = .09; for (let i = 0; i < 9; i++) r -= Math.min(skullD(HC.x + dx * r, HC.y + dy * r, HC.z + dz * r), smin(1, cone(HC.x + dx * r, HC.y + dy * r, HC.z + dz * r, 0, 1.15, .02, 0, 1.25, .016, .0455, .0400), .024)) * .95; r += off; return out.set(HC.x + dx * r, HC.y + dy * r, HC.z + dz * r); }
 const hairline = (phi) => { const a = Math.abs(Math.atan2(Math.sin(phi), Math.cos(phi))); return a < .9 ? lerp(1.03, 1.22, smooth(0, .9, a)) : a < 1.5 ? lerp(1.22, 1.66, smooth(.9, 1.2, a)) : lerp(1.66, 2.28, smooth(1.55, 2.3, a)); };
 const away = (p, N) => N.subVectors(p, HC).normalize();
 // hat: how far down the head the hat comes (as an angle from the top), or 0 for no hat.
@@ -228,12 +228,12 @@ export function hairGeometry(col, style, hat) {
   const nu = 40, nv = 12, o = 0; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const phi = i / nu * Math.PI * 2, th = hairline(phi) * j / nv, e = under(th, thick * lerp(1, .4, smooth(1.4, 2.15, th)) * (.75 + .3 * Math.sin(phi * 13 + th * 3) * Math.sin(phi * 7)) * smooth(1.02, .9, j / nv) + .0015, phi), p = scalp(phi, th, e), n = V(0, 0, 0); away(p, n); H.p.push(p.x, p.y, p.z); H.n.push(n.x, n.y, n.z); const k = .62; H.c.push(H.col.r * k, H.col.g * k, H.col.b * k); H.u.push(phi * 2.2, j / nv * .08); const q = scalp(phi, th + .05, e); q.sub(p).normalize(); H.t.push(q.x, q.y, q.z); }
   for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = o + j * (nu + 1) + i, b = a + nu + 1; H.i.push(a, a + 1, b, a + 1, b + 1, b); }
   const lock = (phi, th0, th1, w, lift, sweep, tint) => { const pts = [], n = 7; for (let j = 0; j <= n; j++) { const t = j / n, th = lerp(th0, th1, t); pts.push(scalp(phi + sweep * t * t, th, under(th, thick * lerp(1, .45, smooth(1.4, 2.15, th)) + lift * Math.sin(Math.min(1, t * 1.3) * 1.9) + .002, phi))); } H.ribbon(pts, (t) => w * (1 - .45 * t) * Math.min(1, .5 + th0 + t), away, (t) => tint * lerp(.8, 1.12, t), r() * .4, .6 + r() * .4, 3, .05, 1); };
-  if (shaggy) { // long and a bit wild: a fringe down to the eyebrows, over the tops of the ears, and down the neck
+  if (shaggy) { // long and a bit wild: a fringe down to the eyebrows, swept to one side, down to the tops of the ears, and a little way down the neck
     for (let i = 0; i < 250; i++) {
       const phi = i / 250 * 6.283 * 7 + r() * .4, a = Math.abs(Math.atan2(Math.sin(phi), Math.cos(phi))), lay = i % 4, wild = r(), up = lay * .0022, side = smooth(1.0, 1.35, a) * smooth(2.1, 1.7, a);
-      const end = (a < .95 ? lerp(1.36, 1.66, Math.pow(r(), 1.3)) + .06 * a : a < 1.7 ? lerp(1.66, 1.92, smooth(.95, 1.5, a)) + r() * .30 : lerp(2.02, 2.50, smooth(1.7, 2.5, a)) + r() * .28) - (3 - lay) * .05, th0 = top * r() + (3 - lay) * .16; if (hat && end < hat + .17 * (1 - Math.cos(phi)) + .08) continue;
-      const sweep = a < 1 ? .42 + (wild - .5) * .5 : (wild - .5) * .42, pts = []; for (let j = 0; j <= 8; j++) { const t = j / 8, th = lerp(th0, end, t); pts.push(scalp(phi - .28 * (a < 1 ? 1 : 0) + sweep * t * t, th, under(th, .0125 + up + side * .009 * t + .004 * Math.sin(t * 2.6) + (wild > .7 ? .011 * t * t : 0) - (a < .95 ? .004 * t : 0), phi))); }
-      H.ribbon(pts, (t) => (.0085 + wild * .005) * Math.min(1, .5 + th0 + t) * (1 - .80 * t * t), away, (t) => (.86 + (i * 37 % 11) * .045) * lerp(.85, 1.2, t), r() * .4, .6 + r() * .4, 3, .05, 1);
+      const end = (a < .95 ? lerp(1.42, 1.67, Math.pow(r(), 1.1)) + .06 * a : a < 1.7 ? lerp(1.62, 1.58, smooth(.95, 1.5, a)) + r() * .16 : lerp(1.72, 2.34, smooth(1.7, 2.4, a)) + r() * .24) - (3 - lay) * .05, th0 = top * r() + (3 - lay) * .16; if (hat && end < hat + .17 * (1 - Math.cos(phi)) + .08) continue;
+      const sweep = a < 1 ? .50 + (wild - .5) * .34 : (wild - .5) * .30, pts = []; for (let j = 0; j <= 8; j++) { const t = j / 8, th = lerp(th0, end, t); pts.push(scalp(phi - .28 * (a < 1 ? 1 : 0) + sweep * t * t, th, under(th, .0125 + up + side * .009 * t + .004 * Math.sin(t * 2.6) + (wild > .7 ? .011 * t * t : 0) - (a < .95 ? .004 * t : 0), phi))); }
+      H.ribbon(pts, (t) => (.0085 + wild * .005) * Math.min(1, .5 + th0 + t) * (1 - (a < 1 ? .62 : .74) * t * t), away, (t) => (.90 + (i * 37 % 11) * .045) * lerp(.85, 1.2, t), r() * .4, .6 + r() * .4, 3, .05, 1);
     }
     return H.geometry();
   }
@@ -256,22 +256,26 @@ export function hairGeometry(col, style, hat) {
 }
 
 // ---------- hats, eyes and eyebrows (one mesh that rides on the head) ----------
-// Glasses: [front colour, edge colour]. Two rounded frames, a bridge over the nose, and arms that hook over the ears.
-export const GLASSES = { blue: ['#17305a', '#4fb0ee'], red: ['#a81f2a', '#ff8a7a'], green: ['#1f6a44', '#8fe0a8'], pink: ['#d8508f', '#ffc0dc'], black: ['#17181b', '#6a7078'] };
+// Glasses: [front colour, edge colour]. Two wide frames with soft corners, a bridge over the nose, and arms that hook over the ears.
+export const GLASSES = { blue: ['#13213c', '#5cb6e6'], red: ['#a81f2a', '#ff8a7a'], green: ['#1f6a44', '#8fe0a8'], pink: ['#d8508f', '#ffc0dc'], black: ['#17181b', '#6a7078'] };
 function wearGlasses(B, [front, edge]) {
   const f = fin(front, .28), e = fin(edge, .35), CY = 1.3055, bow = (x) => -.1035 + Math.max(0, Math.abs(x) - .012) * .20;
   for (const s of [-1, 1]) {
-    const ring = (k, dz) => { const o = [], n = 36; for (let i = 0; i < n; i++) { const a = i / n * 6.2832, c = Math.cos(a), q = Math.sin(a), sq = Math.pow(Math.pow(Math.abs(c), 3.2) + Math.pow(Math.abs(q), 3.2), -1 / 3.2), x = .0325 + c * sq * .0238 * k, y = CY + q * sq * .0165 * k + (x - .0325) * .06; o.push([s * x, y, bow(x) + dz]); } return s > 0 ? o : o.reverse(); };
+    const ring = (k, dz) => { const o = [], n = 40; for (let i = 0; i < n; i++) { const a = (i + .5) / n * 6.2832, c = Math.cos(a), q = Math.sin(a), rx = Math.sign(c) * Math.pow(Math.abs(c), .46), ry = Math.sign(q) * Math.pow(Math.abs(q), .46), x = .0335 + rx * .0262 * k * (.98 + .02 * ry), y = CY + ry * .0170 * k + (x - .0335) * .07; o.push([s * x, y, bow(x) + dz]); } return s > 0 ? o : o.reverse(); };
     B.tube(ring(1, 0), .00205, f, 7, { closed: true }); B.tube(ring(1.075, .0010), .0014, e, 6, { closed: true });
-    const arm = [[.0565, CY + .009, -.0935], [.0665, CY + .0105, -.082], [.0745, CY + .011, -.050], [.0785, CY + .011, -.005], [.0795, CY + .007, .016], [.0775, CY - .012, .029]].map((p) => [s * p[0], p[1], p[2]]); B.tube(arm, (t) => .0022 - t * .0007, f, 7, { flat: 1.4 });
+    const arm = [[.0590, CY + .009, -.0930], [.0675, CY + .0105, -.082], [.0745, CY + .011, -.050], [.0785, CY + .011, -.005], [.0795, CY + .007, .016], [.0775, CY - .012, .029]].map((p) => [s * p[0], p[1], p[2]]); B.tube(arm, (t) => .0026 - t * .0008, f, 7, { flat: 1.7 });
   }
   B.tube([[-.0098, CY + .005, -.1035], [-.005, CY + .0085, -.105], [0, CY + .0095, -.1055], [.005, CY + .0085, -.105], [.0098, CY + .005, -.1035]], .0021, f, 7);
 }
 export const HAT_LINE = { none: 0, bow: 0, crown: 0, cap: 1.32, bucket: 1.45, beanie: 1.62, straw: 1.3, chef: 1.12, cowboy: 1.32, pirate: 1.32, wizard: 1.32 };
-export function headgear(hat, hairCol, glasses) {
+export function headgear(hat, hairCol, glasses, skin = '#f9d3ba') {
   const B = new Build(), RX = .0845, RZ = .1065, HY = 1.355, HZ = .010, tau = Math.PI * 2;
   const face = (x, y) => { let z = -.125; for (let i = 0; i < 30; i++) z += Math.max(0, head(x, y, z)) * .9; return z; }; // where the skin is
-  const smile = []; for (let i = 0; i <= 12; i++) { const x = (i / 12 - .5) * .042, y = 1.2548 + x * x * 13; smile.push([x, y, face(x, y) - .0004]); } B.tube(smile, (t) => .0004 + .0011 * Math.sin(t * Math.PI), fin('#6b2a26', .6), 5);
+  // a big happy grin: a dark open mouth, a row of small teeth, and lips round it
+  const WIDE = .0245, up = (x) => 1.2572 + x * x * 11, open = (x) => .0122 * Math.pow(Math.max(0, 1 - (x / WIDE) ** 2), .75), on = (x, y, off) => [x, y, face(x, y) - off], lips = new THREE.Color(skin).multiply(C2.setRGB(.97, .66, .62));
+  B.sheet(20, 6, (u, v) => { const x = (.5 - u) * 2 * WIDE; return on(x, up(x) - open(x) * v, .0008); }, fin('#4a1518', .5), (u, v) => C2.set(v > .62 ? '#b8505a' : '#3c0f12'));
+  B.sheet(56, 4, (u, v) => { const x = (.5 - u) * 2 * WIDE * .84, k = Math.abs(Math.sin(x / .0056 * Math.PI)); return on(x, up(x) - .0004 - (open(x) * .46) * v * (.86 + .14 * Math.sqrt(k)), .0014 + .0006 * k); }, fin('#f6f1e4', .18), (u) => { const k = Math.abs(Math.sin((.5 - u) * 2 * WIDE * .84 / .0056 * Math.PI)); return C2.set('#f6f1e4').multiplyScalar(.62 + .38 * Math.min(1, k * 3)); });
+  for (const low of [0, 1]) { const lip = []; for (let i = 0; i <= 18; i++) { const x = (i / 18 - .5) * 2 * WIDE, y = up(x) - low * open(x) + (low ? -.0008 : .0008); lip.push(on(x, y, .0004)); } B.tube(lip, (t) => .0005 + (low ? .0019 : .0010) * Math.sin(t * Math.PI), fin('#' + lips.getHexString(), .42), 7); }
   // eyes that catch the light, brows and lashes
   for (const s of [-1, 1]) { const e = .0134, P = []; for (const [t, c] of [[0, '#050506'], [.2, '#050506'], [.21, '#4a4a38'], [.36, '#77816f'], [.47, '#2b3433'], [.49, '#efe9e4'], [.9, '#e9dcd6'], [1.4, '#d9b8ae']]) P.push([Math.sin(t) * e, Math.cos(t) * e, fin(c, .05)]); B.at(mul(M4(s * .0305, 1.309, -.0735), aim(0, 0, 0, s * -.02, -.02, -1))).lathe(P.map((q) => [q[0], q[1], q[2]]).reverse(), fin('#efe9e4', .05), 18).at();
     const br = [], la = []; for (let i = 0; i <= 6; i++) { const t = i / 6; br.push([s * lerp(.0145, .046, t), 1.3305 + Math.sin(t * 2.5) * .0052 - t * .005, 0]); br[i][2] = face(br[i][0], br[i][1]) - .0002; la.push([s * lerp(.0185, .0435, t), 1.3125 + Math.sin(t * Math.PI) * .0032, 0]); la[i][2] = face(la[i][0], la[i][1]) - .0004; } B.tube(br, (t) => .0021 * Math.sin(.5 + t * 2.4), fin(hairCol, .8, 0, L.felt, .4, 1, 90), 6, { flat: .6 }); B.tube(la, (t) => .0012 * Math.sin(.3 + t * 2.6), fin('#1a100a', .6), 5); }

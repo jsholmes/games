@@ -62,7 +62,7 @@ body.fishing #play .act { bottom:calc(20px + env(safe-area-inset-bottom)); }
 /* While you are busy with a fish, everything else gets out of the way. */
 body.fishing #nav, body.hero #hud { transform:translateY(130%); opacity:0; pointer-events:none; } body.hero #hud { transform:translateY(-130%); }
 #nav, #hud { transition:transform .3s, opacity .3s; }
-body.fishing #spotName, body.fishing #makeChip { opacity:0; }
+body.fishing #spotName, body.fishing #makeChip, body.fishing #boatChip { opacity:0; }
 @media (orientation:landscape) { #play .hint { left:58%; max-width:62vw; } #play .gauge { left:auto; right:calc(clamp(96px,23vmin,132px) + 38px); transform:none; width:min(230px,30vw); } #play .got { left:4vw; width:44vw; text-align:left; transform:translateY(14px); } #play .got.show { transform:none; } }
 @media (orientation:landscape) and (max-height:480px) { #play .hint { left:64%; max-width:58vw; top:calc(max(6px,env(safe-area-inset-top)) + 46px); } #play .gauge { width:190px; bottom:8px; } #play .act { bottom:calc(74px + env(safe-area-inset-bottom)); } }
 @media (orientation:portrait) and (max-width:620px) { #play .drag { bottom:calc(150px + env(safe-area-inset-bottom)); } }
