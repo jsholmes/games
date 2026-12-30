@@ -70,7 +70,7 @@ async function boot() {
   if (!document.createElement('canvas').getContext('webgl2')) throw new Error('no webgl');
   renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); renderer.autoClear = false; renderer.setClearColor(0x000000, 1);
   scene = new THREE.Scene(); eyeCam = new THREE.PerspectiveCamera(55, 1, .1, 6000); wetCam = new THREE.PerspectiveCamera(58, 1, .02, 400);
-  W = createWorld(THREE, renderer, scene); resize(); W.setSpot(S.spot, State.SP[S.spot]);
+  W = createWorld(THREE, renderer, scene); resize(); W.setSpot(S.spot, State.SP[S.spot], boatNow(State.SP[S.spot]));
   F = createFishFactory(THREE, { envMap: W.envMap }); F.setEnv(W.envMap);
   A = createAngler(THREE, { envMap: W.envMap }); scene.add(A.group); landing = createLanding(THREE, { scene, W, A, sound, renderer }); line = createLine(THREE); leader = createLine(THREE); bait = createBait(THREE, { envMap: W.envMap }); scene.add(line.object, leader.object, bait.bobber, bait.candy);
   for (const o of [line, leader]) o.object.layers.set(1); eyeCam.layers.enable(1); wetCam.layers.enable(1); // the water does not mirror the thin line
@@ -82,17 +82,19 @@ async function boot() {
 const lights = () => { const pl = State.SP[S.spot], k = { trench: .34, frosty: .9, kelp: .8, night: .4, aurora: .45, sunset: .8, overcast: .88, misty: .92 }[pl.kind === 'deep' ? 'trench' : pl.light || S.spot] || 1; A.setLight(k); line.setLight(k); leader.setLight(k); };
 // Which of the old spots does a place sound like?
 const placeSound = (p) => (!p.kind ? p.id : p.kind === 'dream' ? 'lagoon' : p.light === 'night' && p.kind === 'lake' ? 'frosty' : { lake: 'dock', river: 'river', jungle: 'amazon', reef: 'reef', flats: 'flats', beach: 'kelp', rocky: 'kelp', harbour: 'reef', fjord: 'reef', ice: 'frosty', ocean: 'ocean', deep: 'trench' }[p.kind]);
+// The boat you fish from at a place (an id from the boats-*.js files), or null to stand on the shore.
+const boatNow = State.boatNow;
 // Called when Let's fish! is tapped. By then the save has been read.
 function start() {
-  root.hidden = false; sound.unlock(); sound.place(placeSound(State.SP[S.spot])); sound.mute(!S.settings.sound); if (LEVELS[S.settings.quality] !== undefined) game.setQuality(S.settings.quality); if (W.spot !== S.spot) { game.lookChanged(); game.tackleChanged(); return goSpot(S.spot); } game.lookChanged(); game.tackleChanged(); toReady();
+  root.hidden = false; sound.unlock(); sound.place(placeSound(State.SP[S.spot])); sound.mute(!S.settings.sound); if (LEVELS[S.settings.quality] !== undefined) game.setQuality(S.settings.quality); if (W.key !== S.spot + '|' + (boatNow(State.SP[S.spot]) || '')) { game.lookChanged(); game.tackleChanged(); return goSpot(S.spot); } game.lookChanged(); game.tackleChanged(); toReady();
 }
 function toReady() { clearFish(); clearFriends(); setState('ready'); flying = false; swap = false; pose.mode = 'idle'; pose.body = pose.hands = pose.feet = null; }
-async function goSpot(id) {
+async function goSpot(id, boatId) { // boatId: only when you want another boat than boatNow says
   if (!State.SP[id]) id = 'dock'; const sp = State.SP[id]; setState('travel'); clearFish(); clearFriends(); H.hint(''); travel.textContent = 'Off to ' + sp.name + '!';
   const sm = document.createElement('small'); sm.textContent = sp.blurb; travel.append(sm, document.createElement('i')); travel.classList.add('show'); sound.play('travel');
   await new Promise((r) => setTimeout(r, qs.has('manual') ? 5 : 330));
-  S.spot = id; F.rest([]); if (res >= RES.length - 1 && wantLevel == null && level) { level = 0; S.spot = id; W.quality(0); } W.setSpot(id, sp); F.setEnv(W.envMap); A.setEnvMap(W.envMap); bait.setEnvMap(W.envMap); lights(); sound.place(placeSound(sp)); State.save(); panels.hud(); root.hidden = false;
-  aim = 0; toReady(); cut(); frame(1 / 60); await new Promise((r) => setTimeout(r, qs.has('manual') ? 5 : 120)); travel.classList.remove('show');
+  S.spot = id; F.rest([]); if (res >= RES.length - 1 && wantLevel == null && level) { level = 0; S.spot = id; W.quality(0); } W.setSpot(id, sp, boatId === undefined ? boatNow(sp) : boatId); F.setEnv(W.envMap); A.setEnvMap(W.envMap); bait.setEnvMap(W.envMap); lights(); sound.place(placeSound(sp)); State.save(); panels.hud(); root.hidden = false;
+  aim = 0; toReady(); arrive = W.boat && !game.isBot && !calm.matches && !qs.has('manual') ? ARRIVE : 0; cut(); frame(1 / 60); await new Promise((r) => setTimeout(r, qs.has('manual') ? 5 : 120)); travel.classList.remove('show');
 }
 
 // ---------- fish coming and going ----------
@@ -114,7 +116,7 @@ function moveFriends(dt) {
 
 // ---------- the button ----------
 function press(x) {
-  if (panels.isOpen() || halted) return; holding = true; H.down = true; downX = x || 0; steer = 0; sound.unlock();
+  if (panels.isOpen() || halted) return; if (arrive > 0) { arrive = 0; return; } holding = true; H.down = true; downX = x || 0; steer = 0; sound.unlock();
   const s = game.state;
   if (s === 'ready') {
     if (State.baitLeft() <= 0) { holding = false; panels.toast(`Out of ${State.FL[S.bait].name} candy!<br>Make more in the 🍬 Candy kitchen.`); return; }
@@ -299,15 +301,25 @@ function shoulder(px, pz, py, near, wide = 1) { // from behind the angler, looki
   want.eye.set(-fx * backBy - fz * side, y, -fz * backBy + fx * side); const d = Math.max(3, Math.hypot(px - want.eye.x, pz - want.eye.z)), pitch = lerp(tall ? -.17 : -.115, Math.atan2(py - y, d), near);
   v1.set(px - want.eye.x, 0, pz - want.eye.z).normalize().lerp(v2.set(fx, 0, fz), .35).normalize(); want.look.copy(want.eye).addScaledVector(v1, 10); want.look.y += Math.tan(pitch) * 10; want.fov = tall ? 60 : 50; want.k = 3.2;
 }
+// Look at the whole boat from the water. a: 0 is behind it, 1.6 beside it, 3.1 in front
+const ARRIVE = 2.6; let arrive = 0; const a2 = new V3(), b2 = new V3();
+function round(b, a, r, up) {
+  const z = (Math.max(b.front, -3) + b.back) / 2; want.eye.set(Math.sin(a) * r, W.standY + up, z + Math.cos(a) * r); want.eye.y = Math.max(want.eye.y, W.floorAt(want.eye.x, want.eye.z) + 1.3); want.look.set(0, W.standY + .55, z * (vh > vw && z > 1.5 ? .5 : .85)); // (on a phone held upright, keep the angler in the picture)
+}
 function direct(dt) {
   const s = game.state, tall = vh > vw; let jumping = false;
-  if (s === 'menu') { orbit += dt; const a = Math.sin(orbit * .07) * .28 + .1; want.eye.set(Math.sin(a) * 4.4, W.standY + 1.9, Math.cos(a) * 4.4); want.look.set(0, W.standY + 1.0, -4); want.fov = tall ? 62 : 50; want.k = 2; }
+  if (arrive > 0 && s !== 'ready') arrive = 0;
+  if (s === 'menu' && W.boat) { orbit += dt; const b = W.boat, len = b.back - b.front; round(b, 2.2 + Math.sin(orbit * .07) * .5, (len * .55 + 3) * (tall ? 1.5 : 1), .9 + len * .08); want.fov = tall ? 58 : 46; want.k = 2; }
+  else if (s === 'menu') { orbit += dt; const a = Math.sin(orbit * .07) * .28 + .1; want.eye.set(Math.sin(a) * 4.4, W.standY + 1.9, Math.cos(a) * 4.4); want.look.set(0, W.standY + 1.0, -4); want.fov = tall ? 62 : 50; want.k = 2; }
   else if (landing.active) { if (landing.shot(want, tall, vw / vh)) { eye.copy(want.eye); look.copy(want.look); fov = want.fov; } if (s === 'card' && !tall) want.fov *= 1.32; }
   else if (s === 'hero' || s === 'card') {
     const a = -.12 + Math.sin(heroSpin * .55) * .34;
     if (heroBig) { const r = tall ? 2.4 + L * 1.9 : 1.75 + L * 1.1, z0 = -2.4; want.eye.set(Math.sin(a - .3) * r, .95 + L * .22, z0 - Math.cos(a - .3) * r); want.look.set(0, .14 + W.standY * .22, z0 + .3); want.fov = 50; }
     else { const p = A.holdPoint, r = clamp(.62 + L * (tall ? 1.75 : 1.12), .72, 3), up = clamp(L * .55, .12, .36); want.eye.set(p.x + Math.sin(a) * r, p.y + .12 + up * .5, p.z - Math.cos(a) * r); want.look.set(p.x, p.y + up * (L > .5 ? .35 : .8), p.z + .1); want.fov = 44; }
     if (s === 'card' && !tall) { want.fov *= 1.32; } want.k = 6;
+  } else if (arrive > 0) { // you have just got here: sail once round your boat, then step up behind the angler
+    arrive -= dt; const u = clamp(1 - arrive / ARRIVE), b = W.boat, len = b.back - b.front, e = ease(clamp((u - .5) / .5)); shoulder(0, -14, 0, 0); a2.copy(want.eye); b2.copy(want.look); const f = want.fov;
+    round(b, lerp(2.35, 1.35, u), (len * .62 + 3.2) * (tall ? 1.5 : 1), 1.3 + len * .12); want.eye.lerp(a2, e); b2.sub(a2).multiplyScalar(.5).add(a2); want.look.lerp(b2, e); want.fov = lerp(tall ? 58 : 46, f, e); eye.copy(want.eye); look.copy(want.look); fov = want.fov; if (arrive <= 0) look.copy(b2).sub(a2).multiplyScalar(2).add(a2);
   } else {
     const fighting = s === 'fight' || s === 'land', goal = fighting ? clamp(A.aimAt(entry.x, entry.z), -1.15, 1.15) * .82 : s === 'wait' || s === 'cast' ? A.aimAt(castTo.x, castTo.z) * .8 : -chargeAim * .3; camAim += (goal - camAim) * smooth(2.4, dt);
     if (fighting && jumpFor > .08 && target && fishAt.y > -1.6) { // it is jumping! rush in close, just above the water
@@ -323,6 +335,7 @@ function direct(dt) {
     else if (s === 'fight') { shoulder(entry.x, entry.z, 0, .42); const d = Math.hypot(entry.x, entry.z); want.fov -= clamp((d - 12) * .45, 0, 12); if (stateT < .8) want.k = 5; }
     else shoulder(-Math.sin(camAim) * 14, -Math.cos(camAim) * 14, 0, 0);
   }
+  if (W.boat && s !== 'menu' && !(arrive > 0)) { const close = landing.active ? want.eye.z < -1 : s === 'hero' || s === 'card'; W.clearEye(want.eye, close || jumping ? want.look : v1.set(0, W.standY + 1.35, -.1), close || jumping); }
   if (wasJump && !jumping) want.k = 4.2; wasJump = jumping;
   const k = smooth(want.k, dt); eye.lerp(want.eye, k); look.lerp(want.look, k); fov += (want.fov - fov) * k;
   const floor = top(eye.x, eye.z) + .22; if (eye.y < floor) eye.y = floor;
@@ -342,7 +355,7 @@ function directWet(dt) {
     const h = Math.hypot(dx, dz) || 1; ax = -dz / h; az = dx / h;
   } else { wSee.set(f.x, Math.min(f.y, -.1), f.z); r = clamp(.14 + L * 1.5, .26, 7.5); ax = Math.sin(f.yaw); az = Math.cos(f.yaw); }
   const cx = wEye.x - wSee.x, cz = wEye.z - wSee.z; if (wetNew) wetSide = az * 1 + ax * .3 > 0 ? 1 : -1; else if ((cx * ax + cz * az) * wetSide < -.25 * r) wetSide = -wetSide;
-  wWant.set(wSee.x + ax * wetSide * r, wSee.y + r * (fight ? .02 : .1), wSee.z + az * wetSide * r); wWant.y = clamp(wWant.y, fl(wWant.x, wWant.z) + .16 + r * .06, Math.min(-.14, top(wWant.x, wWant.z) - .2)); wWant.z = Math.min(wWant.z, -1.3);
+  wWant.set(wSee.x + ax * wetSide * r, wSee.y + r * (fight ? .02 : .1), wSee.z + az * wetSide * r); wWant.y = clamp(wWant.y, fl(wWant.x, wWant.z) + .16 + r * .06, Math.min(-.14, top(wWant.x, wWant.z) - .2)); wWant.z = Math.min(wWant.z, W.boat ? Math.min(-1.3, W.boat.front - .5) : -1.3);
   if (isTop && f.y > fl(f.x, f.z) - .1) wWant.y = Math.min(-.14, wWant.y + r * .55);
   const k = wetNew ? 1 : smooth(fight ? clamp(2.6 + 1.4 / L, 3, 11) : 1.9, dt), q = wetNew ? 1 : smooth(fight ? clamp(6 + 2 / L, 7, 18) : 4, dt); wEye.lerp(wWant, k); wLook.lerp(wSee, q); wetNew = false; wEye.y = Math.min(wEye.y, -.12);
   wetCam.position.copy(wEye); wetCam.lookAt(wLook);
@@ -406,7 +419,8 @@ function portrait() { // 1: the place on its own, small and blurry. 2: you and y
 // ---------- words and gauges ----------
 function hud() {
   const s = game.state, f = E && E.fish; let label = 'Hold to cast', c = '', hint = '', kind = '';
-  if (s === 'ready') { hint = stateT > .5 && !panels.isOpen() ? 'Hold the button, then let go to cast!' : ''; if (S.xp > 0 || S.lvl > 1) hint = stateT > 5 ? hint : ''; }
+  if (arrive > 0) { label = 'Skip'; c = 'calm'; }
+  else if (s === 'ready') { hint = stateT > .5 && !panels.isOpen() ? 'Hold the button, then let go to cast!' : ''; if (S.xp > 0 || S.lvl > 1) hint = stateT > 5 ? hint : ''; }
   else if (s === 'charge') { label = 'Let go!'; hint = power > .85 ? 'Faaar! Let go!' : 'Slide left or right to aim'; }
   else if (s === 'cast') { label = 'Wheee!'; c = 'calm'; }
   else if (s === 'wait') { const hit = E.phase === 'strike'; label = hit ? 'TAP!' : E.phase === 'nibble' ? 'Get ready...' : 'Waiting...'; c = hit ? 'hot' : 'calm'; hint = hit ? '' : E.hint; }
@@ -440,7 +454,7 @@ function loop(now) {
 
 // For tests and for tools/record-clips.js.
 window.__game = {
-  get S() { return S; }, game, get state() { return game.state; }, get encounter() { return E; }, get W() { return W; }, get A() { return A; }, get F() { return F; }, get landing() { return landing; }, get renderer() { return renderer; }, press, release, startGame: start, goSpot, step(dt) { frame(dt); }, sim(dt) { step(dt); direct(dt); if (insetOn() && E && target) directWet(dt); }, draw,
+  get S() { return S; }, game, get state() { return game.state; }, get encounter() { return E; }, get W() { return W; }, get A() { return A; }, get F() { return F; }, get landing() { return landing; }, get renderer() { return renderer; }, press, release, startGame: start, goSpot, arrive(sec) { arrive = sec ?? ARRIVE; cut(); }, get cam() { return eyeCam; }, step(dt) { frame(dt); }, sim(dt) { step(dt); direct(dt); if (insetOn() && E && target) directWet(dt); }, draw,
   bot(on, o = {}) { game.isBot = !!on; Object.assign(game, o); }, force(o) { forced = o ? { species: typeof o.species === 'string' ? SPECIES_BY_ID[o.species] : o.species, sizeIn: o.sizeIn, keep: o.keep } : null; }, loadInto: State.loadInto, setInput(o) { if (o.steer !== undefined) steer = o.steer; }, get slow() { return slow; }, set swap(v) { swap = v; }, get hook() { return HOOK_BY_ID[S.hook]; },
 };
 export { game };
