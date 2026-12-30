@@ -15,7 +15,7 @@ export function guess(text) {
   return { place: makePlace(best, {}), found: best, more: hits.slice(1, 4) };
 }
 
-// host: where to draw. api: { fishAt, fishImg, caught, watch, go(place), tune, beep }
+// host: where to draw. api: { fishAt, fishImg, caught, watch, go(place), owned(place), price(place), buy(place), S, tune, beep }
 export function renderMakeSpot(host, api) {
   let now = null, words = '', live = true;
   const q = (s) => host.querySelector(s), some = [...IDEAS].sort(() => Math.random() - .5).slice(0, 4);
@@ -37,13 +37,14 @@ export function renderMakeSpot(host, api) {
   }
   function draw() {
     const { place: p, found, more } = now, kinds = found ? kindsFor(found) : [], fish = api.fishAt(p), dream = p.kind === 'dream';
+    const own = api.owned(p), cost = api.price(p), poor = cost - api.S.coins;
     const show = [...fish].sort((a, b) => (p.fish || []).includes(b.id) - (p.fish || []).includes(a.id)).slice(0, 6);
     out.innerHTML = `<div class="mk-card ${dream ? 'dream' : ''}"><h3>${KIND_INFO[p.kind].icon} ${esc(p.name)}</h3><p class="small">${esc(p.where)}</p><p>${esc(p.blurb)}</p>
       ${kinds.length > 1 ? `<div class="row">${kinds.map((k) => `<button type="button" class="pill ${k === p.kind ? 'on' : ''}" data-kind="${k}">${KIND_INFO[k].icon} ${KIND_INFO[k].label}</button>`).join('')}</div>` : ''}
       <div class="strip">${show.map((f) => api.fishImg(f)).join('')}</div>
-      <button type="button" class="btn big green" data-go>🎣 Go fishing here!</button>
+      ${own || !cost ? `<button type="button" class="btn big green" data-go>🎣 Go fishing here!</button>${own ? '' : '<p class="small">🎁 Your first Make Spot place is free!</p>'}` : `<button type="button" class="btn big gold" data-go ${poor > 0 ? 'disabled' : ''}>Make it mine for 🪙&nbsp;${cost}</button><p class="small">${poor > 0 ? `You need ${poor} more ${poor === 1 ? 'coin' : 'coins'}. Catch some fish!` : 'Then it is yours to keep!'}</p>`}
       ${more.length || !dream ? `<p class="small">Not what you meant?</p><div class="row">${more.map((f, i) => `<button type="button" class="pill" data-more="${i}">${esc(f.name)}, ${esc(f.where)}</button>`).join('')}${dream ? '' : '<button type="button" class="pill" data-dream>✨ Make it magic</button>'}</div>` : ''}</div>`;
-    out.querySelector('[data-go]').onclick = () => api.go(now.place);
+    out.querySelector('[data-go]').onclick = () => (api.owned(now.place) ? api.go(now.place) : api.buy(now.place));
     out.querySelectorAll('[data-kind]').forEach((b) => b.onclick = () => { api.beep(560, .05); now.place = makePlace(found, { kind: b.dataset.kind }); draw(); });
     out.querySelectorAll('[data-more]').forEach((b) => b.onclick = () => { api.beep(560, .05); const f = more[+b.dataset.more]; now = { place: makePlace(f, {}), found: f, more: [found, ...more].filter((x) => x && x !== f).slice(0, 3) }; draw(); });
     const d = out.querySelector('[data-dream]'); if (d) d.onclick = () => { api.beep(700, .05); now = { place: dreamPlace(words), found: null, more: [found, ...more].slice(0, 3) }; draw(); };

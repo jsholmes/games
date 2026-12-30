@@ -4,6 +4,7 @@ import { SPECIES, SPECIES_BY_ID, weightLb } from './species.js';
 import { homesOf } from './species.js';
 import { TOP100 } from './top100.js';
 import { cleanPlace, fishFor } from './places.js';
+import { BOATS, boatsFor, cleanBoats, shoreHere, SHORE } from './boats.js';
 import { RODS, REELS, LINES, HOOKS, ROD_BY_ID, REEL_BY_ID, LINE_BY_ID, HOOK_BY_ID, starter, tackleStats, suits } from './tackle.js';
 import { createSkill } from './fight.js';
 
@@ -26,7 +27,7 @@ export const BAIT_COST = [0, 0, 20, 50, 110, 220]; // cost to reach that level
 export const MAX_BAIT = 5;
 
 // ---------- Fishing spots ----------
-// lvl is only advice: once you have the coins you can go anywhere.
+// lvl is only advice for these ten: once you have the coins you can go.
 export const SPOTS = [
   { id: 'dock',   name: 'Sunny Dock',     price: 0,    mult: 1,   lvl: 1,  water: ['#5f9a7a', '#1d4a3f'], blurb: 'A quiet lake in the morning. Great for beginners!' },
   { id: 'river',  name: 'Mountain River', price: 60,   mult: 1.3, lvl: 2,  water: ['#5fb0b5', '#1f5a66'], blurb: 'Cold, fast water full of trout and salmon.' },
@@ -44,7 +45,58 @@ const CLASSIC = Object.fromEntries(SPOTS.map((s) => [s.id, s]));
 export const SP = { ...CLASSIC, ...Object.fromEntries(TOP100.map((p) => [p.id, p])) };
 export { TOP100 };
 export const MAX_PLACES = 40;
-export const isPlace = (id) => !!SP[id] && !CLASSIC[id];   // out in the wide world, and free to visit
+export const isPlace = (id) => !!SP[id] && !CLASSIC[id];   // out in the wide world
+
+// ---------- Tickets: what it costs to go somewhere new ----------
+// You buy a place once, with coins from fishing, and then it is yours for good. Some also wait for your level.
+const TICKET = { lake: [60, 1], river: [90, 2], beach: [100, 2], harbour: [120, 2], rocky: [150, 3], flats: [250, 4], reef: [300, 4], jungle: [300, 5], fjord: [350, 5], ice: [400, 6], ocean: [900, 7], deep: [1200, 8], dream: [150, 1] };
+const FREE_PLACES = new Set(['w_erie', 'w_capecod', 'w_lochness', 'w_sydney']);   // four to start with
+const STAR_PLACES = 20;   // the most famous ones cost half as much again
+export const MAX_TICKETS = 400;
+export const ownsPlace = (p) => (CLASSIC[p.id] ? S.spots.includes(p.id) : FREE_PLACES.has(p.id) || S.tickets.includes(p.id));
+export function placePrice(p) {
+  if (CLASSIC[p.id]) return CLASSIC[p.id].price;
+  if (FREE_PLACES.has(p.id)) return 0;
+  const [coins] = TICKET[p.kind] || TICKET.lake;
+  if (p.top) return p.top <= STAR_PLACES ? coins * 1.5 : coins;
+  return S.made ? Math.min(250, Math.round(coins * .06) * 10) : 0;   // places you make cost less, and the first one is a present
+}
+// The level a place waits for, or 0 when you may go. (The first ten spots, and the ones you make, never wait.)
+export const placeLock = (p) => { const l = p.top && !ownsPlace(p) && !FREE_PLACES.has(p.id) ? (TICKET[p.kind] || TICKET.lake)[1] : 0; return l > S.lvl ? l : 0; };
+// Pay for a place. Gives back the place when it is yours, or null.
+export function buyPlace(p) {
+  if (ownsPlace(p)) return CLASSIC[p.id] || SP[p.id] || addPlace(p);
+  const cost = placePrice(p); if (placeLock(p) || S.coins < cost) return null;
+  const at = CLASSIC[p.id] || (p.top && SP[p.id]) || addPlace(p); if (!at) return null;
+  S.coins -= cost;
+  if (CLASSIC[at.id]) S.spots.push(at.id); else S.tickets.push(at.id);
+  if (!CLASSIC[at.id] && !at.top) S.made++;
+  save(); return at;
+}
+
+// ---------- Boats ----------
+export const ownsBoat = (id) => S.boats.includes(id);
+export const boatLock = (id) => (!ownsBoat(id) && BOATS[id].lvl > S.lvl ? BOATS[id].lvl : 0);
+export function buyBoat(id) {
+  const b = BOATS[id]; if (!b || ownsBoat(id) || boatLock(id) || S.coins < b.price) return false;
+  S.coins -= b.price; S.boats.push(id); save(); return true;
+}
+const fits = (place, id) => ownsBoat(id) && boatsFor(place).some((b) => b.id === id);
+// The boat you are in at a place, or null for the shore (or the plain boat that is already there).
+// Somewhere new, you bring the boat you used last if it suits the water.
+export function boatNow(place) {
+  if (!place) return null;
+  const mine = has(S.boat, place.id) ? S.boat[place.id] : null;
+  if (mine === SHORE) return null;
+  return [mine, S.lastBoat].find((id) => id && fits(place, id)) || null;
+}
+export function chooseBoat(place, id) {
+  if (id !== SHORE && !fits(place, id)) return false;
+  delete S.boat[place.id]; S.boat[place.id] = id; if (id !== SHORE) S.lastBoat = id;   // the newest goes last
+  const ids = Object.keys(S.boat); if (ids.length > 200) delete S.boat[ids[0]];
+  save(); return true;
+}
+export { shoreHere, boatsFor, BOATS };
 // Keep a place you made. The newest goes first, and very old ones drop off the end.
 export function addPlace(any) {
   const p = cleanPlace(any); if (!p || CLASSIC[p.id]) return null;
@@ -53,7 +105,7 @@ export function addPlace(any) {
   while (S.places.length > MAX_PLACES) { const old = S.places.findLast((x) => x.id !== S.spot && x !== p); dropPlace(old.id); }
   save(); return p;
 }
-export function dropPlace(id) { if (id === S.spot || !S.places.some((p) => p.id === id)) return; S.places = S.places.filter((p) => p.id !== id); delete SP[id]; delete S.stamps[id]; save(); }
+export function dropPlace(id) { if (id === S.spot || !S.places.some((p) => p.id === id)) return; S.places = S.places.filter((p) => p.id !== id); delete SP[id]; delete S.stamps[id]; delete S.boat[id]; save(); }
 
 export const RARITY_NAME = ['', 'Common', 'Uncommon', 'Rare', 'Legendary'];
 const RARITY_W = [0, 60, 28, 12, 5];
@@ -101,7 +153,7 @@ export function fresh() {
   return {
     coins: 15, xp: 0, lvl: 1, candy: { cherry: 6, lemon: 3 }, blv: {}, bait: 'cherry',
     ...starter, rods: [starter.rod], reels: [starter.reel], lines: [starter.line], hooks: [starter.hook],
-    hats: ['none', 'cap'], spot: 'dock', spots: ['dock'], places: [], stamps: {},
+    hats: ['none', 'cap'], spot: 'dock', spots: ['dock'], places: [], stamps: {}, tickets: [], made: 0, boats: ['rowboat'], boat: {}, lastBoat: null,
     look: { ...KIT_LOOK, shirt: '#4fa9ff', pants: '#333a4a' },
     bucket: [], dex: {}, cooked: { roast: 0, steam: 0, fry: 0 }, freed: 0,
     skill: null, settings: { sound: true, quality: 'auto', autoDrag: true }, gift: false,
@@ -154,6 +206,13 @@ export function loadInto(raw) {
   lists.clear();
   if (has(SP, v.spot)) { d.spot = v.spot; if (has(CLASSIC, v.spot) && !d.spots.includes(v.spot)) d.spots.push(v.spot); }
   for (const [k, n] of Object.entries(obj(v.stamps))) if (has(SP, k) && num(n) > 0) d.stamps[k] = Math.floor(num(n));
+  // Tickets. In saves from when the whole world was free, you keep every place you caught a fish at or made, and the one you are at.
+  const world = (id) => typeof id === 'string' && id.length <= 60 && (/^my_/.test(id) || (has(SP, id) && !has(CLASSIC, id)));
+  d.tickets = [...new Set([...(Array.isArray(v.tickets) ? v.tickets : Object.keys(d.stamps)), ...d.places.map((p) => p.id), d.spot])].filter(world).slice(-MAX_TICKETS);
+  d.made = Math.max(Math.floor(num(v.made)), d.places.length);
+  d.boats = [...new Set(['rowboat', ...cleanBoats(v.boats)])];
+  for (const [k, b] of Object.entries(obj(v.boat)).slice(-200)) if ((has(SP, k)) && (b === SHORE || d.boats.includes(b))) d.boat[k] = b;
+  if (d.boats.includes(v.lastBoat)) d.lastBoat = v.lastBoat;
   const lk = obj(v.look), colors = [...SKINS, ...HAIRS, ...CLOTHES];
   for (const k of ['skin', 'hair', 'shirt', 'pants']) if (colors.includes(lk[k])) d.look[k] = lk[k];
   if (HAIR_STYLES.some(([k]) => k === lk.hairStyle)) d.look.hairStyle = lk.hairStyle;

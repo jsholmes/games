@@ -8,12 +8,13 @@ import { createFishFactory } from './fish3d.js';
 import { getPhoto, keepPhoto } from './photos.js';
 import { renderMap } from './map.js';
 import { renderMakeSpot } from './make-spot.js';
+import { renderBoatYard, boatIcon } from './boat-yard.js';
 import { loadPlaces, findPlaces, kindsFor, makePlace, dreamPlace } from './find-place.js';
 import { KIND_INFO, REGION_INFO } from './places.js';
 import { TOP_VIEWS } from './top-views.js';
 import {
   S, save, saveNow, loadInto, needXp, addXp, skill, FLAVORS, FL, BAIT_COST, MAX_BAIT, SPOTS, SP, HATS, SKINS, HAIRS, CLOTHES, HAIR_STYLES, GLASSES, KIT_LOOK,
-  COOK, QUALITY, BUCKET_MAX, RARITY_NAME, GEAR, baitLv, unlocked, sel, owned, canCatch, spotFish, fishAt, TOP100, addPlace, dropPlace, isPlace, fishValue, weightText, sizeText, catchReward, addCatch,
+  COOK, QUALITY, BUCKET_MAX, RARITY_NAME, GEAR, baitLv, unlocked, sel, owned, canCatch, spotFish, fishAt, TOP100, dropPlace, isPlace, ownsPlace, placePrice, placeLock, buyPlace, ownsBoat, boatLock, buyBoat, boatNow, chooseBoat, boatsFor, shoreHere, BOATS, fishValue, weightText, sizeText, catchReward, addCatch,
 } from './state.js';
 
 const $ = (id) => document.getElementById(id);
@@ -82,6 +83,7 @@ export function hud() {
   $('baitN').textContent = S.candy[S.bait] || 0;
   $('bucketN').textContent = `${S.bucket.length}/${BUCKET_MAX}`;
   $('spotName').textContent = '📍 ' + SP[S.spot].name;
+  const b = boatNow(SP[S.spot]); $('boatChip').innerHTML = `${b ? boatIcon(b) : '🚤'} <b>${b ? esc(BOATS[b].name) : 'Boats'}</b>`;
 }
 let toastT = 0;
 export function toast(html, ms = 2400) { const t = $('toast'); t.innerHTML = html; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms); }
@@ -99,7 +101,7 @@ export function showMessage(html, buttons = [{ text: 'OK' }]) {
   show('modal', true);
 }
 function sheet(html) { $('sbody').innerHTML = html; show('sheet', true); $('sheet').querySelector('.card').scrollTop = 0; watch($('sbody')); }
-const closeSheet = () => { if (leaveMake) { leaveMake(); leaveMake = null; } $('sbody').innerHTML = ''; show('sheet', false); };
+const closeSheet = () => { if (leaveMake) { leaveMake(); leaveMake = null; } if (leaveYard) { leaveYard(); leaveYard = null; } $('sbody').innerHTML = ''; show('sheet', false); };
 
 const PAGES = { candy: renderCandy, shop: renderShop, spots: renderSpots, book: renderBook, home: renderHome, me: renderMe, settings: renderSettings };
 export function openPanel(name) {
@@ -218,6 +220,7 @@ function renderShop(host) {
     ${fits ? '' : '<p><span class="tag warn">This reel does not fit this rod very well, so it casts badly.</span></p>'}
     ${bars(st)}
     <p class="small">Your tackle is only as strong as its weakest part!</p>
+    <button class="btn blue" id="yardBtn">🚤 Look at the boats</button>
     <button class="btn green" id="autoBtn">Pick the best for ${esc(SP[S.spot].name)}</button>
     ${like.length ? `<h3>Good here for</h3>${likesRow(like)}` : `<p>Nothing at ${esc(SP[S.spot].name)} suits this yet. Try something new!</p>`}
     <div class="tabs">${TABS.map(([k, n]) => `<button class="pill ${k === shopTab ? 'on' : ''}" data-tab="${k}">${n}</button>`).join('')}</div>
@@ -228,6 +231,7 @@ function renderShop(host) {
     }).join('')}</div>`;
   $$('[data-tab]').forEach((el) => el.onclick = () => { shopTab = el.dataset.tab; beep(500, .05); render(); });
   $$('[data-item]').forEach((el) => el.onclick = () => { beep(560, .05); showItem(shopTab, el.dataset.item); });
+  $('yardBtn').onclick = openBoats;
   $('autoBtn').onclick = () => { const b = bestSet(); const same = TABS.every(([k]) => b[k] === S[k]); equip(b); toast(same ? 'You already have the best set on! 👍' : 'All set! This is your best tackle for here.'); };
 }
 const isRig = (k) => ({ mid: 'Swims in the middle of the water', top: 'Stays near the top', bottom: 'Sits on the bottom', deep: 'Sinks way, way down' }[k]);
@@ -269,9 +273,9 @@ function bestSet() {
 const VIEWS = { dock: '../spots/dock.webp', river: '../spots/river.webp', reef: '../spots/reef.webp', flats: '../spots/flats.webp', kelp: '../spots/kelp.webp', amazon: '../spots/amazon.webp', frosty: '../spots/frosty.webp', trench: '../spots/trench.webp', lagoon: '../spots/lagoon.webp', ocean: '../spots/ocean.webp' };
 // Real pictures of the top 100, all in one folder and named after the place.
 const viewUrl = (p) => (VIEWS[p.id] || TOP_VIEWS[p.id] ? new URL(VIEWS[p.id] || TOP_VIEWS[p.id], import.meta.url).href : null);
-const placeApi = () => ({ S, SPOTS, top100: TOP100, myPlaces: S.places, here: S.spot, stamps: S.stamps, owned: (id) => isPlace(id) || !SP[id] || S.spots.includes(id), price: (id) => (SP[id] && SP[id].price) || 0,
+const placeApi = () => ({ S, SPOTS, top100: TOP100, myPlaces: S.places, here: S.spot, stamps: S.stamps, owned: ownsPlace, price: placePrice, lock: placeLock,
   fishAt, caught: (id) => !!S.dex[id], fishImg: (f) => fishImg(f), viewUrl, watch, beep, tune, KIND_INFO, loadPlaces, findPlaces, kindsFor, makePlace, dreamPlace,
-  go: (p) => { const here = SP[p.id] || addPlace(p); if (here) goTo(here.id); }, buy, remove: (id) => dropPlace(id), makeSpot: openMakeSpot,
+  go: (p) => { const here = buyPlace(p); if (here) goTo(here.id); }, buy, remove: (id) => dropPlace(id), makeSpot: openMakeSpot,
   openBook: (p) => { const known = SP[p.id]; bookSpot = known ? p.id : 'all'; openPanel('book'); } });
 let leaveMap = null, leaveMake = null;
 function renderSpots(host) { leaveMap = renderMap(host, placeApi()); }
@@ -279,9 +283,19 @@ export function openMakeSpot() {
   const why = tell('busy'); if (why) return toast(why);
   sheet(''); leaveMake = renderMakeSpot($('sbody'), placeApi());
 }
-function buy(id) {
-  const s = SP[id]; if (S.coins < s.price || S.spots.includes(s.id)) return;
-  S.coins -= s.price; S.spots.push(s.id); tune([523, 659, 784, 1047]); toast(`${s.name} is yours! 🎉`); goTo(s.id);
+function buy(p) {
+  if (ownsPlace(p)) return; const s = buyPlace(p); if (!s) return;
+  tune([523, 659, 784, 1047]); toast(`${esc(s.name)} is yours! 🎉`); goTo(s.id);
+}
+
+// ---------- The boat yard ----------
+let leaveYard = null;
+export function openBoats() {
+  const why = tell('busy'); if (why) return toast(typeof why === 'string' ? why : 'Finish this fish first! 🎣');
+  const place = SP[S.spot]; closeSheet(); sheet('');
+  leaveYard = renderBoatYard($('sbody'), { S, place, BOATS, list: boatsFor(place), shore: shoreHere(place) ? 'Fish from the shore' : 'Use the plain boat', now: boatNow(place) || 'shore',
+    owned: ownsBoat, price: (id) => BOATS[id].price, lock: boatLock, coins: () => S.coins, buy: (id) => { const ok = buyBoat(id); hud(); return ok; }, beep, tune, esc,
+    choose: (id) => { const was = boatNow(place); if (!chooseBoat(place, id)) return; closePanel(); if (boatNow(place) !== was) tell('goSpot', S.spot); } });
 }
 const goTo = (id) => { if (id === S.spot) { closePanel(); return; } closePanel(); tell('goSpot', id); };
 
@@ -551,7 +565,7 @@ export function initPanels(o) {
   $('panel').addEventListener('pointerdown', (e) => { if (e.target === $('panel')) closePanel(); });
   $('sheet').addEventListener('pointerdown', (e) => { if (e.target === $('sheet')) { e.preventDefault(); setTimeout(closeSheet, 0); } });
   addEventListener('keydown', (e) => { if (e.key === 'Escape') { if ($('sheet').classList.contains('show')) closeSheet(); else if (openName) closePanel(); } });
-  $('spotName').onclick = () => openPanel('spots'); $('makeChip').onclick = openMakeSpot;
+  $('spotName').onclick = () => openPanel('spots'); $('makeChip').onclick = openMakeSpot; $('boatChip').onclick = openBoats;
   $('baitChip').onclick = () => openPanel('candy'); $('bucketChip').onclick = () => openPanel('home'); $('setChip').onclick = () => openPanel('settings');
   $('coinsChip').onclick = () => toast(`You have ${coins(S.coins)}<br>Cook fish at Home to earn more!`);
   $('lvlChip').onclick = () => toast(`Level ${S.lvl}<br>${S.xp} of ${needXp(S.lvl)} XP to the next level`);

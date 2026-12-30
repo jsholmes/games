@@ -3,6 +3,7 @@
 //
 //   const W = createWorld(THREE, renderer, scene);
 //   W.setSpot('dock');                      // builds the place (and frees the last one)
+//   W.setSpot('dock', null, 'canoe');       // the same place, but now you stand in a boat (see world-afloat.js)
 //   every frame:
 //     W.update(dt, camera);                 // camera = the main above-water camera, already moved
 //     renderer.render(scene, camera);
@@ -17,6 +18,7 @@ import { Fx } from './world-fx.js';
 import { SPOTS } from './world-spots.js';
 import { placeScene } from './world-places.js';
 import { Kit } from './world-kit.js';
+import * as Afloat from './world-afloat.js';
 
 export function createWorld(_THREE, renderer, scene) {
   patchThree();
@@ -69,28 +71,39 @@ export function createWorld(_THREE, renderer, scene) {
   }
 
   // id: one of the spots in world-spots.js, or any other place in the world if you also give its record.
-  let place = null;
-  function setSpot(id, p = null) {
-    place = SPOTS[id] ? null : p; S = SPOTS[id] || (p && placeScene(p)) || SPOTS.dock; spot = SPOTS[id] || p ? id : 'dock'; W.place = p || { id: spot }; free(); fx.clear();
+  // boatId: a boat from the boats-*.js files to stand in, or nothing to stand where the place puts you.
+  let place = null, boat = null, bob = null; const boatNight = (s) => !!(s.night || s.sky.night || s.lamp), noRoom = { D: 0, back: (z) => z };
+  function setSpot(id, p = null, boatId = null) {
+    const afloat = boatId && Afloat.BUILD[boatId] ? boatId : null; boat = null;
+    place = SPOTS[id] ? null : p; S = SPOTS[id] || (p && placeScene(p)) || SPOTS.dock; if (afloat) S = Object.assign({}, S, { floorFn: null }); spot = SPOTS[id] || p ? id : 'dock'; W.place = p || { id: spot }; free(); fx.clear();
     const mk = (n) => { const g = new THREE.Group(); g.name = n; scene.add(g); return g; };
     bag = { above: mk('above'), under: mk('under'), both: mk('both'), deck: mk('deck'), junk: [], all: null, tick: [] }; bag.all = [bag.above, bag.under, bag.both, bag.deck];
-    W.floorAt = (x, z) => (S.floorFn ? S.floorFn(x, z) : S.floorY); W.standY = S.standY; W.floorY = S.floorY; W.spot = spot;
+    kit.begin(bag.junk); let shore = noRoom;
+    if (afloat) { boat = Afloat.buildBoat(afloat, { THREE, B, kit, bag, deck: bag.deck, S, water, level }, { seed: ((p && p.seed) | 0) || afloat.length * 7 + 3, night: boatNight(S) }); boat.wide = (z) => Afloat.wide(boat, z); Afloat.addLid(boat, bag.deck, bag.junk); S.standY = boat.standY; if (S.lamp) S.lamp = Object.assign({}, S.lamp, { at: boat.lamp || [-1.1, boat.standY + 1.6, .5] }); }
+    bob = boat ? boat.bob : S.bob; pose.set = 0; if (!bob) { bag.deck.position.y = 0; bag.deck.rotation.set(0, 0, 0); }
+    W.floorAt = (x, z) => (S.floorFn ? S.floorFn(x, shore.back(z)) : S.floorY); W.standY = S.standY; W.floorY = S.floorY; W.spot = spot; W.boat = boat; W.key = spot + '|' + (afloat || '');
     const s = S.sky, sd = new THREE.Vector3(...s.sun).normalize();
     setG(0, [sd.x, sd.y, sd.z], t); setG(1, S.sunGlow || S.sun, 0); setG(4, S.deep, 0); setG(5, S.k, S.caustics ?? .8); setG(6, S.up, 0); setG(7, [S.dim ?? .5, S.rays ?? 1, S.floorY], 0); setG(9, S.lamp ? S.lamp.at : [0, 0, 0], S.lamp ? 1 : 0); setG(10, S.lamp ? S.lamp.glow : [0, 0, 0], 0);
     const hz = sky.bake(s, size()); // haze takes its colour from the sky it is in front of
     setG(2, hz.side, S.haze ?? .0004); setG(3, hz.sun.map((v, k) => Math.max(0, v - hz.side[k])), S.hazeH ?? 400);
     renderer.toneMappingExposure = S.exposure ?? 1; bakeEnv();
-    sun.color.setRGB(...S.sun); sun.intensity = 1; sun.color.multiplyScalar(1); sun.target.position.set(0, S.standY, -.5); sun.position.copy(sd).multiplyScalar(30).add(sun.target.position); if (sd.y < .12) sun.position.y += 3;
+    sun.color.setRGB(...S.sun); sun.intensity = 1; sun.color.multiplyScalar(1); sun.target.position.set(0, S.standY, -.5); { const w = boat ? Math.min(8.5, Math.max(5.5, (boat.back + 2) * .62)) : 5.5, q = sun.shadow.camera; sun.target.position.z = w - 6; if (q.right !== w) { q.left = q.bottom = -w; q.right = q.top = w; q.updateProjectionMatrix(); } } /* long boats need a wider shadow */ sun.position.copy(sd).multiplyScalar(30).add(sun.target.position); if (sd.y < .12) sun.position.y += 3;
     if (S.lamp) { lamp.position.set(...S.lamp.at); lamp.color.setRGB(...S.lamp.color); lamp.intensity = S.lamp.power; lamp.distance = S.lamp.far || 25; } else lamp.intensity = 0;
-    water.set(S.water); G[34] = S.net ?? 1.25; fx.skyA.set(...S.spray); fx.snowU.uSnow.value.set(...(S.snow || [.01, .5, .5, 0])); fx.rayU.uLen.value = S.rayLen || 14;
+    water.set(S.water); if (boat) water.setHull(boat, S.water.h); G[34] = S.net ?? 1.25; fx.skyA.set(...S.spray); fx.snowU.uSnow.value.set(...(S.snow || [.01, .5, .5, 0])); fx.rayU.uLen.value = S.rayLen || 14;
     const u = water.u; u.uBedOn.value.set(0, 40, 0); u.tAux.value = water.blank;
-    kit.begin(bag.junk);
-    const ctx = { THREE, B, kit, bag, above: bag.above, under: bag.under, both: bag.both, deck: bag.deck, S, water, level, floorY: S.floorY, standY: S.standY };
+    // in a boat, the dock (or whatever the place puts under your feet) is built into a box that we throw away
+    const spare = boat ? new THREE.Group() : null, ctx = { THREE, B, kit, bag, above: bag.above, under: bag.under, both: bag.both, deck: spare || bag.deck, S, water, level, floorY: S.floorY, standY: S.standY, afloat: !!boat };
     S.build(ctx);
+    if (boat) {
+      spare.traverse((o) => { if (o.geometry && !o.geometry.userData.keep) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); }); const land = [bag.above, bag.both, bag.under];
+      shore = Afloat.makeRoom(boat, S.floorFn, [bag.above, bag.both]); const r0 = ctx.bed ? ctx.bed.rect : [-32, -58, 64, 64]; Afloat.moveShore(shore, land, kit);
+      if (shore.D) { if (ctx.aux) Afloat.moveMap(shore, ctx.aux, r0); ctx.wet = [r0[0], r0[1], r0[2], r0[3] + shore.D]; if (ctx.bed) ctx.bed = Object.assign({}, ctx.bed, { rect: ctx.wet }); }
+      for (const g of land) g.updateMatrixWorld(true); Afloat.clearHull(boat, shore, land, W.floorAt, kit);
+    }
     flat = []; for (const g of [bag.above, bag.deck]) g.traverse((o) => { if (o.userData.noMirror) flat.push(o); });
     bag.above.updateMatrixWorld(true); bag.under.updateMatrixWorld(true);
     if (ctx.bed) photographBed(ctx.bed);
-    if (ctx.aux) { u.tAux.value = ctx.aux; const r = ctx.bed ? ctx.bed.rect : [-32, -58, 64, 64]; u.uRect.value.set(r[0], r[1] + r[3], 1 / r[2], -1 / r[3]); }
+    if (ctx.aux) { u.tAux.value = ctx.aux; const r = ctx.bed ? ctx.bed.rect : ctx.wet || [-32, -58, 64, 64]; u.uRect.value.set(r[0], r[1] + r[3], 1 / r[2], -1 / r[3]); }
     renderer.shadowMap.needsUpdate = true; under = true; setUnderwater(false); 
   }
 
@@ -133,7 +146,7 @@ export function createWorld(_THREE, renderer, scene) {
     if (!S) return; t += Math.min(dt || 0, .1); G[3] = t; if (under) setUnderwater(false);
     sky.u.uDrift.value = (t - 20) * (S.drift ?? .0006); fx.update(t, dt); fx.show(false, S);
     // boats ride the swell
-    if (S.bob) { const h = (x, z) => water.height(x, z), b = S.bob, a = h(0, -1.6), c = h(0, 1.6), l = h(-1.2, 0), r = h(1.2, 0), e = 1 - Math.exp(-(dt || 0) * 2.2);
+    if (bob) { const h = (x, z) => water.height(x, z), b = bob, a = h(0, -1.6), c = h(0, 1.6), l = h(-1.2, 0), r = h(1.2, 0), e = 1 - Math.exp(-(dt || 0) * 2.2);
       const y = (a + c + l + r) / 4 * b.heave, pi = Math.atan2(a - c, 3.2) * b.tip, ro = Math.atan2(r - l, 2.4) * b.tip; if (!pose.set) { pose.y = y; pose.pitch = pi; pose.roll = ro; pose.set = 1; }
       pose.y += (y - pose.y) * e; pose.pitch += (pi - pose.pitch) * e; pose.roll += (ro - pose.roll) * e; bag.deck.position.y = pose.y; bag.deck.rotation.set(pose.pitch, 0, pose.roll);
     } else { pose.y = pose.pitch = pose.roll = 0; }
@@ -148,9 +161,9 @@ export function createWorld(_THREE, renderer, scene) {
     const u = water.u; let k = 0; for (let i = 0; i < n && k < NS; i++) { const a = list[i]; if (!a || a.y > .2 || a.y < -9) continue; u.uFish.value[k].set(a.x, a.y, a.z, a.sizeM || .5); u.uFishD.value[k].set(Math.cos(a.yaw || 0), -Math.sin(a.yaw || 0)); k++; } u.uFishes.value = k;
   }
 
-  function quality(l) { if (l === level) return; level = l; fx.dens = [.45, .8, 1][l]; sun.castShadow = l > 0; const N = l > 1 ? 2048 : 1024; if (sun.shadow.mapSize.x !== N) { sun.shadow.mapSize.set(N, N); sun.shadow.map?.dispose(); sun.shadow.map = null; } if (spot) setSpot(spot, place); }
+  function quality(l) { if (l === level) return; level = l; fx.dens = [.45, .8, 1][l]; sun.castShadow = l > 0; const N = l > 1 ? 2048 : 1024; if (sun.shadow.mapSize.x !== N) { sun.shadow.mapSize.set(N, N); sun.shadow.map?.dispose(); sun.shadow.map = null; } if (spot) setSpot(spot, place, boat && boat.id); }
 
-  const W = { setSpot, update, setUnderwater, quality, fishShadows, splash: (x, z, s, o) => fx.splash(x, z, s, o), ripple: (x, z, s) => fx.ripple(x, z, s), trail: (x, y, z, n, vx, vy, vz) => fx.trail(x, y, z, n, vx, vy, vz),
+  const W = { setSpot, update, setUnderwater, quality, fishShadows, boat: null, key: '', clearEye: (eye, see, onlyFree) => Afloat.clearEye(boat, eye, see, pose.y, onlyFree), splash: (x, z, s, o) => fx.splash(x, z, s, o), ripple: (x, z, s) => fx.ripple(x, z, s), trail: (x, y, z, n, vx, vy, vz) => fx.trail(x, y, z, n, vx, vy, vz),
     waterHeight: (x, z) => water.height(x, z), standY: .6, floorY: -5, standPose: pose, envMap: null, spots: Object.keys(SPOTS), spot: null, sun, lamp, sky, water, fx, get time() { return t; }, set time(x) { t = x; } };
   return W;
 }

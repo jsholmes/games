@@ -255,7 +255,7 @@ export function renderMap(host, api) {
   const beep = (...a) => { try { api.beep && api.beep(...a); } catch (e) { /* no sound */ } }, tune = (...a) => { try { api.tune && api.tune(...a); } catch (e) { /* no sound */ } };
   for (const k in INFO) if (WATER[k] && INFO[k].icon) WATER[k][0] = INFO[k].icon;   // use the same little pictures as the rest of the game
   const kindIcon = (k) => (INFO[k] && INFO[k].icon) || (WATER[k] || ['📍'])[0], kindName = (k) => (INFO[k] && (INFO[k].name || INFO[k].label)) || (WATER[k] || ['', 'Water'])[1];
-  const owned = (p) => (api.owned ? !!api.owned(p.id) : true), price = (p) => (api.price ? +api.price(p.id) || 0 : p.price || 0), coins = (n) => Math.round(n).toLocaleString('en-US') + '🪙';
+  const owned = (p) => (api.owned ? !!api.owned(p) : true), price = (p) => (api.price ? +api.price(p) || 0 : p.price || 0), lock = (p) => (api.lock ? api.lock(p) : 0), coins = (n) => Math.round(n).toLocaleString('en-US') + '🪙';
   const all = () => [...SPOTS, ...TOP100, ...mine], byId = (id) => all().find((p) => p.id === id);
   const bits = []; const listen = (el, name, fn, o) => { el.addEventListener(name, fn, o); bits.push(() => el.removeEventListener(name, fn, o)); };
 
@@ -444,7 +444,7 @@ export function renderMap(host, api) {
   }
   let from = null;
   function showCard(fresh) {
-    const { p, kinds } = sel, own = owned(p), cost = price(p), n = stamps[p.id] || 0, isHere = p.id === api.here, mineToo = mine.some((m) => m.id === p.id), poor = !own && (S.coins || 0) < cost;
+    const { p, kinds } = sel, own = owned(p) || !price(p), cost = price(p), wait = lock(p), n = stamps[p.id] || 0, isHere = p.id === api.here, mineToo = mine.some((m) => m.id === p.id), poor = !own && (S.coins || 0) < cost;
     let fish = []; try { fish = api.fishAt(p.classic || p) || []; } catch (e) { console.error(e); }
     const got = fish.filter((s) => api.caught(s.id)).length;
     // caught ones first, then the most special ones
@@ -452,16 +452,16 @@ export function renderMap(host, api) {
     const best = pick.splice(0, Math.min(got, 5)), dark = pick.filter((s) => !api.caught(s.id)).slice(0, 8 - best.length); pick.splice(0, pick.length, ...best, ...pick.filter((s) => api.caught(s.id)).slice(0, 8 - best.length - dark.length), ...dark);   // always leave some mystery
     if (fresh && card.hidden) from = document.activeElement;
     card.innerHTML = `<div class="wm-scroll"><div class="wm-hero"><button class="wm-back" type="button" aria-label="Back">${svg('back')}</button>${p.top ? `<span class="wm-rank">${+p.top}</span>` : ''}${n ? stampArt(p, n) : ''}<div class="wm-title"><h3>${esc(p.name)}</h3><span>${esc(p.where)}</span></div></div>
-      <div class="wm-in"><div class="row">${kinds.length > 1 ? kinds.map((k) => `<button type="button" class="pill ${k === p.kind ? 'on' : ''}" data-k="${esc(k)}">${kindIcon(k)} ${esc(kindName(k))}</button>`).join('') : p.kind ? `<span class="tag">${kindIcon(p.kind)} ${esc(kindName(p.kind))}</span>` : ''}${isHere ? '<span class="tag new">You are here</span>' : ''}${!own && p.lvl > 1 ? `<span class="tag warn">Best from level ${+p.lvl}</span>` : ''}</div>
+      <div class="wm-in"><div class="row">${kinds.length > 1 ? kinds.map((k) => `<button type="button" class="pill ${k === p.kind ? 'on' : ''}" data-k="${esc(k)}">${kindIcon(k)} ${esc(kindName(k))}</button>`).join('') : p.kind ? `<span class="tag">${kindIcon(p.kind)} ${esc(kindName(p.kind))}</span>` : ''}${isHere ? '<span class="tag new">You are here</span>' : ''}${!own && !wait && p.lvl > 1 ? `<span class="tag warn">Best from level ${+p.lvl}</span>` : ''}</div>
       <p class="wm-blurb">${esc(p.blurb)}</p>
       ${pick.length ? `<div class="wm-fishhead"><b>Who lives here?</b><button type="button" class="pill" data-book>📖 ${got} of ${fish.length}</button></div><div class="wm-fish">${pick.map((s) => `<div>${api.fishImg(s)}<span>${api.caught(s.id) ? esc(s.name) : '???'}</span></div>`).join('')}</div>` : ''}
       ${n ? `<p class="small">You have caught ${n} fish here!</p>` : ''}${mineToo && !isHere ? '<button type="button" class="wm-remove" data-del>Take off my list</button>' : ''}</div></div>
-      <div class="wm-go">${own ? `<button type="button" class="btn green big" data-go>${isHere ? 'Keep fishing here!' : 'Go fishing here!'}</button>` : `<button type="button" class="btn gold big" data-buy ${poor ? 'disabled' : ''}>Buy for ${coins(cost)}</button>${poor ? `<small>You need ${coins(cost - (S.coins || 0))} more.</small>` : ''}`}</div>`;
+      <div class="wm-go">${own ? `<button type="button" class="btn green big" data-go>${isHere ? 'Keep fishing here!' : 'Go fishing here!'}</button>` : `<button type="button" class="btn gold big" data-buy ${poor || wait ? 'disabled' : ''}>${wait ? `🔒 Unlocks at level ${wait}` : `Buy for ${coins(cost)}`}</button>${wait ? `<small>Then it costs ${coins(cost)}. You are level ${S.lvl}.</small>` : poor ? `<small>You need ${coins(cost - (S.coins || 0))} more.</small>` : ''}`}</div>`;
     picture(p, card.querySelector('.wm-hero')); if (api.watch) api.watch(card);
     card.hidden = false; if (fresh) { card.classList.remove('up'); void card.offsetWidth; card.classList.add('up'); } root.classList.add('picked');
     const c = (s) => card.querySelector(s); c('.wm-back').onclick = () => { beep(420, .05); closeCard(); };
     if (c('[data-go]')) c('[data-go]').onclick = () => { tune([523, 659, 784]); api.go(p.classic || p); };
-    if (c('[data-buy]')) c('[data-buy]').onclick = () => { api.buy(p.id); if (!dead && sel && sel.p === p && root.isConnected) showCard(); };
+    if (c('[data-buy]')) c('[data-buy]').onclick = () => { api.buy(p.classic || p); if (!dead && sel && sel.p === p && root.isConnected) showCard(); };
     if (c('[data-book]')) c('[data-book]').onclick = () => api.openBook && api.openBook(p.classic || p);
     if (c('[data-del]')) c('[data-del]').onclick = (e) => { const b = e.currentTarget; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Really take it off? Tap again'; return; } api.remove(p.id); mine = mine.filter((m) => m.id !== p.id); closeCard(); };
     card.querySelectorAll('[data-k]').forEach((b) => b.onclick = () => { beep(560, .05); const y = c('.wm-scroll').scrollTop; try { sel.p = api.makePlace(sel.f, { kind: b.dataset.k }); } catch (e) { return console.error(e); } gather(); showCard(); c('.wm-scroll').scrollTop = y; const on = c('.pill.on'); if (on) on.focus({ preventScroll: true }); ask(); });
@@ -474,7 +474,7 @@ export function renderMap(host, api) {
   // ----- the lists -----
   const rows = new Map(); let eyes = null;
   function row(p, badge) {
-    const n = stamps[p.id] || 0, own = owned(p), info = p.classic ? (own ? '' : `<em>${coins(price(p))}</em>`) : '';
+    const n = stamps[p.id] || 0, own = owned(p), info = own || !price(p) ? '' : lock(p) ? `<em>🔒 Level ${lock(p)}</em>` : `<em>${coins(price(p))}</em>`;
     return `<button type="button" class="wm-row ${p.id === api.here ? 'here' : ''}" data-id="${esc(p.id)}"><span class="wm-pic" data-pic="${esc(p.id)}">${badge ? `<u class="${p.top <= 3 ? 'm' + p.top : ''}">${badge}</u>` : ''}</span><span class="wm-name"><b>${esc(p.name)}</b><small>${p.classic ? esc(p.blurb) : `${kindIcon(p.kind)} ${esc(p.where)}`}</small></span>${p.id === api.here ? '<span class="tag new">Here</span>' : n ? '<span class="wm-tick" aria-label="Stamped">✓</span>' : info}</button>`;
   }
   function showList(stay) {

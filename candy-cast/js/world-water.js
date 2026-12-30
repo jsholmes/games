@@ -75,7 +75,8 @@ uniform sampler2D tBed, tAux, tMir; uniform vec4 uRect; uniform vec3 uBedOn; // 
 uniform float uMir; uniform vec2 uFov;
 uniform vec4 uPuff[${NF}]; uniform float uPuffs;
 uniform vec4 uFish[${NS}]; uniform vec2 uFishD[${NS}]; uniform float uFishes;
-uniform vec3 uFoamC; uniform vec4 uHull; // boat: half width, front z, how much foam
+uniform vec3 uFoamC; uniform vec4 uHull; // boat: half width, front z, how much foam, back z
+uniform float uHullW[24]; // half widths of your own boat from front to back
 vec4 bed(vec2 p){ return texture2D(tBed,(p-uRect.xy)*uRect.zw); }
 void main(){
   vec3 V=cameraPosition-vP; float dist=length(V); V/=dist;
@@ -166,6 +167,7 @@ void main(){
   vec4 f2=texture2D(tFoam,fp*2.7+.4);
   for(int i=0;i<${NF};i++){ if(float(i)>=uPuffs) break; vec4 f=uPuff[i]; float d=length(p-f.xy)/f.z; cov+=f.w*.76*(1.-smoothstep(.0,1.,d+(f1.g-.5)*.95+(f2.g-.5)*.5)); }
   float hl=uHull.z>0.? length(max(vec2(abs(p.x)-uHull.x,max(uHull.y-p.y,p.y-6.5)),0.))+min(max(abs(p.x)-uHull.x,max(uHull.y-p.y,p.y-6.5)),0.) : 9.;
+  if(uHull.w>0.){ float hz=clamp((p.y-uHull.y)/(uHull.w-uHull.y),0.,1.)*22.99; int hi=int(hz); float hw=mix(uHullW[hi],uHullW[hi+1],fract(hz)), dz=max(uHull.y-p.y,p.y-uHull.w); hl=dz>0.? length(vec2(max(abs(p.x)-hw,0.),dz)) : abs(p.x)-hw; }
   cov+=uHull.z*smoothstep(.55,.02,hl+(f1.g-.5)*.5)*.8; col*=mix(.45,1.,smoothstep(-.05,.55,hl));
   cov=clamp(cov,0.,1.25); float ft=f1.r*.62+f2.r*.38; float fo=smoothstep(1.02-cov,1.32-cov*.9,ft+.02)*smoothstep(0.,.08,cov);
   vec3 fc=uFoamC*(.62+.38*max(dot(N,uSun),0.)+.25*(f2.g-.5));
@@ -218,7 +220,7 @@ export class Water {
       uW: { value: V4(NW) }, uQ: { value: V4(NW) }, uCam: { value: new THREE.Vector4() }, tRip: { value: rippleTile(256, B.aniso) }, tFoam: { value: foam.texture },
       uRip: { value: new THREE.Vector4(.05, 6, .5, 0) }, uRing: { value: V4(NR) }, uRings: { value: 0 }, uBody: { value: new THREE.Vector3() }, uGlow: { value: new THREE.Vector3() }, uFoamy: { value: 0 },
       tBed: { value: white }, tAux: { value: white }, tMir: { value: white }, uRect: { value: new THREE.Vector4(-32, -58, 1 / 64, 1 / 64) }, uBedOn: { value: new THREE.Vector3() }, uMir: { value: 0 }, uFov: { value: new THREE.Vector2(1, 1) },
-      uPuff: { value: V4(NF) }, uPuffs: { value: 0 }, uFish: { value: V4(NS) }, uFishD: { value: Array.from({ length: NS }, () => new THREE.Vector2(1, 0)) }, uFishes: { value: 0 }, uFoamC: { value: new THREE.Vector3(1, 1, 1) }, uHull: { value: new THREE.Vector4() },
+      uPuff: { value: V4(NF) }, uPuffs: { value: 0 }, uFish: { value: V4(NS) }, uFishD: { value: Array.from({ length: NS }, () => new THREE.Vector2(1, 0)) }, uFishes: { value: 0 }, uFoamC: { value: new THREE.Vector3(1, 1, 1) }, uHull: { value: new THREE.Vector4() }, uHullW: { value: new Float32Array(24) },
     });
     const mk = (f, side, defines) => new THREE.ShaderMaterial({ uniforms: u, vertexShader: VERT, fragmentShader: f, side, defines: defines || {}, fog: false });
     this.top = mk(FRAG, THREE.DoubleSide); this.topFlow = mk(FRAG, THREE.DoubleSide, { FLOW: 1 }); this.bot = mk(UNDER, THREE.DoubleSide);
@@ -241,6 +243,8 @@ export class Water {
     G[32] = Math.cos(th); G[33] = Math.sin(th); G[31] = w.flow || 0; this.over = w.flow ? this.topFlow : this.top;
     u.uRings.value = u.uPuffs.value = u.uFishes.value = 0; u.uHull.value.set(...(w.hull || [0, 0, 0]), 0);
   }
+  // foam and shade along the sides of your own boat (b comes from world-afloat.js). More foam on bigger waves
+  setHull(b, h) { this.u.uHullW.value.set(b.prof); if (b.half > .1) this.u.uHull.value.set(b.half, b.front, Math.min(.95, .12 + h * 2), b.back); else this.u.uHull.value.set(0, 0, 0, 0); }
   // height of the real drawn surface at x,z
   height(x, z) {
     const W = this.u.uW.value, Q = this.u.uQ.value, t = G[3]; let px = x, pz = z, y = 0;
