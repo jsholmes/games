@@ -204,7 +204,8 @@ export const HOOKS = [
     likes: ['tarpon', 'grouper', 'giantbass', 'arapaima', 'blacktip', 'lemonshark', 'bonnethead', 'sevengill', 'blueshark', 'mako', 'hammerhead', 'thresher', 'greatwhite', 'porbeagle', 'gshark', 'cobia', 'amberjack', 'napoleon', 'wseabass', 'bluefin', 'opah', 'mola', 'redfish', 'snook'],
     blurb: 'Turns by itself and holds in the corner of the mouth. Kindest to fish.' },
   { id: 'deeplight', name: 'Deep-Drop Light Rig', price: 900, lvl: 9, power: 10, hold: .75, window: .65, stealth: .6, where: 'deep', size: [1, 330], glow: true,
-    likes: ['lantern', 'hatchet', 'dragon', 'fangtooth', 'barreleye', 'gulper', 'angler', 'viper', 'blobfish', 'lancet', 'coelacanth', 'glowshark', 'frilled', 'goblin', 'sixgill', 'oarfish', 'swordfish', 'opah', 'aurora'],
+    likes: ['lantern', 'hatchet', 'dragon', 'fangtooth', 'barreleye', 'gulper', 'angler', 'viper', 'blobfish', 'lancet', 'coelacanth', 'glowshark', 'frilled', 'goblin', 'sixgill', 'oarfish', 'swordfish', 'opah', 'aurora',
+      'sleeper', 'megamouth', 'bigthresher', 'gulpershark', 'portdog', 'spookfish', 'blackscab', 'frostfish', 'cutlass', 'snakemack', 'kingsalmon', 'dealfish', 'crestfish', 'giantgren', 'hoki', 'roughy', 'alfonsino', 'bluenose', 'oilfish', 'escolar', 'patooth', 'louvar', 'sickle'],
     blurb: 'A heavy weight and a glowing light, for where the sun never shines.' },
   { id: 'skirt', name: 'Skirted Trolling Lure', price: 1600, lvl: 11, power: 10, hold: .7, window: .5, stealth: .35, where: 'top', size: [24, 200], lure: true,
     likes: ['marlin', 'wmarlin', 'sailfish', 'mahi', 'wahoo', 'yellowfin', 'bluefin', 'albacore', 'skipjack', 'kingmack'],
@@ -274,10 +275,10 @@ const round2 = (v) => Math.round(v * 100) / 100;
 // These fish have teeth that cut ordinary line.
 export const TOOTHY = new Set(['pike', 'muskie', 'gar', 'barracuda', 'kingmack', 'wahoo', 'payara', 'piranha', 'dorado', 'blacktip', 'lemonshark',
   'bonnethead', 'sevengill', 'porbeagle', 'gshark', 'glowshark', 'goblin', 'sixgill', 'frilled', 'blueshark', 'hammerhead', 'thresher', 'mako', 'greatwhite',
-  'wolffish', 'moray', 'gummyshark', 'lancet', 'viper']);
+  'wolffish', 'moray', 'gummyshark', 'lancet', 'viper', 'sleeper', 'prickly', 'bigthresher', 'gulpershark', 'portdog', 'sandtiger', 'sharp7', 'falsecat', 'frostfish', 'cutlass', 'blackscab', 'snakemack', 'oilfish', 'escolar', 'monkfish']);
 const JUMPY = new Set(['tarpon', 'mahi', 'sailfish', 'marlin', 'wmarlin', 'ladyfish', 'mako', 'dorado', 'salmon', 'coho', 'trout', 'smallmouth', 'bass', 'arowana', 'payara', 'thresher', 'muskie', 'snook']);
 const SHY = new Set(['bonefish', 'permit', 'carp', 'brown', 'mullet', 'opaleye', 'trout', 'cutthroat', 'grayling', 'yellowtail', 'snapper', 'sheepshead']);
-const ROCKY = new Set(['grouper', 'nassau', 'moray', 'cabezon', 'lingcod', 'rockfish', 'sheephead', 'giantbass', 'napoleon', 'gt', 'amberjack', 'wolffish', 'trigger', 'cayellow', 'snook']);
+const ROCKY = new Set(['grouper', 'nassau', 'moray', 'cabezon', 'lingcod', 'rockfish', 'sheephead', 'giantbass', 'napoleon', 'gt', 'amberjack', 'wolffish', 'trigger', 'cayellow', 'snook', 'wreckfish', 'hapuku', 'warsaw', 'snowygroup', 'tilefish', 'cowcod', 'shortraker', 'tusk', 'pinkling', 'kingklip']);
 const CLEAR = new Set(['river', 'reef', 'flats', 'frosty']);
 
 // How strong must the tackle be for this fish? The fish list says; if it does not, guess from the size.

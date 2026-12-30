@@ -24,6 +24,7 @@
 
 import FROM_FRESH from './species-fresh.js';
 import FROM_SALT from './species-salt.js';
+import FROM_DEEP from './species-deep.js';
 import { HOMES_FRESH } from './homes-fresh.js';
 import { HOMES_SALT } from './homes-salt.js';
 
@@ -787,7 +788,7 @@ add({ id: 'rking', name: "Rainbow King", sci: '', spot: 'lagoon', min: 24, max: 
 
 // ---------- the fish of the whole world ----------
 // They live in their own files: rivers and lakes in species-fresh.js, the seas in species-salt.js.
-for (const f of [...FROM_FRESH, ...FROM_SALT]) add(f);
+for (const f of [...FROM_FRESH, ...FROM_SALT, ...FROM_DEEP]) add(f);
 
 // Where does a fish live? { in: kinds of water, where: parts of the world, t: [coldest, warmest] }, or null for magic fish.
 for (const f of SPECIES) {

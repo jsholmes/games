@@ -23,16 +23,16 @@ const set = (words) => new Set(words.split(' '));
 const LIP = set('bass smallmouth peacock snook ausbass rockbass crappie kbass barra rainbowbass murraycod goldenperch whitebass sooty');
 const TAIL = set('coho sockeye chinook salmon pink masu taimen huchen laketrout permit bonefish jack gt rooster goldtrevally bluetrevally queenfish milkfish kahawai garrick kingfish carp grasscarp koi mahseer dentex amberjack');
 const SCOOP = set('trout brook brown cutthroat grayling whitefish golden dolly lenok char ayu chub ide roach rudd shad tench');
-const CRADLE = set('pike muskie sturgeon arapaima gar alligator paddlefish megacat wels giantbarb piraiba goliathtiger auslungfish nileperch');
-const GRIP = set('barracuda bluefish payara tigerfish dorado snakehead gsnakehead wolffish2 piranha blackpiranha lingcod ladyfish seatrout redfish blackdrum striper suzuki asp saratoga arowana cayellow wseabass mangrovejack coraltrout mutton snapper lancet kob ebass bowfin titan sheepshead');
+const CRADLE = set('pike muskie sturgeon arapaima gar alligator paddlefish megacat wels giantbarb piraiba goliathtiger auslungfish nileperch patooth pinkling kingklip');
+const GRIP = set('barracuda bluefish payara tigerfish dorado snakehead gsnakehead wolffish2 piranha blackpiranha lingcod ladyfish seatrout redfish blackdrum striper suzuki asp saratoga arowana cayellow wseabass queensnap onaga opakapaka mangrovejack coraltrout mutton snapper lancet kob ebass bowfin titan sheepshead');
 const BLUNT = set('redfish blackdrum striper suzuki asp arowana ladyfish kob ebass'); // strong, but not bitey
 const GLOVE = set('catfish bluecat flathead redtail burbot wolffish sharptooth vundu surubim goonch gurnard cabezon duskyflathead lungfish');
-const OVER = set('cod atcod pollock haddock ling icefish toothfish marbledcod rockfish chinarock yelloweye bluecod greenling');
-const SLIDE = set('skipjack mahi kingmack cobia albacore wahoo yellowfin opah bluefin bigeye dogtooth bonito tripletail');
+const OVER = set('cod atcod pollock haddock ling icefish toothfish marbledcod rockfish chinarock yelloweye bluecod greenling cowcod shortraker tusk blueling hapuku sablefish');
+const SLIDE = set('skipjack mahi kingmack cobia albacore wahoo yellowfin opah bluefin bigeye dogtooth bonito tripletail escolar oilfish louvar sickle bluenose');
 const BILL = set('sailfish wmarlin swordfish marlin blackmarlin');
 const SURF = set('leopard bonnethead catshark dogfish galjoen steenbras kob garrick mullet ebass striper redfish');
-const DEEP = set('lantern hatchet dragon fangtooth barreleye viper blobfish lancet angler ratfish footballfish');
-const EEL = set('moray eel conger wolfeel elecel knifefish gulper frilled snipeeel oarfish trumpet lungfish');
+const DEEP = set('lantern hatchet dragon fangtooth barreleye viper blobfish lancet angler ratfish footballfish roughy alfonsino spookfish rabbitfish');
+const EEL = set('moray eel conger wolfeel elecel knifefish gulper frilled snipeeel oarfish trumpet lungfish frostfish cutlass blackscab snakemack kingsalmon dealfish crestfish giantgren hoki');
 const PUFF = set('puffer porcupine lumpfish');
 const FLAT_TOP = set('mint ray batray eagleray bluespot motoro gstingray');
 
@@ -40,7 +40,7 @@ const FLAT_TOP = set('mint ray batray eagleray bluespot motoro gstingray');
 const HABIT = {
   flash: set('mahi sailfish wmarlin marlin blackmarlin'), gulp: set('tarpon arapaima gar alligator lungfish auslungfish bowfin arowana saratoga milkfish'),
   thrash: set('pike muskie dorado barracuda wahoo payara goliathtiger tigerfish kingmack taimen bluefish nileperch'), shake: set('bass smallmouth peacock snook barra murraycod rainbowbass ausbass redfish walleye zander snapper lingcod'),
-  still: set('blobfish mola opah lumpfish burbot blackdrum tripletail discus'), sing: set('drum gurnard redtail'),
+  still: set('blobfish mola opah lumpfish burbot blackdrum tripletail discus monkfish torpedo flapper'), sing: set('drum gurnard redtail'),
 };
 
 // The old ten spots, for when a place has no kind.
@@ -75,7 +75,7 @@ const WORDS = {
   eel: ['Get the deep net!', 'Into the net!', 'Wriggly!', 'Careful, it is slippery!'], puff: ['Get the net ready!', 'Into the net!', 'It is puffing up!', 'Just a sip of air!'], magic: ['Sparkle net ready!', 'Into the net!', 'It twinkles!', 'So sweet!'],
 };
 
-const flatFish = (s) => !!s.fight.flat || (s.swim === 'rajiform') || FLAT_TOP.has(s.id), shark = (s) => /shark|hammerhead|mako|porbeagle|thresher|sevengill|sixgill|goblin|frilled|whitetip/.test(s.id);
+const flatFish = (s) => !!s.fight.flat || (s.swim === 'rajiform') || FLAT_TOP.has(s.id), shark = (s) => /shark|hammerhead|mako|porbeagle|thresher|sevengill|sixgill|goblin|frilled|whitetip|megamouth|sleeper|prickly|sandtiger|sharp7|portdog|falsecat/.test(s.id);
 export const isBig = (s, sizeIn) => sizeIn * .0254 > 1.32 || s.weightK * sizeIn * sizeIn * sizeIn > 48;
 
 // The way this fish would like best, if you stood right at the water.
