@@ -15,6 +15,7 @@ import { Sky } from './world-sky.js';
 import { Water, NS } from './world-water.js';
 import { Fx } from './world-fx.js';
 import { SPOTS } from './world-spots.js';
+import { placeScene } from './world-places.js';
 import { Kit } from './world-kit.js';
 
 export function createWorld(_THREE, renderer, scene) {
@@ -67,8 +68,10 @@ export function createWorld(_THREE, renderer, scene) {
     bag.junk.forEach((d) => d.dispose()); bag = null;
   }
 
-  function setSpot(id) {
-    S = SPOTS[id] || SPOTS.dock; spot = SPOTS[id] ? id : 'dock'; free(); fx.clear();
+  // id: one of the spots in world-spots.js, or any other place in the world if you also give its record.
+  let place = null;
+  function setSpot(id, p = null) {
+    place = SPOTS[id] ? null : p; S = SPOTS[id] || (p && placeScene(p)) || SPOTS.dock; spot = SPOTS[id] || p ? id : 'dock'; W.place = p || { id: spot }; free(); fx.clear();
     const mk = (n) => { const g = new THREE.Group(); g.name = n; scene.add(g); return g; };
     bag = { above: mk('above'), under: mk('under'), both: mk('both'), deck: mk('deck'), junk: [], all: null, tick: [] }; bag.all = [bag.above, bag.under, bag.both, bag.deck];
     W.floorAt = (x, z) => (S.floorFn ? S.floorFn(x, z) : S.floorY); W.standY = S.standY; W.floorY = S.floorY; W.spot = spot;
@@ -145,7 +148,7 @@ export function createWorld(_THREE, renderer, scene) {
     const u = water.u; let k = 0; for (let i = 0; i < n && k < NS; i++) { const a = list[i]; if (!a || a.y > .2 || a.y < -9) continue; u.uFish.value[k].set(a.x, a.y, a.z, a.sizeM || .5); u.uFishD.value[k].set(Math.cos(a.yaw || 0), -Math.sin(a.yaw || 0)); k++; } u.uFishes.value = k;
   }
 
-  function quality(l) { if (l === level) return; level = l; fx.dens = [.45, .8, 1][l]; sun.castShadow = l > 0; const N = l > 1 ? 2048 : 1024; if (sun.shadow.mapSize.x !== N) { sun.shadow.mapSize.set(N, N); sun.shadow.map?.dispose(); sun.shadow.map = null; } if (spot) setSpot(spot); }
+  function quality(l) { if (l === level) return; level = l; fx.dens = [.45, .8, 1][l]; sun.castShadow = l > 0; const N = l > 1 ? 2048 : 1024; if (sun.shadow.mapSize.x !== N) { sun.shadow.mapSize.set(N, N); sun.shadow.map?.dispose(); sun.shadow.map = null; } if (spot) setSpot(spot, place); }
 
   const W = { setSpot, update, setUnderwater, quality, fishShadows, splash: (x, z, s, o) => fx.splash(x, z, s, o), ripple: (x, z, s) => fx.ripple(x, z, s), trail: (x, y, z, n, vx, vy, vz) => fx.trail(x, y, z, n, vx, vy, vz),
     waterHeight: (x, z) => water.height(x, z), standY: .6, floorY: -5, standPose: pose, envMap: null, spots: Object.keys(SPOTS), spot: null, sun, lamp, sky, water, fx, get time() { return t; }, set time(x) { t = x; } };

@@ -305,4 +305,4 @@ function birds(c, n, y0, col = [.92, .93, .95]) {
   const R = rng(66), B = scatter(n, 67, (r) => ({ a: r() * 6.28, r: 14 + r() * 26, y: y0 * (.6 + r() * .9), s: .9 + r() * .3, v: .10 + r() * .08, cx: (r() - .5) * 60, cz: -55 - r() * 60 })), im = kit.many(above, gg, m, B.map((b) => ({ x: 0, y: 0, z: 0, s: 1 })), { recv: false }), M = new THREE.Matrix4(), E = new THREE.Euler(0, 0, 0, 'YXZ'), Q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3();
   const tick = (t) => { for (let i = 0; i < B.length; i++) { const b = B[i], a = b.a + t * b.v; p.set(b.cx + Math.cos(a) * b.r, b.y + Math.sin(t * .4 + i) * 1.2, b.cz + Math.sin(a) * b.r); E.set(0, -a - PI, .35); M.compose(p, Q.setFromEuler(E), s.setScalar(b.s)); im.setMatrixAt(i, M); } im.instanceMatrix.needsUpdate = true; }; tick(0); c.bag.tick.push(tick);
 }
-export { peaks, island, reefLife, birds };
+export { peaks, island, reefLife, birds, grow, gray, scatter, wideEase, floor, waterMap }; // the parts box: world-land.js and friends build new places from these

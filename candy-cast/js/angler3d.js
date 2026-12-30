@@ -111,6 +111,9 @@ export function createBait(_T, { envMap = null } = {}) {
   B.setHook('bobber'); if (envMap) B.setEnvMap(envMap); return B;
 }
 
+// A glove is the hand itself, a little fatter.
+function gloveOf(g) { const o = g.clone(), p = o.attributes.position, n = o.attributes.normal; for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) + n.getX(i) * .0042, p.getY(i) + n.getY(i) * .0042, p.getZ(i) + n.getZ(i) * .0042); o.setAttribute('color', new THREE.BufferAttribute(new Float32Array(p.count * 3), 3)); o.userData = g.userData; return o; }
+
 // ---------- the angler ----------
 export function createAngler(_T, { envMap = null } = {}) {
   const parts = bodyParts(), group = new THREE.Group(), bones = BONES.map((n) => { const b = new THREE.Bone(); b.name = n; b.position.copy(REST[n]); group.add(b); return b; }), bone = Object.fromEntries(bones.map((b) => [b.name, b]));
@@ -161,8 +164,11 @@ export function createAngler(_T, { envMap = null } = {}) {
     },
     update,
     // Get ready to hold this fish up: makes hands that fit it. Then use pose.mode 'hold' and placeHeld() to put the fish in them.
-    holdFish(fish, sizeM, o) { dropHeld(); held = fitHold(fish, sizeM, o); const look = lookKey ? JSON.parse(lookKey) : {}; for (const s of SIDES) paintSkin(held[s].geometry, look.skin || '#f2c9a0'); ready = false; return held; },
-    placeHeld(g) { if (!held) return; g.position.copy(held.pos).add(drift).applyMatrix4(group.matrixWorld); g.quaternion.copy(group.quaternion).multiply(held.quat); },
+    holdFish(fish, sizeM, o) { dropHeld(); held = fitHold(fish, sizeM, o); const look = lookKey ? JSON.parse(lookKey) : {}; for (const s of SIDES) paintSkin(held[s].geometry, look.skin || '#f2c9a0'); if (!o || !o.keep) ready = false; return held; },
+    placeHeld(g) { if (!held) return; g.position.copy(held.pos).add(drift).add(A.heldShift).applyMatrix4(group.matrixWorld); g.quaternion.copy(group.quaternion).multiply(held.quat); },
+    heldShift: new V3(), miss: { R: 0, L: 0 }, short: { R: new V3(), L: new V3() }, handAt(s, out) { return out.copy(hand[s].position).applyMatrix4(group.matrixWorld); }, get held() { return held; }, // heldShift: hold the fish lower or further out, while it is lifted from the water. miss: how far a hand is from where it wanted to be
+    // A thick fishing glove that goes over a hand (or comes off, with null). The colour is any CSS colour.
+    glove(side, colour) { for (const s of SIDES) { const on = s === side && colour, h = hand[s]; if (on && !h.userData.glove) { h.userData.glove = cast(new THREE.Mesh(gloveOf(G[s][0]), M.cloth)); } const q = h.userData.glove; if (q) { q.visible = false; if (on) { q.userData.on = true; const c = q.geometry.attributes.color, k = new THREE.Color(colour), a = q.geometry.userData.t; for (let i = 0; i < c.count; i++) c.setXYZ(i, k.r * a[i * 2], k.g * a[i * 2], k.b * a[i * 2]); c.needsUpdate = true; } else q.userData.on = false; } } },
     dispose() { group.traverse((o) => o.geometry && o.geometry.dispose()); for (const m of all) { if (m.map && m === M.vest) { m.map.dispose(); m.normalMap.dispose(); } m.dispose(); } skel.dispose(); rodSkel.dispose(); onRod.mesh.material.dispose(); },
   };
 
@@ -170,7 +176,7 @@ export function createAngler(_T, { envMap = null } = {}) {
 
   // ---------- movement ----------
   // Everything the body can do, as numbers that glide towards what the pose asks for.
-  const S = { hy: 0, hz: 0, hx: 0, yaw: 0, lean: 0, twist: 0, side: 0, gx: .16, gy: .93, gz: -.26, pitch: .7, ryaw: 0, nod: 0, look: 0, off: 0, step: 0, open: 0 }, W = { ...S }, KEYS = Object.keys(S);
+  const S = { hy: 0, hz: 0, hx: 0, yaw: 0, lean: 0, twist: 0, side: 0, gx: .16, gy: .93, gz: -.26, pitch: .7, ryaw: 0, nod: 0, look: 0, off: 0, step: 0, open: 0, kneel: 0, stow: 0 }, W = { ...S }, KEYS = Object.keys(S);
   let time = 0, turn = 0, spoolTurn = 0, ready = false, bendX = 0, bendY = 0, vX = 0, vY = 0, lastPitch = 0, lastYaw = 0, phase = 0, modeNow = '', stumble = 0, crankSpeed = 0;
   const hipsQ = new Q4(), chestQ = new Q4(), headQ = new Q4(), rodQ = new Q4(), dir = new V3(), top = new V3(), right = new V3(), load = new V3(), J = {}, hq = { R: new Q4(), L: new Q4() }, hp = { R: new V3(), L: new V3() }, wrist = { R: new V3(), L: new V3() }, wl = new V3(), elb = { R: new V3(), L: new V3() }, endp = new V3(), pole = new V3(), eul = new THREE.Euler(0, 0, 0, 'YXZ'), axis = new V3(), P = new V3(), inv = new THREE.Matrix4();
   for (const k of ['hips', 'spine', 'chest', 'neck', 'head', 'shR', 'shL', 'hipR', 'hipL', 'knee', 'ank']) J[k] = new V3();
@@ -179,11 +185,11 @@ export function createAngler(_T, { envMap = null } = {}) {
 
   function update(dt, pose) {
     if (!rod) A.setTackle(null); if (!lookKey) A.setLook({ skin: '#f2c9a0', hair: '#5a3a1a', hairStyle: 'short', shirt: '#4fa9ff', pants: '#333a4a', hat: 'cap' });
-    const p = pose || {}, mode = p.mode || 'idle', aim = clamp(p.aim || 0, -1.2, 1.2), power = p.power || 0, ct = clamp(p.castT || 0, 0, 1), bend = clamp(p.bend || 0, 0, 1), lift = p.lift == null ? .5 : p.lift, reeling = p.reeling || 0, shake = p.shake || 0, hs = A.rodHand === 'R' ? 1 : -1, k = rod.lay, two = hs < 0 || k.hand > .4, belly = reel.type === 'conv' || reel.type === 'electric';
+    const p = pose || {}, mode = p.mode || 'idle', aim = clamp(p.aim || 0, -1.2, 1.2), power = p.power || 0, ct = clamp(p.castT || 0, 0, 1), bend = clamp(p.bend || 0, 0, 1), lift = p.lift == null ? .5 : p.lift, reeling = p.reeling || 0, shake = p.shake || 0, hs = A.rodHand === 'R' ? 1 : -1, k = rod.lay, two = hs < 0 || k.hand > .4, belly = reel.type === 'conv' || reel.type === 'electric'; A.belly = belly;
     dt = Math.min(dt, .05); time += dt; if (mode !== modeNow) { modeNow = mode; phase = 0; } phase += dt;
     const br = Math.sin(time * 1.55), sway = Math.sin(time * .43) + .5 * Math.sin(time * .71 + 1);
     // what the body should do
-    W.hy = -.012; W.hx = sway * .010; W.yaw = aim * .45 - hs * .16; W.lean = .05; W.twist = aim * .2; W.gx = hs * (k.hand > .4 && !belly ? .205 : .155); W.gy = .935; W.gz = -.265; W.pitch = .72; W.ryaw = aim * .9 + hs * .06; W.nod = .10; W.look = aim * .35 + hs * .1; W.off = 1; W.hz = W.side = W.step = W.open = 0;
+    W.hy = -.012; W.hx = sway * .010; W.yaw = aim * .45 - hs * .16; W.lean = .05; W.twist = aim * .2; W.gx = hs * (k.hand > .4 && !belly ? .205 : .155); W.gy = .935; W.gz = -.265; W.pitch = .72; W.ryaw = aim * .9 + hs * .06; W.nod = .10; W.look = aim * .35 + hs * .1; W.off = 1; W.hz = W.side = W.step = W.open = W.kneel = W.stow = 0;
     let fast = 7;
     if (belly) { W.gx = hs * .05; W.gy = .84; W.gz = -.15; W.pitch = .70; } // here g is where the butt sits, in the belt cup
     if (mode === 'idle') { W.pitch = belly ? .95 : .95; W.gy += belly ? 0 : -.045; W.off = .0; W.look += Math.sin(time * .31) * .22; W.nod += Math.sin(time * .23) * .05; } else if (mode === 'wait') { W.pitch = .66 + Math.sin(time * .5) * .02; W.look += Math.sin(time * .27) * .06; } else if (mode === 'charge') { const e = smooth(0, 1, power * .85 + .15); W.pitch = lerp(1.0, 2.25, e); W.gx = hs * lerp(.16, .175, e); W.gy = lerp(1.02, 1.20, e); W.gz = lerp(-.24, -.115, e); W.lean = lerp(.02, -.13, e); W.twist = aim * .2 - hs * .32 * e; W.off = two ? -1 : lerp(1, -1, smooth(0, .3, e)); W.hz = .035 * e; W.hy = -.02 - .012 * e; W.step = -.5 * e; W.nod = .02; W.ryaw = aim * .9 - hs * .10 * e; fast = 9; } else if (mode === 'cast') {
@@ -192,10 +198,12 @@ export function createAngler(_T, { envMap = null } = {}) {
       const heavy = bend; W.pitch = lerp(.36, 1.24, clamp(lift, 0, 1)); W.lean = lerp(.08, -.24, clamp(lift * .75 + heavy * .3, 0, 1)) * (.35 + .65 * heavy) + .02; W.hz = .055 * heavy * (.4 + .6 * lift); W.hy = -.022 - .040 * heavy; W.step = -.3 - .5 * heavy; W.twist = aim * .32; W.ryaw = aim * 1.05; W.look = aim * .5; W.nod = .10 - W.lean * .7; W.side = -aim * .10 * heavy;
       if (!belly) { W.gy = lerp(.90, 1.06, lift) - .02 * heavy; W.gz = lerp(-.33, -.20, lift); } W.off = two && !belly && reeling <= .02 && k.hand > .4 ? .999 : 1; fast = 8.5;
       stumble = damp(stumble, reeling < -.55 && heavy > .55 ? 1 : 0, 3, dt); W.hz -= .11 * stumble; W.lean += .15 * stumble; W.step += 1.2 * stumble; W.pitch -= .22 * stumble;
-    } else if (mode === 'hold') { W.yaw = W.twist = 0; W.lean = -.05; W.look = Math.sin(time * .5) * .06; W.nod = .13; W.open = 1; }
+    } else if (mode === 'hold') { W.yaw = W.twist = 0; W.lean = -.05; W.look = Math.sin(time * .5) * .06; W.nod = .13; W.open = 1; } else if (mode === 'land') { fast = p.fast || 8; } // landing.js says what every part should do
+    if (p.body) for (const q of KEYS) if (p.body[q] !== undefined) W[q] = p.body[q];
     if (belly && (mode === 'charge' || mode === 'cast')) { W.gx = hs * .05; W.gy = .86; W.gz = -.19; W.pitch = Math.min(W.pitch, 1.8); }
     if (mode !== 'fight') stumble = damp(stumble, 0, 4, dt);
     if (!ready) { for (const q of KEYS) S[q] = W[q]; lastPitch = S.pitch; lastYaw = S.ryaw; bendX = bendY = vX = vY = 0; } else for (const q of KEYS) S[q] = damp(S[q], W[q], q === 'step' || q[0] === 'h' ? Math.min(fast, 12) : q === 'open' ? 12 : fast, dt);
+    if (p.feet) S.step = 0;
     const first = !ready; ready = true; const jit = shake * (Math.sin(time * 47) * .6 + Math.sin(time * 71 + 1) * .4), jit2 = shake * Math.sin(time * 39 + 2);
 
     // spine, from the hips up
@@ -204,12 +212,13 @@ export function createAngler(_T, { envMap = null } = {}) {
     set('hips', J.hips, hipsQ); J.spine.set(0, .12, 0).applyQuaternion(hipsQ).add(J.hips); chestQ.copy(hipsQ).multiply(q1); set('spine', J.spine, chestQ); J.chest.set(0, .14, 0).applyQuaternion(chestQ).add(J.spine); q1.setFromEuler(eul.set(-S.lean * .35 + br * .008, S.yaw * .25 + S.twist * .6, S.side * .3)); chestQ.multiply(q1); set('chest', J.chest, chestQ, 1 + br * .006);
     J.neck.set(0, .165, .012).applyQuaternion(chestQ).add(J.chest); headQ.setFromEuler(eul.set(-S.nod * .5 - S.lean * .1, (S.look + S.yaw * .3) * .75, 0)); q1.copy(chestQ).slerp(headQ, .5); set('neck', J.neck, q1); J.head.set(0, .04, -.008).applyQuaternion(q1).add(J.neck); headQ.setFromEuler(eul.set(-S.nod, S.look + S.yaw * .3, -S.side * .3 + sway * .012)); set('head', J.head, headQ);
     // legs: boots stay planted, knees follow
-    for (const s of SIDES) { const x = s === 'R' ? 1 : -1, fwd = x === hs ? 1 : -1, st = S.step; J.hipR.set(x * .072, -.04, .002).applyQuaternion(hipsQ).add(J.hips); J.ank.set(x * .108, .085, .012 + fwd * .045 - (fwd > 0 ? -.06 * Math.max(0, -st) : .12 * Math.max(0, st))); pole.set(x * .22, 0, -1); reach(J.hipR, J.ank, THIGH, SHIN, pole, J.knee, endp); t4.subVectors(J.knee, J.hipR); basis(t4, X, q1); set('th' + s, J.hipR, q1.multiply(restQ['th' + s])); t4.subVectors(endp, J.knee); basis(t4, X, q1); set('sh' + s, J.knee, q1.multiply(restQ['sh' + s])); q2.setFromAxisAngle(Y, -x * .10); set('ft' + s, endp, q2); }
+    for (const s of SIDES) { const x = s === 'R' ? 1 : -1, fwd = x === hs ? 1 : -1, st = S.step; J.hipR.set(x * .072, -.04, .002).applyQuaternion(hipsQ).add(J.hips); J.ank.set(x * .108, .085, .012 + fwd * .045 - (fwd > 0 ? -.06 * Math.max(0, -st) : .12 * Math.max(0, st))); const kn = S.kneel, front = x !== hs; // kneeling: one foot flat in front, the other knee on the ground
+      if (kn > .001) J.ank.set(x * lerp(.108, .12, kn), .085 + (front ? 0 : .035 * kn), lerp(J.ank.z, front ? -.17 : .31, kn)); if (p.feet) { J.ank.y += p.feet[s].y; J.ank.z += p.feet[s].z; } pole.set(x * lerp(.22, .3, kn), 0, -1); reach(J.hipR, J.ank, THIGH, SHIN, pole, J.knee, endp); t4.subVectors(J.knee, J.hipR); basis(t4, X, q1); set('th' + s, J.hipR, q1.multiply(restQ['th' + s])); t4.subVectors(endp, J.knee); basis(t4, X, q1); set('sh' + s, J.knee, q1.multiply(restQ['sh' + s])); q2.setFromAxisAngle(Y, -x * .10); if (!front) q2.multiply(q1.setFromAxisAngle(X, -1.05 * kn)); set('ft' + s, endp, q2); }
 
     // the rod
-    const pitch = S.pitch + jit * .035, ry = S.ryaw + jit2 * .02, hold = S.open; dir.set(-Math.sin(ry) * Math.cos(pitch), Math.sin(pitch), -Math.cos(ry) * Math.cos(pitch)).normalize(); right.set(Math.cos(ry), 0, -Math.sin(ry)); top.crossVectors(right, dir);
+    const pitch = S.pitch + jit * .035, ry = S.ryaw + jit2 * .02, hold = S.open, away = Math.max(hold, S.stow); dir.set(-Math.sin(ry) * Math.cos(pitch), Math.sin(pitch), -Math.cos(ry) * Math.cos(pitch)).normalize(); right.set(Math.cos(ry), 0, -Math.sin(ry)); top.crossVectors(right, dir);
     const handY = belly ? Math.min(k.hand, .47) : k.hand; ma.makeBasis(right, dir, top); rodQ.setFromRotationMatrix(ma); t4.set(S.gx, S.gy + br * .003, S.gz + S.hz * .6); if (belly) { const e = smooth(1.1, 1.8, S.pitch); t4.y += e * .12 * (mode === 'charge' || mode === 'cast' ? 1 : 0); } rodG.position.copy(t4); if (!belly) rodG.position.addScaledVector(dir, -handY);
-    if (hold > .001) { q1.setFromAxisAngle(Z, -.10 * hs); t4.set(hs * .40, .012, -.10); rodG.position.lerp(t4, smooth(.3, 1, hold)); ma.makeBasis(X, Y, Z); q2.setFromRotationMatrix(ma); q2.premultiply(q1); rodQ.slerp(q2, smooth(.3, 1, hold)); dir.copy(Y).applyQuaternion(rodQ); }
+    if (away > .001) { q1.setFromAxisAngle(Z, -.10 * hs); t4.set(hs * .40, .012, -.10); rodG.position.lerp(t4, smooth(.3, 1, away)); ma.makeBasis(X, Y, Z); q2.setFromRotationMatrix(ma); q2.premultiply(q1); rodQ.slerp(q2, smooth(.3, 1, away)); dir.copy(Y).applyQuaternion(rodQ); }
     rodG.quaternion.copy(rodQ);
     // how it bends: towards the pull, more and more near the tip, with a springy wobble and a whip when it is swung
     if (p.lineTo) { group.updateMatrixWorld(); load.copy(p.lineTo); group.worldToLocal(load); load.sub(t4.copy(dir).multiplyScalar(rod.len).add(rodG.position)).normalize(); } else load.set(-Math.sin(aim), -.16, -Math.cos(aim)).normalize();
@@ -231,10 +240,12 @@ export function createAngler(_T, { envMap = null } = {}) {
       const kk = 1 - Math.max(0, S.off); if (S.off >= 0) { t4.set(os * .222, .635, -.045 + sway * .008); q1.setFromEuler(eul.set(-1.4, os * .1, os * -.2)); } else { t4.set(0, Math.max(Math.min(.06, k.seat * .3), handY - .33), 0).applyQuaternion(rodQ).add(rodG.position); gripTurn(other, dir, t4, J['sh' + other], os, q1, .3); if (belly) { t4.set(0, k.seat - .1, 0).applyQuaternion(rodQ).add(rodG.position); } }
       const e = S.off >= 0 ? kk : 1; hp[other].lerp(t4, smooth(0, 1, e)); hq[other].slerp(q1, smooth(0, 1, e));
     }
-    const open = hold > .5; drift.set(Math.sin(time * .7) * .004, br * .004, 0); for (const s of SIDES) { const x = s === 'R' ? 1 : -1, mine = open && held ? held[s] : null, want2 = mine ? mine.geometry : G[s][open ? 1 : 0]; if (hand[s].geometry !== want2) hand[s].geometry = want2;
-      if (hold > .001) { const span = clamp((p.span || .3) * .5, .10, .24); t4.set(x * span, -.03 + br * .004, -.31).add(t1.set(0, 1.02, 0)); q1.setFromEuler(eul.set(-.18, x * .42, x * -.30)); if (held) { t4.copy(held.pos).add(held[s].at).add(drift); q1.identity(); } const e = smooth(0, 1, hold); hp[s].lerp(t4, e); hq[s].slerp(q1, e); }
-      if (mine) wl.copy(mine.wrist); else { wl.copy(open ? WRIST_OPEN : WRIST); wl.x *= x; } wrist[s].copy(wl).applyQuaternion(hq[s]).add(hp[s]); pole.set(x * (belly && s === other ? .9 : .55), -1, .35).applyQuaternion(chestQ); if (mode === 'charge' || mode === 'cast') pole.y += .35;
-      reach(J['sh' + s], wrist[s], UP_ARM, FORE, pole, elb[s], endp); hand[s].position.copy(endp).sub(t4.copy(wl).applyQuaternion(hq[s])); hand[s].quaternion.copy(hq[s]);
+    const open = hold > .5; drift.set(Math.sin(time * .7) * .004, br * .004, 0); for (const s of SIDES) { const x = s === 'R' ? 1 : -1, ask = p.hands && p.hands[s], flat = ask && ask.w > .5 && !open ? ask.flat : 0, mine = open && held ? held[s] : null, want2 = mine ? mine.geometry : G[s][open || flat ? 1 : 0], gl = hand[s].userData.glove; if (hand[s].geometry !== want2) hand[s].geometry = want2; if (gl) gl.visible = !!(gl.userData.on && !open && !flat);
+      // a hand can be sent anywhere: at is the place, along is the thing it wraps round (both in the world)
+      if (ask && ask.w > .001) { t4.copy(ask.at); P.copy(ask.at).add(ask.along); group.worldToLocal(t4); group.worldToLocal(P); P.sub(t4).normalize(); endp.copy(t4); if (ask.flat) { t2.copy(J['sh' + s]).sub(endp); t2.addScaledVector(P, -t2.dot(P)).normalize(); t1.crossVectors(P, t2).normalize(); q1.setFromRotationMatrix(m1.makeBasis(t1, P, t2)); } else gripTurn(s, P, endp, J['sh' + s], x, q1, ask.slope || 0); const e = smooth(0, 1, ask.w); hp[s].lerp(endp, e); hq[s].slerp(q1, e); }
+      if (hold > .001) { const span = clamp((p.span || .3) * .5, .10, .24); t4.set(x * span, -.03 + br * .004, -.31).add(t1.set(0, 1.02, 0)); q1.setFromEuler(eul.set(-.18, x * .42, x * -.30)); if (held) { t4.copy(held.pos).add(held[s].at).add(drift).add(A.heldShift); q1.identity(); } const e = smooth(0, 1, hold); hp[s].lerp(t4, e); hq[s].slerp(q1, e); }
+      if (mine) wl.copy(mine.wrist); else { wl.copy(open || flat ? WRIST_OPEN : WRIST); wl.x *= x; } wrist[s].copy(wl).applyQuaternion(hq[s]).add(hp[s]); pole.set(x * (belly && s === other ? .9 : .55), -1, .35).applyQuaternion(chestQ); if (mode === 'charge' || mode === 'cast') pole.y += .35;
+      reach(J['sh' + s], wrist[s], UP_ARM, FORE, pole, elb[s], endp); A.miss[s] = A.short[s].subVectors(endp, wrist[s]).length(); hand[s].position.copy(endp).sub(t4.copy(wl).applyQuaternion(hq[s])); hand[s].quaternion.copy(hq[s]); if (gl && gl.visible) { gl.position.copy(hand[s].position); gl.quaternion.copy(hand[s].quaternion); }
       t4.subVectors(elb[s], J['sh' + s]); P.subVectors(endp, elb[s]); axis.crossVectors(t4, P); if (axis.lengthSq() < 1e-8) axis.crossVectors(t4, pole); basis(t4, axis, q1); set('ua' + s, J['sh' + s], q1.multiply(restQ['ua' + s])); basis(P, axis, q1); set('fa' + s, elb[s], q1.multiply(restQ['fa' + s])); }
     A.holdPoint.set(0, 1.03, -.32); group.updateMatrixWorld(); A.holdPoint.applyMatrix4(group.matrixWorld);
 

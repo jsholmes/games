@@ -14,6 +14,7 @@ import * as State from './state.js';
 import * as panels from './panels.js';
 import { createHud } from './hud.js';
 import { sound } from './sound.js';
+import { createLanding } from './landing-scene.js';
 
 const { S } = State, V3 = THREE.Vector3;
 const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v), lerp = (a, b, k) => a + (b - a) * k, ease = (k) => k * k * (3 - 2 * k), smooth = (rate, dt) => 1 - Math.exp(-rate * dt);
@@ -26,7 +27,7 @@ let root = $('play'); if (!root) { root = document.createElement('div'); root.id
 const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = new URL('play.css', import.meta.url).href; document.head.append(css);
 const travel = document.createElement('div'); travel.id = 'travel'; document.body.append(travel);
 const H = createHud(root); root.hidden = true;
-let renderer = null, W, A, F, scene, line, leader, bait, eyeCam, wetCam;
+let renderer = null, W, A, F, scene, line, leader, bait, eyeCam, wetCam, landing;
 
 const game = {
   state: 'menu', isBot: false, S, start, goSpot, press, release,
@@ -69,31 +70,33 @@ async function boot() {
   if (!document.createElement('canvas').getContext('webgl2')) throw new Error('no webgl');
   renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); renderer.autoClear = false; renderer.setClearColor(0x000000, 1);
   scene = new THREE.Scene(); eyeCam = new THREE.PerspectiveCamera(55, 1, .1, 6000); wetCam = new THREE.PerspectiveCamera(58, 1, .02, 400);
-  W = createWorld(THREE, renderer, scene); resize(); W.setSpot(S.spot);
+  W = createWorld(THREE, renderer, scene); resize(); W.setSpot(S.spot, State.SP[S.spot]);
   F = createFishFactory(THREE, { envMap: W.envMap }); F.setEnv(W.envMap);
-  A = createAngler(THREE, { envMap: W.envMap }); scene.add(A.group); line = createLine(THREE); leader = createLine(THREE); bait = createBait(THREE, { envMap: W.envMap }); scene.add(line.object, leader.object, bait.bobber, bait.candy);
+  A = createAngler(THREE, { envMap: W.envMap }); scene.add(A.group); landing = createLanding(THREE, { scene, W, A, sound, renderer }); line = createLine(THREE); leader = createLine(THREE); bait = createBait(THREE, { envMap: W.envMap }); scene.add(line.object, leader.object, bait.bobber, bait.candy);
   for (const o of [line, leader]) o.object.layers.set(1); eyeCam.layers.enable(1); wetCam.layers.enable(1); // the water does not mirror the thin line
   game.lookChanged(); game.tackleChanged(); lights();
   panels.initPanels({ game, fish: F, THREE }); addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 200));
   cut(); if (!qs.has('manual')) requestAnimationFrame(loop);
   game.ready = true;
 }
-const lights = () => { const k = { trench: .34, frosty: .9, kelp: .8 }[S.spot] || 1; A.setLight(k); line.setLight(k); leader.setLight(k); };
+const lights = () => { const pl = State.SP[S.spot], k = { trench: .34, frosty: .9, kelp: .8, night: .4, aurora: .45, sunset: .8, overcast: .88, misty: .92 }[pl.kind === 'deep' ? 'trench' : pl.light || S.spot] || 1; A.setLight(k); line.setLight(k); leader.setLight(k); };
+// Which of the old spots does a place sound like?
+const placeSound = (p) => (!p.kind ? p.id : p.kind === 'dream' ? 'lagoon' : p.light === 'night' && p.kind === 'lake' ? 'frosty' : { lake: 'dock', river: 'river', jungle: 'amazon', reef: 'reef', flats: 'flats', beach: 'kelp', rocky: 'kelp', harbour: 'reef', fjord: 'reef', ice: 'frosty', ocean: 'ocean', deep: 'trench' }[p.kind]);
 // Called when Let's fish! is tapped. By then the save has been read.
 function start() {
-  root.hidden = false; sound.unlock(); sound.place(S.spot); sound.mute(!S.settings.sound); if (LEVELS[S.settings.quality] !== undefined) game.setQuality(S.settings.quality); if (W.spot !== S.spot) { game.lookChanged(); game.tackleChanged(); return goSpot(S.spot); } game.lookChanged(); game.tackleChanged(); toReady();
+  root.hidden = false; sound.unlock(); sound.place(placeSound(State.SP[S.spot])); sound.mute(!S.settings.sound); if (LEVELS[S.settings.quality] !== undefined) game.setQuality(S.settings.quality); if (W.spot !== S.spot) { game.lookChanged(); game.tackleChanged(); return goSpot(S.spot); } game.lookChanged(); game.tackleChanged(); toReady();
 }
-function toReady() { clearFish(); clearFriends(); setState('ready'); flying = false; swap = false; pose.mode = 'idle'; }
+function toReady() { clearFish(); clearFriends(); setState('ready'); flying = false; swap = false; pose.mode = 'idle'; pose.body = pose.hands = pose.feet = null; }
 async function goSpot(id) {
   if (!State.SP[id]) id = 'dock'; const sp = State.SP[id]; setState('travel'); clearFish(); clearFriends(); H.hint(''); travel.textContent = 'Off to ' + sp.name + '!';
   const sm = document.createElement('small'); sm.textContent = sp.blurb; travel.append(sm, document.createElement('i')); travel.classList.add('show'); sound.play('travel');
   await new Promise((r) => setTimeout(r, qs.has('manual') ? 5 : 330));
-  S.spot = id; F.rest([]); if (res >= RES.length - 1 && wantLevel == null && level) { level = 0; S.spot = id; W.quality(0); } W.setSpot(id); F.setEnv(W.envMap); A.setEnvMap(W.envMap); bait.setEnvMap(W.envMap); lights(); sound.place(id); State.save(); panels.hud(); root.hidden = false;
+  S.spot = id; F.rest([]); if (res >= RES.length - 1 && wantLevel == null && level) { level = 0; S.spot = id; W.quality(0); } W.setSpot(id, sp); F.setEnv(W.envMap); A.setEnvMap(W.envMap); bait.setEnvMap(W.envMap); lights(); sound.place(placeSound(sp)); State.save(); panels.hud(); root.hidden = false;
   aim = 0; toReady(); cut(); frame(1 / 60); await new Promise((r) => setTimeout(r, qs.has('manual') ? 5 : 120)); travel.classList.remove('show');
 }
 
 // ---------- fish coming and going ----------
-function clearFish() { if (target) target.dispose(); target = null; E = null; if (extra) { extra.dispose(); extra = null; } W.fishShadows([]); }
+function clearFish() { landing.clear(); if (target) target.dispose(); target = null; E = null; if (extra) { extra.dispose(); extra = null; } W.fishShadows([]); }
 function clearFriends() { for (const f of friends) f.M.dispose(); friends = []; ambient = null; }
 let ambient = null, friendTicket = 0; const pals = new THREE.Group();
 // Other fish that live here, swimming about near your candy.
@@ -117,6 +120,7 @@ function press(x) {
     if (State.baitLeft() <= 0) { holding = false; panels.toast(`Out of ${State.FL[S.bait].name} candy!<br>Make more in the 🍬 Candy kitchen.`); return; }
     setState('charge'); power = 0; powerDir = 1; sound.play('load');
   } else if (s === 'wait') tapped = true;
+  else if (s === 'land') { if (landing.skip()) { holding = false; H.down = false; } }
   else if (s === 'hero' && stateT > 1.1) card();
 }
 function release() {
@@ -155,12 +159,13 @@ function step(dt) {
   steerKey = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0);
   const s = game.state, wantSlow = jumpFor > .25 && E && E.fish.airborne && slowLeft > 0 ? .3 : 1; slow += (wantSlow - slow) * smooth(9, dt); if (slow < .6) slowLeft -= dt; const g = dt * slow;
   W.update(g, null); // the waves move first, so the boat, the bobber and the fish all sit on the same water
-  A.group.position.set(0, W.standY + W.standPose.y, 0); A.group.rotation.set(W.standPose.pitch, 0, W.standPose.roll);
+  if (!landing.active && s !== 'hero' && s !== 'card') landing.at.multiplyScalar(1 - smooth(5, dt)); // walk back from the edge
+  A.group.position.set(landing.at.x, W.standY + W.standPose.y + landing.at.y, landing.at.z); A.group.rotation.set(W.standPose.pitch, 0, W.standPose.roll);
   if (s === 'charge') { if (steerKey) chargeAim = clamp(chargeAim + steerKey * dt * 1.6, -1, 1); power += powerDir * dt * .95; if (power > 1) { power = 1; powerDir = -1; } if (power < .02 && powerDir < 0) powerDir = 1; }
   else if (s === 'cast') cast(g); else if (s === 'wait' || s === 'fight' || s === 'land' || s === 'lost') encounter(g, dt); else if (s === 'hero') { if (stateT > (game.isBot ? 2.6 : 3.4)) card(); }
   if (s === 'lost' && stateT > 1.9) toReady();
-  posing(g); A.update(g, pose); tackleBits(g); moveFriends(g); if (s !== 'ready' && s !== 'charge') chargeAim *= 1 - smooth(3, dt);
-  if (E && target && (s === 'wait' || s === 'fight' || s === 'land' || s === 'lost')) showFish(g);
+  posing(g); if (landing.active) landing.step(g, pose); A.update(g, pose); if (landing.active) landing.late(g); tackleBits(g); moveFriends(g); if (s !== 'ready' && s !== 'charge') chargeAim *= 1 - smooth(3, dt);
+  if (E && target && !landing.active && (s === 'wait' || s === 'fight' || s === 'land' || s === 'lost')) showFish(g);
   if (s === 'hero' || s === 'card') showHero(g);
   sound.update(dt, { reel: s === 'fight' ? reelNow : 0, drag: s === 'fight' ? dragSpeed : 0, tension: s === 'fight' && E ? E.tension : 0, under: swap && insetOn() });
   hud();
@@ -178,13 +183,15 @@ function encounter(dt, real) {
   dragSpeed = lerp(dragSpeed, E.dragging ? Math.max(.6, (E.lineOut - lastOut) / dt) : 0, smooth(10, dt)); lastOut = E.lineOut; reelNow = lerp(reelNow, input.reel && !E.dragging ? 1 : 0, smooth(8, dt));
   for (const e of E.events) happen(e);
   if (E.phase === 'fight' && s === 'wait') { setState('fight'); State.useBait(); panels.hud(); lastOut = E.lineOut; slowLeft = 1.5; }
-  if (E.phase === 'landed' && s === 'fight') { setState('land'); slow = 1; State.recordFight({ species: E.sp, sizeIn: E.sizeIn, result: 'landed', why: null, stats: E.stats }); buzz([40, 40, 90]); }
+  if (E.phase === 'landed' && s === 'fight') { setState('land'); slow = 1; if (target) { W.fishShadows([]); landing.begin(E, target, isGiant(), { quick: calm.matches }); } State.recordFight({ species: E.sp, sizeIn: E.sizeIn, result: 'landed', why: null, stats: E.stats }); buzz([40, 40, 90]); }
   if (E.phase === 'escaped' && was !== 'escaped') lost();
-  if (s === 'land' && stateT > 1.05) hero();
+  if (s === 'wait' && target && stateT > .4 && !landing.plan) landing.prepare(E, target, isGiant()); // make the net now, while it is quiet
+  if (s === 'land' && (landing.active ? landing.done : stateT > 1.05)) hero();
   // is it (nearly) in the air? then the camera rushes in
   const up = E.phase === 'fight' && (f.airborne || (E.danger === 'jump' && f.y > -2.2) || (JUMPY[f.mode] && f.y > -.4)); if (up) jumpFor += real; else jumpFor = Math.max(0, Math.min(jumpFor, .5) - real); if (jumpFor <= 0 && slowLeft < 1.1) slowLeft = Math.min(1.1, slowLeft + real * .16);
   if (E.shake > 0) buzz(30);
 }
+const isGiant = () => L > 1.32 || E.weightLb > 48, calm = matchMedia('(prefers-reduced-motion: reduce)');
 const HOPS = { jump: 1, land: 1 };
 function happen(e) {
   const near = e.y > -1.3, sz = clamp(e.size || .2, .1, 3);
@@ -219,14 +226,15 @@ function lost() {
 // ---------- you caught it! ----------
 let halfH = .1, heldFish = null, photo = null;
 function hero() {
-  W.fishShadows([]); setState('hero'); heroSpin = 0; heroBig = L > 1.32 || E.weightLb > 48; clearFriends(); sound.play('win', { big: E.cls === 'giant' || E.sp.r >= 4 ? 1 : 0 });
+  W.fishShadows([]); setState('hero'); heroSpin = 0; heroBig = isGiant(); clearFriends(); sound.play('win', { big: E.cls === 'giant' || E.sp.r >= 4 ? 1 : 0 });
   const box = target && target.body.geometry; if (box) { if (!box.boundingBox) box.computeBoundingBox(); halfH = clamp((box.boundingBox.max.y - box.boundingBox.min.y) / 2, .03, .32) * L; if (isTop) halfH = clamp((box.boundingBox.max.z - box.boundingBox.min.z) / 2, .1, .5) * L; }
-  heldFish = null; photo = null;
-  const sz = State.sizeText ? State.sizeText(E.sizeIn) : E.sizeIn + ' in', lb = State.weightText ? State.weightText(E.sp, E.sizeIn) : ''; H.got(`${E.sp.name}!<small>${sz}${lb ? ' · ' + lb : ''}</small>`); cut();
+  const smoothly = landing.active && !landing.skipped; heldFish = smoothly && !heroBig ? target : null; photo = null; if (landing.active && !heroBig) landing.settle(pose); // the landing has already put it in your hands
+  const sz = State.sizeText ? State.sizeText(E.sizeIn) : E.sizeIn + ' in', lb = State.weightText ? State.weightText(E.sp, E.sizeIn) : ''; H.got(`${E.sp.name}!<small>${sz}${lb ? ' · ' + lb : ''}</small>`); if (!smoothly) cut();
 }
 const still = { beat: .5, amp: .16, turn: 0, mouthOpen: .1, puff: 0, lit: .5, sail: 1, pec: .6, airborne: false };
 function showHero(dt) {
-  heroSpin += dt; if (!target) return; const g = target.group; g.visible = true; still.puff = E.sp.fight.puff ? clamp(heroSpin) : 0; still.mouthOpen = .1 + .12 * Math.max(0, Math.sin(heroSpin * 2.2)); still.turn = Math.sin(heroSpin * .9) * .12; still.amp = .12 + .5 * Math.max(0, Math.sin(heroSpin * 1.7) - .8) * 3; still.beat = 1.2;
+  heroSpin += dt; if (!target || landing.active) return; // (landing.js looks after the giants, which stay in the water)
+  const g = target.group; g.visible = true; still.puff = E.sp.fight.puff ? clamp(heroSpin) : 0; still.mouthOpen = .1 + .12 * Math.max(0, Math.sin(heroSpin * 2.2)); still.turn = Math.sin(heroSpin * .9) * .12; still.amp = .12 + .5 * Math.max(0, Math.sin(heroSpin * 1.7) - .8) * 3; still.beat = 1.2;
   if (heroBig) { // too big to lift: it rests at the side of the boat, half out of the water
     const z = -2.35 - L * .1, h = top(0, z); g.position.set(0, h + halfH * (isTop ? .2 : .52) + Math.sin(heroSpin * 1.6) * .02, z); if (isTop) g.rotation.set(-.45, 0, 0, 'YZX'); else g.rotation.set(-.62 + Math.sin(heroSpin * 1.3) * .05, 0, .03, 'YZX');
   } else {
@@ -266,7 +274,7 @@ function posing(dt) {
 
 // the line, the bobber and the candy
 function tackleBits(dt) {
-  const s = game.state, far = (p) => clamp(p.distanceTo(eyeCam.position) / 5.5, 1, 4.5), B = bait.bobber, C = bait.candy, tip = A.tip; let tight = 0, wy = 0; leader.object.visible = false; line.object.visible = B.visible = C.visible = true; B.rotation.set(0, 0, 0); let split = false;
+  const s = game.state, far = (p) => clamp(p.distanceTo(eyeCam.position) / 5.5, 1, 4.5), B = bait.bobber, C = bait.candy, tip = A.tip; let tight = 0, wy = 0; leader.object.visible = false; if (landing.active) { B.visible = C.visible = false; line.object.visible = landing.lineOn; if (landing.lineOn) line.update(tip, landing.lineEnd, .42, lineOpt(false, dt)); return; } line.object.visible = B.visible = C.visible = true; B.rotation.set(0, 0, 0); let split = false;
   const hang = s === 'ready' || s === 'menu' || s === 'charge' || (s === 'cast' && !flying) || s === 'travel';
   if (hang) { const sw = Math.sin(t * 1.9) * .03, k = s === 'cast' ? .2 : .42; baitAt.set(tip.x + sw, tip.y - k, tip.z + Math.cos(t * 1.5) * .03 + (s === 'charge' ? .12 : 0)); C.position.copy(baitAt); B.position.set(baitAt.x, baitAt.y + .13, baitAt.z); C.scale.setScalar(1.25); B.scale.setScalar(1); lineEnd.copy(baitAt); tight = .3; wy = false; }
   else if (s === 'cast') { const k = clamp(flyT), high = 1.2 + castTo.length() * .13; baitAt.lerpVectors(fromPt, castTo, k); baitAt.y += Math.sin(k * Math.PI) * high; const z = far(baitAt); C.position.copy(baitAt); B.position.set(baitAt.x, baitAt.y + .06 * z, baitAt.z + .05); C.scale.setScalar(z); B.scale.setScalar(z); C.rotation.z = t * 6; lineEnd.copy(baitAt); tight = .12; wy = false; }
@@ -294,6 +302,7 @@ function shoulder(px, pz, py, near, wide = 1) { // from behind the angler, looki
 function direct(dt) {
   const s = game.state, tall = vh > vw; let jumping = false;
   if (s === 'menu') { orbit += dt; const a = Math.sin(orbit * .07) * .28 + .1; want.eye.set(Math.sin(a) * 4.4, W.standY + 1.9, Math.cos(a) * 4.4); want.look.set(0, W.standY + 1.0, -4); want.fov = tall ? 62 : 50; want.k = 2; }
+  else if (landing.active) { if (landing.shot(want, tall, vw / vh)) { eye.copy(want.eye); look.copy(want.look); fov = want.fov; } if (s === 'card' && !tall) want.fov *= 1.32; }
   else if (s === 'hero' || s === 'card') {
     const a = -.12 + Math.sin(heroSpin * .55) * .34;
     if (heroBig) { const r = tall ? 2.4 + L * 1.9 : 1.75 + L * 1.1, z0 = -2.4; want.eye.set(Math.sin(a - .3) * r, .95 + L * .22, z0 - Math.cos(a - .3) * r); want.look.set(0, .14 + W.standY * .22, z0 + .3); want.fov = 50; }
@@ -317,15 +326,15 @@ function direct(dt) {
   if (wasJump && !jumping) want.k = 4.2; wasJump = jumping;
   const k = smooth(want.k, dt); eye.lerp(want.eye, k); look.lerp(want.look, k); fov += (want.fov - fov) * k;
   const floor = top(eye.x, eye.z) + .22; if (eye.y < floor) eye.y = floor;
-  shakeIt = lerp(shakeIt, s === 'fight' ? clamp((E.tension - .7) * 2.2) * .012 + E.shake * .03 : 0, smooth(8, dt)); const c = eyeCam; c.position.copy(eye); if (s !== 'hero' && s !== 'card') c.position.y += W.standPose.y * .3; c.lookAt(look); c.rotation.z += Math.sin(t * 43) * shakeIt; c.rotation.x += Math.sin(t * 57) * shakeIt * .7; c.fov = fov;
+  shakeIt = lerp(shakeIt, s === 'fight' ? clamp((E.tension - .7) * 2.2) * .012 + E.shake * .03 : 0, smooth(8, dt)); const c = eyeCam; c.position.copy(eye); ride += ((s === 'hero' || s === 'card' || landing.active ? 0 : 1) - ride) * k; c.position.y += W.standPose.y * .3 * ride; c.lookAt(look); c.rotation.z += Math.sin(t * 43) * shakeIt; c.rotation.x += Math.sin(t * 57) * shakeIt * .7; c.fov = fov;
   shift += ((s === 'card' ? (tall ? .22 : .24) : 0) - shift) * smooth(5, dt);
 }
-let shift = 0; // when the catch card is up, slide the picture up so you still see your fish
+let ride = 1, shift = 0; // when the catch card is up, slide the picture up so you still see your fish
 function cut() { direct(0); eye.copy(want.eye); look.copy(want.look); fov = want.fov; direct(0); }
 
 // The lure cam: looks at the candy from the side, then keeps with the fish.
 const wEye = new V3(), wLook = new V3(), wWant = new V3(), wSee = new V3(); let wetNew = true, wetSide = 1;
-const insetOn = () => (game.state === 'wait' && stateT > .1) || game.state === 'fight' || (game.state === 'land' && stateT < .5);
+const insetOn = () => (game.state === 'wait' && stateT > .1) || game.state === 'fight' || (game.state === 'land' && stateT < .5 && !landing.active);
 function directWet(dt) {
   const f = E.fish, lure = E.lure, fight = E.phase !== 'approach' && E.phase !== 'nibble', fl = W.floorAt; let r, ax, az;
   if (!fight) { // see the candy and, when it is close, whoever is looking at it
@@ -375,13 +384,14 @@ function draw() {
 // Say cheese! A photo of you and your fish for the Fish Book, taken with a camera of its own.
 function takePhoto() {
   const c = eyeCam, cv = renderer.domElement, was = [vw, vh, c.position.clone(), c.quaternion.clone(), c.fov], W4 = 480, H3 = 360; let w = Math.min(W4 / ratio, vw), h = w * .75; if (h > vh) { h = vh; w = h / .75; }
-  if (heroBig) { const r = 1.3 + L * .8, z = -2.35 - L * .1; A.group.position.z -= .5; A.group.position.y += .2; /* on tiptoes, to see over the side */ c.position.set(-r * .3, 1.75 + L * .1, z - r);
+  if (landing.active) landing.photo(c);
+  else if (heroBig) { const r = 1.3 + L * .8, z = -2.35 - L * .1; A.group.position.z -= .5; A.group.position.y += .2; /* on tiptoes, to see over the side */ c.position.set(-r * .3, 1.75 + L * .1, z - r);
     // tip the camera so your hat and the fish both fit
     const y = c.position.y, up = Math.atan2(A.group.position.y + 1.45 - y, r - z - .5), down = Math.atan2(-.15 - y, r * 1.04 - .25); c.lookAt(0, y + Math.tan((up + down) / 2) * -c.position.z, 0); c.fov = clamp((up - down) * 57.3 * 1.18, 40, 70); }
   else { const p = A.holdPoint, r = Math.max(.82, L * 1.25 + .42); c.position.set(p.x + r * .16, p.y + .16, p.z - r); c.lookAt(p.x, p.y + (L < .4 ? .13 : .07), p.z + .1); c.fov = 40; }
   vw = Math.floor(w); vh = Math.floor(h); if (c.view) c.clearViewOffset(); c.aspect = vw / vh; c.updateProjectionMatrix(); c.updateMatrixWorld(); W.update(0, c); portrait();
   const p = document.createElement('canvas'); p.width = W4; p.height = H3; p.getContext('2d').drawImage(cv, 0, cv.height - vh * ratio, vw * ratio, vh * ratio, 0, 0, W4, H3);
-  if (heroBig) { A.group.position.z += .5; A.group.position.y -= .2; } [vw, vh] = was; c.position.copy(was[2]); c.quaternion.copy(was[3]); c.fov = was[4]; c.aspect = vw / vh; c.updateProjectionMatrix(); c.updateMatrixWorld(); W.update(0, c);
+  if (heroBig && !landing.active) { A.group.position.z += .5; A.group.position.y -= .2; } [vw, vh] = was; c.position.copy(was[2]); c.quaternion.copy(was[3]); c.fov = was[4]; c.aspect = vw / vh; c.updateProjectionMatrix(); c.updateMatrixWorld(); W.update(0, c);
   return new Promise((ok) => p.toBlob(ok, 'image/jpeg', .86));
 }
 function portrait() { // 1: the place on its own, small and blurry. 2: you and your fish, sharp, on top.
@@ -389,7 +399,7 @@ function portrait() { // 1: the place on its own, small and blurry. 2: you and y
   const mine = [A.group, target && target.group]; for (const m of mine) if (m) m.visible = false; if (!heroBig) { area(w, h); eyeCam.aspect = w / h; eyeCam.updateProjectionMatrix(); renderer.render(scene, eyeCam); renderer.copyFramebufferToTexture(origin, back); }
   area(vw, vh); for (const m of mine) if (m) m.visible = true;
   if (heroBig) { renderer.render(scene, eyeCam); return; } // half in the water, so it needs the real sea around it
-  blurMat.uniforms.tPic.value = back; const b = vh > vw ? .020 : .013; blurMat.uniforms.uStep.value.set(b, b * vw / vh); paste(blurMesh); renderer.clearDepth();
+  blurMat.uniforms.tPic.value = back; const b = vh > vw ? .020 : .013; blurMat.uniforms.uStep.value.set(b, b * vw / vh).multiplyScalar(clamp(heroSpin * 1.6)); paste(blurMesh); renderer.clearDepth();
   hiddenNow.length = 0; for (const o of scene.children) if (o.visible && !o.isLight && !mine.includes(o)) { hiddenNow.push(o); o.visible = false; } renderer.render(scene, eyeCam); for (const o of hiddenNow) o.visible = true;
 }
 
@@ -401,7 +411,7 @@ function hud() {
   else if (s === 'cast') { label = 'Wheee!'; c = 'calm'; }
   else if (s === 'wait') { const hit = E.phase === 'strike'; label = hit ? 'TAP!' : E.phase === 'nibble' ? 'Get ready...' : 'Waiting...'; c = hit ? 'hot' : 'calm'; hint = hit ? '' : E.hint; }
   else if (s === 'fight') { const jump = E.danger === 'jump', bad = E.danger === 'snap'; hint = E.hint; kind = bad ? 'bad' : jump ? 'jump' : ''; label = bad || (jump && holding) ? 'Let go!' : jump ? 'Wait...' : holding ? 'Reeling!' : 'Hold to reel'; c = bad || (jump && holding) ? 'hot' : 'go'; }
-  else if (s === 'land') { hint = 'You caught it!'; label = 'Yes!'; c = 'calm'; }
+  else if (s === 'land') { hint = landing.active ? landing.hint : 'You caught it!'; label = landing.active && stateT > .7 ? 'Skip' : 'Yes!'; c = 'calm'; }
   else if (s === 'lost') { label = '...'; c = 'calm'; }
   H.hint(hint, kind); H.button(label, c); H.act.style.visibility = s === 'hero' || s === 'card' || s === 'menu' || s === 'travel' ? 'hidden' : ''; H.power(s === 'charge' ? power : -1); H.back(s === 'wait' && E.phase === 'approach' && stateT > 1);
   H.bite(s === 'wait' && E.phase === 'strike' ? Math.max(.01, E.window / E.windowMax) : 0); H.drag(s === 'fight' && S.settings.autoDrag === false);
@@ -430,7 +440,7 @@ function loop(now) {
 
 // For tests and for tools/record-clips.js.
 window.__game = {
-  get S() { return S; }, game, get state() { return game.state; }, get encounter() { return E; }, get W() { return W; }, get A() { return A; }, get F() { return F; }, get renderer() { return renderer; }, press, release, startGame: start, goSpot, step(dt) { frame(dt); }, sim(dt) { step(dt); direct(dt); if (insetOn() && E && target) directWet(dt); }, draw,
+  get S() { return S; }, game, get state() { return game.state; }, get encounter() { return E; }, get W() { return W; }, get A() { return A; }, get F() { return F; }, get landing() { return landing; }, get renderer() { return renderer; }, press, release, startGame: start, goSpot, step(dt) { frame(dt); }, sim(dt) { step(dt); direct(dt); if (insetOn() && E && target) directWet(dt); }, draw,
   bot(on, o = {}) { game.isBot = !!on; Object.assign(game, o); }, force(o) { forced = o ? { species: typeof o.species === 'string' ? SPECIES_BY_ID[o.species] : o.species, sizeIn: o.sizeIn, keep: o.keep } : null; }, loadInto: State.loadInto, setInput(o) { if (o.steer !== undefined) steer = o.steer; }, get slow() { return slow; }, set swap(v) { swap = v; }, get hook() { return HOOK_BY_ID[S.hook]; },
 };
 export { game };

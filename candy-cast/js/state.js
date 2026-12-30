@@ -1,6 +1,9 @@
 // The save file and all the sums: coins, levels, candy, what you own and which fish bites.
 // Nothing here draws anything, so it can be tested on its own.
 import { SPECIES, SPECIES_BY_ID, weightLb } from './species.js';
+import { homesOf } from './species.js';
+import { TOP100 } from './top100.js';
+import { cleanPlace, fishFor } from './places.js';
 import { RODS, REELS, LINES, HOOKS, ROD_BY_ID, REEL_BY_ID, LINE_BY_ID, HOOK_BY_ID, starter, tackleStats, suits } from './tackle.js';
 import { createSkill } from './fight.js';
 
@@ -36,13 +39,28 @@ export const SPOTS = [
   { id: 'lagoon', name: 'Candy Lagoon',   price: 3000, mult: 7,   lvl: 11, water: ['#ff8fd0', '#8a4fd6'], blurb: 'A magic lagoon where even the fish are sweet!' },
   { id: 'ocean',  name: 'Open Ocean',     price: 5000, mult: 10,  lvl: 12, water: ['#1f6fc0', '#03163a'], blurb: 'Far out at sea. Home of the giant fish!' },
 ];
-export const SP = Object.fromEntries(SPOTS.map((s) => [s.id, s]));
+const CLASSIC = Object.fromEntries(SPOTS.map((s) => [s.id, s]));
+// Every place you can be right now, by id: the first ten spots, the top 100, and the ones you made yourself.
+export const SP = { ...CLASSIC, ...Object.fromEntries(TOP100.map((p) => [p.id, p])) };
+export { TOP100 };
+export const MAX_PLACES = 40;
+export const isPlace = (id) => !!SP[id] && !CLASSIC[id];   // out in the wide world, and free to visit
+// Keep a place you made. The newest goes first, and very old ones drop off the end.
+export function addPlace(any) {
+  const p = cleanPlace(any); if (!p || CLASSIC[p.id]) return null;
+  if (SP[p.id] && SP[p.id].top) return SP[p.id];
+  S.places = [p, ...S.places.filter((x) => x.id !== p.id)]; SP[p.id] = p; lists.delete(p.id);
+  while (S.places.length > MAX_PLACES) { const old = S.places.findLast((x) => x.id !== S.spot && x !== p); dropPlace(old.id); }
+  save(); return p;
+}
+export function dropPlace(id) { if (id === S.spot || !S.places.some((p) => p.id === id)) return; S.places = S.places.filter((p) => p.id !== id); delete SP[id]; delete S.stamps[id]; save(); }
 
 export const RARITY_NAME = ['', 'Common', 'Uncommon', 'Rare', 'Legendary'];
 const RARITY_W = [0, 60, 28, 12, 5];
 const BASE_VALUE = [0, 4, 9, 22, 55];
 const BASE_XP = [0, 5, 9, 18, 40];
 export const BUCKET_MAX = 20;
+const STAMP_COINS = 30;
 
 // ---------- Looks ----------
 export const HATS = [
@@ -83,7 +101,7 @@ export function fresh() {
   return {
     coins: 15, xp: 0, lvl: 1, candy: { cherry: 6, lemon: 3 }, blv: {}, bait: 'cherry',
     ...starter, rods: [starter.rod], reels: [starter.reel], lines: [starter.line], hooks: [starter.hook],
-    hats: ['none', 'cap'], spot: 'dock', spots: ['dock'],
+    hats: ['none', 'cap'], spot: 'dock', spots: ['dock'], places: [], stamps: {},
     look: { ...KIT_LOOK, shirt: '#4fa9ff', pants: '#333a4a' },
     bucket: [], dex: {}, cooked: { roast: 0, steam: 0, fry: 0 }, freed: 0,
     skill: null, settings: { sound: true, quality: 'auto', autoDrag: true }, gift: false,
@@ -129,8 +147,13 @@ export function loadInto(raw) {
   } else d.gift = v.gift === true;
 
   d.hats = known(v.hats, Object.fromEntries(HATS.map((h) => [h.id, 1])), d.hats);
-  d.spots = known(v.spots, SP, d.spots);
-  if (has(SP, v.spot)) { d.spot = v.spot; if (!d.spots.includes(v.spot)) d.spots.push(v.spot); }
+  d.spots = known(v.spots, CLASSIC, d.spots);
+  // The places you made. Another player's are forgotten first, and each one is checked before we use it.
+  for (const p of S.places || []) delete SP[p.id];
+  for (const x of (Array.isArray(v.places) ? v.places : []).slice(0, MAX_PLACES)) { const p = cleanPlace(x); if (p && /^my_/.test(p.id) && !has(SP, p.id)) { d.places.push(p); SP[p.id] = p; } }
+  lists.clear();
+  if (has(SP, v.spot)) { d.spot = v.spot; if (has(CLASSIC, v.spot) && !d.spots.includes(v.spot)) d.spots.push(v.spot); }
+  for (const [k, n] of Object.entries(obj(v.stamps))) if (has(SP, k) && num(n) > 0) d.stamps[k] = Math.floor(num(n));
   const lk = obj(v.look), colors = [...SKINS, ...HAIRS, ...CLOTHES];
   for (const k of ['skin', 'hair', 'shirt', 'pants']) if (colors.includes(lk[k])) d.look[k] = lk[k];
   if (HAIR_STYLES.some(([k]) => k === lk.hairStyle)) d.look.hairStyle = lk.hairStyle;
@@ -205,7 +228,10 @@ export function canCatch(sp, power = tackleStats(sel()).power) {
 }
 
 // ---------- What a fish is worth ----------
-export const spotFish = (id) => SPECIES.filter((f) => f.spot === id);
+// The first ten spots have their own fish. Anywhere else, places.js works out who really lives there.
+const lists = new Map();
+export const fishAt = (place) => (CLASSIC[place.id] ? SPECIES.filter((f) => f.spot === place.id && !f.wild) : fishFor(place, SPECIES, homesOf));
+export function spotFish(id) { if (!lists.has(id)) lists.set(id, SP[id] ? fishAt(SP[id]) : []); return lists.get(id); }
 const sizeFrac = (sp, size) => clamp((size - sp.min) / Math.max(.1, sp.max - sp.min), 0, 1);
 export function fishValue(sp, size) {
   return Math.max(1, Math.round(BASE_VALUE[sp.r] * SP[sp.spot].mult * (1 + (sp.power - 1) * .12) * (.7 + .6 * sizeFrac(sp, size))));
@@ -235,10 +261,12 @@ export function addCatch(sp, size, { release = false } = {}) {
   d.n++; d.best = Math.max(d.best, size);
   if (released) S.freed++; else S.bucket.push({ id: sp.id, size });
   const got = released ? r.free : { xp: r.keep.xp, coins: 0 };
-  S.coins += got.coins;
+  const stamp = !S.stamps[S.spot] && isPlace(S.spot);   // your first fish at a place in the world: a stamp in your passport
+  S.stamps[S.spot] = (S.stamps[S.spot] || 0) + 1;
+  S.coins += got.coins + (stamp ? STAMP_COINS : 0);
   const levelInfo = addXp(got.xp);
   save();
-  return { isNew: r.isNew, isBest: r.isBest, value: r.value, xp: got.xp, coins: got.coins, released, levelInfo };
+  return { isNew: r.isNew, isBest: r.isBest, value: r.value, xp: got.xp, coins: got.coins, released, levelInfo, stamp: stamp ? STAMP_COINS : 0 };
 }
 export function recordFight(info) { skill.record(info); save(); }
 

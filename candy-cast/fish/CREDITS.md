@@ -140,3 +140,151 @@ Thank you to everyone who shared their pictures. Some are photos and some are co
 | Swordfish | Fastest Fish picture library, this site | own site |  | No separate credit listed in fastest-fish/IMAGE-CREDITS.md |
 | Blue Marlin | Fastest Fish picture library, this site | own site |  | White marlin picture, reshaped and recoloured as a blue marlin (deeper body, lower dorsal fin, cobalt back, pale bars). No separate credit listed in fastest-fish/IMAGE-CREDITS.md |
 | Great White Shark | brendanboyd | CC-BY | https://www.inaturalist.org/photos/451580161 | Tail end was outside the picture: added from the porbeagle artwork (this site) and white belly restored |
+| blackdrum | Northcut | CC-BY | https://www.inaturalist.org/photos/767884130 |  |
+| mutton | Robin White | CC-BY | https://www.inaturalist.org/photos/247032403 | Blue water colours corrected |
+| barbel | Johannes Schlagbauer | CC-BY | https://www.inaturalist.org/photos/315159623 |  |
+| peacockgrouper | Jean-Paul Boerekamps | CC0 | https://www.inaturalist.org/photos/168209363 |  |
+| golden | 66dodge | CC-BY | https://www.inaturalist.org/photos/253222 |  |
+| dolly | Kevin Brix | CC-BY-SA | https://www.inaturalist.org/photos/344916678 |  |
+| nileperch | Lucy Keith-Diagne | CC-BY | https://www.inaturalist.org/photos/170339702 |  |
+| galjoen | Peter Southwood | CC-BY-SA | https://www.inaturalist.org/photos/15728999 |  |
+| dogtooth | Daniel Benák | CC-BY | https://www.inaturalist.org/photos/229388164 |  |
+| kob | James H | CC-BY | https://www.inaturalist.org/photos/620440143 |  |
+| goliathtiger | Andrew Deacon | CC0 | https://www.inaturalist.org/photos/15808090 | the smaller African tigerfish, reshaped and recoloured |
+| picasso | Belinda Forbes | CC-BY | https://www.inaturalist.org/photos/411293943 | back and belly fins and eye redrawn |
+| wolfeel | Kristof Zyskowski | CC-BY | https://www.inaturalist.org/photos/55549419 | head and side fin from the photo, the long body is painted |
+| porcupine | Robin White | CC-BY | https://www.inaturalist.org/photos/263393030 | Water colours corrected |
+| bseabass | Quinn | CC-BY | https://www.inaturalist.org/photos/777519706 | Fin colours cleaned |
+| whitetip | Chris Spain | CC0 | https://www.inaturalist.org/photos/448945208 | colours restored, eye redrawn |
+| johndory | Erasmo Macaya Horta | CC-BY | https://www.inaturalist.org/photos/112551536 |  |
+| goldenperch | unmotivated_frog | CC-BY | https://www.inaturalist.org/photos/671465239 |  |
+| lungfish | Candy Cast | own site |  | painted by code for this game |
+| rohu | vaazhaikumar | CC-BY | https://www.inaturalist.org/photos/462674860 |  |
+| alligator | Eamon Corbett | CC-BY | https://www.inaturalist.org/photos/92372234 |  |
+| tigerfish | Andrew Deacon | CC0 | https://www.inaturalist.org/photos/15808091 |  |
+| yelloweye | Alexandria 'Alex' Wenninger | CC-BY | https://www.inaturalist.org/photos/410506077 | a hand was painted over with the fish's own skin |
+| striper | Christian Back | CC-BY | https://www.inaturalist.org/photos/170972334 |  |
+| tripletail | Fishes of Texas team | CC-BY-SA | https://www.inaturalist.org/photos/715154601 |  |
+| mangrovejack | Sonny Jimm | CC-BY | https://www.inaturalist.org/photos/65351069 | eye redrawn |
+| ling | Vsevolod Rudyi | CC-BY | https://www.inaturalist.org/photos/155653858 |  |
+| marbledcod | Sarka Masova | CC-BY | https://www.inaturalist.org/photos/72700520 | close relative: black rockcod |
+| coraltrout | portioid | CC-BY | https://www.inaturalist.org/photos/327610190 | recoloured coral red, eye redrawn |
+| tench | Sylvain Montagner | CC-BY | https://www.inaturalist.org/photos/308070969 |  |
+| dentex | Falk Viczian Solarboot-Projekte gGmbH | CC-BY | https://www.inaturalist.org/photos/457076741 |  |
+| eagleray | Susan Aide | CC-BY | https://www.inaturalist.org/photos/237752741 | One wing mirrored, colours and tail restored |
+| mackerel | Mikael Nyman | CC-BY | https://www.inaturalist.org/photos/217326414 | Seaweed painted out |
+| zebracichlid | Kai Squires | CC-BY | https://www.inaturalist.org/photos/61728832 |  |
+| pink | Pavel Smirnov | CC-BY | https://www.inaturalist.org/photos/559366400 |  |
+| eel | Daria | CC0 | https://www.inaturalist.org/photos/134262417 | outline from this photo, colours repainted |
+| snakehead | Murodjon Rakhmonov | CC-BY | https://www.inaturalist.org/photos/411454574 |  |
+| wels | Kudaibergen Amirekul | CC-BY-SA | https://www.inaturalist.org/photos/160912528 |  |
+| knifefish | Wairambar Rainforest | CC-BY | https://www.inaturalist.org/photos/758757799 |  |
+| goldtrevally | Hayley P | CC-BY | https://www.inaturalist.org/photos/518599831 |  |
+| saratoga | coenobita | CC-BY | https://www.inaturalist.org/photos/14583441 |  |
+| grasscarp | Viktor Strenada | CC-BY | https://www.inaturalist.org/photos/565606741 |  |
+| zebrashark | Fábio Olmos | CC-BY | https://www.inaturalist.org/photos/127003086 | colours restored |
+| gudgeon | Olly Morgan | CC0 | https://www.inaturalist.org/photos/208204360 |  |
+| milkfish | Alberto Alcalá | CC-BY | https://www.inaturalist.org/photos/575299289 |  |
+| elephantnose | John P Friel | CC-BY | https://www.inaturalist.org/photos/53146270 |  |
+| remora | João D'Andretta | CC-BY | https://www.inaturalist.org/photos/496811440 | colours changed from blue water to natural grey |
+| sharptooth | John Lyakurwa | CC-BY | https://www.inaturalist.org/photos/140204636 |  |
+| archer | Andrew Parker | CC-BY | https://www.inaturalist.org/photos/561355621 |  |
+| piraiba | Fabrício Mil Homens Riella | CC-BY | https://www.inaturalist.org/photos/332681976 | tail from a blue catfish photo by Michelle W. (CC-BY, inaturalist.org/photos/691741048) |
+| trumpeter | Tyler McBeth | CC0 | https://www.inaturalist.org/photos/458782498 | a hand was painted over with the fish's own stripes |
+| squirrelfish | Chris Spain | CC0 | https://www.inaturalist.org/photos/455651215 |  |
+| angelfish | Candy Cast | own site |  | painted by code for this game |
+| plaice | Mikael Nyman | CC-BY | https://www.inaturalist.org/photos/399513486 |  |
+| bluecod | John Witton | CC-BY | https://www.inaturalist.org/photos/777969130 | back tinted blue |
+| bluetrevally | Bernard DUPONT | CC-BY | https://www.inaturalist.org/photos/557413194 | tip of the tail extended, eye redrawn |
+| emperor | Ditch Townsend | CC-BY-SA | https://www.inaturalist.org/photos/366585270 | young red emperor; reds and whites restored, eye redrawn |
+| auslungfish | Candy Cast | own site |  | painted by code for this game |
+| shad | jas07 | CC-BY | https://www.inaturalist.org/photos/777527915 |  |
+| clowntrigger | Jan Ebr & Ivana Ebrová | CC-BY | https://www.inaturalist.org/photos/485932232 | eye redrawn |
+| murraycod | James H | CC-BY | https://www.inaturalist.org/photos/596575365 |  |
+| mahseer | Jagdish Singh Negi | CC-BY | https://www.inaturalist.org/photos/344101899 |  |
+| titan | Nick Tobler (Cowturtle) | CC-BY | https://www.inaturalist.org/photos/602476535 | eye redrawn |
+| eperch | Morgan Caygill | CC-BY | https://www.inaturalist.org/photos/248492496 |  |
+| snipeeel | Candy Cast | own site |  | painted by code for this game |
+| ballan | shahar chaikin | CC-BY | https://www.inaturalist.org/photos/238344632 |  |
+| paddlefish | Candy Cast | own site |  | painted by code for this game |
+| greenling | dpcmiller | CC-BY | https://www.inaturalist.org/photos/722079782 |  |
+| taimen | Pål A. Olsvik | CC-BY | https://www.inaturalist.org/photos/208426777 | a brown trout (trout family), reshaped and recoloured |
+| footballfish | Candy Cast | own site |  | painted by code for this game |
+| toothfish | Sarka Masova | CC-BY | https://www.inaturalist.org/photos/72700520 | a relative (black rockcod), recoloured and reshaped as a toothfish |
+| ausbass | Jérémy Capelle | CC0 | https://www.inaturalist.org/photos/670332503 | its cousin the European sea bass, reshaped and recoloured |
+| chinarock | dpcmiller | CC-BY | https://www.inaturalist.org/photos/340744477 |  |
+| suzuki | 大澤風季 ohsawa_Fuki | CC-BY | https://www.inaturalist.org/photos/733609462 |  |
+| wolffish2 | Claude Kolwelter | CC-BY | https://www.inaturalist.org/photos/344067479 |  |
+| jaguar | Meng-Chi Hung | CC-BY | https://www.inaturalist.org/photos/167876940 |  |
+| bream | Alexander A. Fomichev | CC-BY | https://www.inaturalist.org/photos/1050132 |  |
+| ide | Mikael Nyman | CC-BY | https://www.inaturalist.org/photos/407322473 |  |
+| tinfoil | Viktor Strenada | CC-BY | https://www.inaturalist.org/photos/455493562 | a rudd (carp family), reshaped and recoloured |
+| scup | Bobby McCabe | CC-BY | https://www.inaturalist.org/photos/313488280 |  |
+| rudd | Viktor Strenada | CC-BY | https://www.inaturalist.org/photos/455493562 |  |
+| goliathgrouper | Dan Schofield | CC-BY | https://www.inaturalist.org/photos/465630335 | Blue water colours corrected and eye sharpened |
+| masu | Igor' R. | CC-BY | https://www.inaturalist.org/photos/379180193 |  |
+| sooty | Andrew Parker | CC-BY | https://www.inaturalist.org/photos/288024888 |  |
+| rainbowbass | Nick Tobler (Cowturtle) | CC-BY | https://www.inaturalist.org/photos/400350517 | photo recoloured to its adult colours, some fins painted |
+| roach | Olly Morgan | CC0 | https://www.inaturalist.org/photos/145575344 |  |
+| flathead | Tom Kennedy | CC-BY | https://www.inaturalist.org/photos/175506660 |  |
+| blackpiranha | Whaldener Endo | CC0 | https://www.inaturalist.org/photos/205142118 |  |
+| trumpet | Robin White | CC-BY | https://www.inaturalist.org/photos/432546074 |  |
+| turbot | Dave Hernon | CC-BY | https://www.inaturalist.org/photos/327493476 | Colours cleaned and eyes sharpened |
+| gurnard | Julien Renoult | CC-BY | https://www.inaturalist.org/photos/598835474 |  |
+| burbot | Dustin Snider | CC-BY | https://www.inaturalist.org/photos/257408383 |  |
+| tilapia | Juan Chavez | CC-BY | https://www.inaturalist.org/photos/18026160 | back fin painted open |
+| whitebass | Quinn | CC-BY | https://www.inaturalist.org/photos/540005928 |  |
+| rockbass | Quinn | CC-BY | https://www.inaturalist.org/photos/457283567 |  |
+| starry | Anastasiia Samokhvalova | CC-BY | https://www.inaturalist.org/photos/722105241 |  |
+| blackmarlin | Fastest Fish picture library, this site | own site |  | made from our blue marlin picture, recoloured and reshaped as a black marlin |
+| gsnakehead | Dr. Nasser Halaweh | CC-BY | https://www.inaturalist.org/photos/18272843 |  |
+| fluke | Samuel Paul Galick | CC0 | https://www.inaturalist.org/photos/716787369 |  |
+| tautog | Bobby McCabe | CC-BY | https://www.inaturalist.org/photos/327926610 |  |
+| conger | vtzanatos | CC-BY-SA | https://www.inaturalist.org/photos/222980675 | Straightened out from a curled pose |
+| megacat | Fishes of Texas team | CC-BY-SA | https://www.inaturalist.org/photos/3601025 | a pale blue catfish (close look-alike) recoloured |
+| emperorangel | Darren Obbard | CC-BY | https://www.inaturalist.org/photos/261419845 |  |
+| dogfish | Doug Miller | CC-BY | https://www.inaturalist.org/photos/275743981 | Colours, eye and gills restored |
+| drum | Quinn | CC-BY | https://www.inaturalist.org/photos/423155272 |  |
+| duskyflathead | Bryce Watts-Parker | CC-BY | https://www.inaturalist.org/photos/738578718 |  |
+| giantbarb | Olly Morgan | CC0 | https://www.inaturalist.org/photos/166804045 | a European chub (carp family), reshaped and recoloured |
+| steenbras | Nicola Crockford | CC-BY | https://www.inaturalist.org/photos/362981684 | close relative: striped sea bream |
+| nurse | birdzilla | CC-BY | https://www.inaturalist.org/photos/560152032 | brown colour restored, eye redrawn |
+| bluefish | galpinmd | CC0 | https://www.inaturalist.org/photos/372553953 |  |
+| ebass | Jérémy Capelle | CC0 | https://www.inaturalist.org/photos/670332503 |  |
+| kahawai | Lek Khauv | CC-BY | https://www.inaturalist.org/photos/100586857 |  |
+| gilthead | Falk Viczian Solarboot-Projekte gGmbH | CC-BY | https://www.inaturalist.org/photos/234432489 |  |
+| catshark | franciscodocampo | CC-BY | https://www.inaturalist.org/photos/714683489 |  |
+| queenfish | Kristof Zyskowski | CC-BY | https://www.inaturalist.org/photos/446165228 |  |
+| chub | Johannes Schlagbauer | CC-BY | https://www.inaturalist.org/photos/315159614 |  |
+| kingfish | Hugh Chan | CC-BY | https://www.inaturalist.org/photos/476211624 | colours restored |
+| zander | Alexander A. Fomichev | CC-BY | https://www.inaturalist.org/photos/761605118 |  |
+| barra | renjus box | CC-BY | https://www.inaturalist.org/photos/463473568 |  |
+| goonch | Seth | CC-BY | https://www.inaturalist.org/photos/549216819 | a channel catfish, reshaped and recoloured |
+| huchen | Olly Morgan | CC0 | https://www.inaturalist.org/photos/166802272 | a brown trout (trout family), reshaped and recoloured |
+| ausnapper | ttsquid | CC-BY | https://www.inaturalist.org/photos/574238218 | colours restored |
+| bigeye | Bobby McCabe | CC-BY | https://www.inaturalist.org/photos/302883489 |  |
+| cuckoo | Tony Gilbert | CC-BY-SA | https://www.inaturalist.org/photos/674111750 |  |
+| yellowfish | Andrew Deacon | CC0 | https://www.inaturalist.org/photos/372486027 |  |
+| robalo | Hugo Hulsberg | CC0 | https://www.inaturalist.org/photos/104962113 |  |
+| frontosa | Juan Chavez | CC-BY | https://www.inaturalist.org/photos/18026160 | photo of its cousin the Nile tilapia, reshaped and recoloured, back fin painted |
+| laketrout | Allan Harris | CC0 | https://www.inaturalist.org/photos/14650939 |  |
+| bluecat | Fishes of Texas team | CC-BY-SA | https://www.inaturalist.org/photos/4502619 |  |
+| redmullet | Falk Viczian Solarboot-Projekte gGmbH | CC-BY | https://www.inaturalist.org/photos/453502618 |  |
+| vundu | John P Friel | CC-BY | https://www.inaturalist.org/photos/53146492 | its cousin the sharptooth catfish |
+| crucian | Fabian Schwarz | CC-BY | https://www.inaturalist.org/photos/410137391 |  |
+| garfish | Vincent Vignon | CC-BY | https://www.inaturalist.org/photos/422674821 |  |
+| redroman | Georgina Jones | CC-BY-SA | https://www.inaturalist.org/photos/695026203 |  |
+| dusky | Falk Viczian Solarboot-Projekte gGmbH | CC-BY | https://www.inaturalist.org/photos/180140444 | Blue water colours corrected |
+| gstingray | Justin Philbois | CC0 | https://www.inaturalist.org/photos/435203880 | a porcupine ray, reshaped and recoloured |
+| redear | JD Flores | CC-BY | https://www.inaturalist.org/photos/188320046 |  |
+| ratfish | Stosh Morency | CC-BY | https://www.inaturalist.org/photos/8049778 | the end of the tail is painted |
+| madai | Peter Chen 2.0 | CC-BY | https://www.inaturalist.org/photos/364265922 | colours warmed |
+| ayu | 大澤風季 ohsawa_Fuki | CC-BY | https://www.inaturalist.org/photos/733537310 |  |
+| lenok | Zack Abbey | CC-BY | https://www.inaturalist.org/photos/58124776 | a young rainbow trout (trout family), recoloured |
+| tigershark | Vsevolod Rudyi | CC-BY | https://www.inaturalist.org/photos/293163766 | stripes made clearer |
+| bonito | Christina | CC-BY | https://www.inaturalist.org/photos/345539281 |  |
+| batfish | Tom Heijnen | CC-BY | https://www.inaturalist.org/photos/247943223 | blue water colour removed |
+| surubim | Johnattan Rupire | CC-BY-SA | https://www.inaturalist.org/photos/768564056 |  |
+| bluespot | Rui Ribeiro | CC-BY | https://www.inaturalist.org/photos/611474102 |  |
+| garrick | Justin Ponder | CC-BY | https://www.inaturalist.org/photos/200198857 |  |
+| asp | mnauky | CC-BY | https://www.inaturalist.org/photos/570971852 |  |

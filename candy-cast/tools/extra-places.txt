@@ -1,0 +1,1420 @@
+# Famous fishing places, beaches, islands and landmarks that the free map data misses.
+# build-places.py reads this file. One place on each line:
+#
+#   name | latitude, longitude | extras
+#
+# "== lake 50" starts a new group: every place below it is a lake, with fame 50 (0 to 100),
+# so a famous place comes up first. Extras (all optional, split by ;) can be:
+#   kind=reef     best water there      fame=70        how famous
+#   aka=a, b, c   other names           lm=pyramid     a landmark you can really see there
+#   fish=a, b     fish famous there     land=, water=, light=   how it looks
+#   say=...       our own sentence about it (only true things!)
+#   in=Egypt      say where it is, when the map gets it wrong
+# A line like '!58 Nice, France' makes a town more famous than its size.
+# Lines like "nyc = New York City, New York" at the end are nicknames for towns.
+
+== lake 50
+Smith Lake|34.05,-87.10|in=Alabama, USA;aka=Lewis Smith Lake;fish=bass,striper,crappie
+Lake Guntersville|34.45,-86.25|fame=58;fish=bass,crappie,catfish
+Lake Martin|32.75,-85.88
+Lake Eufaula|31.95,-85.10|fame=54;fish=bass,crappie;in=Alabama and Georgia, USA
+Wheeler Lake|34.72,-87.10
+Pickwick Lake|34.98,-88.15|fish=smallmouth,bass,catfish
+Weiss Lake|34.18,-85.65|fish=crappie,bass
+Logan Martin Lake|33.45,-86.30
+Lay Lake|33.08,-86.50
+Lake Tuscaloosa|33.33,-87.53
+Lake Lanier|34.25,-83.95|fame=60;aka=Lake Sidney Lanier;fish=striper,bass,crappie
+Lake Allatoona|34.15,-84.70
+Lake Oconee|33.42,-83.22
+Lake Sinclair|33.18,-83.28
+Clarks Hill Lake|33.75,-82.30|aka=Strom Thurmond Lake
+Lake Hartwell|34.50,-82.90|fame=54;in=Georgia and South Carolina, USA
+Lake Burton|34.82,-83.55
+Lake Blackshear|31.92,-83.92
+Lake Seminole|30.78,-84.85|fish=bass,redear
+Lake Murray|34.08,-81.35|fame=52;in=South Carolina, USA
+Lake Marion|33.48,-80.35|aka=Santee Cooper;fish=catfish,bluecat,striper;lm=cypress
+Lake Moultrie|33.32,-80.07|fish=bluecat,catfish
+Lake Keowee|34.83,-82.90
+Lake Jocassee|34.98,-82.93|water=clear;fish=trout,brown
+Lake Wylie|35.08,-81.05
+Lake Norman|35.55,-80.93|fame=55
+High Rock Lake|35.62,-80.25
+Jordan Lake|35.75,-79.03
+Falls Lake|36.00,-78.70
+Lake Gaston|36.52,-77.95
+Fontana Lake|35.45,-83.70|land=pines
+Lake Lure|35.43,-82.19
+Lake James|35.74,-81.89
+Kerr Lake|36.58,-78.32|aka=Buggs Island Lake;fish=bluecat,striper
+Smith Mountain Lake|37.08,-79.60|fame=55;fish=striper,bass
+Lake Anna|38.07,-77.80
+Claytor Lake|37.05,-80.62
+Deep Creek Lake|39.51,-79.33
+Raystown Lake|40.35,-78.02
+Lake Wallenpaupack|41.42,-75.23
+Pymatuning Lake|41.58,-80.50
+Lake Hopatcong|40.95,-74.63
+Lake George|43.60,-73.60|fame=60;in=New York, USA;water=clear;fish=laketrout,salmon,smallmouth
+Lake Placid|44.32,-73.98|fame=60;in=New York, USA;land=pines
+Saranac Lake|44.33,-74.15
+Oneida Lake|43.20,-75.90|fish=walleye,perch
+Cayuga Lake|42.68,-76.70
+Seneca Lake|42.65,-76.90|fish=laketrout,perch
+Skaneateles Lake|42.86,-76.37|water=clear
+Keuka Lake|42.48,-77.13
+Canandaigua Lake|42.77,-77.31
+Chautauqua Lake|42.17,-79.40|fish=muskie,walleye
+Lake Winnipesaukee|43.60,-71.33|fame=60;fish=salmon,laketrout,smallmouth
+Squam Lake|43.76,-71.53|aka=Golden Pond
+Sebago Lake|43.85,-70.56|fish=salmon,laketrout
+Moosehead Lake|45.65,-69.65|fame=55;land=pines;fish=brook,laketrout,salmon
+Rangeley Lake|44.94,-70.70|fish=brook,salmon
+Lake Memphremagog|45.10,-72.27
+Lake Willoughby|44.75,-72.06|water=clear
+Quabbin Reservoir|42.37,-72.30
+Candlewood Lake|41.48,-73.45
+Lake Cumberland|36.90,-85.00|fame=56;fish=striper,smallmouth
+Kentucky Lake|36.60,-88.10|fame=56;fish=crappie,bass,catfish
+Lake Barkley|36.80,-87.95
+Dale Hollow Lake|36.58,-85.45|fish=smallmouth,walleye;water=clear
+Cave Run Lake|38.08,-83.47|fish=muskie
+Norris Lake|36.27,-83.93|fish=striper,smallmouth
+Douglas Lake|35.98,-83.42
+Cherokee Lake|36.22,-83.38
+Chickamauga Lake|35.23,-85.10|fish=bass,bluecat
+Old Hickory Lake|36.30,-86.50
+Percy Priest Lake|36.07,-86.55
+Center Hill Lake|36.03,-85.75
+Reelfoot Lake|36.39,-89.38|fame=56;lm=cypress;fish=crappie,bluegill
+Tims Ford Lake|35.22,-86.25
+Watts Bar Lake|35.70,-84.73
+Lake of the Ozarks|38.15,-92.75|fame=65;fish=bass,crappie,catfish
+Table Rock Lake|36.60,-93.35|fame=58;fish=bass,crappie
+Lake Taneycomo|36.65,-93.20|fish=trout,brown;kind=lake
+Truman Lake|38.25,-93.45|fish=crappie,catfish,paddlefish
+Mark Twain Lake|39.52,-91.70
+Stockton Lake|37.65,-93.75
+Bull Shoals Lake|36.42,-92.75|fish=bass,walleye
+Beaver Lake|36.33,-93.95|in=Arkansas, USA;fish=bass,striper
+Greers Ferry Lake|35.55,-92.10|fish=walleye,bass
+Lake Ouachita|34.60,-93.30|fish=bass,striper
+Lake Hamilton|34.43,-93.05|in=Arkansas, USA
+Lake Conway|34.98,-92.40|in=Arkansas, USA
+Lake Chicot|33.32,-91.22
+Caddo Lake|32.70,-94.02|fame=60;lm=cypress;land=broadleaf;water=tea;fish=bass,crappie,bowfin,alligator
+Toledo Bend Reservoir|31.55,-93.75|fame=58;aka=Toledo Bend, Toledo Bend Lake;fish=bass,crappie
+Lake Bistineau|32.45,-93.40|lm=cypress
+Cross Lake|32.52,-93.82
+D'Arbonne Lake|32.77,-92.40
+Lake Fork|32.87,-95.55|fame=62;aka=Lake Fork Reservoir;fish=bass,crappie,catfish
+Sam Rayburn Reservoir|31.17,-94.20|fame=60;aka=Lake Sam Rayburn, Rayburn;fish=bass,crappie
+Lake Texoma|33.88,-96.65|fame=60;fish=striper,bluecat;in=Texas and Oklahoma, USA
+Lake Conroe|30.42,-95.60|fame=54;fish=bass,catfish
+Lake Travis|30.42,-97.97|fame=55;in=Texas, USA
+Lake Austin|30.32,-97.82|in=Texas, USA
+Lake Livingston|30.72,-95.10|fish=whitebass,catfish
+Possum Kingdom Lake|32.90,-98.47|lm=redrocks
+Lake Amistad|29.50,-101.10|fish=bass
+Falcon Lake|26.70,-99.20|fish=bass
+Lake Ray Hubbard|32.85,-96.53
+Lake Lewisville|33.12,-96.98
+Lake Grapevine|32.98,-97.10
+Lake Whitney|31.95,-97.40
+Cedar Creek Lake|32.28,-96.13
+Richland Chambers Reservoir|31.98,-96.20
+Lake O' the Pines|32.77,-94.60
+Canyon Lake|29.88,-98.25|in=Texas, USA
+Lake LBJ|30.60,-98.40
+Lake Buchanan|30.80,-98.42
+Choke Canyon Reservoir|28.50,-98.35|fish=bass,alligator
+Lake Meredith|35.65,-101.65
+Grand Lake|36.60,-94.85|in=Oklahoma, USA;aka=Grand Lake O' the Cherokees;fish=bass,paddlefish,crappie
+Lake Tenkiller|35.70,-94.95
+Broken Bow Lake|34.18,-94.70|land=pines
+Keystone Lake|36.18,-96.35
+Lake Murray|34.07,-97.07|in=Oklahoma, USA
+Lake Thunderbird|35.23,-97.25
+Milford Lake|39.13,-96.93|fish=bluecat,walleye
+Cheney Reservoir|37.75,-97.82
+Clinton Lake|38.92,-95.37
+Lake McConaughy|41.25,-101.80|fish=walleye
+Harlan County Lake|40.05,-99.25
+Lake Oahe|45.20,-100.40|fame=56;fish=walleye,pike,smallmouth
+Lake Sakakawea|47.65,-102.20|fame=56;fish=walleye,pike,chinook
+Devils Lake|48.05,-98.90|fame=56;in=North Dakota, USA;fish=perch,walleye,pike
+Lake Francis Case|43.35,-99.15
+Lewis and Clark Lake|42.87,-97.60
+Sylvan Lake|43.85,-103.56|in=South Dakota, USA;land=pines
+Mille Lacs Lake|46.23,-93.65|fame=62;aka=Lake Mille Lacs;fish=walleye,muskie,smallmouth
+Lake Minnetonka|44.93,-93.57|fame=60;fish=bass,muskie,bluegill
+Leech Lake|47.15,-94.40|fame=56;fish=walleye,muskie
+Lake Winnibigoshish|47.43,-94.20|fish=walleye,perch
+Lake Vermilion|47.87,-92.35|fame=55;fish=walleye,muskie;land=pines
+Rainy Lake|48.63,-93.05|fame=54;land=pines;fish=walleye,smallmouth
+Gull Lake|46.42,-94.35|in=Minnesota, USA
+Lake Itasca|47.22,-95.20|land=pines
+Lake Bemidji|47.50,-94.85
+Otter Tail Lake|46.40,-95.65
+Lake Pepin|44.50,-92.30
+White Bear Lake|45.08,-92.98
+Lake Superior|47.60,-88.00|say=The biggest of the Great Lakes. It feels just like a sea.;fame=72;fish=laketrout,coho;lm=lighthouse;in=USA and Canada
+Lake Michigan|43.60,-87.20|fame=74;fish=chinook,coho,laketrout,perch;lm=lighthouse;in=USA
+Lake Huron|44.70,-82.40|fame=70;fish=laketrout,chinook,walleye;in=USA and Canada
+Lake Erie|41.90,-81.50|fame=72;fish=walleye,perch,smallmouth;lm=lighthouse;in=USA and Canada
+Lake Ontario|43.60,-77.80|fame=71;fish=chinook,brown,laketrout;in=USA and Canada
+Lake St. Clair|42.45,-82.70|fame=60;aka=Lake Saint Clair;fish=muskie,smallmouth;in=USA and Canada
+Lake Winnebago|44.00,-88.42|fame=56;fish=walleye,whitebass
+Geneva Lake|42.57,-88.50|in=Wisconsin, USA;aka=Lake Geneva Wisconsin;fame=50
+Lake Mendota|43.11,-89.42
+Chippewa Flowage|45.92,-91.15|aka=Big Chip;fish=muskie,walleye
+Devil's Lake|43.42,-89.73|in=Wisconsin, USA
+Green Lake|43.81,-88.96|in=Wisconsin, USA
+Houghton Lake|44.35,-84.72
+Torch Lake|44.98,-85.32|water=turquoise;in=Michigan, USA
+Lake Charlevoix|45.27,-85.13
+Burt Lake|45.47,-84.67
+Higgins Lake|44.48,-84.72|water=clear
+Lake Cadillac|44.24,-85.43
+Lake Gogebic|46.55,-89.58
+Rend Lake|38.08,-88.97
+Carlyle Lake|38.67,-89.28
+Lake Shelbyville|39.45,-88.72
+Lake Monroe|39.05,-86.45|in=Indiana, USA
+Patoka Lake|38.42,-86.65
+Lake Wawasee|41.40,-85.70
+Grand Lake St. Marys|40.53,-84.50
+Buckeye Lake|39.92,-82.48
+Indian Lake|40.48,-83.88|in=Ohio, USA
+Lake Okoboji|43.38,-95.15|fame=54;aka=West Okoboji Lake;fish=bluegill,walleye
+Clear Lake|43.13,-93.43|in=Iowa, USA
+Lake Red Rock|41.40,-93.05
+Lake Okeechobee|26.95,-80.80|fame=70;fish=bass,crappie,bowfin,gar;land=palms;lm=cypress
+Lake Kissimmee|27.90,-81.28|fame=52;fish=bass
+Lake Tohopekaliga|28.20,-81.38|aka=Lake Toho;fish=bass,crappie
+Lake Istokpoga|27.37,-81.28|fish=bass
+Lake Apopka|28.62,-81.63
+Lake George|29.30,-81.60|in=Florida, USA;fish=bass,striper
+Orange Lake|29.45,-82.17|lm=cypress
+Winter Haven Chain of Lakes|28.02,-81.72
+Lake Tarpon|28.12,-82.73
+Lake Talquin|30.43,-84.62
+Rodman Reservoir|29.52,-81.87|fish=bass
+Lake Mead|36.15,-114.45|fame=70;fish=striper,bass,catfish;land=desert;lm=redrocks
+Lake Mohave|35.45,-114.65|fish=striper;land=desert
+Lake Havasu|34.45,-114.35|fame=64;fish=striper,smallmouth,redear;land=desert
+Lake Powell|37.25,-111.00|fame=72;lm=redrocks;land=desert;fish=striper,smallmouth,walleye;in=Utah and Arizona, USA
+Lake Pleasant|33.88,-112.28|land=desert;fish=striper,bass
+Roosevelt Lake|33.68,-111.15|land=desert;aka=Theodore Roosevelt Lake;fish=bass,crappie
+Saguaro Lake|33.57,-111.52|land=desert;lm=redrocks
+Canyon Lake|33.54,-111.43|in=Arizona, USA;land=desert;lm=redrocks
+Apache Lake|33.58,-111.30|land=desert
+Elephant Butte Lake|33.25,-107.18|land=desert;aka=Elephant Butte Reservoir;fish=striper,whitebass
+Navajo Lake|36.85,-107.60|land=desert
+Bear Lake|42.00,-111.33|in=Utah and Idaho, USA;water=turquoise;fish=cutthroat,laketrout
+Flaming Gorge|41.10,-109.55|fame=60;aka=Flaming Gorge Reservoir;lm=redrocks;fish=laketrout,trout,smallmouth
+Strawberry Reservoir|40.17,-111.15|fish=cutthroat,trout
+Utah Lake|40.20,-111.80|fish=whitebass,carp,catfish
+Great Salt Lake|41.10,-112.55|say=Only tiny shrimp and flies live in the salty middle. The fish are where the rivers run in.;fame=68;aka=Salt Lake
+Pyramid Lake|40.05,-119.57|fame=60;land=desert;fish=cutthroat;in=Nevada, USA
+Walker Lake|38.70,-118.72|land=desert
+Lake Tahoe|39.10,-120.04|fame=78;aka=Tahoe;fish=laketrout,trout,sockeye,brown;water=clear;land=pines;in=California and Nevada, USA
+Clear Lake|39.03,-122.80|fame=60;in=California, USA;fish=bass,crappie,catfish
+Lake Shasta|40.75,-122.35|fame=60;aka=Shasta Lake;fish=bass,trout;land=pines
+Lake Berryessa|38.58,-122.23
+Lake Oroville|39.57,-121.43
+Folsom Lake|38.72,-121.13
+Mono Lake|38.00,-119.00|say=Strange salty towers stand in the water. The trout are where the creeks run in.;fame=58;land=desert
+June Lake|37.79,-119.08|fish=trout,brown;land=alpine
+Mammoth Lakes Basin|37.61,-119.01|fish=trout,brook;land=alpine
+Lake Crowley|37.59,-118.73|aka=Crowley Lake;fish=trout,brown
+Big Bear Lake|34.24,-116.95|fame=58;land=pines;fish=trout,bass
+Lake Arrowhead|34.26,-117.18|land=pines
+Lake Castaic|34.53,-118.61|aka=Castaic Lake;fish=bass,striper
+Lake Casitas|34.39,-119.34|fish=bass
+Diamond Valley Lake|33.68,-117.05|fish=bass
+Lake Elsinore|33.66,-117.35
+Lake Isabella|35.65,-118.45
+Lake Nacimiento|35.75,-120.95
+Lake Almanor|40.25,-121.15|land=pines
+Eagle Lake|40.65,-120.75|in=California, USA;fish=trout
+Donner Lake|39.32,-120.27|land=pines;fish=laketrout,trout
+Salton Sea|33.30,-115.85|say=This salty desert lake was made by accident when a river broke through.;fame=58;land=desert;fish=tilapia;kind=lake
+Crater Lake|42.94,-122.10|say=A volcano fell in on itself and filled up with rain and snow to make this lake.;fame=72;aka=Crater Lake Oregon;fish=trout,sockeye;water=clear;land=pines
+Diamond Lake|43.16,-122.15|in=Oregon, USA;land=pines;fish=trout
+Klamath Lake|42.40,-121.90|aka=Upper Klamath Lake;fish=trout
+Detroit Lake|44.70,-122.18|in=Oregon, USA
+Lake Chelan|48.05,-120.40|fame=58;fish=laketrout,sockeye;land=pines
+Lake Washington|47.62,-122.25|fame=60;in=Seattle, Washington, USA;fish=sockeye,cutthroat,perch
+Lake Sammamish|47.60,-122.09
+Lake Crescent|48.07,-123.80|water=clear;fish=trout,cutthroat;land=pines
+Lake Roosevelt|48.10,-118.30|in=Washington, USA;fish=walleye,sockeye
+Moses Lake|47.08,-119.33
+Banks Lake|47.80,-119.15
+Lake Coeur d'Alene|47.52,-116.80|fame=62;fish=chinook,pike,bass;land=pines
+Lake Pend Oreille|48.15,-116.35|fame=58;fish=trout,laketrout;land=pines
+Priest Lake|48.60,-116.87|fish=laketrout;land=pines
+Payette Lake|44.95,-116.09
+Redfish Lake|44.12,-114.93|fish=sockeye,brook;land=pines
+Lucky Peak Lake|43.55,-116.00
+Henrys Lake|44.64,-111.38|fish=cutthroat,brook
+Flathead Lake|47.90,-114.10|fame=62;fish=laketrout,perch,whitefish;land=pines
+Lake McDonald|48.58,-113.92|fame=60;water=clear;fish=cutthroat,laketrout;land=pines
+Fort Peck Lake|47.75,-106.70|fish=walleye,pike,chinook
+Hebgen Lake|44.80,-111.25|fish=brown,trout
+Canyon Ferry Lake|46.55,-111.60
+Yellowstone Lake|44.45,-110.37|fame=68;fish=cutthroat,laketrout;land=pines
+Jackson Lake|43.90,-110.68|fame=56;land=alpine;fish=laketrout,cutthroat
+Jenny Lake|43.77,-110.73|fame=58;land=alpine
+Blue Mesa Reservoir|38.47,-107.20|fish=laketrout,sockeye
+Lake Pueblo|38.26,-104.75
+Lake Dillon|39.60,-106.05|land=alpine
+Grand Lake|40.24,-105.80|in=Colorado, USA;land=pines
+Chatfield Reservoir|39.55,-105.07
+Lake Iliamna|59.50,-155.00|fame=60;aka=Iliamna Lake;fish=trout,sockeye,char;land=tundra
+Naknek Lake|58.65,-156.00|fish=trout,sockeye
+Kenai Lake|60.40,-149.60|water=milky;fish=dolly,trout
+Lake Clark|60.25,-154.20|water=turquoise;fish=laketrout,grayling
+Lake Louise|51.42,-116.22|fame=76;in=Alberta, Canada;water=turquoise;land=alpine;lm=glacier
+Moraine Lake|51.32,-116.18|fame=64;water=turquoise;land=alpine
+Lake Minnewanka|51.25,-115.40|fame=58;land=alpine;fish=laketrout
+Maligne Lake|52.66,-117.55|fame=60;water=turquoise;land=alpine;fish=trout,brook
+Peyto Lake|51.72,-116.52|water=turquoise;land=alpine
+Emerald Lake|51.44,-116.54|in=British Columbia, Canada;water=turquoise;land=alpine
+Okanagan Lake|49.80,-119.55|fame=62;aka=Lake Okanagan;fish=trout,sockeye
+Shuswap Lake|50.93,-119.10|fish=trout,sockeye
+Kootenay Lake|49.60,-116.85|fish=trout,sockeye
+Harrison Lake|49.50,-121.85
+Cultus Lake|49.05,-121.98
+Great Slave Lake|61.70,-114.00|fame=62;fish=laketrout,pike,grayling;land=pines
+Great Bear Lake|66.00,-121.00|fame=62;fish=laketrout,grayling,char;land=tundra
+Lake Athabasca|59.20,-109.30|fame=56;fish=laketrout,pike
+Lake Winnipeg|51.80,-97.00|fame=60;fish=walleye,pike;in=Manitoba, Canada
+Lake Manitoba|50.80,-98.60
+Lac La Ronge|55.10,-105.00|fish=walleye,pike,laketrout
+Lake Diefenbaker|51.05,-106.70|fish=walleye,pike,trout
+Lake of the Woods|49.25,-94.75|fame=62;fish=walleye,muskie,pike,smallmouth;land=pines
+Lake Nipissing|46.27,-79.80|fame=55;fish=walleye,pike,perch
+Lake Nipigon|49.80,-88.50|fish=brook,laketrout
+Lake Simcoe|44.43,-79.35|fame=58;fish=laketrout,perch,smallmouth
+Lake Muskoka|45.00,-79.40|fame=55;land=pines;lm=cabin
+Rice Lake|44.20,-78.17
+Bay of Quinte|44.15,-77.25|fish=walleye
+Lake Champlain|44.55,-73.35|fame=62;fish=bass,salmon,laketrout,pike;in=Vermont and New York, USA
+Lac Saint-Jean|48.60,-72.05|fame=54;fish=salmon,walleye
+Lake Mistassini|50.90,-73.60|fish=brook,laketrout,pike
+Bras d'Or Lake|45.85,-60.80
+Lake Chapala|20.25,-103.00|fame=58
+Lake El Salto|24.12,-106.70|aka=El Salto Lake, Lago El Salto;fish=bass;in=Sinaloa, Mexico
+Lake Baccarac|25.85,-107.90|aka=Lago Baccarac;fish=bass
+Lake Atitlan|14.69,-91.20|fame=66;lm=volcano
+Lake Nicaragua|11.60,-85.40|fame=66;lm=volcano;fish=jaguar,rainbowbass
+Lake Arenal|10.52,-84.90|fame=62;aka=Arenal;lm=volcano;fish=rainbowbass
+Gatun Lake|9.20,-79.90|fame=60;fish=peacock;kind=jungle;land=jungle
+Lake Maracaibo|9.80,-71.50|fame=62
+Guri Lake|7.40,-62.85|aka=Lago de Guri, Lake Guri;fame=56;fish=peacock,payara
+Lake Titicaca|-15.80,-69.40|say=One of the highest big lakes in the world, up in the Andes mountains.;fame=72;land=alpine;fish=trout
+Laguna de Paron|-9.00,-77.68|water=turquoise;land=alpine;lm=glacier
+Lago Nahuel Huapi|-40.95,-71.50|fame=60;aka=Bariloche lake;fish=trout,brown,brook;land=alpine
+Lago Argentino|-50.20,-72.80|fame=58;water=milky;lm=glacier
+Jurassic Lake|-48.85,-71.50|aka=Lago Strobel, Lake Strobel;fish=trout;land=desert;fame=54
+Lago Llanquihue|-41.10,-72.80|lm=volcano;fish=trout,brown
+Lake Serra da Mesa|-13.95,-48.40|fish=peacock
+Loch Ness|57.30,-4.45|say=Is that a wave, a log, or is it Nessie? Better keep your camera ready!;fame=82;aka=Loch Ness Monster, Nessie;lm=castle;fish=salmon,brown,pike,eel;water=black;light=misty;land=moor
+Loch Lomond|56.10,-4.62|fame=64;fish=pike,salmon,brown;land=moor
+Loch Awe|56.30,-5.25|fish=pike,brown;lm=castle;land=moor
+Loch Leven|56.20,-3.38|fish=brown;lm=castle
+Loch Tay|56.52,-4.15|fish=salmon,brown;land=moor
+Loch Morar|56.95,-5.70|land=moor
+Loch Katrine|56.26,-4.55|land=moor
+Windermere|54.36,-2.94|fame=64;aka=Lake Windermere;fish=pike,char,eperch,brown
+Ullswater|54.57,-2.88|fish=brown,eperch;fame=55
+Derwentwater|54.58,-3.15|fish=pike,eperch
+Coniston Water|54.35,-3.07|fish=char,pike
+Rutland Water|52.65,-0.65|fame=54;fish=trout,zander,brown
+Chew Valley Lake|51.34,-2.62|fish=pike,trout
+Grafham Water|52.30,-0.32|fish=trout,zander
+Kielder Water|55.18,-2.50|fish=trout;land=pines
+Bala Lake|52.88,-3.63|aka=Llyn Tegid;fish=pike,eperch
+Norfolk Broads|52.70,1.50|fame=60;aka=The Broads;lm=windmill;fish=pike,bream,roach
+Lough Corrib|53.45,-9.25|fame=58;fish=brown,salmon,pike
+Lough Derg|53.00,-8.33|fish=pike,bream,brown
+Lough Ree|53.52,-7.97|fish=pike,bream
+Lough Neagh|54.60,-6.42|fame=56;fish=eel,brown,bream
+Lough Erne|54.45,-7.80|fish=pike,roach,salmon;aka=Lower Lough Erne
+Lough Mask|53.60,-9.37|fish=brown
+Lakes of Killarney|52.00,-9.53|fish=brown,salmon;fame=54
+Lake Geneva|46.45,6.55|fame=68;aka=Lac Leman, Lake Leman;in=Switzerland and France;fish=char,eperch,pike
+Lake Lucerne|47.00,8.45|fame=60;land=alpine
+Lake Zurich|47.25,8.70|fame=58
+Lake Constance|47.60,9.45|fame=62;aka=Bodensee;in=Germany, Austria, Switzerland;fish=eperch,wels,pike
+Lake Como|46.00,9.26|fame=68;aka=Lago di Como;fish=eperch,brown;land=alpine
+Lake Garda|45.65,10.68|fame=68;aka=Lago di Garda;fish=pike,eperch;lm=castle
+Lake Maggiore|45.95,8.65|fame=60;aka=Lago Maggiore
+Lake Bled|46.364,14.095|fame=70;lm=castle;fish=carp,wels,pike;land=pines
+Lake Bohinj|46.28,13.86|land=alpine;fish=char,brown
+Plitvice Lakes|44.88,15.62|fame=64;water=turquoise;lm=waterfall
+Lac de Sainte-Croix|43.77,6.18|water=turquoise;fame=54
+Lac du Der|48.57,4.75|fish=carp,pike
+Lake Annecy|45.85,6.17|fame=58;aka=Lac d'Annecy;water=clear;land=alpine
+Lake Hallstatt|47.58,13.66|fame=62;aka=Hallstatt, Hallstatter See;land=alpine
+Konigssee|47.56,12.98|fame=56;land=alpine;water=clear
+Lake Balaton|46.85,17.75|fame=62;fish=carp,zander,wels
+Lake Solina|49.37,22.45|fish=zander
+Mazury Lakes|53.80,21.70|aka=Masurian Lakes, Masuria;fame=58;fish=pike,eperch,bream
+Lake Ohrid|41.03,20.72|fame=60;water=clear
+Lake Vanern|58.90,13.30|fame=58;fish=salmon,pike,zander
+Lake Vattern|58.30,14.55|fish=char,salmon
+Lake Malaren|59.45,17.00|fish=zander,pike
+Lake Saimaa|61.30,28.20|fame=58;fish=pike,eperch,zander;lm=cabin;land=pines
+Lake Inari|69.00,27.85|fame=56;fish=brown,char;light=aurora;land=pines
+Lake Ladoga|60.85,31.50|fame=62;fish=salmon,zander,pike
+Lake Onega|61.70,35.60|fame=56
+Lake Baikal|53.50,108.00|say=The deepest lake in the world, and one of the oldest too.;fame=76;fish=grayling,taimen,lenok,burbot;water=clear;land=pines
+Lake Khovsgol|51.10,100.50|fish=lenok,grayling,taimen;fame=56;land=pines;aka=Lake Hovsgol, Khuvsgul
+Mequinenza Reservoir|41.30,0.10|aka=Mequinenza;fish=wels,carp,zander;in=Spain
+Dead Sea|31.50,35.48|say=So salty that you float like a cork! The fish live in the fresh springs at the edge.;fame=72;land=desert;in=Jordan and Israel;kind=lake
+Sea of Galilee|32.82,35.59|fame=66;aka=Lake Kinneret, Lake Tiberias;fish=tilapia,sharptooth;kind=lake
+Caspian Sea|41.50,50.80|fame=68;kind=lake;in=Asia and Europe
+Aral Sea|45.10,58.60|say=This lake shrank a lot, but fish have come back to its northern part.;fame=60;kind=lake;land=desert
+Lake Van|38.60,42.90|fame=56
+Lake Nasser|23.00,32.70|fame=64;fish=nileperch,tigerfish,tilapia,vundu;land=desert
+Lake Victoria|-1.00,33.00|say=The biggest lake in Africa. Watch out for giant Nile perch!;fame=72;fish=nileperch,tilapia,lungfish;in=Uganda, Kenya and Tanzania
+Lake Tanganyika|-6.00,29.50|fame=66;fish=frontosa;water=clear;in=East Africa
+Lake Malawi|-12.00,34.50|in=Malawi;fame=66;fish=zebracichlid;water=clear;aka=Lake Nyasa
+Lake Turkana|3.60,36.00|fame=58;fish=nileperch,tigerfish,tilapia;land=desert
+Lake Naivasha|-0.77,36.35|fish=tilapia,carp,bass;fame=54
+Lake Kariba|-17.00,28.00|fame=62;fish=tigerfish,vundu,tilapia;in=Zambia and Zimbabwe
+Lake Volta|7.30,0.20|fame=58;fish=tilapia,nileperch
+Lake Chad|13.10,14.50|fame=60
+Lake Tana|12.00,37.30|fame=56
+Lake Albert|1.70,30.90|fish=nileperch,tigerfish
+Lake Kivu|-2.00,29.15|lm=volcano
+Bhimtal Lake|29.35,79.56
+Dal Lake|34.12,74.87|fame=58;land=alpine
+Pangong Lake|33.75,78.70|fame=58;aka=Pangong Tso;water=blue;land=desert
+Phewa Lake|28.21,83.94|aka=Pokhara lake;land=alpine;fame=54
+Inle Lake|20.55,96.92|fame=60;lm=stilthouses
+Tonle Sap|12.80,104.10|fame=64;lm=stilthouses;fish=gsnakehead,megacat,giantbarb
+Khao Laem Lake|14.95,98.60|fish=gsnakehead;land=jungle
+Cheow Lan Lake|8.97,98.80|aka=Khao Sok, Ratchaprapha;lm=karst;fish=gsnakehead;land=jungle;fame=58
+Bung Sam Lan Lake|13.65,100.67|aka=Bungsamran;fish=megacat,arapaima,giantbarb;fame=54
+Gillhams Lake|8.13,98.90|aka=Gillhams Fishing Resort, Gillhams;fish=arapaima,megacat,redtail;lm=karst;land=jungle
+Lake Toba|2.65,98.85|fame=62;land=jungle
+Lake Kenyir|5.00,102.75|aka=Tasik Kenyir;fish=gsnakehead;land=jungle
+Temenggor Lake|5.50,101.35|fish=gsnakehead,mahseer;land=jungle
+West Lake|30.24,120.14|in=Hangzhou, China;lm=pagoda;fame=62;fish=carp,grasscarp
+Lake Tai|31.20,120.20|aka=Taihu;fame=56
+Poyang Lake|29.10,116.30|fame=56
+Qinghai Lake|36.90,100.20|fame=58
+Qiandao Lake|29.60,118.95|aka=Thousand Island Lake
+Heaven Lake|42.00,128.06|lm=volcano;fame=54;aka=Tianchi
+Sun Moon Lake|23.86,120.91|fame=58;lm=pagoda;land=jungle
+Lake Biwa|35.25,136.05|fame=62;fish=bass,ayu,carp;in=Shiga, Japan
+Lake Kawaguchi|35.51,138.75|fame=62;aka=Lake Kawaguchiko;lm=fuji;fish=bass
+Lake Yamanaka|35.42,138.87|lm=fuji
+Lake Ashi|35.21,139.00|fame=56;lm=torii;aka=Ashinoko;fish=trout,brown,masu
+Lake Chuzenji|36.74,139.46|fish=laketrout,masu
+Lake Toya|42.60,140.85
+Lake Eucumbene|-36.10,148.72|fish=trout,brown
+Lake Jindabyne|-36.40,148.60|fish=trout,brown
+Lake Eildon|-37.20,145.95|fish=murraycod,trout
+Lake Mulwala|-36.00,146.05|fish=murraycod,goldenperch
+Lake Burley Griffin|-35.30,149.11|fish=murraycod,goldenperch,carp
+Lake Tinaroo|-17.17,145.60|fish=barra,sooty;fame=54
+Lake Awoonga|-24.08,151.30|fish=barra
+Lake Argyle|-16.30,128.75|fame=56;fish=barra;lm=redrocks
+Lake Monduran|-24.88,151.85|fish=barra,ausbass
+Lake Eyre|-28.50,137.30|say=Most years it is dry and white with salt. When the floods come, so do the fish!;fame=60;land=desert;aka=Kati Thanda
+Lake Taupo|-38.80,175.90|fame=66;fish=trout,brown;lm=volcano
+Lake Rotorua|-38.08,176.27|fame=60;fish=trout,brown
+Lake Tarawera|-38.20,176.45|fish=trout;lm=volcano
+Lake Wakatipu|-45.05,168.50|fame=60;fish=trout,brown;land=alpine
+Lake Wanaka|-44.55,169.13|fame=60;fish=trout,brown;land=alpine
+Lake Tekapo|-43.90,170.53|fame=60;water=turquoise;land=alpine
+Lake Pukaki|-44.10,170.17|water=turquoise;land=alpine;fame=56
+Lake Hawea|-44.45,169.28|fish=trout,brown;land=alpine
+Lake Mashu|43.58,144.53|water=clear
+
+== river 50
+Amazon River|-3.15,-59.90|say=More water flows down this river than any other river in the world.;fame=84;in=Brazil;aka=The Amazon, Rio Amazonas, Amazonas River;kind=jungle;fish=peacock,piranha,arapaima,redtail;water=tea;land=jungle
+Rio Negro|-1.50,-61.80|fame=62;in=Amazonas, Brazil;kind=jungle;fish=peacock,piranha,arowana;water=black
+Pantanal|-17.70,-57.40|fame=66;kind=jungle;fish=piranha,surubim,dorado,pacu
+Rio Xingu|-3.60,-52.40|aka=Xingu River;kind=jungle;fish=peacock,payara,motoro;fame=54
+Igazu River|-25.69,-54.44|aka=Iguazu Falls, Iguacu Falls, Iguassu Falls;fame=70;lm=waterfall;kind=jungle;in=Argentina and Brazil;fish=dorado,surubim
+Orinoco River|7.90,-65.00|fame=66;kind=jungle;fish=peacock,payara,piraiba
+Essequibo River|4.80,-58.70|fame=54;kind=jungle;fish=arapaima,peacock,payara,redtail;in=Guyana
+Angel Falls|5.97,-62.54|say=The tallest waterfall in the world. The water drops almost a whole kilometer!;fame=66;lm=waterfall;kind=jungle
+Nile River|25.70,32.63|fame=82;aka=River Nile, The Nile;in=Luxor, Egypt;fish=nileperch,tilapia,tigerfish,vundu;land=palms
+Murchison Falls|2.28,31.68|in=Uganda;aka=White Nile;fish=nileperch,tigerfish;lm=waterfall;fame=58
+Congo River|-1.90,18.00|fame=70;kind=jungle;fish=goliathtiger,tigerfish,vundu,elephantnose;in=Congo
+Zambezi River|-17.00,25.00|fame=66;fish=tigerfish,vundu,sharptooth;in=Zambia;land=savanna
+Victoria Falls|-17.93,25.86|fame=74;lm=waterfall;fish=tigerfish;in=Zambia and Zimbabwe;land=savanna
+Okavango Delta|-19.30,22.70|fame=66;fish=tigerfish,tilapia,sharptooth;land=savanna;water=clear;in=Botswana
+Chobe River|-17.80,25.10|fish=tigerfish;land=savanna;fame=54
+Vaal River|-26.90,27.50|fish=yellowfish,carp,sharptooth;fame=54
+Orange River|-28.70,20.50|fish=yellowfish,sharptooth;land=desert;fame=56
+Kruger National Park|-24.98,31.60|fame=68;fish=tigerfish,sharptooth;land=savanna
+Serengeti|-2.30,34.80|fame=70;land=savanna;fish=sharptooth,tilapia
+Masai Mara|-1.50,35.10|fame=66;land=savanna;aka=Maasai Mara
+Niagara Falls|43.08,-79.07|say=Hear that roar? Fish wait in the river below the giant waterfalls.;fame=84;lm=waterfall;fish=smallmouth,trout,laketrout,muskie;in=New York and Ontario;water=turquoise
+Niagara River|43.20,-79.05|fame=60;fish=smallmouth,trout,laketrout,muskie
+Hudson River|41.50,-73.98|fame=66;fish=striper,shad,catfish
+Delaware River|40.90,-75.05|fame=60;fish=shad,smallmouth,brown
+Potomac River|38.60,-77.20|fame=64;fish=bass,bluecat,snakehead,striper
+James River|37.50,-77.40|fame=58;fish=bluecat,smallmouth;in=Virginia, USA
+Susquehanna River|40.30,-76.90|fame=58;fish=smallmouth,flathead
+Shenandoah River|38.90,-78.20|fame=56;fish=smallmouth
+New River|37.95,-81.08|fame=54;in=West Virginia, USA;fish=smallmouth,muskie
+St. Lawrence River|44.35,-75.95|fame=64;aka=Saint Lawrence River, Thousand Islands, 1000 Islands;fish=muskie,smallmouth,pike;lm=castle
+Penobscot River|45.00,-68.65|fish=smallmouth,salmon
+Kennebec River|44.80,-69.80|fish=striper,brown
+Connecticut River|42.60,-72.55|fame=56;fish=shad,smallmouth
+Housatonic River|41.95,-73.37|fish=brown,trout,smallmouth
+Battenkill River|43.10,-73.20|aka=Batten Kill;fish=brown,brook
+Au Sable River|44.67,-84.30|fame=54;fish=brown,brook,trout;in=Michigan, USA
+Pere Marquette River|43.90,-86.20|fish=trout,brown,chinook
+Detroit River|42.20,-83.13|fame=54;fish=walleye,muskie
+Fox River|44.30,-88.30
+Boundary Waters|48.00,-91.30|aka=Boundary Waters Canoe Area, BWCA;fame=62;kind=lake;land=pines;fish=walleye,pike,laketrout,smallmouth;in=Minnesota, USA
+Mississippi River|35.15,-90.07|fame=78;in=Memphis, Tennessee, USA;fish=bluecat,flathead,paddlefish,alligator;water=muddy
+Missouri River|47.50,-111.30|fame=66;fish=trout,brown,walleye,paddlefish;in=Montana, USA
+Ohio River|38.75,-85.00|fame=62;fish=bluecat,flathead,drum;water=muddy
+Tennessee River|35.05,-85.32|fame=60;fish=bluecat,bass,smallmouth
+Buffalo River|36.00,-92.90|fame=56;fish=smallmouth;in=Arkansas, USA
+White River|36.25,-92.30|fame=56;in=Arkansas, USA;fish=brown,trout
+Clinch River|36.22,-84.09|fish=trout,brown
+Savannah River|32.50,-81.30|fish=striper,catfish
+Suwannee River|29.90,-82.93|fame=56;lm=cypress;water=tea;fish=bass,catfish,redear
+St. Johns River|29.60,-81.60|fame=58;aka=Saint Johns River;fish=bass,crappie,shad;lm=cypress;in=Florida, USA
+Crystal River|28.90,-82.60|in=Florida, USA;water=clear;fish=bass,snook
+Homosassa Springs|28.80,-82.59|water=clear;aka=Homosassa;fish=tarpon,snook
+Silver Springs|29.21,-82.05|water=clear;lm=cypress
+Everglades|25.60,-81.00|fame=74;aka=Everglades National Park;lm=cypress;kind=flats;fish=snook,tarpon,redfish
+Atchafalaya Basin|30.30,-91.65|fame=58;lm=cypress;water=tea;fish=catfish,bowfin,gar,alligator
+Louisiana Bayou|29.70,-90.50|fame=64;aka=Bayou, Louisiana swamp, The Bayou;lm=cypress;water=tea;fish=catfish,alligator,gar
+Okefenokee Swamp|30.75,-82.25|fame=58;lm=cypress;water=tea;fish=bowfin,bass
+Guadalupe River|29.90,-98.30|fish=bass,trout;lm=cypress
+Red River|33.85,-97.60|fame=56;water=muddy;fish=catfish,flathead
+Red River of the North|49.90,-97.13|fish=catfish,walleye
+Colorado River|36.85,-111.60|fame=70;in=Lees Ferry, Arizona, USA;aka=Lees Ferry;fish=trout,brown;lm=redrocks;land=desert
+Grand Canyon|36.10,-112.10|fame=82;lm=redrocks;fish=trout,brown;land=desert;water=green
+San Juan River|36.80,-107.70|fame=54;fish=trout,brown;in=New Mexico, USA;land=desert
+Green River|40.90,-109.40|fame=56;fish=brown,trout;in=Utah, USA;lm=redrocks
+Provo River|40.40,-111.50|fish=brown,trout
+Arkansas River|38.50,-105.95|fame=56;fish=brown,trout;in=Colorado, USA
+Rio Grande|29.20,-103.00|fame=66;fish=catfish,flathead;land=desert;in=Texas, USA
+Yellowstone River|45.35,-110.70|fame=64;fish=cutthroat,brown,trout,whitefish
+Yellowstone|44.60,-110.50|fame=76;aka=Yellowstone National Park, Old Faithful;fish=cutthroat,brown,grayling;land=pines;in=Wyoming, USA
+Madison River|45.00,-111.65|fame=60;fish=brown,trout,whitefish
+Gallatin River|45.40,-111.23|fame=56;fish=trout,brown
+Big Hole River|45.65,-112.70|fish=grayling,brown,brook
+Bighorn River|45.35,-107.85|fish=brown,trout
+Blackfoot River|46.95,-113.20|fame=56;fish=cutthroat,brown;in=Montana, USA
+Henrys Fork|44.25,-111.45|aka=Henry's Fork;fame=56;fish=trout,brown,cutthroat
+Snake River|43.60,-110.80|fame=62;fish=cutthroat,trout,whitefish;land=alpine;in=Wyoming, USA
+Hells Canyon|45.35,-116.65|fish=sturgeon,smallmouth,trout;fame=56
+Salmon River|45.40,-114.30|fame=56;in=Idaho, USA;fish=trout,chinook,cutthroat
+Columbia River|45.70,-121.60|fame=66;fish=sturgeon,chinook,walleye,coho;aka=Columbia River Gorge;in=Oregon and Washington, USA
+Deschutes River|45.00,-121.05|fame=56;fish=trout,chinook
+Rogue River|42.55,-123.80|fame=56;fish=chinook,trout,coho
+Umpqua River|43.40,-123.50|fish=trout,smallmouth,chinook
+Willamette River|45.30,-122.65|fish=sturgeon,chinook
+McKenzie River|44.12,-122.50|fish=trout,cutthroat
+Sacramento River|39.80,-122.05|fame=58;fish=chinook,trout,striper,sturgeon
+Klamath River|41.55,-123.80|fish=chinook,trout
+Yosemite|37.74,-119.59|fame=78;aka=Yosemite National Park, Yosemite Valley;lm=waterfall;fish=trout,brown;land=pines;in=California, USA
+Kern River|35.90,-118.45|fish=trout,golden
+Olympic National Park|47.80,-123.90|fame=60;aka=Hoh River;fish=trout,coho,chinook;land=pines
+Skagit River|48.50,-121.80|fish=dolly,chinook,trout
+Glacier National Park|48.70,-113.70|fame=70;kind=lake;land=alpine;water=turquoise;fish=cutthroat,laketrout;in=Montana, USA
+Rocky Mountain National Park|40.35,-105.65|fame=64;land=alpine;fish=cutthroat,brook,brown
+Great Smoky Mountains|35.60,-83.50|fame=66;aka=Smoky Mountains, Smokies;fish=brook,brown,trout;in=Tennessee, USA
+Grand Teton|43.75,-110.75|fame=66;aka=Grand Teton National Park;kind=lake;land=alpine;fish=cutthroat,laketrout
+Zion National Park|37.25,-112.95|fame=66;aka=Zion;lm=redrocks
+Arches National Park|38.70,-109.55|fame=64;lm=arch;land=desert
+Kenai River|60.50,-150.60|fame=68;fish=chinook,sockeye,trout,dolly;water=turquoise;land=pines
+Russian River|60.47,-149.98|in=Alaska, USA;fish=sockeye,trout,dolly
+Bristol Bay|58.70,-157.00|fame=60;kind=river;fish=sockeye,chinook,trout,dolly;land=tundra
+Brooks Falls|58.55,-155.80|aka=Katmai, Katmai National Park;fame=60;fish=sockeye,trout;lm=waterfall
+Yukon River|64.80,-150.00|fame=64;fish=chinook,pike,grayling;land=pines;in=Alaska, USA
+Kobuk River|66.95,-157.00|fish=grayling,char,pike;land=tundra
+Fraser River|49.20,-121.75|fame=64;fish=sturgeon,sockeye,chinook,cutthroat
+Skeena River|54.50,-128.60|fame=58;fish=trout,chinook,coho
+Bow River|50.95,-113.95|fame=58;fish=trout,brown;in=Alberta, Canada
+Miramichi River|46.95,-65.80|fame=56;fish=salmon,brook,striper
+Restigouche River|47.95,-66.80|fish=salmon,brook
+Gaspe River|48.80,-64.70|fish=salmon
+Banff|51.18,-115.57|fame=68;aka=Banff National Park;fish=brown,trout,brook;land=alpine;water=turquoise
+Jasper National Park|52.87,-118.08|fame=60;land=alpine;water=turquoise;fish=trout,brook
+Grand River|43.70,-80.40|in=Ontario, Canada;fish=brown,smallmouth
+French River|46.00,-80.60|fish=muskie,walleye,pike
+Nahanni River|61.60,-125.70|fish=grayling,dolly
+River Thames|51.48,-0.61|fame=70;aka=Thames;in=Windsor, England, UK;fish=roach,pike,barbel,chub,eperch;lm=castle
+River Severn|52.38,-2.32|fame=58;fish=barbel,chub,pike
+River Trent|53.00,-1.15|fame=56;fish=barbel,bream,roach,chub
+River Wye|52.05,-2.70|fame=58;fish=barbel,chub,salmon,pike;in=England and Wales, UK
+River Test|51.05,-1.50|fame=56;fish=brown,trout
+River Itchen|51.08,-1.29|fish=brown
+River Avon|50.92,-1.79|fish=chub,barbel,roach,pike;in=Hampshire, England, UK
+River Tweed|55.62,-2.40|fame=60;fish=salmon,brown;in=Scotland, UK
+River Tay|56.55,-3.55|fame=58;fish=salmon,brown
+River Spey|57.45,-3.35|fame=58;fish=salmon,brown
+River Dee|57.05,-2.90|fame=54;fish=salmon,brown;in=Scotland, UK
+River Tyne|54.98,-1.90|fish=salmon,brown;fame=54
+River Shannon|52.75,-8.50|fame=58;fish=pike,brown,bream
+River Moy|54.10,-9.15|fish=salmon,brown
+River Seine|48.86,2.33|fame=70;aka=Seine;in=Paris, France;lm=bridge;fish=wels,zander,chub,barbel;land=town
+Loire River|47.38,0.70|fame=60;aka=Loire, Loire Valley;lm=castle;fish=wels,zander,barbel
+Dordogne River|44.82,1.10|lm=castle;fame=54
+Verdon Gorge|43.75,6.33|water=turquoise;fame=54;fish=trout,brown
+Ebro River|41.10,0.65|fame=60;aka=Ebro, Rio Ebro;fish=wels,carp,zander;in=Catalonia, Spain
+Po River|44.97,11.00|fame=58;aka=River Po;fish=wels,zander,carp
+Tiber River|41.89,12.47|fame=60;aka=River Tiber;in=Rome, Italy;lm=bridge
+Rhine River|50.15,7.71|fame=68;aka=Rhine, River Rhine;lm=castle;fish=zander,barbel,asp,wels;in=Germany
+Danube River|45.10,29.20|fame=62;aka=Danube Delta;fish=wels,pike,asp,carp;in=Romania
+Danube|47.50,19.05|fame=70;aka=River Danube, Blue Danube;in=Budapest, Hungary;lm=bridge;fish=wels,asp,zander,barbel
+Neretva River|43.35,17.80|water=turquoise;fish=brown
+Soca River|46.30,13.60|aka=Soca;water=turquoise;fish=brown,trout;fame=54
+Gaula River|63.10,10.30|fish=salmon,brown;fame=54
+Alta River|69.85,23.40|fish=salmon;fame=54
+Namsen River|64.50,12.20|fish=salmon
+Tana River|70.00,28.00|fish=salmon;in=Norway
+Morrum River|56.19,14.75|aka=Morrumsan;fish=salmon,brown
+Laxa River|65.75,-17.40|aka=Laxa;fish=brown,salmon;land=moor;in=Iceland
+Gullfoss|64.33,-20.12|lm=waterfall;land=moor;fame=56
+Kola Peninsula|67.50,35.50|aka=Ponoi River;fish=salmon,brown;land=tundra;fame=54
+Volga River|46.00,48.00|fame=66;aka=Volga, Volga Delta, Astrakhan delta;fish=wels,zander,asp,carp;in=Russia
+Lena River|66.80,123.40|fame=58;fish=taimen,lenok;land=pines
+Mongolian Taimen Rivers|49.00,99.50|aka=Eg River, Eg-Uur;fish=taimen,lenok,grayling;in=Mongolia
+Amur River|50.50,137.00|fame=58;fish=taimen,lenok,snakehead
+Ganges River|29.95,78.18|fame=72;aka=Ganges, Ganga;in=Rishikesh and Haridwar, India;fish=mahseer,goonch,rohu
+Ramganga River|29.60,79.10|fish=mahseer,goonch;aka=Jim Corbett;fame=54
+Kaveri River|12.25,77.10|aka=Cauvery;fish=mahseer;fame=54
+Yamuna River|27.18,78.04|fame=58;in=Agra, India;aka=Taj Mahal;fish=rohu,goonch;water=muddy
+Brahmaputra River|26.70,93.40|fame=60;fish=mahseer,goonch,rohu
+Karnali River|28.60,81.30|fish=mahseer,goonch
+Mekong River|17.90,102.60|fame=70;fish=megacat,gstingray,giantbarb;water=muddy;in=Laos and Thailand;lm=longtail
+Chao Phraya River|13.75,100.49|fame=58;fish=gstingray,megacat;in=Bangkok, Thailand;lm=longtail
+Mae Klong River|13.45,99.95|fish=gstingray;in=Thailand;lm=longtail
+Yangshuo|24.78,110.49|fame=64;aka=Li River, Guilin;lm=karst;land=bamboo;fish=carp,grasscarp,snakehead;light=misty;in=Guangxi, China
+Yangtze River|30.90,110.50|fame=70;aka=Yangtze, Three Gorges;fish=grasscarp,carp,snakehead;in=China
+Yellow River|36.05,103.80|fame=64;fish=carp;water=muddy;in=China
+Shimanto River|33.00,132.93|fish=ayu,suzuki;aka=Shimanto;in=Kochi, Japan
+Nagara River|35.44,136.77|fish=ayu,masu;in=Gifu, Japan
+Kiso River|35.39,136.94|lm=castle;fish=ayu
+Kinabatangan River|5.50,118.30|kind=jungle;fish=gsnakehead
+Kapuas River|0.00,109.50|kind=jungle;fish=gsnakehead,knifefish;fame=54
+Sepik River|-4.20,143.00|kind=jungle;fame=54;fish=barra
+Fly River|-7.80,142.00|kind=jungle;fish=barra,saratoga
+Murray River|-34.20,142.10|fame=62;aka=River Murray;fish=murraycod,goldenperch,carp;in=Australia
+Daly River|-13.75,130.70|fame=56;fish=barra,saratoga
+Mary River|-12.65,131.65|fish=barra,saratoga;in=Northern Territory, Australia
+Kakadu|-12.70,132.50|fame=62;aka=Kakadu National Park;fish=barra,saratoga;lm=redrocks
+Cape York|-12.50,142.00|fame=58;fish=barra,mangrovejack
+Tongariro River|-39.00,175.82|fame=58;fish=trout,brown;lm=volcano
+Mataura River|-45.90,168.90|fish=brown
+Rio Grande|-53.80,-67.80|in=Tierra del Fuego, Argentina;fish=brown;aka=Tierra del Fuego;fame=60;land=tundra
+Limay River|-40.60,-71.10|fish=trout,brown
+Chimehuin River|-39.90,-71.10|fish=trout,brown
+Parana River|-27.40,-55.90|fame=62;aka=Parana;fish=dorado,surubim,pacu;in=Argentina
+Uruguay River|-31.30,-57.95|fish=dorado,surubim
+Rio San Juan|10.95,-84.40|kind=jungle;fish=tarpon,rainbowbass;in=Nicaragua and Costa Rica
+Machu Picchu|-13.16,-72.55|fame=74;aka=Urubamba River;fish=trout;land=jungle;hills=1;in=Peru
+Darien Jungle|7.90,-77.80|kind=jungle;aka=Darien Gap
+Colca Canyon|-15.60,-71.90|land=desert
+
+== beach 52
+Bondi Beach|-33.891,151.277|fame=68;fish=ausnapper,kahawai,duskyflathead
+Surfers Paradise|-28.00,153.43|fame=62
+Byron Bay|-28.64,153.62|fame=62;lm=lighthouse
+Noosa|-26.39,153.09|fame=56;aka=Noosa Heads
+Fraser Island|-25.25,153.17|aka=K'gari;fame=60;fish=kahawai,duskyflathead
+Whitehaven Beach|-20.28,149.04|fame=60;water=turquoise
+Eighty Mile Beach|-19.75,120.67|fame=52
+Ninety Mile Beach|-34.80,173.10|in=Northland, New Zealand;fish=ausnapper,kahawai
+Copacabana Beach|-22.971,-43.182|fame=72;aka=Copacabana;lm=sugarloaf;in=Rio de Janeiro, Brazil
+Ipanema Beach|-22.987,-43.205|fame=66;aka=Ipanema;lm=sugarloaf;in=Rio de Janeiro, Brazil
+Waikiki Beach|21.276,-157.827|fame=72;aka=Waikiki;lm=volcano;in=Hawaii, USA
+North Shore Oahu|21.66,-158.06|fame=60;aka=North Shore, Pipeline;in=Hawaii, USA
+Venice Beach|33.985,-118.473|fame=64;in=Los Angeles, California, USA
+Santa Monica Pier|34.008,-118.498|fame=66;aka=Santa Monica Beach;lm=ferriswheel;kind=harbour;fish=halibut,leopard
+Malibu|34.03,-118.68|fame=66;aka=Malibu Beach;fish=halibut,kbass,opaleye
+Huntington Beach Pier|33.655,-118.004|fame=60;kind=harbour;fish=halibut,kbass
+Pismo Beach|35.14,-120.645|fame=54
+Newport Pier|33.607,-117.929|kind=harbour
+Cocoa Beach|28.32,-80.606|fame=60;lm=rocket;in=Florida, USA
+Cape Canaveral|28.45,-80.53|fame=68;aka=Kennedy Space Center, Rocket Launch;lm=rocket;fish=redfish,snook,seatrout;in=Florida, USA
+Daytona Beach|29.21,-81.01|fame=62;fish=redfish,bluefish
+South Beach|25.78,-80.13|fame=64;aka=South Beach Miami;fish=snook,tarpon
+Clearwater Beach|27.98,-82.83|fame=60;fish=snook,seatrout,redfish
+Siesta Key|27.27,-82.55|fame=56;fish=snook
+Sanibel Island|26.44,-82.10|fame=60;aka=Sanibel, Captiva;fish=snook,redfish,tarpon;lm=lighthouse
+Myrtle Beach|33.69,-78.88|fame=64;lm=ferriswheel;fish=bluefish,redfish,flounder
+Outer Banks|35.60,-75.46|fame=70;aka=OBX;lm=lighthouse;fish=redfish,bluefish,striper,flounder;in=North Carolina, USA
+Cape Hatteras|35.25,-75.53|fame=66;aka=Hatteras;lm=lighthouse;fish=redfish,bluefish,cobia,striper
+Nags Head|35.94,-75.61|fame=54;fish=bluefish,redfish
+Virginia Beach|36.85,-75.98|fame=60;fish=striper,redfish,cobia
+Ocean City|38.33,-75.08|in=Maryland, USA;fame=56;lm=ferriswheel;fish=striper,bluefish,fluke
+Rehoboth Beach|38.72,-75.08|fame=54
+Jersey Shore|39.95,-74.07|fame=62;aka=New Jersey Shore;lm=ferriswheel;fish=striper,bluefish,fluke
+Cape May|38.93,-74.92|fame=56;lm=lighthouse;fish=striper,bluefish
+Coney Island|40.573,-73.98|fame=64;aka=Coney Island Pier;lm=ferriswheel;fish=striper,bluefish,scup
+The Hamptons|40.88,-72.38|fame=60;aka=Hamptons;fish=striper,bluefish
+Montauk|41.05,-71.86|fame=64;aka=Montauk Point;lm=lighthouse;kind=rocky;fish=striper,bluefish,tautog,fluke
+Cape Cod|41.80,-69.97|fame=68;aka=Cape Cod Beach;lm=lighthouse;fish=striper,bluefish,flounder;in=Massachusetts, USA
+Galveston Beach|29.28,-94.79|fame=60;aka=Galveston Island;fish=redfish,seatrout,blackdrum;lm=ferriswheel
+Padre Island|27.00,-97.38|fame=62;aka=South Padre Island, Padre Island National Seashore;fish=redfish,seatrout,tarpon
+Gulf Shores|30.24,-87.70|fame=60;aka=Orange Beach;fish=redfish,cobia,kingmack
+Destin|30.39,-86.50|fame=62;fish=snapper,kingmack,cobia,amberjack;water=turquoise
+Panama City Beach|30.18,-85.81|fame=60;water=turquoise
+Pensacola Beach|30.33,-87.14|fame=58
+Praia da Marinha|37.09,-8.41|lm=arch;fame=52
+Algarve|37.08,-8.30|fame=62;lm=arch;kind=rocky
+Nazare|39.60,-9.07|fame=60
+Playa del Carmen|20.63,-87.07|fame=62;water=turquoise
+Cancun Beach|21.10,-86.76|fame=64;water=turquoise;in=Mexico
+Tulum|20.21,-87.43|fame=62;water=turquoise
+Seven Mile Beach|19.34,-81.38|in=Cayman Islands;water=turquoise
+Negril|18.27,-78.35|fame=56;water=turquoise
+Punta Cana|18.58,-68.37|fame=62;water=turquoise
+Varadero|23.15,-81.25|fame=58;water=turquoise
+Grace Bay|21.80,-72.17|water=turquoise;in=Turks and Caicos Islands
+Pink Sands Beach|25.50,-76.63|in=Bahamas;water=turquoise
+Tamarindo|10.30,-85.84|fame=54;fish=rooster
+Sayulita|20.87,-105.44
+Mancora|-4.11,-81.05|fish=yellowfin,rooster
+Barceloneta Beach|41.378,2.192|fame=58;in=Barcelona, Spain;fish=ebass,gilthead
+Benidorm|38.54,-0.13|fame=58
+French Riviera|43.55,7.02|fame=66;aka=Cote d'Azur, Riviera
+Omaha Beach|49.37,-0.88|fame=60;fish=ebass,plaice
+Brighton Pier|50.815,-0.137|fame=64;aka=Brighton Beach UK, Brighton Palace Pier;kind=harbour;lm=ferriswheel;fish=mackerel,ebass,plaice
+Blackpool Beach|53.815,-3.055|fame=60;aka=Blackpool Pier;lm=ferriswheel;fish=ebass,plaice
+Bournemouth Beach|50.715,-1.875|fame=58
+Chesil Beach|50.61,-2.52|fame=56;fish=mackerel,ebass,plaice,conger
+Southend Pier|51.52,0.72|kind=harbour;fish=plaice,ebass
+Fistral Beach|50.417,-5.10|aka=Newquay Beach;fish=ebass
+Rhossili Bay|51.57,-4.30|fish=ebass;in=Wales, UK
+Inch Beach|52.13,-9.98|fish=ebass;in=County Kerry, Ireland
+Reynisfjara|63.40,-19.04|aka=Black Sand Beach, Vik Beach;lm=seastacks;fame=60;kind=rocky;in=Iceland
+Skeleton Coast|-19.50,12.90|fame=60;land=desert;fish=kob,galjoen;in=Namibia
+Swakopmund|-22.68,14.52|land=desert;fish=kob,steenbras
+Diani Beach|-4.30,39.58|fame=54;water=turquoise
+Nungwi|-5.73,39.30|water=turquoise
+Durban Beachfront|-29.85,31.04|fish=garrick,kob
+Goa|15.30,73.95|fame=64;aka=Goa Beach
+Marina Beach|13.05,80.28|fame=56;in=Chennai, India
+Juhu Beach|19.10,72.83|in=Mumbai, India
+Railay Beach|8.01,98.84|fame=60;lm=karst;aka=Railay;in=Krabi, Thailand
+Patong Beach|7.896,98.295|fame=60;lm=longtail
+Kuta Beach|-8.72,115.17|fame=62;in=Bali, Indonesia
+Jumeirah Beach|25.20,55.24|fame=60;lm=skyline;land=desert
+White Beach Boracay|11.96,121.92|fame=62;aka=Boracay;water=turquoise
+Nha Trang Beach|12.24,109.20|fame=54
+Haeundae Beach|35.158,129.16|fame=56;lm=skyline;fish=suzuki,madai
+Kujukuri Beach|35.55,140.47|fish=suzuki
+Shonan Beach|35.31,139.48|lm=fuji;aka=Enoshima;fish=suzuki
+
+== rocky 52
+Land's End|50.066,-5.715|fame=62;aka=Lands End;fish=ballan,pollock,ebass;in=Cornwall, England, UK
+Cornwall|50.25,-5.05|fame=66;fish=ebass,pollock,ballan,mackerel;in=England, UK
+Isles of Scilly|49.93,-6.30|fame=56;fish=pollock,ballan,mackerel
+White Cliffs of Dover|51.14,1.36|fame=66;aka=Dover Cliffs;fish=ebass,atcod,conger
+Durdle Door|50.621,-2.277|lm=arch;fame=58;fish=ballan,mackerel
+Isle of Skye|57.30,-6.20|fame=64;aka=Skye;land=moor;fish=pollock,mackerel;in=Scotland, UK
+Orkney Islands|59.00,-3.00|aka=Orkney;land=moor;lm=seastacks;fish=pollock,atcod
+Shetland Islands|60.35,-1.25|aka=Shetland;land=moor;fish=pollock,atcod,ling
+Giant's Causeway|55.24,-6.51|fame=62;fish=pollock,ballan
+Cliffs of Moher|52.97,-9.43|fame=62;fish=pollock,ballan;in=County Clare, Ireland
+Dingle|52.14,-10.27|fish=pollock,ebass
+Kinsale|51.70,-8.52|fame=54;fish=blueshark,pollock,ling
+Etretat|49.707,0.205|lm=arch;fame=56;fish=ebass
+Brittany|48.40,-4.75|fame=60;aka=Bretagne;lm=lighthouse;fish=ebass,pollock,ballan
+Mont Saint-Michel|48.636,-1.511|fame=66;lm=castle;kind=beach;fish=ebass,plaice
+Amalfi Coast|40.63,14.60|fame=66;aka=Amalfi
+Cinque Terre|44.12,9.72|fame=64
+Capri|40.55,14.24|fame=62;lm=arch
+Portofino|44.30,9.21|fame=58
+Santorini|36.40,25.43|land=desert;fame=70;lm=volcano;fish=dusky,dentex
+Mykonos|37.45,25.33|fame=64;lm=windmill
+Cape Sounion|37.65,24.02|lm=temple;fame=54
+Navagio Beach|37.86,20.625|kind=beach;water=turquoise;in=Zakynthos, Greece;aka=Shipwreck Beach
+Rock of Gibraltar|36.13,-5.34|fame=62
+Big Sur|36.27,-121.81|fame=66;lm=arch;fish=lingcod,rockfish,cabezon
+Point Reyes|38.00,-123.02|fame=54;lm=lighthouse;fish=lingcod,rockfish
+Half Moon Bay|37.49,-122.50|fame=54;kind=harbour;fish=rockfish,lingcod
+La Jolla|32.85,-117.28|fame=60;fish=leopard,garibaldi,kbass,sheephead
+Catalina Island|33.39,-118.42|fame=62;aka=Catalina, Avalon;fish=garibaldi,kbass,cayellow,wseabass,giantbass
+Channel Islands|34.00,-119.75|fame=56;in=California, USA;fish=kbass,sheephead,wseabass
+Farallon Islands|37.70,-123.00|fame=54;fish=rockfish,lingcod,greatwhite
+Cannon Beach|45.89,-123.96|fame=60;lm=seastacks;aka=Haystack Rock;kind=beach;fish=starry,greenling
+Newport|44.63,-124.05|in=Oregon, USA;kind=harbour;lm=bridge;fish=lingcod,rockfish
+La Push|47.91,-124.64|lm=seastacks;fish=lingcod,greenling;in=Washington, USA
+Neah Bay|48.37,-124.62|fish=lingcod,chinook,halibut
+Bar Harbor|44.39,-68.20|fame=60;aka=Acadia, Acadia National Park;lm=lighthouse;fish=mackerel,pollock,striper
+Martha's Vineyard|41.40,-70.62|fame=62;lm=lighthouse;fish=striper,bluefish,bonito
+Nantucket|41.28,-70.10|fame=60;lm=lighthouse;kind=beach;fish=striper,bluefish
+Block Island|41.17,-71.58|fish=striper,tautog,fluke;lm=lighthouse
+Newport|41.47,-71.31|in=Rhode Island, USA;fame=56;fish=striper,tautog,bseabass
+Peggy's Cove|44.49,-63.92|fame=60;lm=lighthouse;fish=mackerel,pollock,atcod
+Cape Breton|46.70,-60.40|fame=58;aka=Cape Breton Island
+Cape Spear|47.52,-52.62|lm=lighthouse;fish=atcod;in=Newfoundland, Canada
+Newfoundland|49.00,-53.50|fame=64;lm=iceberg;fish=atcod,wolffish;in=Canada
+Twillingate|49.65,-54.77|lm=iceberg;fish=atcod
+Tofino|49.15,-125.91|fame=60;fish=chinook,lingcod,rockfish
+Haida Gwaii|53.20,-132.10|fame=58;aka=Queen Charlotte Islands;fish=chinook,lingcod,halibut
+Vancouver Island|49.60,-125.50|fame=66;fish=chinook,coho,lingcod,rockfish
+Twelve Apostles|-38.666,143.105|fame=66;lm=seastacks;fish=kahawai,ausnapper;aka=12 Apostles, Great Ocean Road;in=Victoria, Australia
+Kangaroo Island|-35.80,137.20|fame=58;fish=ausnapper,kingfish
+Rottnest Island|-32.00,115.52|fame=56;lm=lighthouse
+Lord Howe Island|-31.55,159.08|fish=kingfish;kind=reef;fame=54
+Cape Point|-34.35,18.49|aka=Cape of Good Hope;fame=66;fish=garrick,redroman,galjoen;lm=lighthouse
+False Bay|-34.20,18.65|fish=garrick,kob,sevengill,greatwhite;in=Cape Town, South Africa
+Hermanus|-34.42,19.24|fish=galjoen,kob
+Garden Route|-34.04,23.05|aka=Knysna;fish=garrick,steenbras,kob
+Cape Agulhas|-34.83,20.00|lm=lighthouse;fish=galjoen,kob;fame=54
+Madeira|32.70,-16.90|fame=62;kind=ocean;fish=marlin,bigeye;in=Portugal
+Azores|37.75,-25.60|fame=64;kind=ocean;lm=volcano;fish=marlin,blueshark,bigeye;in=Portugal
+Canary Islands|28.10,-15.60|fame=64;aka=Gran Canaria;fish=marlin,bonito;kind=ocean;in=Spain
+Tenerife|28.25,-16.75|fame=64;lm=volcano;kind=ocean
+Faroe Islands|62.05,-7.00|fame=60;lm=arch;land=moor;fish=atcod,pollock,ling
+Lofoten Islands|68.15,14.00|aka=Lofoten;fame=64;kind=fjord;fish=atcod,athalibut,pollock,wolffish;light=aurora
+Jeju Island|33.38,126.55|aka=Jeju;fame=62;lm=volcano;fish=madai,suzuki
+Izu Peninsula|34.75,138.98|fish=madai,suzuki;fame=54;lm=fuji
+Miyajima|34.296,132.32|aka=Itsukushima;lm=torii;fame=62;kind=harbour;fish=suzuki,madai;in=Hiroshima, Japan
+Ulleungdo|37.50,130.87
+Easter Island|-27.12,-109.35|say=Hundreds of giant stone heads and bodies, called moai, stand on this island.;fame=70;aka=Rapa Nui, Moai;lm=moai;land=savanna;in=Chile
+Iquique|-20.21,-70.15|land=desert
+Tristan da Cunha|-37.10,-12.30|lm=volcano;fame=56;kind=rocky;aka=Most remote island
+Falkland Islands|-51.75,-59.00|fame=60;aka=Malvinas;land=moor;fish=robalo
+Alcatraz|37.827,-122.423|fame=66;lm=lighthouse;kind=harbour;aka=Alcatraz Island;fish=striper,halibut,leopard
+Bermuda|32.30,-64.78|fame=68;kind=reef;water=turquoise
+Tasmania|-42.90,148.00|fame=62;fish=trumpeter,duskyflathead;in=Australia
+
+Ile de Re|46.20,-1.42|in=France;aka=Île de Ré;kind=beach;fish=ebass,plaice
+Belle-Ile|47.33,-3.18|in=France;aka=Belle Île;fish=ebass,ballan
+Ile d'Oleron|45.92,-1.30|in=France;aka=Oleron;kind=beach;fish=ebass,plaice
+
+North Cape|71.15,25.78|in=Norway;aka=Nordkapp;fame=56;land=tundra;fish=atcod,pollock,wolffish
+
+== harbour 52
+Sydney Harbour|-33.852,151.215|fame=74;aka=Sydney Harbor, Sydney Opera House, Sydney Harbour Bridge;lm=bridge;fish=kingfish,ausnapper,kahawai;land=town
+Golden Gate Bridge|37.815,-122.478|fame=74;aka=Golden Gate;lm=bridge;fish=striper,halibut,leopard,sevengill;in=San Francisco, California, USA
+Fisherman's Wharf|37.808,-122.418|aka=Pier 39;fame=60;in=San Francisco, California, USA;lm=bridge
+Statue of Liberty|40.690,-74.045|fame=74;aka=New York Harbor, Liberty Island;lm=skyline;fish=striper,bluefish,fluke;in=New York, USA
+Boston Harbor|42.34,-70.98|fame=62;lm=skyline;fish=striper,flounder,mackerel
+Baltimore Harbor|39.27,-76.58|aka=Inner Harbor;fish=striper
+Gloucester|42.61,-70.66|in=Massachusetts, USA;fame=58;fish=atcod,haddock,striper,bluefin
+Seattle Waterfront|47.605,-122.342|aka=Pike Place Market, Space Needle, Elliott Bay;fame=60;lm=skyline;fish=chinook,coho,lingcod
+Charleston Harbor|32.76,-79.90|fame=56;fish=redfish,seatrout,sheepshead;lm=bridge
+Pearl Harbor|21.36,-157.96|fame=66;in=Hawaii, USA
+Dutch Harbor|53.89,-166.54|fame=58;fish=halibut;aka=Unalaska;land=tundra
+Homer Spit|59.61,-151.43|aka=Homer Alaska;fame=56;fish=halibut,chinook,rockfish;land=alpine
+Venice|29.28,-89.36|in=Louisiana, USA;fame=56;fish=redfish,yellowfin,tripletail;land=savanna
+Cabo San Lucas|22.885,-109.90|fame=72;aka=Cabo, Los Cabos, Land's End Cabo;lm=arch;kind=ocean;land=desert;fish=marlin,rooster,mahi,wahoo;in=Baja California Sur, Mexico
+Acapulco Bay|16.84,-99.89|fame=58;fish=sailfish,rooster
+Guanabara Bay|-22.85,-43.15|fame=60;lm=sugarloaf;in=Rio de Janeiro, Brazil;aka=Sugarloaf Mountain, Sugar Loaf
+Cape Town Harbour|-33.905,18.42|aka=Table Mountain;fame=66;fish=garrick,kob
+Hong Kong Harbour|22.29,114.17|aka=Victoria Harbour, Hong Kong Harbor;fame=64;lm=skyline;land=town
+Marina Bay|1.283,103.86|in=Singapore;lm=skyline;aka=Marina Bay Sands;fame=60
+Tokyo Bay|35.55,139.90|fame=64;fish=suzuki,madai;lm=skyline
+Ha Long Bay|20.90,107.05|fame=70;aka=Halong Bay;lm=karst;fish=barra,cobia;in=Vietnam
+Phang Nga Bay|8.28,98.60|fame=60;lm=karst;aka=James Bond Island;fish=barra,queenfish
+Dubai Marina|25.08,55.14|fame=62;lm=skyline;land=desert;aka=Palm Jumeirah
+Venice Lagoon|45.42,12.34|fame=66;aka=Venice Canals;land=town;fish=ebass,gilthead;in=Italy
+Amsterdam Canals|52.37,4.89|fame=62;kind=river;fish=zander,pike,eperch;land=town;in=Netherlands
+Kinderdijk|51.885,4.64|lm=windmill;kind=river;fame=56;fish=pike,bream,zander
+Bosphorus|41.10,29.06|fame=62;aka=Istanbul Bosphorus;lm=bridge;fish=bluefish,bonito,ebass
+Nyhavn|55.68,12.59|in=Copenhagen, Denmark;fame=54
+Belfast Lough|54.67,-5.80
+Tower Bridge|51.505,-0.075|fame=68;lm=bridge;kind=river;land=town;fish=roach,eel;in=London, England, UK
+Auckland Harbour|-36.84,174.77|aka=Hauraki Gulf, Waitemata Harbour;fame=60;fish=ausnapper,kingfish,kahawai;lm=skyline
+Port Phillip Bay|-37.95,144.85|fame=56;fish=ausnapper,duskyflathead;in=Melbourne, Australia
+Darwin Harbour|-12.45,130.82|fish=barra,mangrovejack,queenfish,goldtrevally
+Kowloon|22.31,114.17|lm=skyline;in=Hong Kong
+The Bund|31.24,121.49|kind=river;lm=skyline;in=Shanghai, China;fame=56
+Rialto Bridge|45.438,12.336|in=Venice, Italy;lm=bridge;land=town
+
+== reef 54
+Great Barrier Reef|-16.50,145.90|say=The biggest coral reef in the world. You can even see it from space!;fame=84;aka=Barrier Reef, GBR;fish=coraltrout,gt,emperor,clown;water=turquoise;in=Queensland, Australia
+Florida Keys|24.75,-80.90|fame=76;aka=The Keys, Keys, Florida Key;kind=flats;fish=bonefish,tarpon,permit,barracuda;water=turquoise;in=Florida, USA
+Key West|24.55,-81.80|fame=70;fish=yellowtail,barracuda,permit,tarpon;water=turquoise
+Islamorada|24.92,-80.63|fame=62;kind=flats;fish=tarpon,bonefish,permit,sailfish
+Key Largo|25.09,-80.44|fame=62;fish=yellowtail,hogfish,parrot
+Marathon|24.71,-81.09|in=Florida, USA;fish=tarpon,yellowtail;lm=bridge
+Dry Tortugas|24.63,-82.87|fame=58;fish=mutton,yellowtail,grouper;lm=castle
+Biscayne Bay|25.55,-80.20|fame=58;kind=flats;fish=bonefish,permit,tarpon
+Belize Barrier Reef|17.20,-87.90|fame=66;aka=Belize Reef, Blue Hole, Great Blue Hole;fish=nassau,yellowtail,permit
+Ambergris Caye|17.95,-87.93|kind=flats;fish=bonefish,permit,tarpon;aka=San Pedro Belize
+Turneffe Atoll|17.35,-87.85|kind=flats;fish=bonefish,permit,tarpon
+Ascension Bay|19.65,-87.55|kind=flats;fish=bonefish,permit,tarpon,snook;fame=56;in=Mexico
+Cozumel|20.42,-86.92|fame=62;fish=angel,barracuda,sailfish
+Roatan|16.33,-86.52|fame=58
+Bonaire|12.18,-68.28|fame=58
+Aruba|12.52,-70.00|fame=62;fish=mahi,barracuda
+Curacao|12.17,-68.99|fame=58
+Bahamas|24.20,-76.50|fame=70;aka=The Bahamas;kind=flats;fish=bonefish,permit,tarpon,nassau;water=turquoise;in=Bahamas
+Bimini|25.73,-79.28|fame=62;kind=flats;fish=bonefish,lemonshark,marlin
+Andros Island|24.50,-77.95|fame=58;kind=flats;fish=bonefish,permit
+Exuma|23.80,-76.10|aka=Exumas, The Exumas;fame=60;kind=flats;water=turquoise
+Los Roques|11.85,-66.75|kind=flats;fish=bonefish,tarpon;fame=56;in=Venezuela
+Jardines de la Reina|20.83,-78.95|kind=flats;fish=bonefish,tarpon,permit;in=Cuba
+Christmas Island|1.87,-157.40|fame=60;aka=Kiritimati;kind=flats;fish=bonefish,gt,milkfish;in=Kiribati
+Bora Bora|-16.50,-151.74|fame=70;lm=volcano;water=turquoise;fish=gt,emperorangel,picasso
+Tahiti|-17.65,-149.45|fame=68;fish=gt,mahi,yellowfin
+Moorea|-17.53,-149.83|fame=60;lm=volcano
+Fiji|-17.80,178.00|fame=66;fish=gt,dogtooth;in=Fiji
+Samoa|-13.75,-172.10|fame=60;in=Samoa
+Tonga|-18.65,-173.98|fame=58;in=Tonga;fish=marlin,dogtooth
+Vanuatu|-17.70,168.20|fame=58;in=Vanuatu
+New Caledonia|-22.30,166.70|fame=60;aka=Noumea lagoon
+Palau|7.35,134.50|fame=62;in=Palau;lm=karst
+Bikini Atoll|11.60,165.38|fame=60
+Maldives|4.20,73.40|fame=72;aka=The Maldives;lm=palmisland;water=turquoise;fish=gt,wahoo,dogtooth;in=Maldives
+Seychelles|-4.68,55.50|fame=68;lm=palmisland;fish=gt,bonefish,milkfish;in=Seychelles
+Alphonse Island|-7.00,52.73|kind=flats;fish=gt,bonefish,milkfish
+Cosmoledo Atoll|-9.72,47.58|kind=flats;fish=gt,bluetrevally,milkfish
+Mauritius|-20.30,57.35|fame=64;fish=marlin,wahoo;in=Mauritius
+Reunion Island|-21.10,55.28|fame=58;lm=volcano;aka=La Reunion
+Zanzibar|-6.15,39.18|fame=64;water=turquoise;fish=gt,emperor
+Red Sea|27.30,34.10|fame=72;aka=Red Sea Reef;fish=napoleon,gt,lion,picasso;land=desert;in=Egypt
+Sharm el-Sheikh Reef|27.86,34.31|aka=Ras Mohammed;land=desert;fame=56
+Dahab|28.50,34.52|land=desert
+Raja Ampat|-0.55,130.60|fame=62;lm=karst;fish=gt,mangrovejack,coraltrout
+Komodo Island|-8.55,119.48|fame=64;aka=Komodo;land=savanna
+Wakatobi|-5.50,123.80
+Bali|-8.50,115.35|fame=70;aka=Bali Island;lm=volcano;in=Indonesia
+Mentawai Islands|-2.10,99.60|fish=gt,dogtooth
+Gili Islands|-8.35,116.05|water=turquoise;aka=Gili Trawangan
+Similan Islands|8.65,97.65|lm=longtail
+Phi Phi Islands|7.74,98.77|fame=62;aka=Koh Phi Phi, Maya Bay;lm=karst
+Phuket|7.80,98.30|fame=66;lm=longtail
+Koh Samui|9.52,100.00|fame=60;lm=longtail
+Koh Tao|10.10,99.83|fame=56
+El Nido|11.18,119.39|fame=60;lm=karst;aka=Palawan;in=Palawan, Philippines
+Tubbataha Reef|8.90,119.90|fame=54
+Okinawa|26.50,127.90|fame=64;fish=gt,picasso;in=Japan
+Ishigaki|24.40,124.18|fish=gt
+Andaman Islands|12.00,92.95|fame=60;aka=Andamans, Havelock;fish=gt,dogtooth
+Ningaloo Reef|-22.70,113.68|fame=60;land=desert;fish=gt,emperor;in=Western Australia
+Exmouth|-21.95,114.15|land=desert;fish=gt,sailfish;in=Western Australia
+Whitsunday Islands|-20.25,148.95|aka=Whitsundays;fame=62;fish=coraltrout,gt
+Cod Hole|-14.67,145.65|aka=Lizard Island;fame=56;fish=coraltrout,blackmarlin
+Rowley Shoals|-17.30,119.30
+Hawaii|20.75,-156.45|fame=74;aka=Hawaiian Islands, Hawaii Island;kind=reef;lm=volcano;fish=gt,bluetrevally,mahi;in=USA
+Maui|20.75,-156.46|fame=70;lm=volcano;fish=bluetrevally,gt
+Hanauma Bay|21.27,-157.69|fame=56;lm=volcano
+Midway Atoll|28.21,-177.37|fame=56;fish=gt
+Socotra|12.50,53.90|land=desert;fame=54
+
+== ocean 54
+Kona|19.62,-156.05|fame=66;aka=Kona Coast, Kailua-Kona, Big Island;lm=volcano;fish=marlin,yellowfin,mahi,wahoo;in=Hawaii, USA
+Bermuda Triangle|27.00,-70.00|say=People tell spooky stories about this piece of sea. The fish don't mind.;fame=80;light=misty;fish=marlin,mahi,wahoo;in=Atlantic Ocean
+Gulf Stream|35.00,-74.80|fame=60;fish=mahi,yellowfin,marlin;in=off North Carolina, USA
+Georges Bank|41.70,-67.70|fame=54;fish=haddock,atcod,bluefin
+Grand Banks|45.50,-51.50|fame=58;fish=atcod,athalibut;aka=Grand Banks of Newfoundland
+Stellwagen Bank|42.30,-70.30|fish=atcod,bluefin,haddock
+Hudson Canyon|39.50,-72.40|fish=bigeye,yellowfin,swordfish
+Venice Rigs|28.60,-89.20|aka=Midnight Lump;fish=yellowfin,snapper,wahoo;in=Gulf of Mexico
+Magdalena Bay|24.60,-112.20|fame=56;fish=sailfish,wahoo,mahi;land=desert
+Cortes Bank|32.45,-119.12|fish=bluefin,cayellow
+Piñas Bay|7.55,-78.20|aka=Tropic Star;fish=marlin,sailfish,blackmarlin;in=Panama
+Los Suenos|9.65,-84.67|aka=Los Suenos Costa Rica;fish=sailfish,marlin,rooster
+Quepos|9.42,-84.17|fish=sailfish,marlin,rooster
+Galapagos Islands|-0.60,-90.60|fame=74;aka=Galapagos;lm=volcano;fish=sailfish,yellowfin,hammerhead;in=Ecuador
+Cocos Island|5.53,-87.06|fame=56;fish=hammerhead,yellowfin,wahoo;in=Costa Rica
+Cabo Blanco|-4.25,-81.23|fame=58;fish=blackmarlin;in=Peru;land=desert
+Cape Verde|16.00,-24.00|fame=60;fish=marlin,wahoo;in=Cape Verde;aka=Cabo Verde
+Ascension Island|-7.95,-14.35|fish=marlin,yellowfin;lm=volcano
+St Helena|-15.95,-5.72|aka=Saint Helena
+Watamu|-3.36,40.02|fish=marlin,sailfish;aka=Malindi
+Bazaruto|-21.65,35.45|fish=blackmarlin,sailfish;fame=54
+Sodwana Bay|-27.53,32.68|fish=blackmarlin,sailfish,gt
+Bass Strait|-40.00,146.00|fame=56
+Bay of Islands|-35.20,174.20|fame=62;fish=kingfish,ausnapper;in=New Zealand;kind=rocky
+Three Kings Islands|-34.15,172.13|fish=kingfish
+Port Stephens|-32.70,152.20|fish=ausnapper
+Montebello Islands|-20.45,115.55|kind=reef
+North Pacific|40.00,-165.00|fame=50;aka=Middle of the Ocean, Middle of the Pacific
+Point Nemo|-48.88,-123.39|say=This is the spot in the ocean that is farthest away from any land.;fame=60;aka=Oceanic Pole of Inaccessibility;in=South Pacific Ocean
+Titanic|41.73,-49.95|say=The famous ship rests about 3,800 meters down. Only deep sea fish visit it.;fame=74;aka=Titanic Wreck, RMS Titanic;kind=deep;in=North Atlantic Ocean
+
+== deep 52
+Mariana Trench|11.35,142.20|say=The deepest place in the whole ocean, almost 11 kilometers down.;fame=80;aka=Marianas Trench, Challenger Deep;in=Pacific Ocean
+Puerto Rico Trench|19.80,-66.50|fame=56;in=Atlantic Ocean
+Tonga Trench|-23.25,-174.75|fame=54;in=Pacific Ocean
+Java Trench|-10.40,110.00|fame=50;aka=Sunda Trench;in=Indian Ocean
+Japan Trench|39.00,144.00|fame=52;in=Pacific Ocean
+Monterey Canyon|36.75,-122.05|fame=54;fish=barreleye,viper,lancet;in=California, USA
+Suruga Bay|34.80,138.50|fame=54;lm=fuji;fish=goblin,frilled;in=Shizuoka, Japan
+Kaikoura Canyon|-42.55,173.75|fame=52;in=New Zealand
+Comoros Deep|-11.70,43.20|fish=coelacanth;in=Comoros
+Mid-Atlantic Ridge|30.00,-42.00|fame=54;in=Atlantic Ocean
+
+== fjord 54
+Geirangerfjord|62.10,7.10|fame=62;aka=Geiranger;lm=waterfall;fish=atcod,pollock,mackerel
+Sognefjord|61.15,6.50|fame=60;fish=atcod,pollock
+Hardangerfjord|60.25,6.30|fame=56;fish=atcod,pollock
+Lysefjord|59.00,6.20|aka=Pulpit Rock, Preikestolen;fame=56
+Milford Sound|-44.65,167.90|fame=70;lm=waterfall;fish=bluecod,kahawai;in=Fiordland, New Zealand
+Doubtful Sound|-45.35,167.00|fame=58;fish=bluecod
+Marlborough Sounds|-41.15,174.10|fish=bluecod,ausnapper,kahawai
+Glacier Bay|58.75,-136.50|fame=62;lm=glacier;fish=halibut,coho,dolly;in=Alaska, USA
+Kenai Fjords|59.85,-149.90|fame=58;aka=Seward, Resurrection Bay;lm=glacier;fish=coho,halibut,rockfish,lingcod;in=Alaska, USA
+Prince William Sound|60.60,-147.00|fame=58;lm=glacier;fish=halibut,pink,yelloweye
+Inside Passage|55.50,-131.80|fame=60;aka=Ketchikan fjords;fish=chinook,coho,halibut;in=Alaska, USA
+Misty Fjords|55.60,-130.60|fish=coho,rockfish;light=misty
+Howe Sound|49.45,-123.28|fish=chinook,lingcod
+Saguenay Fjord|48.30,-70.40|fame=54;fish=atcod,smelt
+Chilean Fjords|-49.00,-74.50|aka=Patagonian Fjords;fame=56;lm=glacier;in=Chile
+Killary Harbour|53.61,-9.80|fish=mackerel,pollock;land=moor
+Bay of Kotor|42.45,18.70|fame=58;aka=Kotor
+Westfjords|66.00,-23.00|fame=56;fish=atcod,wolffish,haddock;land=moor
+Tromso Fjords|69.65,18.90|fame=58;light=aurora;fish=atcod,pollock,athalibut;in=Norway
+
+== ice 54
+North Pole|89.90,0.0|say=There is no land here at all, just ice floating on top of a deep, cold sea.;fame=80;aka=Santa's Workshop, The North Pole, Santa;light=aurora;land=snow;in=Arctic Ocean
+Arctic|80.00,20.00|fame=66;aka=The Arctic;light=aurora;land=snow;in=Arctic Ocean
+Antarctica|-64.80,-62.90|say=The coldest place on Earth. Some fish here have natural antifreeze in their blood.;fame=78;aka=Antarctic, Antarctic Peninsula;lm=iceberg;land=snow;fish=icefish,marbledcod,toothfish;in=Southern Ocean
+South Pole|-77.80,166.50|say=The real pole is far inland on thick ice, so we fish at the icy sea edge of Antarctica.;fame=74;aka=The South Pole, McMurdo Station, McMurdo Sound;land=snow;fish=toothfish,icefish;in=Ross Sea, Antarctica
+South Georgia|-54.25,-36.70|fame=60;lm=glacier;fish=icefish,toothfish,marbledcod;in=Southern Ocean
+Ilulissat Icefjord|69.20,-51.10|fame=60;aka=Ilulissat;lm=iceberg;fish=athalibut,cod,char;in=Greenland
+Greenland|64.20,-51.75|fame=68;lm=iceberg;fish=atcod,char,athalibut,gshark;in=Greenland
+Svalbard|78.20,15.40|fame=62;aka=Spitsbergen, Longyearbyen;lm=glacier;fish=atcod,char;in=Norway
+Jokulsarlon|64.05,-16.18|fame=60;lm=iceberg;aka=Glacier Lagoon, Diamond Beach;fish=char,atcod;in=Iceland
+Baffin Island|67.00,-64.00|fame=60;lm=iceberg;fish=char,cod;in=Nunavut, Canada
+Utqiagvik|71.30,-156.80|aka=Barrow, Barrow Alaska;land=tundra;fame=56
+Weddell Sea|-72.00,-45.00|fame=58;lm=iceberg;land=snow
+Ross Sea|-76.00,-175.00|fame=56;lm=iceberg;land=snow
+Nuuk|64.18,-51.72|lm=iceberg;fame=56
+
+== mountain 60
+Mount Everest|27.95,86.80|say=The tallest mountain on Earth! Icy rivers run down from its melting snow.;fame=80;aka=Everest, Mt Everest;kind=river;land=snow;in=Nepal;fish=trout,mahseer;water=milky;light=noon
+Mount Fuji|35.50,138.75|say=Japan's tallest mountain, with five lakes sitting around its feet.;fame=78;aka=Fuji, Mt Fuji, Fujisan;lm=fuji;kind=lake;fish=bass,trout;in=Japan
+Mount Kilimanjaro|-3.30,37.40|fame=72;aka=Kilimanjaro;kind=river;land=savanna;in=Tanzania;lm=baobab
+Mount Rushmore|43.88,-103.45|fame=68;kind=lake;land=pines;fish=trout,brown;in=South Dakota, USA
+Mount Rainier|46.80,-121.75|fame=66;kind=river;land=alpine;water=milky;fish=cutthroat,brook
+Mount St. Helens|46.25,-122.15|fame=64;aka=Mount Saint Helens, Spirit Lake;kind=lake;fish=trout;lm=volcano
+Mount Hood|45.30,-121.75|fame=60;aka=Trillium Lake;kind=lake;land=pines;lm=volcano;fish=trout,brook
+Mount Whitney|36.57,-118.25|kind=lake;land=alpine;fish=golden,trout
+Denali|63.10,-150.50|fame=66;aka=Mount McKinley, Denali National Park;kind=river;land=tundra;water=milky;fish=grayling
+Matterhorn|46.00,7.75|fame=66;kind=lake;land=alpine;fish=trout,brown;in=Switzerland
+Mont Blanc|45.90,6.85|fame=66;kind=river;land=alpine;water=milky;fish=brown,trout;in=France
+Mount Etna|37.60,15.17|fame=62;aka=Etna;kind=rocky;lm=volcano;in=Sicily, Italy
+Mount Vesuvius|40.77,14.39|fame=62;aka=Vesuvius, Pompeii;kind=harbour;lm=volcano;in=Naples, Italy
+Mount Cook|-43.70,170.10|fame=60;aka=Aoraki;kind=lake;land=alpine;water=turquoise;fish=trout,brown
+Ben Nevis|56.80,-5.08|fame=58;kind=river;land=moor;fish=salmon,brown
+Snowdonia|53.10,-4.05|aka=Snowdon, Yr Wyddfa, Eryri;fame=60;kind=lake;land=moor;fish=brown,char
+Uluru|-25.35,131.03|say=A giant red rock in the middle of Australia. Water holes hide around its feet.;fame=68;aka=Ayers Rock;kind=lake;land=desert;lm=redrocks;in=Northern Territory, Australia
+Mauna Kea|19.80,-155.10|kind=rocky;lm=volcano;in=Hawaii, USA
+Rocky Mountains|40.00,-105.80|fame=68;aka=The Rockies, Rockies, Rocky Mountain;kind=river;land=alpine;fish=cutthroat,brown,brook;in=Colorado, USA
+Himalayas|28.30,84.00|fame=70;aka=Himalaya, The Himalayas;kind=river;land=alpine;fish=mahseer,trout;in=Nepal
+Alps|46.60,8.60|fame=68;aka=The Alps, Swiss Alps;kind=lake;land=alpine;fish=brown,char,trout;in=Switzerland
+Andes|-13.60,-71.50|fame=66;aka=The Andes, Andes Mountains;kind=lake;land=alpine;fish=trout;in=Peru
+
+== spot 60
+Area 51|37.25,-115.80|say=Shhh, it is a secret base! No aliens in sight... but what was that splash?;fame=74;aka=Groom Lake, Area Fifty One;kind=lake;land=desert;light=night;in=Nevada, USA
+Pyramids of Giza|29.97,31.20|say=The pyramids are about 4,500 years old, and the Nile flows not far away.;fame=78;aka=Giza Pyramid, Great Pyramid, Pyramids, The Pyramids, Egyptian Pyramids, Sphinx, Great Pyramid of Giza;kind=river;lm=pyramid;land=desert;fish=nileperch,tilapia,sharptooth;in=Giza, Egypt
+Eiffel Tower|48.858,2.29|say=The Seine flows right past the tower, and giant catfish swim in it.;fame=76;aka=Tour Eiffel;kind=river;lm=bridge;land=town;fish=wels,zander,chub;in=Paris, France
+Colosseum|41.89,12.48|fame=66;kind=river;land=town;lm=bridge;in=Rome, Italy
+Stonehenge|51.18,-1.83|fame=68;kind=river;fish=brown,chub;in=Wiltshire, England, UK
+Acropolis|37.94,23.65|fame=64;aka=Parthenon;kind=harbour;lm=temple;in=Athens, Greece
+Great Wall of China|40.43,116.57|fame=74;aka=Great Wall;kind=river;fish=carp,snakehead;in=Beijing, China;hills=0.7
+Big Ben|51.50,-0.12|fame=60;aka=London Eye;kind=river;lm=bridge;land=town;in=London, England, UK
+Central Park|40.773,-73.971|fame=66;kind=lake;land=broadleaf;lm=skyline;fish=bass,bluegill,carp,pumpkinseed;in=New York City, USA
+Hoover Dam|36.02,-114.74|fame=64;kind=lake;land=desert;lm=redrocks;fish=striper,catfish
+Angkor Wat|13.41,103.87|fame=68;kind=lake;lm=temple;land=jungle;fish=gsnakehead;in=Siem Reap, Cambodia
+Petra|30.32,35.45|fame=62;land=desert;lm=redrocks;kind=lake;in=Jordan
+Sahara Desert|25.50,14.00|say=An oasis is a green pool in the dry desert. Some of them even have fish!;fame=68;aka=Sahara, The Sahara;kind=lake;land=desert;fish=tilapia,sharptooth;in=North Africa
+Death Valley|36.45,-116.85|say=One of the hottest places on Earth! Tiny pupfish live in a few of its springs.;fame=66;kind=lake;land=desert;in=California, USA
+Monument Valley|37.00,-110.10|fame=64;kind=river;land=desert;lm=redrocks;in=Utah and Arizona, USA
+Mojave Desert|35.10,-115.50|fame=56;kind=lake;land=desert;in=California, USA
+Gobi Desert|42.80,105.00|fame=60;kind=lake;land=desert;in=Mongolia
+Amazon Rainforest|-3.40,-62.20|fame=76;aka=Amazon Jungle, Amazon Forest, The Rainforest, Rainforest, The Jungle, Jungle;kind=jungle;land=jungle;fish=peacock,piranha,arapaima,redtail;in=Brazil
+Avenue of the Baobabs|-20.25,44.42|aka=Baobab, Baobabs;lm=baobab;kind=river;land=savanna;fame=58;in=Madagascar
+Madagascar|-13.40,48.27|fame=66;aka=Nosy Be;kind=reef;lm=baobab;in=Madagascar
+Patagonia|-50.50,-72.90|fame=66;kind=river;land=alpine;fish=trout,brown,brook;water=turquoise;in=Argentina and Chile
+Torres del Paine|-51.00,-73.05|fame=60;kind=lake;land=alpine;water=turquoise;lm=glacier;fish=trout,brown
+Siberia|62.00,110.00|fame=66;kind=river;land=pines;fish=taimen,lenok,grayling,pike;in=Russia
+Kamchatka|53.50,158.00|fame=60;kind=river;lm=volcano;fish=trout,sockeye,char,chinook;in=Russia
+Lapland|68.50,26.50|fame=62;kind=lake;light=aurora;land=pines;fish=char,pike;in=Finland
+Black Forest|48.00,8.20|fame=60;kind=river;land=pines;fish=brown,trout;in=Germany
+Scottish Highlands|57.40,-4.90|fame=64;aka=Highlands, The Highlands;kind=lake;land=moor;fish=salmon,brown,pike;in=Scotland, UK
+Lake District|54.50,-3.08|fame=62;kind=lake;fish=pike,char,eperch,brown;in=Cumbria, England, UK
+Outback|-24.00,144.00|fame=62;aka=The Outback, Australian Outback;kind=river;land=desert;fish=goldenperch,sooty;in=Australia
+Napa Valley|38.40,-122.33|fame=58;kind=river;fish=striper,bass
+Silicon Valley|37.42,-122.10|fame=56;kind=harbour
+Hollywood Sign|34.10,-118.33|fame=62;aka=Hollywood;kind=lake;land=palms;in=Los Angeles, California, USA
+Las Vegas Strip|36.11,-115.17|fame=62;kind=lake;land=desert;lm=skyline
+Times Square|40.70,-74.02|fame=60;kind=harbour;lm=skyline;land=town;in=New York City, USA
+White House|38.88,-77.05|fame=64;kind=river;land=broadleaf;fish=bass,bluecat,snakehead;in=Washington, D.C., USA
+Gateway Arch|38.62,-90.18|fame=60;kind=river;fish=bluecat,flathead;in=St. Louis, Missouri, USA
+Mall of America Pond|44.85,-93.24|aka=Mall of America;fame=50;kind=lake
+Kennebunkport|43.36,-70.47|kind=harbour;lm=lighthouse;fish=striper,mackerel
+Loch Ard Gorge|-38.64,143.12|kind=beach;lm=seastacks
+
+Africa|-19.30,22.70|fame=74;kind=river;land=savanna;fish=tigerfish,tilapia,sharptooth;in=The whole continent
+Europe|47.38,0.70|fame=72;kind=river;lm=castle;fish=wels,zander,carp,pike;in=The whole continent
+Asia|17.90,102.60|fame=70;kind=river;lm=longtail;fish=megacat,gstingray,giantbarb;in=The whole continent
+South America|-3.15,-59.90|fame=72;kind=jungle;land=jungle;fish=peacock,piranha,arapaima;in=The whole continent
+North America|44.90,-93.40|fame=70;kind=lake;fish=bass,bluegill,walleye,pike;in=The whole continent
+Oceania|-16.50,145.90|fame=58;kind=reef;fish=coraltrout,gt;in=The whole continent
+Central America|10.30,-85.84|fame=62;kind=beach;fish=rooster;in=Between two oceans
+Middle East|27.30,34.10|fame=58;kind=reef;land=desert;in=Asia and Africa
+Scandinavia|61.15,6.50|fame=62;kind=fjord;fish=atcod,pollock;in=Northern Europe
+
+== sea 58
+Chesapeake Bay|37.90,-76.20|fame=68;kind=harbour;fish=striper,bluefish,redfish;lm=lighthouse;in=Maryland and Virginia, USA
+Tampa Bay|27.70,-82.55|fame=62;kind=flats;fish=snook,redfish,tarpon,seatrout
+Puget Sound|47.60,-122.45|fame=62;kind=harbour;fish=chinook,coho,lingcod
+San Francisco Bay|37.75,-122.35|fame=64;kind=harbour;lm=bridge;fish=striper,halibut,leopard,batray,sturgeon
+Monterey Bay|36.75,-121.95|fame=62;kind=rocky;fish=rockfish,lingcod,sardine,mola
+San Diego Bay|32.67,-117.17|fame=58;kind=harbour;fish=halibut,batray,kbass
+Cook Inlet|60.70,-151.80|fame=58;kind=harbour;fish=halibut,chinook,coho;in=Alaska, USA
+Mobile Bay|30.45,-88.00|fame=54;kind=harbour;fish=redfish,seatrout,flounder
+Indian River Lagoon|27.90,-80.50|kind=flats;fish=redfish,seatrout,snook;fame=54;aka=Mosquito Lagoon
+Boca Grande|26.72,-82.26|kind=harbour;fish=tarpon,snook;fame=56
+Charlotte Harbor|26.80,-82.12|kind=flats;fish=snook,redfish,tarpon
+Laguna Madre|26.80,-97.45|kind=flats;fish=redfish,seatrout,blackdrum
+Narragansett Bay|41.60,-71.37|kind=harbour;fish=striper,scup,tautog
+Long Island Sound|41.10,-72.90|fame=58;kind=harbour;fish=striper,bluefish,scup,tautog
+Bay of Fundy|45.00,-66.00|fame=60;kind=rocky;lm=seastacks;fish=pollock,mackerel,striper
+Hudson Bay|60.00,-86.00|in=Canada;fame=64;kind=ice;fish=char,cod;land=tundra
+Sea of Cortez|25.80,-110.80|fame=64;aka=Gulf of California;kind=ocean;land=desert;fish=rooster,mahi,sailfish,cayellow;in=Mexico
+Gulf of Mexico|27.50,-89.50|in=Between the USA and Mexico;fame=70;kind=ocean;fish=snapper,kingmack,cobia,yellowfin
+Caribbean Sea|15.50,-74.00|in=Between North and South America;fame=74;aka=Caribbean, The Caribbean;kind=reef;water=turquoise
+Mediterranean Sea|38.50,5.50|in=Between Europe and Africa;fame=72;aka=Mediterranean, The Med;kind=ocean;fish=bluefin,dentex,swordfish
+Adriatic Sea|43.00,15.50|in=Between Italy and Croatia;fame=60;kind=rocky;fish=dentex,ebass
+Aegean Sea|38.00,25.00|in=Between Greece and Turkey;fame=60;kind=rocky;fish=dentex,dusky
+Baltic Sea|56.50,18.50|in=Northern Europe;fame=62;kind=harbour;fish=salmon,atcod,garfish
+Black Sea|43.50,34.50|in=Between Europe and Asia;fame=64;kind=harbour;fish=turbot,bluefish,bonito
+North Sea|56.00,3.00|in=Northern Europe;fame=66;kind=ocean;fish=atcod,haddock,ling,mackerel
+English Channel|50.20,-1.00|in=Between England and France;fame=62;kind=harbour;fish=ebass,mackerel,plaice,conger
+Irish Sea|53.80,-4.90|in=Between Ireland and Britain;fame=58;kind=ocean;fish=pollock,mackerel,catshark
+The Wash|52.93,0.30|kind=beach;fish=ebass
+Morecambe Bay|54.10,-3.00|kind=beach;fish=ebass,plaice
+Bay of Biscay|45.50,-4.50|in=Off France and Spain;fame=60;kind=ocean;fish=albacore,bluefin
+Galway Bay|53.20,-9.20|fame=56;kind=rocky;fish=mackerel,pollock
+Persian Gulf|26.50,52.00|in=The Middle East;fame=62;aka=Arabian Gulf;kind=harbour;land=desert
+Coral Sea|-16.00,150.00|in=Off Australia;fame=62;kind=reef;fish=gt,dogtooth,blackmarlin
+South China Sea|13.00,114.00|in=Southeast Asia;fame=62;kind=ocean
+Sea of Japan|40.00,135.00|in=Between Japan and Korea;fame=60;kind=ocean;fish=madai,suzuki
+Shark Bay|-25.80,113.70|fame=58;kind=flats;land=desert;fish=ausnapper,goldtrevally;in=Western Australia
+Hervey Bay|-25.15,152.80|fame=54;kind=flats;fish=goldtrevally,queenfish
+Moreton Bay|-27.30,153.25|fame=54;kind=harbour;fish=ausnapper,duskyflathead
+Botany Bay|-34.00,151.20|kind=harbour;fish=duskyflathead,ausnapper
+Guantanamo Bay|19.95,-75.15|kind=harbour
+Montego Bay|18.48,-77.93|fame=60;kind=reef;water=turquoise
+Banderas Bay|20.65,-105.40|kind=ocean;aka=Puerto Vallarta Bay;fish=sailfish,yellowfin,rooster
+Drake Passage|-58.50,-65.00|in=Below South America;fame=58;kind=ocean
+Atlantic Ocean|28.00,-45.00|fame=76;aka=The Atlantic, Atlantic;kind=ocean;in=The big blue sea
+Pacific Ocean|5.00,-150.00|fame=77;aka=The Pacific, Pacific;kind=ocean;in=The big blue sea
+Indian Ocean|-12.00,78.00|fame=72;kind=ocean;in=The big blue sea
+Arctic Ocean|82.00,-10.00|fame=70;kind=ice;land=snow;in=The top of the world
+Southern Ocean|-61.00,30.00|fame=66;aka=Antarctic Ocean;kind=ocean;in=The bottom of the world
+
+# Whole states and countries: a good first fishing place for each.
+== state 66
+Alabama|30.25,-88.08|kind=beach;in=USA;fish=redfish,snapper,seatrout
+Alaska|60.50,-150.60|kind=river;in=USA;fame=74;fish=chinook,sockeye,trout,dolly;land=pines;water=turquoise
+Arizona|33.60,-111.45|kind=lake;in=USA;land=desert;lm=redrocks
+Arkansas|36.25,-92.30|kind=river;in=USA;fish=brown,trout
+California|36.60,-121.90|kind=rocky;in=USA;fame=74;fish=kbass,lingcod,rockfish
+Colorado|39.05,-106.10|kind=river;in=USA;land=alpine;fish=brown,cutthroat,trout
+Connecticut|41.30,-72.35|kind=harbour;in=USA
+Delaware|38.78,-75.09|kind=beach;in=USA;lm=lighthouse
+Florida|25.10,-81.05|kind=flats;in=USA;fame=75;fish=snook,tarpon,redfish,bonefish
+Georgia|34.25,-83.95|kind=lake;in=USA;fame=68;fish=bass,striper,crappie
+Idaho|44.25,-111.45|kind=river;in=USA;fish=trout,cutthroat;land=pines
+Illinois|41.88,-87.60|kind=lake;in=USA;lm=skyline;fish=perch,coho,smallmouth
+Indiana|39.05,-86.45|kind=lake;in=USA
+Iowa|43.38,-95.15|kind=lake;in=USA
+Kansas|39.13,-96.93|kind=lake;in=USA
+Kentucky|36.90,-85.00|kind=lake;in=USA
+Louisiana|29.60,-90.60|kind=river;in=USA;lm=cypress;water=tea;fish=alligator,catfish,gar
+Maine|44.10,-69.05|kind=rocky;in=USA;lm=lighthouse;fish=striper,mackerel,pollock
+Maryland|38.90,-76.45|kind=harbour;in=USA;fish=striper,bluefish
+Massachusetts|41.80,-69.97|kind=beach;in=USA;lm=lighthouse;fish=striper,bluefish,atcod
+Michigan|44.75,-85.60|kind=lake;in=USA;fish=laketrout,smallmouth,perch
+Minnesota|46.23,-93.65|kind=lake;in=USA;lm=cabin;land=pines;fish=walleye,pike,muskie
+Mississippi|30.39,-88.90|kind=harbour;in=USA;fish=redfish,seatrout,tripletail
+Missouri|38.15,-92.75|kind=lake;in=USA
+Montana|45.40,-111.23|kind=river;in=USA;fame=68;fish=trout,brown,cutthroat;land=pines
+Nebraska|41.25,-101.80|kind=lake;in=USA
+Nevada|40.05,-119.57|kind=lake;in=USA;land=desert;fish=cutthroat
+New Hampshire|43.60,-71.33|kind=lake;in=USA
+New Jersey|39.95,-74.07|kind=beach;in=USA;fish=striper,bluefish,fluke
+New Mexico|36.80,-107.70|kind=river;in=USA;land=desert;fish=trout,brown
+New York|40.69,-74.03|kind=harbour;in=USA;fame=72;lm=skyline;land=town;aka=New York State;fish=striper,bluefish,fluke
+North Carolina|35.25,-75.53|kind=beach;in=USA;lm=lighthouse;fish=redfish,bluefish
+North Dakota|48.05,-98.90|kind=lake;in=USA
+Ohio|41.55,-82.80|kind=lake;in=USA;fish=walleye,perch,smallmouth
+Oklahoma|33.88,-96.65|kind=lake;in=USA;fish=striper,bluecat
+Oregon|45.89,-123.96|kind=rocky;in=USA;lm=seastacks;fish=lingcod,greenling
+Pennsylvania|40.30,-76.90|kind=river;in=USA;fish=smallmouth,trout,brown
+Rhode Island|41.45,-71.40|kind=rocky;in=USA;lm=lighthouse;fish=striper,tautog,scup
+South Carolina|33.48,-80.35|kind=lake;in=USA;lm=cypress;fish=catfish,bluecat,striper
+South Dakota|45.20,-100.40|kind=lake;in=USA;fish=walleye,pike
+Tennessee|36.39,-89.38|kind=lake;in=USA;lm=cypress;fish=crappie,bass
+Texas|27.00,-97.38|kind=beach;in=USA;fame=73;fish=redfish,seatrout,blackdrum
+Utah|37.25,-111.00|kind=lake;in=USA;lm=redrocks;land=desert;fish=striper,smallmouth
+Vermont|44.55,-73.35|kind=lake;in=USA;lm=redbarn;fish=smallmouth,pike,salmon
+Virginia|37.08,-79.60|kind=lake;in=USA;fish=striper,bass
+Washington|47.60,-122.45|kind=harbour;in=USA;fish=chinook,coho,lingcod;aka=Washington State
+West Virginia|37.95,-81.08|kind=river;in=USA;fish=smallmouth,trout
+Wisconsin|45.92,-91.15|kind=lake;in=USA;lm=redbarn;fish=muskie,walleye,bluegill
+Wyoming|43.60,-110.80|kind=river;in=USA;land=alpine;fish=cutthroat,brown,trout
+British Columbia|49.60,-124.90|kind=rocky;in=Canada;fish=chinook,coho,lingcod
+Alberta|50.95,-113.95|kind=river;in=Canada;fish=trout,brown
+Saskatchewan|55.10,-105.00|kind=lake;in=Canada;fish=pike,walleye
+Manitoba|50.35,-96.85|kind=lake;in=Canada;fish=walleye,catfish,pike
+Ontario|45.00,-79.40|kind=lake;in=Canada;lm=cabin;fish=bass,walleye,muskie,laketrout
+Quebec|48.80,-64.70|kind=river;in=Canada;fish=salmon,brook
+Nova Scotia|44.49,-63.92|kind=rocky;in=Canada;lm=lighthouse;fish=mackerel,atcod
+New Brunswick|46.95,-65.80|kind=river;in=Canada;fish=salmon,brook
+Prince Edward Island|46.45,-62.10|kind=ocean;in=Canada;aka=PEI;lm=lighthouse;fish=bluefin,mackerel,atcod
+England|52.05,-1.70|kind=river;in=UK;fame=72;fish=chub,barbel,roach,pike,carp
+Scotland|57.30,-4.45|kind=lake;in=UK;fame=70;lm=castle;land=moor;fish=salmon,brown,pike
+Wales|51.70,-5.10|kind=rocky;in=UK;fame=68;lm=castle;fish=ebass,mackerel,ballan
+Northern Ireland|55.24,-6.51|kind=rocky;in=UK
+Queensland|-16.50,145.90|kind=reef;in=Australia;fish=coraltrout,barra
+New South Wales|-33.89,151.28|kind=beach;in=Australia;aka=NSW
+Western Australia|-22.70,113.68|kind=reef;in=Australia
+Northern Territory|-12.70,132.50|kind=river;in=Australia;fish=barra,saratoga
+South Australia|-34.90,136.00|kind=rocky;in=Australia;fish=ausnapper,kingfish,greatwhite
+Sicily|38.18,13.40|kind=rocky;in=Italy;fame=64;fish=bluefin,dentex
+Sardinia|41.10,9.55|kind=rocky;in=Italy;fame=62;water=turquoise
+Corsica|42.30,8.60|kind=rocky;in=France;fame=60
+Crete|35.35,24.30|kind=rocky;in=Greece;fame=62
+Majorca|39.60,3.30|kind=rocky;in=Spain;fame=62;aka=Mallorca;water=turquoise
+Ibiza|38.95,1.30|kind=rocky;in=Spain;fame=62;water=turquoise
+Hokkaido|43.20,144.40|kind=river;in=Japan;fame=60;fish=taimen,masu,trout
+Bavaria|47.56,12.98|kind=lake;in=Germany;land=alpine
+Puerto Rico|18.47,-66.12|kind=reef;in=Caribbean;fame=66;fish=tarpon,snook,marlin
+Guam|13.45,144.65|kind=reef;in=Pacific Ocean;fame=58
+Borneo|5.50,118.30|kind=jungle;in=Southeast Asia;fame=62;fish=gsnakehead,mahseer
+Sumatra|2.65,98.85|kind=lake;in=Indonesia;fame=58
+
+== country 70
+United States|29.00,-81.00|kind=lake;aka=USA, US, America, United States of America, The States;fame=80;in=North America;fish=bass,bluegill,crappie,catfish
+Canada|49.25,-94.75|kind=lake;fame=78;land=pines;lm=cabin;fish=pike,walleye,laketrout,muskie;in=North America
+Mexico|22.885,-109.90|kind=ocean;fame=77;lm=arch;land=desert;fish=marlin,rooster,mahi;in=North America
+Greece|37.30,23.50|kind=rocky;fame=74;lm=temple;fish=dentex,gilthead;in=Europe
+Egypt|24.20,32.88|kind=river;fame=76;lm=pyramid;land=desert;fish=nileperch,tilapia,tigerfish;in=Africa
+Norway|62.10,7.10|kind=fjord;fame=75;fish=atcod,pollock,athalibut;in=Europe
+Iceland|64.10,-22.50|kind=rocky;fame=74;land=moor;fish=atcod,char,salmon,wolffish;in=Europe
+Sweden|59.30,18.90|kind=lake;fame=72;land=pines;lm=cabin;fish=pike,eperch,zander;in=Europe
+Finland|61.30,28.20|kind=lake;fame=70;land=pines;lm=cabin;fish=pike,eperch,zander;in=Europe
+Denmark|56.10,10.60|kind=beach;fame=68;fish=brown,atcod,garfish;in=Europe
+United Kingdom|50.35,-4.10|kind=harbour;aka=UK, Great Britain, Britain;fame=76;fish=ebass,mackerel,pollock,ballan;in=Europe
+Ireland|53.45,-9.25|kind=lake;fame=72;land=moor;fish=brown,pike,salmon;in=Europe
+France|47.38,0.70|kind=river;fame=76;lm=castle;fish=wels,zander,carp,brown;in=Europe
+Spain|41.30,0.30|kind=river;fame=75;fish=wels,carp,zander;in=Europe
+Portugal|37.08,-8.30|kind=rocky;fame=71;lm=arch;fish=ebass,gilthead,bonito;in=Europe
+Italy|40.63,14.60|kind=rocky;fame=76;fish=ebass,gilthead,dentex;in=Europe
+Germany|50.15,7.71|kind=river;fame=75;lm=castle;fish=zander,pike,barbel,carp;in=Europe
+Netherlands|51.885,4.64|kind=river;fame=70;aka=Holland, The Netherlands;lm=windmill;fish=pike,zander,bream;in=Europe
+Belgium|51.23,2.91|kind=harbour;fame=68;in=Europe
+Switzerland|46.70,7.75|kind=lake;fame=71;land=alpine;fish=char,eperch,pike;in=Europe
+Austria|47.58,13.66|kind=lake;fame=68;land=alpine;fish=char,brown,huchen;in=Europe
+Slovenia|46.364,14.095|kind=lake;fame=62;lm=castle;fish=huchen,brown,carp;in=Europe
+Croatia|43.50,16.35|kind=rocky;fame=66;water=turquoise;fish=dentex,bluefin;in=Europe
+Hungary|46.85,17.75|kind=lake;fame=64;fish=carp,zander,wels;in=Europe
+Romania|45.10,29.20|kind=river;fame=64;fish=wels,pike,carp;in=Europe
+Poland|53.80,21.70|kind=lake;fame=70;fish=pike,zander,eperch;in=Europe
+Turkey|36.75,28.90|kind=rocky;fame=72;aka=Turkiye;in=Europe and Asia
+Russia|46.00,48.00|kind=river;fame=75;fish=wels,zander,pike,asp;in=Europe and Asia
+Ukraine|46.45,30.75|kind=harbour;fame=70;in=Europe
+Mongolia|49.00,99.50|kind=river;fame=66;fish=taimen,lenok,grayling;in=Asia
+China|24.78,110.49|kind=river;fame=77;lm=karst;land=bamboo;fish=grasscarp,carp,snakehead;in=Asia
+Japan|35.20,139.55|kind=harbour;fame=77;lm=fuji;fish=suzuki,madai;in=Asia
+South Korea|33.38,126.55|kind=rocky;fame=71;aka=Korea;fish=madai,suzuki;in=Asia
+North Korea|39.15,127.45|kind=harbour;fame=58;in=Asia
+Taiwan|23.95,121.62|kind=harbour;fame=66;in=Asia
+Thailand|8.13,98.90|kind=lake;fame=73;land=jungle;lm=karst;fish=megacat,gsnakehead,giantbarb,gstingray;in=Asia
+Vietnam|20.90,107.05|kind=harbour;fame=70;lm=karst;fish=barra,cobia;in=Asia
+Cambodia|12.80,104.10|kind=lake;fame=64;lm=stilthouses;fish=gsnakehead,megacat,giantbarb;in=Asia
+Malaysia|5.50,101.35|kind=lake;fame=68;land=jungle;fish=gsnakehead,mahseer;in=Asia
+Singapore|1.25,103.82|kind=harbour;fame=68;lm=skyline;fish=barra,queenfish;in=Asia
+Indonesia|-8.60,115.50|kind=reef;fame=70;lm=volcano;fish=gt,dogtooth;in=Asia
+Philippines|11.18,119.39|kind=reef;fame=71;lm=karst;aka=The Philippines;in=Asia
+India|29.95,78.18|kind=river;fame=76;fish=mahseer,goonch,rohu;in=Asia
+Nepal|27.70,84.40|kind=river;fame=66;land=alpine;fish=mahseer,goonch;in=Asia
+Sri Lanka|5.95,80.45|kind=reef;fame=66;fish=gt,barra;in=Asia
+Pakistan|24.80,66.95|kind=harbour;fame=66;in=Asia
+Australia|-16.90,145.90|kind=reef;fame=77;fish=barra,coraltrout,gt;in=Oceania
+New Zealand|-38.80,175.90|kind=lake;fame=73;lm=volcano;fish=trout,brown;aka=Aotearoa;in=Oceania
+Papua New Guinea|-7.80,142.00|kind=jungle;fame=64;fish=barra;aka=New Guinea;in=Oceania
+South Africa|-34.20,18.65|kind=rocky;fame=73;fish=garrick,kob,galjoen;in=Africa
+Namibia|-22.68,14.52|kind=beach;fame=62;land=desert;fish=kob,galjoen,steenbras;in=Africa
+Botswana|-19.30,22.70|kind=river;fame=62;land=savanna;fish=tigerfish,tilapia;in=Africa
+Zambia|-17.00,25.00|kind=river;fame=62;land=savanna;fish=tigerfish,vundu;in=Africa
+Zimbabwe|-17.00,28.00|kind=lake;fame=62;land=savanna;fish=tigerfish,vundu;in=Africa
+Kenya|-3.36,40.02|kind=reef;fame=68;fish=sailfish,gt,emperor;in=Africa
+Tanzania|-6.15,39.18|kind=reef;fame=66;in=Africa
+Uganda|2.28,31.68|kind=river;fame=62;lm=waterfall;fish=nileperch,tigerfish;in=Africa
+Morocco|30.50,-9.70|kind=beach;fame=68;in=Africa
+Nigeria|6.40,3.45|kind=harbour;fame=68;in=Africa
+Ghana|7.30,0.20|kind=lake;fame=64;fish=tilapia,nileperch;in=Africa
+Senegal|14.70,-17.50|kind=ocean;fame=60;fish=sailfish,marlin;in=Africa
+Malawi|-12.00,34.50|kind=lake;fame=60;fish=zebracichlid;water=clear;in=Africa
+Israel|32.82,35.59|kind=lake;fame=68;fish=tilapia,sharptooth;in=Asia
+Jordan|29.50,34.98|kind=reef;fame=62;land=desert;in=Asia
+Saudi Arabia|21.60,39.05|kind=reef;fame=68;land=desert;in=Asia
+Oman|23.62,58.60|kind=ocean;fame=60;land=desert;fish=gt,yellowfin;in=Asia
+Iraq|31.00,46.95|kind=river;fame=62;in=Asia
+Iran|27.10,56.25|kind=harbour;fame=66;land=desert;in=Asia
+Brazil|-3.15,-59.90|kind=jungle;fame=76;fish=peacock,piranha,arapaima,redtail;in=South America
+Argentina|-40.95,-71.50|kind=lake;fame=73;land=alpine;fish=trout,brown,brook;in=South America
+Chile|-45.40,-72.70|kind=river;fame=69;land=alpine;water=turquoise;fish=trout,brown;in=South America
+Peru|-4.25,-81.23|kind=ocean;fame=69;land=desert;fish=blackmarlin,yellowfin;in=South America
+Colombia|-4.20,-69.95|kind=jungle;fame=68;fish=peacock,arapaima,piraiba;in=South America
+Venezuela|11.85,-66.75|kind=flats;fame=66;fish=bonefish,tarpon;in=South America
+Ecuador|-0.60,-90.60|kind=ocean;fame=65;lm=volcano;fish=sailfish,yellowfin;in=South America
+Bolivia|-15.80,-69.40|kind=lake;fame=64;land=alpine;fish=trout;in=South America
+Paraguay|-27.30,-56.40|kind=river;fame=60;fish=dorado,surubim;in=South America
+Guyana|4.80,-58.70|kind=jungle;fame=58;fish=arapaima,peacock,redtail;in=South America
+Costa Rica|9.42,-84.17|kind=ocean;fame=69;land=jungle;fish=sailfish,rooster,marlin;in=Central America
+Panama|7.55,-78.20|kind=ocean;fame=66;land=jungle;fish=marlin,rooster,sailfish;in=Central America
+Belize|17.95,-87.93|kind=flats;fame=65;water=turquoise;fish=bonefish,permit,tarpon;in=Central America
+Guatemala|13.90,-90.80|kind=ocean;fame=63;fish=sailfish,mahi;in=Central America
+Nicaragua|11.60,-85.40|kind=lake;fame=62;lm=volcano;in=Central America
+Cuba|20.83,-78.95|kind=flats;fame=68;water=turquoise;fish=bonefish,tarpon,permit;in=Caribbean
+Jamaica|18.48,-77.93|kind=reef;fame=68;water=turquoise;in=Caribbean
+Kiribati|1.87,-157.40|kind=flats;fame=54;fish=bonefish,gt,milkfish;in=Pacific Ocean
+
+# Nicknames for towns: nickname = town, place it is in
+nyc, new york, ny city, big apple, the big apple, manhattan, new york ny = New York City, New York
+la, city of angels, disneyland park california = Los Angeles, California
+disneyland, disney land = Anaheim, California
+disney world, walt disney world, disneyworld, disney, magic kingdom, epcot, universal studios, seaworld = Orlando, Florida
+disneyland paris, euro disney = Paris, France
+tokyo disneyland, tokyo disneysea = Urayasu, Japan
+legoland = Carlsbad, California
+legoland billund = Vejle, Denmark
+legoland florida = Winter Haven, Florida
+cedar point = Sandusky, Ohio
+hersheypark, hershey park = Hershey, Pennsylvania
+six flags, great adventure = Arlington, Texas
+dollywood = Pigeon Forge, Tennessee
+sf, san fran = San Francisco, California
+dc, washington dc, washington d c, the capitol = Washington, D.C.
+vegas, sin city = Las Vegas, Nevada
+philly = Philadelphia, Pennsylvania
+chi town, windy city = Chicago, Illinois
+nola, the big easy, mardi gras = New Orleans, Louisiana
+h town = Houston, Texas
+atl = Atlanta, Georgia
+slc = Salt Lake City, Utah
+abq = Albuquerque, New Mexico
+okc = Oklahoma City, Oklahoma
+kc = Kansas City, Missouri
+jax = Jacksonville, Florida
+st pete = St. Petersburg, Florida
+tijuana baja = Tijuana, Mexico
+rio, rio brazil, rio brasil = Rio de Janeiro, Brazil
+cdmx, mexico city = Mexico City, Mexico
+bombay = Mumbai, India
+calcutta = Kolkata, India
+madras = Chennai, India
+bangalore = Bengaluru, India
+peking = Beijing, China
+canton china = Guangzhou, China
+saigon, hcmc = Ho Chi Minh City, Vietnam
+constantinople, byzantium = Istanbul, Turkey
+leningrad, st petersburg russia = Saint Petersburg, Russia
+stalingrad = Volgograd, Russia
+kiev = Kyiv, Ukraine
+rangoon = Yangon, Myanmar
+cape town south africa = Cape Town, South Africa
+joburg = Johannesburg, South Africa
+the hague, den haag = The Hague, Netherlands
+gothenburg = Göteborg, Sweden
+cologne, cologne germany = Köln, Germany
+nuremberg = Nürnberg, Germany
+seville = Sevilla, Spain
+florence italy, firenze = Florence, Italy
+napoli = Naples, Italy
+venezia = Venice, Italy
+roma = Rome, Italy
+milano = Milan, Italy
+torino = Turin, Italy
+wien = Vienna, Austria
+praha = Prague, Czechia
+moskva = Moscow, Russia
+lisboa = Lisbon, Portugal
+kobenhavn = Copenhagen, Denmark
+warszawa = Warsaw, Poland
+bruxelles, brussel = Brussels, Belgium
+bucuresti = Bucharest, Romania
+beograd = Belgrade, Serbia
+athina = Athens, Greece
+muenchen, munchen = Munich, Germany
+genf, geneve = Genève, Switzerland
+zurich = Zürich, Switzerland
+marrakech = Marrakesh, Morocco
+halifax nova scotia = Halifax, Canada
+newcastle, newcastle england = Newcastle upon Tyne, England
+queen city = Charlotte, North Carolina
+motown, motor city = Detroit, Michigan
+
+# Small towns that everybody knows about
+!57 Queenstown, New Zealand
+!54 Aspen, Colorado
+!54 Jackson, Wyoming
+!52 Moab, Utah
+!53 Sedona, Arizona
+!55 Santa Fe, New Mexico
+!56 Anchorage, Alaska
+!53 Juneau, Alaska
+!50 Sitka, Alaska
+!52 Ketchikan, Alaska
+!50 Seward, Alaska
+!58 Honolulu, Hawaii
+!52 Hilo, Hawaii
+!50 Lahaina, Hawaii
+!58 Venice, Italy
+!58 Florence, Italy
+!56 Pisa, Italy
+!56 Oxford, England
+!56 Cambridge, England
+!54 Bath, England
+!55 York, England
+!54 Inverness, Scotland
+!56 Bergen, Norway
+!54 Interlaken, Switzerland
+!58 Nice, France
+!58 Cannes, France
+!54 Saint-Tropez, France
+!58 Granada, Spain
+!56 Salem, Massachusetts
+!54 Savannah, Georgia
+!56 Charleston, South Carolina
+!54 Saint Augustine, Florida
+!52 Naples, Florida
+!50 Traverse City, Michigan
+!50 Bozeman, Montana
+!52 Missoula, Montana
+!50 West Yellowstone, Montana
+!54 Duluth, Minnesota
+!54 Burlington, Vermont
+!54 Portland, Maine
+!63 Santa Cruz, California
+!53 Monterey, California
+!54 Santa Barbara, California
+!52 Whistler, British Columbia
+!55 Victoria, British Columbia
+!56 Cairns, Queensland
+!56 Darwin, Northern Territory
+!54 Ushuaia, Argentina
+!54 Cusco, Peru
+!54 Krabi, Thailand
+!56 Siem Reap, Cambodia
+!54 Galway, Ireland
+!54 Killarney, Ireland
+!58 Kyoto, Japan
+!62 Newcastle upon Tyne, England
+!65 Valencia, Spain
+!56 Honolulu, Hawaii
+!54 Bath, England

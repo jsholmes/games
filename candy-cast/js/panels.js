@@ -6,9 +6,14 @@ import { tackleStats, suits, bestFor, matches, ROD_BY_ID, REEL_BY_ID, HOOK_BY_ID
 import { tackleThumb, createAngler } from './angler3d.js';
 import { createFishFactory } from './fish3d.js';
 import { getPhoto, keepPhoto } from './photos.js';
+import { renderMap } from './map.js';
+import { renderMakeSpot } from './make-spot.js';
+import { loadPlaces, findPlaces, kindsFor, makePlace, dreamPlace } from './find-place.js';
+import { KIND_INFO, REGION_INFO } from './places.js';
+import { TOP_VIEWS } from './top-views.js';
 import {
   S, save, saveNow, loadInto, needXp, addXp, skill, FLAVORS, FL, BAIT_COST, MAX_BAIT, SPOTS, SP, HATS, SKINS, HAIRS, CLOTHES, HAIR_STYLES, GLASSES, KIT_LOOK,
-  COOK, QUALITY, BUCKET_MAX, RARITY_NAME, GEAR, baitLv, unlocked, sel, owned, canCatch, spotFish, fishValue, weightText, sizeText, catchReward, addCatch,
+  COOK, QUALITY, BUCKET_MAX, RARITY_NAME, GEAR, baitLv, unlocked, sel, owned, canCatch, spotFish, fishAt, TOP100, addPlace, dropPlace, isPlace, fishValue, weightText, sizeText, catchReward, addCatch,
 } from './state.js';
 
 const $ = (id) => document.getElementById(id);
@@ -94,7 +99,7 @@ export function showMessage(html, buttons = [{ text: 'OK' }]) {
   show('modal', true);
 }
 function sheet(html) { $('sbody').innerHTML = html; show('sheet', true); $('sheet').querySelector('.card').scrollTop = 0; watch($('sbody')); }
-const closeSheet = () => { $('sbody').innerHTML = ''; show('sheet', false); };
+const closeSheet = () => { if (leaveMake) { leaveMake(); leaveMake = null; } $('sbody').innerHTML = ''; show('sheet', false); };
 
 const PAGES = { candy: renderCandy, shop: renderShop, spots: renderSpots, book: renderBook, home: renderHome, me: renderMe, settings: renderSettings };
 export function openPanel(name) {
@@ -106,11 +111,13 @@ export function openPanel(name) {
   render(); $('panel').querySelector('.card').scrollTop = 0;
 }
 export function closePanel() {
+  if (leaveMap) { leaveMap(); leaveMap = null; }
   openName = null; batch++; closeSheet(); show('panel', false); $('pbody').innerHTML = ''; tabs(); hud();
 }
 const tabs = () => $$('#nav button').forEach((b) => b.classList.toggle('on', b.dataset.p === (openName || 'fish')));
 function render() {
   if (!openName) return;
+  if (leaveMap) { leaveMap(); leaveMap = null; }
   const card = $('panel').querySelector('.card'), y = card.scrollTop;
   PAGES[openName]($('pbody')); card.scrollTop = y; watch($('pbody')); tabs(); hud(); save();
 }
@@ -211,8 +218,8 @@ function renderShop(host) {
     ${fits ? '' : '<p><span class="tag warn">This reel does not fit this rod very well, so it casts badly.</span></p>'}
     ${bars(st)}
     <p class="small">Your tackle is only as strong as its weakest part!</p>
-    <button class="btn green" id="autoBtn">Pick the best for ${SP[S.spot].name}</button>
-    ${like.length ? `<h3>Good here for</h3>${likesRow(like)}` : `<p>Nothing at ${SP[S.spot].name} suits this yet. Try something new!</p>`}
+    <button class="btn green" id="autoBtn">Pick the best for ${esc(SP[S.spot].name)}</button>
+    ${like.length ? `<h3>Good here for</h3>${likesRow(like)}` : `<p>Nothing at ${esc(SP[S.spot].name)} suits this yet. Try something new!</p>`}
     <div class="tabs">${TABS.map(([k, n]) => `<button class="pill ${k === shopTab ? 'on' : ''}" data-tab="${k}">${n}</button>`).join('')}</div>
     <div class="grid wide">${g.list.map((it) => {
       const own = S[g.own].includes(it.id), low = S.lvl < it.lvl;
@@ -227,7 +234,7 @@ const isRig = (k) => ({ mid: 'Swims in the middle of the water', top: 'Stays nea
 function showItem(kind, id) {
   const g = GEAR[kind], it = g.by[id], own = S[g.own].includes(id), low = S.lvl < it.lvl, poor = S.coins < it.price, using = S[kind] === id;
   const then = { ...sel(), [kind]: id }, fits = matches(ROD_BY_ID[then.rod], REEL_BY_ID[then.reel]);
-  const like = kind === 'hook' ? it.likes.map((x) => BY[x]).filter(Boolean).sort((a, b) => (b.spot === S.spot) - (a.spot === S.spot)).slice(0, 6) : goodFor(then, SPECIES.filter((f) => S.spots.includes(f.spot)), 6);
+  const here = spotFish(S.spot), like = kind === 'hook' ? it.likes.map((x) => BY[x]).filter(Boolean).sort((a, b) => here.includes(b) - here.includes(a)).slice(0, 6) : goodFor(then, SPECIES.filter((f) => f.homes || S.spots.includes(f.spot)), 6);
   sheet(`<h2>${it.name}</h2><div style="max-width:340px;margin:0 auto">${gearImg(kind, id, 320, 180).replace('<img', '<img style="width:100%;border-radius:14px"')}</div>
     <p>${it.blurb}</p>
     <div class="row">${kind === 'line' ? `<span class="tag">Holds ${it.lb} lb</span>` : ''}${it.wire ? '<span class="tag good">Teeth cannot cut it</span>' : ''}${kind === 'hook' ? `<span class="tag">${isRig(it.where)}</span>` : ''}${fits ? '' : `<span class="tag warn">Does not fit your ${kind === 'rod' ? 'reel' : 'rod'} well</span>`}</div>
@@ -260,43 +267,48 @@ function bestSet() {
 // ---------- The map ----------
 // Pictures of the spots, written out in full so the offline helper can find them.
 const VIEWS = { dock: '../spots/dock.webp', river: '../spots/river.webp', reef: '../spots/reef.webp', flats: '../spots/flats.webp', kelp: '../spots/kelp.webp', amazon: '../spots/amazon.webp', frosty: '../spots/frosty.webp', trench: '../spots/trench.webp', lagoon: '../spots/lagoon.webp', ocean: '../spots/ocean.webp' };
-function renderSpots(host) {
-  host.innerHTML = `<h2>🗺️ Fishing Spots</h2><p class="small">New places have new fish!</p><div class="spots">${SPOTS.map((s) => {
-    const own = S.spots.includes(s.id), here = S.spot === s.id, list = spotFish(s.id), got = list.filter((f) => S.dex[f.id]).length;
-    const show5 = [...list].sort((a, b) => !!S.dex[b.id] - !!S.dex[a.id] || b.r - a.r).slice(0, 5);
-    return `<div class="spot ${here ? 'here' : ''}"><div class="view" style="background-image:url(${new URL(VIEWS[s.id], import.meta.url).href});${own ? '' : 'filter:saturate(.55)'}"><b>${s.name}</b>${own ? '' : `<span class="tag">Best from level ${s.lvl}</span>`}</div>
-      <div class="info"><p>${s.blurb}</p><div class="strip">${show5.map((f) => fishImg(f)).join('')}</div>
-      <div class="row"><button class="pill" data-see="${s.id}">📖 ${got}/${list.length}</button>${here ? '<span class="tag new">You are here</span>' : own ? `<button class="btn green" data-go="${s.id}">Go here</button>` : `<button class="btn gold" data-buy="${s.id}" ${S.coins < s.price ? 'disabled' : ''}>Buy ${coins(s.price)}</button>`}</div></div></div>`;
-  }).join('')}</div>`;
-  $$('[data-go]').forEach((b) => b.onclick = () => go(b.dataset.go));
-  $$('[data-see]').forEach((b) => b.onclick = () => { bookSpot = b.dataset.see; openPanel('book'); });
-  $$('[data-buy]').forEach((b) => b.onclick = () => {
-    const s = SP[b.dataset.buy]; if (S.coins < s.price || S.spots.includes(s.id)) return;
-    S.coins -= s.price; S.spots.push(s.id); tune([523, 659, 784, 1047]); toast(`${s.name} is yours! 🎉`); go(s.id);
-  });
+// Real pictures of the top 100, all in one folder and named after the place.
+const viewUrl = (p) => (VIEWS[p.id] || TOP_VIEWS[p.id] ? new URL(VIEWS[p.id] || TOP_VIEWS[p.id], import.meta.url).href : null);
+const placeApi = () => ({ S, SPOTS, top100: TOP100, myPlaces: S.places, here: S.spot, stamps: S.stamps, owned: (id) => isPlace(id) || !SP[id] || S.spots.includes(id), price: (id) => (SP[id] && SP[id].price) || 0,
+  fishAt, caught: (id) => !!S.dex[id], fishImg: (f) => fishImg(f), viewUrl, watch, beep, tune, KIND_INFO, loadPlaces, findPlaces, kindsFor, makePlace, dreamPlace,
+  go: (p) => { const here = SP[p.id] || addPlace(p); if (here) goTo(here.id); }, buy, remove: (id) => dropPlace(id), makeSpot: openMakeSpot,
+  openBook: (p) => { const known = SP[p.id]; bookSpot = known ? p.id : 'all'; openPanel('book'); } });
+let leaveMap = null, leaveMake = null;
+function renderSpots(host) { leaveMap = renderMap(host, placeApi()); }
+export function openMakeSpot() {
+  const why = tell('busy'); if (why) return toast(why);
+  sheet(''); leaveMake = renderMakeSpot($('sbody'), placeApi());
 }
-function go(id) { S.spot = id; save(); closePanel(); tell('goSpot', id); }
+function buy(id) {
+  const s = SP[id]; if (S.coins < s.price || S.spots.includes(s.id)) return;
+  S.coins -= s.price; S.spots.push(s.id); tune([523, 659, 784, 1047]); toast(`${s.name} is yours! 🎉`); goTo(s.id);
+}
+const goTo = (id) => { if (id === S.spot) { closePanel(); return; } closePanel(); tell('goSpot', id); };
 
 // ---------- Fish book ----------
 let bookSpot = null;
 const depthText = (sp) => { const [a, b] = sp.depth, ft = (m) => Math.round(m * 3.3 / (m > 30 ? 50 : 5)) * (m > 30 ? 50 : 5); return a < 2 ? `From the top down to about ${Math.max(3, ft(b)).toLocaleString('en-US')} feet` : `About ${ft(a).toLocaleString('en-US')} to ${ft(b).toLocaleString('en-US')} feet down`; };
 function renderBook(host) {
   bookSpot = bookSpot || S.spot;
+  if (bookSpot !== 'all' && !SP[bookSpot]) bookSpot = S.spot;
+  const tabsNow = [...(isPlace(bookSpot) ? [SP[bookSpot]] : []), ...(isPlace(S.spot) && S.spot !== bookSpot ? [SP[S.spot]] : []), { id: 'all', name: 'All fish' }, ...SPOTS];
   const list = bookSpot === 'all' ? SPECIES : spotFish(bookSpot), all = Object.keys(S.dex).length;
   host.innerHTML = `<h2>📖 Fish Book</h2><p>You have caught <b>${all}</b> of ${SPECIES.length} kinds of fish!</p>
-    <div class="swipe" id="bookTabs">${[...SPOTS, { id: 'all', name: 'All fish' }].map((s) => `<button class="pill ${s.id === bookSpot ? 'on' : ''}" data-bs="${s.id}">${s.name}</button>`).join('')}</div>
+    <div class="swipe" id="bookTabs">${tabsNow.map((s) => `<button class="pill ${s.id === bookSpot ? 'on' : ''}" data-bs="${s.id}">${isPlace(s.id) ? '📍 ' : ''}${esc(s.name)}</button>`).join('')}</div>
     <div class="grid wide">${list.map((f) => { const d = S.dex[f.id]; return `<button class="tile" data-sp="${f.id}">${fishImg(f)}<b>${d ? f.name : '???'}</b>${stars(f.r)}<span>${d ? `Best ${sizeText(d.best)}` : 'Not caught yet'}</span></button>`; }).join('')}</div>`;
   const bar = $('bookTabs'), at = bar.querySelector('.on'); bar.scrollLeft = at.offsetLeft - bar.offsetLeft - bar.clientWidth / 2 + at.offsetWidth / 2;
   $$('[data-bs]').forEach((b) => b.onclick = () => { bookSpot = b.dataset.bs; beep(500, .05); render(); });
   $$('[data-sp]').forEach((b) => b.onclick = () => { beep(560, .05); showFish(BY[b.dataset.sp]); });
 }
+// "Coral Reef", or the parts of the world where it really swims.
+function livesAt(f) { const w = f.homes ? f.homes.where.map((r) => REGION_INFO[r].label) : [], far = w.length > 4 ? w.slice(0, 3).join(', ') + ' and more places' : w.join(', '); return f.wild ? far : SP[f.spot].name + (far ? '. In real life: ' + far : ''); }
 function showFish(f) {
   const d = S.dex[f.id], c = canCatch(f), tip = suits(sel(), f);
   sheet(`<h2>${d ? f.name : 'Mystery fish'}</h2>${d ? `<p class="small"><i>${f.sci || 'Made of magic!'}</i></p>` : ''}<div id="tankHost">${fishImg(f, { w: 520, h: 290 })}</div>${d ? '<p class="small">Swipe to spin it around</p>' : ''}
     <p>${stars(f.r)} ${RARITY_NAME[f.r]} ${f.protect ? '<span class="tag good">Protected: we always let it go</span>' : ''}</p>
     ${d ? `<div class="nums"><div>Caught<b>${d.n}</b></div><div>Your best<b>${sizeText(d.best)}</b></div><div>Weight<b>${weightText(f, d.best)}</b></div></div>` : ''}
     ${d ? '<div id="photoHost"></div>' : ''}<div class="facts">
-      <div><em>Lives at:</em> ${SP[f.spot].name}. ${f.magic ? 'Only in dreams and candy lagoons.' : depthText(f) + '.'}</div>
+      <div><em>Lives at:</em> ${livesAt(f)}. ${f.magic ? 'Only in dreams and candy lagoons.' : depthText(f) + '.'}</div>
       <div><em>Grows to:</em> ${sizeText(f.max)}, about ${weightText(f, f.max)}</div>
       ${d ? `<div><em>Did you know?</em> ${f.fact}</div><div><em>How it fights:</em> ${f.moves}.</div><div><em>Loves:</em> ${dot(f.fav)} ${FL[f.fav].name} candy</div>` : '<div><em>Its secrets:</em> Catch one to find out!</div>'}
       <div><em>Your tackle:</em> ${c.ok ? (d ? tip.tip : tip.score > .75 ? 'Just right for this one!' : c.strong ? 'Only just strong enough. Hold on tight!' : 'It could work. Something else may suit it better.') : c.why + '.'}</div>
@@ -472,7 +484,7 @@ async function showPhoto(f, host) {
   const p = await getPhoto(f.id); if (!host.isConnected) return; if (photoUrl) URL.revokeObjectURL(photoUrl); photoUrl = '';
   if (!p) { host.innerHTML = '<p class="small">📷 No photo of you two yet. Catch another one and smile!</p>'; return; }
   photoUrl = URL.createObjectURL(p.blob); const day = new Date(p.when).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
-  host.innerHTML = `<figure class="photo"><img src="${photoUrl}" alt="You holding your ${f.name}"><figcaption>Me and my ${f.name}!<span>${sizeText(p.size)}${SP[p.spot] ? ', ' + SP[p.spot].name : ''}<br>${day}</span></figcaption></figure>`;
+  host.innerHTML = `<figure class="photo"><img src="${photoUrl}" alt="You holding your ${f.name}"><figcaption>Me and my ${f.name}!<span>${sizeText(p.size)}${SP[p.spot] ? ', ' + esc(SP[p.spot].name) : ''}<br>${day}</span></figcaption></figure>`;
 }
 
 // ---------- Settings ----------
@@ -520,13 +532,14 @@ export function showCatch({ species: sp, sizeIn, stats, result, photo, onDone })
     const got = addCatch(sp, sizeIn, { release: b.dataset.k === '1' }); hud(); show('catch', false); beep(660, .1);
     const end = () => { if (onDone) onDone(got); };
     if (got.levelInfo.levels.length) { cheer(got.levelInfo); showMessage(`<h2>Level up!</h2>${levelUp(got.levelInfo)}${newThings(got.levelInfo.levels)}`, [{ text: 'Yay!', cls: 'big', go: end }]); }
-    else { toast(got.released ? `Bye bye, ${sp.name}! 👋<br>+${got.xp} XP${got.coins ? ` +${coins(got.coins)}` : ''}` : `In the bucket! +${got.xp} XP`); end(); }
+    else { toast(got.released ? `Bye bye, ${sp.name}! 👋<br>+${got.xp} XP${got.coins ? ` +${coins(got.coins)}` : ''}${got.stamp ? passport(got) : ''}` : `In the bucket! +${got.xp} XP${got.stamp ? passport(got) : ''}`, got.stamp ? 3600 : 2400); end(); }
   });
   show('catch', true); $('cbody').scrollTop = 0;
 }
+const passport = (got) => `<br>📔 New passport stamp: ${esc(SP[S.spot].name)}! +${coins(got.stamp)}`;
 // What the shop and the water have for you now.
 function newThings(levels) {
-  const is = (x) => levels.includes(x.lvl), gear = Object.values(GEAR).flatMap((g) => g.list).filter(is), f = SPECIES.filter((x) => is(x) && S.spots.includes(x.spot));
+  const is = (x) => levels.includes(x.lvl), gear = Object.values(GEAR).flatMap((g) => g.list).filter(is), f = spotFish(S.spot).filter(is);
   return (f.length ? `<p>🐟 New fish may bite: ${f.slice(0, 4).map((x) => x.name).join(', ')}</p>` : '') + (gear.length ? `<p>🛒 New in the shop: ${gear.slice(0, 4).map((x) => x.name).join(', ')}</p>` : '');
 }
 
@@ -538,6 +551,7 @@ export function initPanels(o) {
   $('panel').addEventListener('pointerdown', (e) => { if (e.target === $('panel')) closePanel(); });
   $('sheet').addEventListener('pointerdown', (e) => { if (e.target === $('sheet')) { e.preventDefault(); setTimeout(closeSheet, 0); } });
   addEventListener('keydown', (e) => { if (e.key === 'Escape') { if ($('sheet').classList.contains('show')) closeSheet(); else if (openName) closePanel(); } });
+  $('spotName').onclick = () => openPanel('spots'); $('makeChip').onclick = openMakeSpot;
   $('baitChip').onclick = () => openPanel('candy'); $('bucketChip').onclick = () => openPanel('home'); $('setChip').onclick = () => openPanel('settings');
   $('coinsChip').onclick = () => toast(`You have ${coins(S.coins)}<br>Cook fish at Home to earn more!`);
   $('lvlChip').onclick = () => toast(`Level ${S.lvl}<br>${S.xp} of ${needXp(S.lvl)} XP to the next level`);
