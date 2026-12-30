@@ -22,6 +22,11 @@
 // protect: true means it is looked after in real life, so we always let it go.
 // magic: true means we made it up!
 
+import FROM_FRESH from './species-fresh.js';
+import FROM_SALT from './species-salt.js';
+import { HOMES_FRESH } from './homes-fresh.js';
+import { HOMES_SALT } from './homes-salt.js';
+
 export const SPECIES = [];
 export const SPECIES_BY_ID = {};
 
@@ -779,3 +784,16 @@ add({ id: 'rking', name: "Rainbow King", sci: '', spot: 'lagoon', min: 24, max: 
     fight: { moves: { jump: 5, run: 5, tail: 3, circle: 3, shake: 2, bounce: 1 }, jumpH: 1.8, speed: 10, strength: 1.2, lit: true },
     fact: "The Rainbow King wears a different color for every day of the week.",
     moves: "Does a bit of everything, with a royal leap to finish" });
+
+// ---------- the fish of the whole world ----------
+// They live in their own files: rivers and lakes in species-fresh.js, the seas in species-salt.js.
+for (const f of [...FROM_FRESH, ...FROM_SALT]) add(f);
+
+// Where does a fish live? { in: kinds of water, where: parts of the world, t: [coldest, warmest] }, or null for magic fish.
+for (const f of SPECIES) {
+  const a = HOMES_FRESH[f.id], b = HOMES_SALT[f.id];
+  f.homes = f.homes || a || b || null;
+  // Salmon and other wanderers are in both lists, so join them.
+  if (a && b) f.homes = { in: [...new Set([...a.in, ...b.in])], where: [...new Set([...a.where, ...b.where])], t: [Math.min(a.t[0], b.t[0]), Math.max(a.t[1], b.t[1])] };
+}
+export const homesOf = (id) => (SPECIES_BY_ID[id] ? SPECIES_BY_ID[id].homes : null);

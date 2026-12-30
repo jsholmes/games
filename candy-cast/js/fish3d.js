@@ -47,8 +47,10 @@ swimIs('balistiform', 'trigger');
 swimIs('mola', 'mola');
 swimIs('gymnotiform', 'elecel');
 swimIs('rajiform', 'ray batray motoro mint');
-swimIs('flat', 'flounder halibut athalibut');
+swimIs('flat', 'flounder halibut athalibut plaice turbot fluke');
 swimIs('shark', 'blacktip bonnethead lemonshark leopard sevengill gshark glowshark goblin sixgill blueshark hammerhead thresher gummyshark sturgeon catfish redtail');
+swimIs('anguilliform', 'wolfeel snipeeel'); swimIs('thunniform', 'bigeye bonito blackmarlin'); swimIs('carangiform', 'garrick trumpeter'); swimIs('labriform', 'emperorangel ratfish');
+swimIs('ostraciiform', 'footballfish'); swimIs('flat', 'starry'); swimIs('shark', 'tigershark remora');
 
 // How wide a fish is compared with how tall (from in front). 1 = round like a barrel, .25 = thin like a plate.
 const WIDE = {};
@@ -62,14 +64,23 @@ wideIs(.82, 'yellowfin skipjack albacore bluefin flying lumpfish icefish cobia b
 wideIs(.95, 'blacktip bonnethead lemonshark leopard sevengill gshark glowshark sixgill blueshark thresher mako porbeagle greatwhite sturgeon cabezon');
 wideIs(1.05, 'catfish redtail blobfish puffer cotton snowpuff');
 
-const SHARKS = 'blacktip bonnethead lemonshark leopard sevengill gshark glowshark goblin sixgill blueshark hammerhead thresher mako porbeagle greatwhite frilled gummyshark'.split(' ');
-const COUNTER = new Set('skipjack albacore yellowfin bluefin mako porbeagle greatwhite blueshark blacktip lemonshark thresher sailfish marlin wmarlin swordfish kingmack wahoo jack gt permit cayellow amberjack tarpon ladyfish bonefish mullet sardine snook seatrout barracuda flying cobia wseabass rooster smelt coho chinook salmon whitefish yellowtail'.split(' '));
-const DEEP = 'lantern hatchet dragon fangtooth barreleye gulper angler viper blobfish lancet coelacanth glowshark frilled goblin sixgill oarfish'.split(' ');
+wideIs(.27, 'emperorangel'); wideIs(.42, 'galjoen'); wideIs(.5, 'redroman steenbras garrick trumpeter blackmarlin'); wideIs(.6, 'kob ratfish wolfeel snipeeel'); wideIs(.82, 'yelloweye'); wideIs(.72, 'chinarock greenling robalo bonito toothfish peacockgrouper'); wideIs(.82, 'marbledcod bigeye remora footballfish'); wideIs(.95, 'tigershark');
+
+const SHARKS = 'tigershark blacktip bonnethead lemonshark leopard sevengill gshark glowshark goblin sixgill blueshark hammerhead thresher mako porbeagle greatwhite frilled gummyshark'.split(' ');
+const COUNTER = new Set('bigeye bonito blackmarlin garrick kob tigershark skipjack albacore yellowfin bluefin mako porbeagle greatwhite blueshark blacktip lemonshark thresher sailfish marlin wmarlin swordfish kingmack wahoo jack gt permit cayellow amberjack tarpon ladyfish bonefish mullet sardine snook seatrout barracuda flying cobia wseabass rooster smelt coho chinook salmon whitefish yellowtail'.split(' '));
+const DEEP = 'footballfish snipeeel lantern hatchet dragon fangtooth barreleye gulper angler viper blobfish lancet coelacanth glowshark frilled goblin sixgill oarfish'.split(' ');
 
 // Special touches. gape = how far back the mouth opens, jaw = where the lower jaw ends (from the nose),
 // pec = [length, height] of the side fins, teeth = size, silver = how mirror-like, pupil = size of the black of the eye,
 // lit = the colours a fish flashes when it is excited, dots = rows of lights, fold = the back fin folds away at speed.
 const MORE = {
+  emperorangel: { pec: [.13, .07], gape: .03 }, tigershark: { gape: .12, pec: [.17, .07, -.05] }, trumpeter: { gape: .05, silver: .4, pec: [.13, .05] }, galjoen: { gape: .04, silver: .35, pec: [.15, .06] },
+  redroman: { gape: .05, pec: [.2, .06] }, garrick: { gape: .1, silver: .8, pec: [.13, .035] }, kob: { gape: .07, silver: .7, pec: [.15, .045] }, steenbras: { gape: .05, silver: .6, pec: [.16, .045] },
+  chinarock: { gape: .08, pec: [.13, .1] }, yelloweye: { gape: .06, pec: [.13, .09] }, greenling: { gape: .05, pec: [.14, .11] }, starry: {}, wolfeel: { gape: .05, teeth: .006, pec: [.07, .06], silver: .1 },
+  toothfish: { gape: .1, teeth: .006, pec: [.15, .11] }, marbledcod: { gape: .08, pec: [.17, .14] }, robalo: { gape: .06, pec: [.12, .06] }, bigeye: { silver: .7, fold: .6, pec: [.27, .035, .02] },
+  blackmarlin: { jaw: .26, silver: .5, lit: 'bill', fold: .5, pec: [.17, .03, -.05] }, bonito: { silver: .8, gape: .09, teeth: .005, pec: [.1, .035] }, remora: { gape: .05, pec: [.1, .035] },
+  ratfish: { gape: .04, silver: .3, pec: [.18, .1, -.03], pupil: .56 }, snipeeel: { silver: .15, pec: [.012, .01] }, footballfish: { silver: .06, teeth: .02, rods: [{ x: .80, to: [.17, .05], bend: .12, r: .0065, blob: .02, glow: .13 }], pec: [.07, .08] },
+  peacockgrouper: { gape: .08, pec: [.13, .09] },
   mahi: { silver: .5, lit: 'mahi', fold: .7, pec: [.085, .04, .045] },
   sailfish: { jaw: .12, silver: .5, lit: 'bill', fold: 1, sail: 1, pec: [.13, .02, 0] },
   marlin: { jaw: .26, silver: .5, lit: 'bill', fold: .6, pec: [.17, .03, -.05] },
@@ -121,7 +132,51 @@ const MORE = {
   snook: { pec: [.08, .05, -.01] },
   seatrout: { pec: [.1, .045, -.02] },
   greatwhite: { pec: [.17, .07, -.03] },
+  tilapia: { wide: .4, gape: .04, pec: [.2, .05, 0] }, frontosa: { wide: .4, gape: .04, pec: [.16, .06, 0] }, zebracichlid: { wide: .5, gape: .04, pec: [.14, .06, 0] },
+  sharptooth: { wide: .9, gape: .06, pec: [.09, .045, -.01], swim: STYLES.anguilliform }, vundu: { wide: .95, gape: .06, pec: [.09, .045, -.01], swim: STYLES.anguilliform },
+  lungfish: { wide: .85, gape: .06, pec: [.15, .012, -.01], swim: STYLES.anguilliform }, auslungfish: { wide: .75, gape: .06, pec: [.13, .055, -.01] },
+  yellowfish: { wide: .6, gape: .03, silver: .4, pec: [.11, .045, -.005] }, elephantnose: { wide: .42, gape: .015, pec: [.12, .05, 0] },
+  murraycod: { wide: .75, gape: .1, pec: [.12, .07, -.02] }, goldenperch: { wide: .5, gape: .07, pec: [.13, .06, 0] }, ausbass: { wide: .48, gape: .07, pec: [.13, .05, 0] },
+  sooty: { wide: .5, gape: .05, pec: [.13, .055, 0] }, saratoga: { wide: .42, gape: .09, silver: .6, pec: [.16, .035, 0] },
+  surubim: { wide: .85, gape: .1, pec: [.1, .045, -.01] }, piraiba: { wide: .9, gape: .09, pec: [.12, .045, -.01] },
+  jaguar: { wide: .45, gape: .06, pec: [.15, .08, 0] }, rainbowbass: { wide: .5, gape: .1, teeth: .004, pec: [.14, .06, 0] },
+  angelfish: { wide: .22, gape: .025, silver: .4, pec: [.15, .06, 0] }, wolffish2: { wide: .8, gape: .08, teeth: .007, pec: [.11, .05, 0] },
+  blackpiranha: { wide: .36, gape: .07, teeth: .01, silver: .4, pec: [.13, .05, 0] },
+  ebass: { wide: .55, gape: .08, silver: .7, pec: [.12, .045, 0] }, gilthead: { wide: .45, gape: .05, silver: .7, pec: [.2, .045, 0] }, ballan: { wide: .5, gape: .04, pec: [.13, .07, 0] },
   opaleye: { gape: .04, pec: [.14, .06] }, rockfish: { gape: .09, pec: [.17, .08] }, kbass: { gape: .1, pec: [.14, .06] }, wseabass: { gape: .09, silver: .5, pec: [.11, .045] },
+  // fish of Europe and the Atlantic coast of America
+  mackerel: { swim: STYLES.thunniform, swimName: 'thunniform', wide: .72, silver: .7, fold: .5, pec: [.09, .025, .01] }, garfish: { wide: .7, gape: .2, jaw: .01, teeth: .004, silver: .8, pec: [.045, .02] },
+  conger: { swim: STYLES.anguilliform, swimName: 'anguilliform', wide: .85, gape: .06, pec: [.045, .025] }, ling: { swim: STYLES.anguilliform, swimName: 'anguilliform', wide: .75, pec: [.09, .035] },
+  plaice: { swim: STYLES.flat, swimName: 'flat' }, turbot: { swim: STYLES.flat, swimName: 'flat' }, fluke: { swim: STYLES.flat, swimName: 'flat' }, eagleray: { swim: STYLES.rajiform, swimName: 'rajiform', flatT: .085 },
+  redmullet: { wide: .6, gape: .04, pec: [.12, .04] }, gurnard: { wide: .85, gape: .06, pec: null }, johndory: { wide: .3, gape: .09, pec: [.08, .05] }, cuckoo: { swim: STYLES.labriform, swimName: 'labriform', wide: .5, gape: .05, pec: [.12, .07] },
+  catshark: { swim: STYLES.shark, swimName: 'shark', shark: true, wide: .95, gape: .08, jaw: .055, teeth: 0, pec: null }, dogfish: { swim: STYLES.shark, swimName: 'shark', shark: true, wide: .95, gape: .08, jaw: .055, teeth: 0, pec: null },
+  dusky: { wide: .62, gape: .1, pec: [.13, .09] }, goliathgrouper: { wide: .8, gape: .1, pec: [.17, .1] }, bseabass: { gape: .1, pec: null }, tautog: { wide: .55, gape: .05, pec: null },
+  dentex: { wide: .48, silver: .4, pec: [.2, .045] }, bluefish: { swim: STYLES.carangiform, swimName: 'carangiform', wide: .55, gape: .09, teeth: .005, silver: .7, pec: [.11, .04] }, scup: { wide: .38, gape: .04, silver: .6, pec: [.25, .05] },
+  blackdrum: { wide: .5, gape: .05, pec: [.2, .06] }, mutton: { wide: .45, pec: [.12, .06] }, tripletail: { wide: .4, pec: [.12, .06] }, porcupine: { swim: STYLES.ostraciiform, swimName: 'ostraciiform', wide: 1, puff: .34, spines: .05, gape: .035, pec: [.12, .11], pupil: .62 },
+  nurse: { shark: true, wide: .95, swim: STYLES.shark, swimName: 'shark', gape: .09, jaw: .035, teeth: 0, pec: null }, whitetip: { shark: true, wide: .95, swim: STYLES.shark, swimName: 'shark', gape: .1, jaw: .04, teeth: .005, pec: null }, zebrashark: { shark: true, wide: .95, swim: STYLES.shark, swimName: 'shark', gape: .08, jaw: .03, teeth: 0, pec: null },
+  trumpet: { wide: .7, gape: .035, pec: [.035, .02] }, squirrelfish: { wide: .5, gape: .05, pec: [.12, .05], pupil: .62 }, emperor: { wide: .42, gape: .06, pec: [.17, .05] },
+  coraltrout: { wide: .6, gape: .09, pec: [.12, .07] }, mangrovejack: { wide: .5, gape: .09, pec: [.17, .05] }, batfish: { wide: .24, gape: .03, pec: [.11, .07] },
+  bluetrevally: { wide: .42, swim: STYLES.carangiform, swimName: 'carangiform', silver: .3, pec: [.24, .035] }, goldtrevally: { wide: .42, swim: STYLES.carangiform, swimName: 'carangiform', silver: .4, pec: [.25, .04] },
+  milkfish: { wide: .6, swim: STYLES.carangiform, swimName: 'carangiform', silver: .8, gape: .035, pec: [.11, .03] }, dogtooth: { wide: .75, swim: STYLES.thunniform, swimName: 'thunniform', silver: .6, gape: .11, teeth: .007, fold: .6, pec: [.16, .035] },
+  queenfish: { wide: .37, swim: STYLES.carangiform, swimName: 'carangiform', silver: .5, gape: .08, pec: [.11, .04] }, kingfish: { wide: .65, swim: STYLES.carangiform, swimName: 'carangiform', silver: .5, pec: [.11, .04] },
+  madai: { wide: .5, pec: [.2, .05], gape: .05 }, ausnapper: { wide: .45, pec: [.22, .05], gape: .05 }, duskyflathead: { wide: 1, gape: .07, pec: [.09, .08] },
+  kahawai: { wide: .55, swim: STYLES.carangiform, swimName: 'carangiform', silver: .5, pec: [.11, .04] }, bluecod: { wide: .8, pec: [.1, .08], gape: .06 }, suzuki: { wide: .55, silver: .4, gape: .08, pec: [.12, .045] },
+  picasso: { wide: .37, swim: STYLES.balistiform, swimName: 'balistiform', gape: .025, pec: [.07, .06] }, titan: { wide: .4, swim: STYLES.balistiform, swimName: 'balistiform', gape: .035, pec: [.09, .08] }, clowntrigger: { wide: .4, swim: STYLES.balistiform, swimName: 'balistiform', gape: .03, pec: [.08, .06] },
+  bluespot: { flatT: .075 },
+  laketrout: { gape: .09, silver: .3, pec: [.11, .04, -.02] }, whitebass: { gape: .06, silver: .6, pec: [.12, .04, 0] }, striper: { gape: .1, silver: .6, pec: [.11, .045, -.01] },
+  alligator: { gape: .13, teeth: .006, wide: .8, pec: [.07, .04, -.02] }, paddlefish: { jaw: .33, wide: .72, pupil: .6, pec: [.09, .04, -.03] }, bluecat: { gape: .06, wide: .9, pec: [.11, .04, -.025] }, flathead: { gape: .09, wide: 1, pec: [.09, .04, -.025] },
+  drum: { gape: .05, silver: .4, pec: [.16, .05, .01] }, rockbass: { gape: .1, pec: [.13, .07, 0] }, golden: { gape: .08, pec: [.11, .035, -.005] }, dolly: { gape: .1, pec: [.11, .035, -.02] }, pink: { gape: .08, silver: .7, pec: [.1, .035, -.02] },
+  burbot: { gape: .09, wide: .85, pec: [.12, .06, -.01] }, redear: { gape: .04, wide: .37, pec: [.2, .06, .03] }, shad: { gape: .06, silver: .9, pec: [.12, .03, -.01] }, roach: { gape: .035, silver: .7, pec: [.11, .04, -.01] },
+  bream: { gape: .035, wide: .37, silver: .6, pec: [.14, .04, -.01] }, tench: { gape: .035, wide: .6, pec: [.12, .06, -.02] }, rudd: { gape: .035, silver: .6, pec: [.12, .04, -.01] }, eperch: { gape: .08, pec: [.13, .05, 0] },
+  zander: { gape: .1, teeth: .007, eyeshine: 1, pec: [.1, .05, -.01] }, wels: { gape: .09, wide: .95, pupil: .55, pec: [.1, .05, -.02] }, barbel: { gape: .04, wide: .65, pec: [.12, .04, -.02] }, chub: { gape: .05, wide: .62, silver: .5, pec: [.12, .035, -.01] }, ide: { gape: .04, silver: .4, pec: [.12, .04, -.02] },
+  asp: { gape: .07, wide: .5, silver: .7, pec: [.11, .035, -.01] }, gudgeon: { gape: .04, wide: .75, pec: [.12, .06, 0] }, eel: { swim: STYLES.anguilliform, swimName: 'anguilliform', wide: .85, gape: .04, pec: [.035, .022, 0] },
+  huchen: { gape: .08, wide: .6, pec: [.1, .035, -.01] }, taimen: { gape: .08, wide: .65, pec: [.11, .035, 0] }, lenok: { gape: .06, wide: .55, pec: [.09, .04, 0] }, masu: { gape: .09, silver: .5, wide: .48, pec: [.12, .04, 0] },
+  ayu: { gape: .08, silver: .5, wide: .5, pec: [.1, .03, 0] }, mahseer: { gape: .04, wide: .65, pec: [.13, .05, 0] }, grasscarp: { gape: .035, wide: .62, pec: [.13, .05, 0] }, crucian: { gape: .035, wide: .42, pec: [.14, .05, 0] },
+  snakehead: { swim: STYLES.anguilliform, swimName: 'anguilliform', gape: .09, teeth: .005, wide: .8, pec: [.11, .06, 0] }, gsnakehead: { swim: STYLES.anguilliform, swimName: 'anguilliform', gape: .09, teeth: .005, wide: .75, pec: [.12, .06, 0] }, megacat: { gape: .05, wide: .7, silver: .4, pec: [.12, .035, 0] },
+  giantbarb: { gape: .05, wide: .6, pec: [.12, .06, 0] }, barra: { gape: .08, wide: .48, silver: .5, pec: [.12, .05, 0] }, nileperch: { gape: .09, wide: .5, silver: .5, pec: [.12, .06, 0] }, archer: { gape: .08, wide: .37, silver: .4, pec: [.19, .035, 0] },
+  gstingray: { swim: STYLES.rajiform, swimName: 'rajiform', flatT: .07 }, knifefish: { swim: STYLES.gymnotiform, swimName: 'gymnotiform', gape: .08, wide: .3, silver: .6, pec: [.11, .035, 0] },
+  rohu: { gape: .03, wide: .55, pec: [.12, .04, 0] }, tinfoil: { gape: .035, wide: .36, silver: .6, pec: [.14, .04, 0] }, goonch: { gape: .06, wide: 1.05, pec: [.13, .06, 0] },
+  tigerfish: { gape: .07, teeth: .014, wide: .5, silver: .6, pec: [.11, .03, 0] }, goliathtiger: { gape: .08, teeth: .02, wide: .52, silver: .5, pec: [.12, .035, 0] },
 };
 const CANDY = { gummy: 1, jbean: 2, taffy: 3, mint: 4, cotton: 5, snowpuff: 6, aurora: 7, gummyshark: 8, rking: 9 };
 
