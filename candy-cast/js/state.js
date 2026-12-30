@@ -289,7 +289,7 @@ export function canCatch(sp, power = tackleStats(sel()).power) {
 // ---------- What a fish is worth ----------
 // The first ten spots have their own fish. Anywhere else, places.js works out who really lives there.
 const lists = new Map();
-export const fishAt = (place) => (CLASSIC[place.id] ? SPECIES.filter((f) => f.spot === place.id && !f.wild) : fishFor(place, SPECIES, homesOf));
+export const fishAt = (place) => (CLASSIC[place.id] ? SPECIES.filter((f) => f.spot === place.id && (!f.wild || f.abyss)) : fishFor(place, SPECIES, homesOf));
 export function spotFish(id) { if (!lists.has(id)) lists.set(id, SP[id] ? fishAt(SP[id]) : []); return lists.get(id); }
 const sizeFrac = (sp, size) => clamp((size - sp.min) / Math.max(.1, sp.max - sp.min), 0, 1);
 export function fishValue(sp, size) {

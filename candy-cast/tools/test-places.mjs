@@ -34,7 +34,7 @@ for (const text of ['unicorn lake', 'candy mountain', 'my bathtub', 'moon', 'hog
 function check(p, why) {
   ok(p && JSON.stringify(cleanPlace(JSON.parse(JSON.stringify(p)))) === JSON.stringify(p), 'does not come back the same from a save:', why);
   const fish = fishFor(p, ALL, homesOf);
-  ok(fish.length >= 9 && fish.length <= 26 && fish.filter((s) => s.lvl <= 2).length >= 3, 'fish count', p.name, fish.length);
+  ok(fish.length >= 9 && fish.length <= (['ocean', 'deep'].includes(p.kind) ? 40 : 26) && fish.filter((s) => s.lvl <= 2).length >= 3, 'fish count', p.name, fish.length);
   ok(p.fish.every((id) => ALL.some((s) => s.id === id)), 'no such fish', p.name, p.fish);
   if (p.kind !== 'dream') for (const s of fish) ok(p.fish.includes(s.id) || homesOf(s.id).where.some((r) => !!REGION_INFO[r].salt === isSalt(p)), 'wrong water for', s.id, 'at', p.name);
 }

@@ -324,7 +324,7 @@ function outsideCorner(id, place) {
   return lat < c[0] || lat > c[1] || (c[2] <= c[3] ? lon < c[2] || lon > c[3] : lon < c[2] && lon > c[3]);
 }
 
-const LEAST = 9, EASY = 3, MOST = 26;
+const LEAST = 9, EASY = 3, MOST = 26, DEEP_MOST = 40, FROM_BELOW = 10;   // the deep sea has so many giants that it may keep more
 // Widen the search bit by bit: [0 = here, 1 = next door, 2 = anywhere], and how many degrees too warm or cold is fine.
 const STEPS = [[0, 0], [0, 2], [0, 4], [1, 1], [1, 4], [0, 8], [2, 1], [2, 5], [2, 60]];
 
@@ -338,6 +338,7 @@ export function fishFor(place, SPECIES, homesOf) {
     const magic = SPECIES.filter((s) => s.magic && !famous.includes(s));
     return [...famous, ...magic].slice(0, MOST);
   }
+  const most = place.kind === 'deep' ? DEEP_MOST : MOST;
   const lives = place.kind === 'ice' && !salt ? ['lake'] : KIND_INFO[place.kind].lives;
   const next = new Set(here); for (const r of here) for (const n of REGION_INFO[r].near) next.add(n);
   const temp = typeof place.temp === 'number' ? place.temp : 15;
@@ -364,7 +365,7 @@ export function fishFor(place, SPECIES, homesOf) {
   // First everybody who really belongs here, taking turns between small, middling and big fish so there is a mix.
   const piles = [[], [], [], []];
   for (const m of maybe) if (m.step === 0) piles[Math.min(3, Math.floor((m.s.lvl - 1) / 2))].push(m.s);
-  while (out.length < MOST && piles.some((p) => p.length)) for (const p of piles) if (p.length && out.length < MOST) out.push(p.shift());
+  while (out.length < most && piles.some((p) => p.length)) for (const p of piles) if (p.length && out.length < most) out.push(p.shift());
   // Then, only while there are too few, look a little further away.
   for (let i = 1; i < STEPS.length * 2 && (out.length < LEAST || easy() < EASY); i++) {
     for (const m of maybe) {
@@ -374,7 +375,10 @@ export function fishFor(place, SPECIES, homesOf) {
       if (m.s.lvl <= 2 || LEAST - out.length > EASY - easy()) out.push(m.s);
     }
   }
+  // Far below a boat on the open ocean, it is the deep sea. A few big ones from down there come along too.
+  const below = place.kind === 'ocean' ? SPECIES.filter((s) => !s.magic && s.lvl >= 5 && !out.includes(s) && homesOf(s.id)?.in.includes('deep') && homesOf(s.id).where.some((r) => here.includes(r)))
+    .sort((a, b) => hash(place.seed + a.id) - hash(place.seed + b.id)).slice(0, FROM_BELOW) : [];
   // Famous ones first, then the special locals.
   const rank = new Map(maybe.map((m, i) => [m.s, i + (m.step > 0 ? 999 : 0)])), n = famous.length;
-  return [...out.slice(0, n), ...out.slice(n).sort((a, b) => rank.get(a) - rank.get(b))].slice(0, MOST);
+  return [...out.slice(0, n), ...out.slice(n).sort((a, b) => rank.get(a) - rank.get(b)), ...below];
 }

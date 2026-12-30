@@ -51,6 +51,10 @@ swimIs('flat', 'flounder halibut athalibut plaice turbot fluke');
 swimIs('shark', 'blacktip bonnethead lemonshark leopard sevengill gshark glowshark goblin sixgill blueshark hammerhead thresher gummyshark sturgeon catfish redtail');
 swimIs('anguilliform', 'wolfeel snipeeel'); swimIs('thunniform', 'bigeye bonito blackmarlin'); swimIs('carangiform', 'garrick trumpeter'); swimIs('labriform', 'emperorangel ratfish');
 swimIs('ostraciiform', 'footballfish'); swimIs('flat', 'starry'); swimIs('shark', 'tigershark remora');
+// The fifty big deep sea fish.
+swimIs('shark', 'sleeper megamouth prickly bigthresher gulpershark portdog sandtiger sharp7 falsecat roughshark'); swimIs('labriform', 'rabbitfish spookfish'); swimIs('rajiform', 'flapper torpedo');
+swimIs('anguilliform', 'frostfish cutlass blackscab snakemack kingsalmon dealfish crestfish pinkling kingklip giantgren hoki blueling'); swimIs('flat', 'greenhal');
+swimIs('carangiform', 'bluenose barrelfish alfonsino queensnap onaga opakapaka oilfish louvar sickle'); swimIs('thunniform', 'escolar');
 
 // How wide a fish is compared with how tall (from in front). 1 = round like a barrel, .25 = thin like a plate.
 const WIDE = {};
@@ -65,15 +69,69 @@ wideIs(.95, 'blacktip bonnethead lemonshark leopard sevengill gshark glowshark s
 wideIs(1.05, 'catfish redtail blobfish puffer cotton snowpuff');
 
 wideIs(.27, 'emperorangel'); wideIs(.42, 'galjoen'); wideIs(.5, 'redroman steenbras garrick trumpeter blackmarlin'); wideIs(.6, 'kob ratfish wolfeel snipeeel'); wideIs(.82, 'yelloweye'); wideIs(.72, 'chinarock greenling robalo bonito toothfish peacockgrouper'); wideIs(.82, 'marbledcod bigeye remora footballfish'); wideIs(.95, 'tigershark');
+wideIs(.95, 'sleeper megamouth prickly bigthresher gulpershark portdog sandtiger sharp7 falsecat'); wideIs(.6, 'rabbitfish spookfish roughshark'); wideIs(1.2, 'monkfish');
+wideIs(.4, 'frostfish cutlass blackscab'); wideIs(.31, 'kingsalmon dealfish crestfish'); wideIs(.72, 'snakemack pinkling kingklip giantgren blueling oilfish escolar sablefish skilfish tilefish tusk'); wideIs(.5, 'hoki alfonsino queensnap onaga opakapaka louvar');
+wideIs(.6, 'wreckfish hapuku bluenose barrelfish roughy warsaw snowygroup cowcod shortraker'); wideIs(.31, 'sickle'); wideIs(.82, 'patooth');
 
-const SHARKS = 'tigershark blacktip bonnethead lemonshark leopard sevengill gshark glowshark goblin sixgill blueshark hammerhead thresher mako porbeagle greatwhite frilled gummyshark'.split(' ');
+const SHARKS = 'sleeper megamouth prickly bigthresher gulpershark portdog sandtiger sharp7 falsecat roughshark tigershark blacktip bonnethead lemonshark leopard sevengill gshark glowshark goblin sixgill blueshark hammerhead thresher mako porbeagle greatwhite frilled gummyshark'.split(' ');
 const COUNTER = new Set('bigeye bonito blackmarlin garrick kob tigershark skipjack albacore yellowfin bluefin mako porbeagle greatwhite blueshark blacktip lemonshark thresher sailfish marlin wmarlin swordfish kingmack wahoo jack gt permit cayellow amberjack tarpon ladyfish bonefish mullet sardine snook seatrout barracuda flying cobia wseabass rooster smelt coho chinook salmon whitefish yellowtail'.split(' '));
-const DEEP = 'footballfish snipeeel lantern hatchet dragon fangtooth barreleye gulper angler viper blobfish lancet coelacanth glowshark frilled goblin sixgill oarfish'.split(' ');
+const DEEP = 'blackscab giantgren footballfish snipeeel lantern hatchet dragon fangtooth barreleye gulper angler viper blobfish lancet coelacanth glowshark frilled goblin sixgill oarfish'.split(' ');
 
 // Special touches. gape = how far back the mouth opens, jaw = where the lower jaw ends (from the nose),
 // pec = [length, height] of the side fins, teeth = size, silver = how mirror-like, pupil = size of the black of the eye,
 // lit = the colours a fish flashes when it is excited, dots = rows of lights, fold = the back fin folds away at speed.
 const MORE = {
+  // The fifty big deep sea fish, one to a line.
+  sleeper: { gape: .08, pec: [.11, .06, -.04] },
+  megamouth: { gape: .16, jaw: 0, teeth: 0, pec: [.18, .06, -.05] },
+  prickly: { gape: .08, pec: [.12, .07, -.05] },
+  bigthresher: { gape: .06, pec: [.2, .05, -.04], pupil: .5 },
+  gulpershark: { gape: .06, pec: [.12, .06, -.04], pupil: .5 },
+  portdog: { gape: .06, pec: [.12, .06, -.04], pupil: .5 },
+  sandtiger: { gape: .1, teeth: .008, pec: [.14, .07, -.05] },
+  sharp7: { gape: .08, pec: [.1, .05, -.04], pupil: .5 },
+  falsecat: { gape: .08, pec: [.11, .06, -.04] },
+  rabbitfish: { gape: .04, silver: .3, pec: [.18, .1, -.03], pupil: .56 },
+  spookfish: { gape: .03, jaw: .2, silver: .1, pec: [.16, .09, -.03], pupil: .56 },
+  roughshark: { gape: .04, pec: [.14, .06, -.05] },
+  flapper: { flatT: .07 },
+  torpedo: { flatT: .09 },
+  frostfish: { gape: .08, teeth: .006, silver: 1, pec: [.05, .025] },
+  cutlass: { gape: .08, teeth: .006, silver: 1, pec: [.05, .025] },
+  blackscab: { gape: .09, teeth: .008, silver: .4, pec: [.06, .025] },
+  snakemack: { gape: .1, teeth: .006, silver: .7, pec: [.08, .025] },
+  kingsalmon: { gape: .04, silver: .9, pec: [.05, .03] },
+  dealfish: { gape: .04, silver: .9, pec: [.05, .03] },
+  crestfish: { gape: .03, silver: .9, pec: [.06, .03] },
+  pinkling: { gape: .07, pec: [.08, .06] },
+  kingklip: { gape: .07, pec: [.08, .06] },
+  giantgren: { gape: .06, pec: [.1, .05] },
+  hoki: { gape: .07, silver: .7, pec: [.11, .04] },
+  blueling: { gape: .08, teeth: .005, pec: [.09, .06] },
+  wreckfish: { gape: .1, pec: [.13, .09] },
+  hapuku: { gape: .1, pec: [.13, .08] },
+  bluenose: { gape: .06, silver: .4, pec: [.18, .05] },
+  barrelfish: { gape: .06, silver: .2, pec: [.17, .06] },
+  roughy: { gape: .1, silver: .2, pec: [.16, .07] },
+  alfonsino: { gape: .08, silver: .5, pec: [.16, .06], pupil: .55 },
+  sablefish: { gape: .07, silver: .2, pec: [.12, .05] },
+  skilfish: { gape: .09, pec: [.12, .08] },
+  tilefish: { gape: .06, silver: .2, pec: [.17, .06] },
+  warsaw: { gape: .12, pec: [.15, .1] },
+  snowygroup: { gape: .1, pec: [.15, .1] },
+  queensnap: { gape: .06, silver: .4, pec: [.17, .04] },
+  onaga: { gape: .06, silver: .4, pec: [.17, .04] },
+  opakapaka: { gape: .06, silver: .5, pec: [.17, .04] },
+  oilfish: { gape: .1, teeth: .006, silver: .1, pec: [.1, .04] },
+  escolar: { gape: .1, teeth: .006, silver: .1, pec: [.11, .04] },
+  patooth: { gape: .1, teeth: .006, pec: [.15, .11] },
+  louvar: { gape: .02, silver: .5, pec: [.14, .05] },
+  sickle: { gape: .05, silver: .5, pec: [.24, .05] },
+  cowcod: { gape: .1, pec: [.15, .1] },
+  shortraker: { gape: .08, pec: [.15, .1] },
+  greenhal: { darkUnder: 1 },   // dark on both sides, not just on top
+  monkfish: { swim: { a: 0, b: -.03, c: .08, k: 3, wing: .25 }, swimName: 'rajiform', flatT: .1 },   // seen from above, like a ray; its tail does the pushing
+  tusk: { gape: .07, pec: [.1, .07] },
   emperorangel: { pec: [.13, .07], gape: .03 }, tigershark: { gape: .12, pec: [.17, .07, -.05] }, trumpeter: { gape: .05, silver: .4, pec: [.13, .05] }, galjoen: { gape: .04, silver: .35, pec: [.15, .06] },
   redroman: { gape: .05, pec: [.2, .06] }, garrick: { gape: .1, silver: .8, pec: [.13, .035] }, kob: { gape: .07, silver: .7, pec: [.15, .045] }, steenbras: { gape: .05, silver: .6, pec: [.16, .045] },
   chinarock: { gape: .08, pec: [.13, .1] }, yelloweye: { gape: .06, pec: [.13, .09] }, greenling: { gape: .05, pec: [.14, .11] }, starry: {}, wolfeel: { gape: .05, teeth: .006, pec: [.07, .06], silver: .1 },
@@ -634,7 +692,9 @@ const FRAG_BODY = /* glsl */`
 gGlow=vec3(0.); gTilt=vec3(0.); gRough=.5; gMetal=0.; gCoat=0.; gH=0.; float kd=floor(vK.x+.5); vec4 tx=texture2D(map,vMapUv); vec3 c=tx.rgb; gH0=lumOf(c); float vf=vG.z;
 #ifdef TOPVIEW
   if(kd<.5 && tx.a<.42) discard;
+#ifndef DARKUNDER
   if(vK.w<0. && kd<.5){ vec3 under=mix(vec3(.80,.77,.73),c*.8+.1,.14); under*=.86+.22*noise3(vRest*22.)*.8; c=mix(under,c,smoothstep(.0045,.0015,vG.y)*.5); }
+#endif
 #else
   if(kd<1.5){ // round the back and belly, melt into the soft colours of the photo's edge so nothing smears
     vec3 soft=texture2D(map,vMapUv,3.5).rgb; float gr=noise3(vRest*vec3(170.,170.,170.))*.6+noise3(vRest*70.)*.4; float ridge=max(smoothstep(.25,.85,vG.x),smoothstep(.72,.95,vNose)); c=mix(c,soft*(.78+.44*gr),ridge*.8); }
@@ -897,7 +957,7 @@ export function createFishFactory(THREE, opts = {}) {
   function geoOf(k, lite) { const n = lite ? 'lite' : 'full'; return k.geo[n] || (k.geo[n] = k.top ? buildTop(THREE, k.S, k.tr, lite) : buildSide(THREE, k.S, k.tr, lite)); }
 
   function makeMaterial(k, U, fins) {
-    const tr = k.tr, defs = {}; if (k.top) defs.TOPVIEW = 1; if (tr.candy) defs.CANDY = tr.candy;
+    const tr = k.tr, defs = {}; if (k.top) defs.TOPVIEW = 1; if (k.top && tr.darkUnder) defs.DARKUNDER = 1; if (tr.candy) defs.CANDY = tr.candy;
     defs.ONBODY = fins ? '0.' : '1.'; if (fins) { defs.FINTHIN = k.painted ? '.4' : '1.'; defs.PECR = tr.pecSpiky ? '1.' : '.4'; defs.PECS = tr.pecSpiky ? '1.' : tr.candy ? '.3' : '.16'; if (tr.pecSpiky) defs.LIONPEC = 1; if (tr.shark) defs.SHARKPEC = 1; }
     const m = new THREE.MeshPhysicalMaterial({ map: k.map, roughness: .5, metalness: 0, clearcoat: .1, clearcoatRoughness: .12, envMap: env, envMapIntensity: 1, side: fins ? THREE.DoubleSide : THREE.FrontSide, transparent: !!fins, forceSinglePass: true });
     if (k.top) m.side = THREE.DoubleSide;
