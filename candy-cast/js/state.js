@@ -121,13 +121,13 @@ export const HATS = [
   { id: 'chef', name: 'Chef Hat', price: 60 }, { id: 'cowboy', name: 'Cowboy Hat', price: 90 }, { id: 'pirate', name: 'Pirate Hat', price: 120 },
   { id: 'wizard', name: 'Wizard Hat', price: 250 }, { id: 'crown', name: 'Crown', price: 400 },
 ];
-export const SKINS = ['#ffe0c4', '#f6d3b4', '#f2c9a0', '#d9a273', '#a86b45', '#6b4226'];
-export const HAIRS = ['#2a1a10', '#5a3a1a', '#a07850', '#a0602a', '#e8c060', '#d04a2a', '#ff7ac8', '#6a8aff', '#f2f2f2'];
-export const CLOTHES = ['#ff5a5a', '#ff9a2e', '#ffd23f', '#4cbf5a', '#4fa9ff', '#a052e0', '#ff7ac8', '#ffffff', '#333a4a', '#8a5a2b'];
+export const SKINS = ['#ffe0c4', '#f9d3ba', '#f2c9a0', '#d9a273', '#a86b45', '#6b4226'];
+export const HAIRS = ['#2a1a10', '#5a3a1a', '#ab8660', '#a0602a', '#e8c060', '#d04a2a', '#ff7ac8', '#6a8aff', '#f2f2f2'];
+export const CLOTHES = ['#ff5a5a', '#ff9a2e', '#ffd23f', '#4cbf5a', '#4fa9ff', '#a052e0', '#ff7ac8', '#ffffff', '#333a4a', '#8a5a2b', '#bfe6d4'];
 export const HAIR_STYLES = [['shaggy', 'Shaggy'], ['short', 'Short'], ['long', 'Long'], ['pony', 'Ponytail'], ['curly', 'Curly']];
 export const GLASSES = [['none', 'None'], ['blue', 'Blue'], ['red', 'Red'], ['green', 'Green'], ['pink', 'Pink'], ['black', 'Black']];
 // The look the game starts with.
-export const KIT_LOOK = { skin: '#f6d3b4', hair: '#a07850', hairStyle: 'shaggy', glasses: 'blue', hat: 'none' };
+export const KIT_LOOK = { skin: '#f9d3ba', hair: '#ab8660', hairStyle: 'shaggy', glasses: 'blue', hat: 'none', shirt: '#bfe6d4' };
 
 // ---------- Cooking ----------
 export const COOK = {
@@ -154,7 +154,7 @@ export function fresh() {
     coins: 15, xp: 0, lvl: 1, candy: { cherry: 6, lemon: 3 }, blv: {}, bait: 'cherry',
     ...starter, rods: [starter.rod], reels: [starter.reel], lines: [starter.line], hooks: [starter.hook],
     hats: ['none', 'cap'], spot: 'dock', spots: ['dock'], places: [], stamps: {}, tickets: [], made: 0, boats: ['rowboat'], boat: {}, lastBoat: null,
-    look: { ...KIT_LOOK, shirt: '#4fa9ff', pants: '#333a4a' },
+    look: { ...KIT_LOOK, pants: '#333a4a' },
     bucket: [], dex: {}, cooked: { roast: 0, steam: 0, fry: 0 }, freed: 0,
     skill: null, settings: { sound: true, quality: 'auto', autoDrag: true }, gift: false,
   };
@@ -219,7 +219,7 @@ export function loadInto(raw) {
   if (HATS.some((h) => h.id === lk.hat)) d.look.hat = lk.hat;
   if (GLASSES.some(([k]) => k === lk.glasses)) d.look.glasses = lk.glasses;
   else if (lk.skin) { // a save from before there were glasses: if you never changed your face or hair, you get the new starting look
-    if (lk.skin === '#f2c9a0' && lk.hair === '#5a3a1a' && lk.hairStyle === 'short') Object.assign(d.look, KIT_LOOK, lk.hat === 'cap' ? {} : { hat: d.look.hat }); else d.look.glasses = 'none';
+    if (lk.skin === '#f2c9a0' && lk.hair === '#5a3a1a' && lk.hairStyle === 'short') Object.assign(d.look, KIT_LOOK, { shirt: d.look.shirt }, lk.hat === 'cap' ? {} : { hat: d.look.hat }); else d.look.glasses = 'none';
   }
 
   const keep = (b) => has(SPECIES_BY_ID, b && b.id);

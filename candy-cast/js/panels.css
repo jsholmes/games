@@ -12,7 +12,7 @@ img { -webkit-user-drag:none; }
 .overlay.show { display:flex; }
 #panel { z-index:20; padding-bottom:calc(var(--nav) + 8px); }
 #panel.show ~ #sheet { z-index:26; }
-#sheet { z-index:26; } #catch { z-index:28; } #modal, #start { z-index:30; }
+#sheet { z-index:26; } #catch { z-index:28; } #modal, #start { z-index:30; } #pause { z-index:29; text-align:center; }
 .card { position:relative; background:#fff8fc; border-radius:26px; padding:16px; box-shadow:0 8px 0 rgba(0,0,0,.12), 0 20px 40px rgba(0,0,0,.3);
   width:min(100%,560px); max-height:100%; overflow:auto; overscroll-behavior:contain; text-align:center; touch-action:pan-y; -webkit-overflow-scrolling:touch; }
 #panel .card { width:min(100%,860px); height:100%; }
@@ -41,7 +41,7 @@ p { margin:6px 0; font-weight:800; }
 #hud { position:fixed; top:max(8px,env(safe-area-inset-top)); left:max(8px,env(safe-area-inset-left)); right:max(8px,env(safe-area-inset-right)); z-index:5; display:none; gap:6px; flex-wrap:wrap; align-items:center; pointer-events:none; }
 .chip { pointer-events:auto; background:rgba(14,28,44,.52); color:#fff; -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); border-radius:14px; padding:5px 10px; min-height:36px; border:1px solid rgba(255,255,255,.22);
   font-family:'Sniglet',ui-rounded,'Nunito',system-ui,sans-serif; font-size:17px; display:flex; align-items:center; gap:6px; cursor:pointer; white-space:nowrap; }
-.chip b { font-weight:400; } #spotName { white-space:nowrap; max-width:46vw; overflow:hidden; text-overflow:ellipsis; display:block; } #makeChip { background:linear-gradient(#a066f0,#7a3fd0); white-space:nowrap; } #setChip { margin-left:auto; }
+.chip b { font-weight:400; } #spotName { white-space:nowrap; max-width:46vw; overflow:hidden; text-overflow:ellipsis; display:block; } #makeChip { background:linear-gradient(#a066f0,#7a3fd0); white-space:nowrap; } #pauseChip { margin-left:auto; }
 .xpbar { width:52px; height:9px; border-radius:6px; background:rgba(255,255,255,.25); overflow:hidden; }
 .xpbar i { display:block; height:100%; width:0; background:linear-gradient(90deg,#ff7ac8,#ffc928); }
 @media (max-width:520px) { .chip { font-size:15px; padding:4px 8px; gap:4px; min-height:34px; } .xpbar { width:28px; } #spotName, #makeChip { order:9; } #hud { gap:5px; } }

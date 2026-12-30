@@ -149,7 +149,7 @@ export function createAngler(_T, { envMap = null } = {}) {
       if (old.skin !== k.skin) { paintSkin(skin.geometry, k.skin); for (const s of ['R', 'L']) for (const g of held ? [...G[s], held[s].geometry] : G[s]) paintSkin(g, k.skin); }
       if (old.shirt !== k.shirt || old.pants !== k.pants) paintCloth(cloth.geometry, k.shirt, k.pants);
       if (old.shirt !== k.shirt) { const v = paintVest(vestColour(k.shirt)); if (M.vest.map) { M.vest.map.dispose(); M.vest.normalMap.dispose(); } Object.assign(M.vest, v); M.vest.needsUpdate = true; paintCloth(boots.geometry, k.pants === '#ffd23f' ? '#1d3f63' : '#e0a514'); }
-      if (old.hair !== k.hair || old.hairStyle !== k.hairStyle || old.hat !== k.hat || old.glasses !== k.glasses) { hair.geometry.dispose(); hair.geometry = hairGeometry(k.hair, k.hairStyle, HAT_LINE[k.hat] || 0); gear.geometry.dispose(); gear.geometry = headgear(k.hat, k.hair, k.glasses); }
+      if (old.hair !== k.hair || old.hairStyle !== k.hairStyle || old.hat !== k.hat || old.glasses !== k.glasses || old.skin !== k.skin) { hair.geometry.dispose(); hair.geometry = hairGeometry(k.hair, k.hairStyle, HAT_LINE[k.hat] || 0); gear.geometry.dispose(); gear.geometry = headgear(k.hat, k.hair, k.glasses, k.skin); }
     },
     setTackle(s) {
       sel = pick(s); const key = sel.rod.id + sel.reel.id; onRod.style(sel.line); A.tackle = sel; if (key + sel.line.id === rodKey) return; rodKey = key + sel.line.id;

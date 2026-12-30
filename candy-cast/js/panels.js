@@ -91,7 +91,7 @@ export function setLoading(text) { $('loading').classList.toggle('show', !!text)
 
 const show = (id, on) => { $(id).classList.toggle('show', on); tell('paused', isOpen()); };
 let openName = null;
-export const isOpen = () => ['panel', 'sheet', 'catch', 'modal', 'start'].some((id) => $(id).classList.contains('show'));
+export const isOpen = () => ['panel', 'sheet', 'catch', 'modal', 'start', 'pause'].some((id) => $(id).classList.contains('show'));
 
 // buttons: [{ text, cls, go }]. Tapping any button closes the message first.
 export function showMessage(html, buttons = [{ text: 'OK' }]) {
@@ -100,6 +100,16 @@ export function showMessage(html, buttons = [{ text: 'OK' }]) {
   $$('[data-mb]').forEach((el) => el.onclick = () => { show('modal', false); beep(600, .06); const b = buttons[+el.dataset.mb]; if (b.go) b.go(); });
   show('modal', true);
 }
+// ---------- Pause ----------
+// Stops everything, even in the middle of a fight. The fish waits for you!
+const isPaused = () => $('pause').classList.contains('show');
+const soundWord = () => { $('pauseSound').textContent = S.settings.sound ? '🔊 Sound is on' : '🔇 Sound is off'; };
+export function pause() {
+  if (isOpen()) return;
+  $('pauseWhat').textContent = !['wait', 'fight', 'land'].includes(game.state) ? 'Take a break! Your spot is saved.' : 'Take a break! Your fish will wait for you.';
+  soundWord(); show('pause', true); save();
+}
+function unpause() { if (!isPaused()) return; beep(600, .06); show('pause', false); }
 function sheet(html) { $('sbody').innerHTML = html; show('sheet', true); $('sheet').querySelector('.card').scrollTop = 0; watch($('sbody')); }
 const closeSheet = () => { if (leaveMake) { leaveMake(); leaveMake = null; } if (leaveYard) { leaveYard(); leaveYard = null; } $('sbody').innerHTML = ''; show('sheet', false); };
 
@@ -565,6 +575,10 @@ export function initPanels(o) {
   $('panel').addEventListener('pointerdown', (e) => { if (e.target === $('panel')) closePanel(); });
   $('sheet').addEventListener('pointerdown', (e) => { if (e.target === $('sheet')) { e.preventDefault(); setTimeout(closeSheet, 0); } });
   addEventListener('keydown', (e) => { if (e.key === 'Escape') { if ($('sheet').classList.contains('show')) closeSheet(); else if (openName) closePanel(); } });
+  $('pauseChip').onclick = pause; $('pauseGo').onclick = unpause;
+  $('pauseSound').onclick = () => { S.settings.sound = !S.settings.sound; tell('settingsChanged'); soundWord(); beep(600, .06); save(); };
+  addEventListener('keydown', (e) => { if (e.repeat || !/^(KeyP|Escape)$/.test(e.code) || /INPUT|TEXTAREA/.test(e.target.tagName)) return; if (isPaused()) unpause(); else if (e.code === 'KeyP') pause(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && ['charge', 'cast', 'wait', 'fight', 'land'].includes(game.state)) pause(); });   // went to another app? The game waits
   $('spotName').onclick = () => openPanel('spots'); $('makeChip').onclick = openMakeSpot; $('boatChip').onclick = openBoats;
   $('baitChip').onclick = () => openPanel('candy'); $('bucketChip').onclick = () => openPanel('home'); $('setChip').onclick = () => openPanel('settings');
   $('coinsChip').onclick = () => toast(`You have ${coins(S.coins)}<br>Cook fish at Home to earn more!`);
